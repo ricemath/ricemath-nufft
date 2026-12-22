@@ -421,11 +421,7 @@ fn std_dev_errors_leave_both_outputs_unchanged() {
     let strengths = [Complex::new(1.0, 2.0)];
     let mut scratch = vec![Complex::ZERO; nufft3_scratch_len(&points, &points, 1e-9).unwrap()];
     let mut out = [Complex::new(3.0, 4.0)];
-    let mut variance = [ComplexVariance {
-        re: 5.0,
-        im: 6.0,
-        covariance: 7.0,
-    }];
+    let mut variance = [sentinel_variance()];
     let original = variance;
     let mut call = |std_dev: GridStdDev<'_, f64, 1>| {
         nufft3_u(
@@ -634,4 +630,13 @@ fn zero_uncertainty<T: Float, const D: usize>(
 #[test]
 fn uncertainty_fast_3d() {
     uncertainty::<f64, 3>(1e-12, 67, 65);
+}
+
+#[cfg(test)]
+fn sentinel_variance() -> ComplexVariance<f64> {
+    ComplexVariance {
+        re: 5.0,
+        im: 6.0,
+        covariance: 7.0,
+    }
 }
