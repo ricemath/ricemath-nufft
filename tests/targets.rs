@@ -195,7 +195,7 @@ fn reference_variance<T: Float, const D: usize>(
     targets
         .iter()
         .map(|s| {
-            let mut v = ComplexVariance::default();
+            let mut v = ComplexVariance::ZERO;
             for (j, p) in points.iter().enumerate() {
                 let angle: f64 = p
                     .iter()
@@ -261,7 +261,7 @@ fn uncertainty<T: Float, const D: usize>(eps: T, count: usize, target_count: usi
     let mut scratch = vec![Complex::ZERO; nufft3_scratch_len(&points, &targets, eps).unwrap()];
     let mut out = vec![Complex::ZERO; target_count];
     let mut plain = out.clone();
-    let mut variance = vec![ComplexVariance::default(); target_count];
+    let mut variance = vec![ComplexVariance::ZERO; target_count];
     for sign in [Sign::Plus, Sign::Minus] {
         nufft3(
             &points,
@@ -634,7 +634,7 @@ fn position_uncertainty_monte_carlo_fixed_seed() {
     };
     let mut scratch = vec![Complex::ZERO; nufft3_scratch_len(&points, &targets, 1e-12).unwrap()];
     let mut out = [Complex::ZERO];
-    let mut variance = [ComplexVariance::default()];
+    let mut variance = [ComplexVariance::ZERO];
     nufft3_u(
         &points,
         &strengths,
@@ -648,7 +648,7 @@ fn position_uncertainty_monte_carlo_fixed_seed() {
     .unwrap();
     let mut seed = 881;
     let mut mean = Complex::ZERO;
-    let mut observed = ComplexVariance::default();
+    let mut observed = ComplexVariance::ZERO;
     let samples = 40_000;
     for _ in 0..samples {
         // Uniform perturbations have unit variance after scaling by sqrt(3).

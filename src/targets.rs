@@ -498,7 +498,7 @@ fn position_variance<T: Float, const D: usize>(
 /// let targets = [[0.0]];
 /// let mut work = vec![Complex::ZERO; nufft3_scratch_len(&points, &targets, 1e-9)?];
 /// let mut out = [Complex::ZERO];
-/// let mut variance = [ComplexVariance::default()];
+/// let mut variance = [ComplexVariance::ZERO];
 /// let std_dev = GridStdDev { strengths: &[Complex::new(0.1, 0.2)], points: &[[0.0]] };
 /// nufft3_u(&points, &[Complex::new(2.0, 0.0)], &targets, std_dev, Sign::Plus, 1e-9, (&mut out, &mut variance), &mut work)?;
 /// assert!((variance[0].re - 0.01).abs() < 1e-9);
