@@ -12,8 +12,8 @@ mod float;
 mod grid;
 mod line;
 mod nudft;
-mod uncertainty;
 mod targets;
+mod uncertainty;
 
 pub use complex::Complex;
 pub use error::Error;
@@ -28,4 +28,4 @@ pub use grid::{
     nufft2_2d_u, nufft2_3d, nufft2_3d_u,
 };
 
-pub use targets::{nufft3, nufft3_scratch_len};
+pub use targets::{nufft3, nufft3_scratch_len, nufft3_u};
