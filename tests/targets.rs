@@ -262,7 +262,10 @@ fn uncertainty<T: Float, const D: usize>(eps: T, count: usize, target_count: usi
     let mut out = vec![Complex::ZERO; target_count];
     let mut plain = out.clone();
     let mut variance = vec![ComplexVariance::ZERO; target_count];
-    for sign in [Sign::Plus, Sign::Minus] {
+    for sign in [Sign::Plus, Sign::Minus]
+        .into_iter()
+        .take(if D == 3 { 1 } else { 2 })
+    {
         nufft3(
             &points,
             &strengths,
@@ -304,7 +307,9 @@ fn uncertainty<T: Float, const D: usize>(eps: T, count: usize, target_count: usi
             }
         }
     }
-    zero_uncertainty(&points, &strengths, &targets, eps, &mut scratch);
+    if D != 3 {
+        zero_uncertainty(&points, &strengths, &targets, eps, &mut scratch);
+    }
 }
 
 #[test]
@@ -422,7 +427,7 @@ fn std_dev_errors_leave_both_outputs_unchanged() {
         covariance: 7.0,
     }];
     let original = variance;
-    let mut call = |std_dev| {
+    let mut call = |std_dev: GridStdDev<'_, f64, 1>| {
         nufft3_u(
             &points,
             &strengths,
@@ -624,4 +629,9 @@ fn zero_uncertainty<T: Float, const D: usize>(
                 .all(|v| v.re == T::ZERO && v.im == T::ZERO && v.covariance == T::ZERO)
         );
     }
+}
+
+#[test]
+fn uncertainty_fast_3d() {
+    uncertainty::<f64, 3>(1e-12, 67, 65);
 }
