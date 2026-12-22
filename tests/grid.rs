@@ -324,8 +324,7 @@ fn run1u<T: Float, const D: usize>(
             },
             sign,
             eps,
-            buffers.0,
-            buffers.1,
+            (buffers.0, buffers.1),
             scratch,
         )
     } else {
@@ -341,8 +340,7 @@ fn run1u<T: Float, const D: usize>(
             },
             sign,
             eps,
-            buffers.0,
-            buffers.1,
+            (buffers.0, buffers.1),
             scratch,
         )
     }
@@ -372,8 +370,7 @@ fn run2u<T: Float, const D: usize>(
             },
             sign,
             eps,
-            buffers.0,
-            buffers.1,
+            (buffers.0, buffers.1),
             scratch,
         )
     } else {
@@ -389,8 +386,7 @@ fn run2u<T: Float, const D: usize>(
             },
             sign,
             eps,
-            buffers.0,
-            buffers.1,
+            (buffers.0, buffers.1),
             scratch,
         )
     }
@@ -812,8 +808,7 @@ fn nufft1_2d_u_rejects_invalid_inputs() {
                 std_dev,
                 Sign::Plus,
                 $eps,
-                $out,
-                &mut variance,
+                ($out, &mut variance),
                 $scratch,
             )
         };
@@ -934,8 +929,7 @@ fn nufft2_2d_u_rejects_invalid_inputs() {
                 std_dev,
                 Sign::Plus,
                 $eps,
-                $out,
-                &mut variance,
+                ($out, &mut variance),
                 $scratch,
             )
         };
@@ -996,8 +990,7 @@ fn nufft1_2d_u_rejects_invalid_uncertainties() {
                 },
                 Sign::Plus,
                 1e-6,
-                &mut out,
-                $var,
+                (&mut out, $var),
                 &mut scratch,
             )
         };
@@ -1048,8 +1041,7 @@ fn nufft2_2d_u_rejects_invalid_uncertainties() {
                 },
                 Sign::Plus,
                 1e-6,
-                &mut out,
-                $var,
+                (&mut out, $var),
                 &mut scratch,
             )
         };
@@ -1160,8 +1152,7 @@ fn nufft1_3d_u_rejects_invalid_inputs() {
                 std_dev,
                 Sign::Plus,
                 $eps,
-                $out,
-                &mut variance,
+                ($out, &mut variance),
                 $scratch,
             )
         };
@@ -1282,8 +1273,7 @@ fn nufft2_3d_u_rejects_invalid_inputs() {
                 std_dev,
                 Sign::Plus,
                 $eps,
-                $out,
-                &mut variance,
+                ($out, &mut variance),
                 $scratch,
             )
         };
@@ -1344,8 +1334,7 @@ fn nufft1_3d_u_rejects_invalid_uncertainties() {
                 },
                 Sign::Plus,
                 1e-6,
-                &mut out,
-                $var,
+                (&mut out, $var),
                 &mut scratch,
             )
         };
@@ -1396,8 +1385,7 @@ fn nufft2_3d_u_rejects_invalid_uncertainties() {
                 },
                 Sign::Plus,
                 1e-6,
-                &mut out,
-                $var,
+                (&mut out, $var),
                 &mut scratch,
             )
         };
@@ -1446,8 +1434,7 @@ fn empty_points_and_large_finite_positions() {
         },
         Sign::Minus,
         1e-9,
-        &mut out,
-        &mut variance,
+        (&mut out, &mut variance),
         &mut scratch,
     )
     .unwrap();
@@ -1463,8 +1450,7 @@ fn empty_points_and_large_finite_positions() {
         },
         Sign::Plus,
         1e-9,
-        &mut [],
-        &mut [],
+        (&mut [], &mut []),
         &mut scratch,
     )
     .unwrap();

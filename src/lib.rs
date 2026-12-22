@@ -10,7 +10,6 @@ mod error;
 mod fft;
 mod float;
 mod grid;
-mod grid_kernel;
 mod line;
 mod nudft;
 mod uncertainty;

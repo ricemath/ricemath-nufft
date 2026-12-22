@@ -1,5 +1,5 @@
 //! Tensor Fourier grids. The last axis varies fastest.
-use crate::{Complex, ComplexVariance, Error, Float, Sign, grid_kernel as kernel};
+use crate::{Complex, ComplexVariance, Error, Float, Sign};
 
 /// Independent standard uncertainties for a tensor transform.
 ///
@@ -562,6 +562,7 @@ pub fn nufft1_2d<T: Float>(
 /// and in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
 /// `std_dev` lists must have one item or one per sample or point, respectively.
 /// Each component must be finite and not negative. Errors name `std_dev`.
+/// `buffers` pairs the value output `out` with its `variance` output.
 /// `variance` must have the output length.
 /// On error, output buffers are unchanged.
 ///
@@ -572,14 +573,10 @@ pub fn nufft1_2d<T: Float>(
 /// let mut scratch = [Complex::ZERO; 1056];
 /// let std_dev = GridStdDev { strengths: &[Complex::new(0.1, 0.2)], points: &[[0.0; 2]] };
 /// let mut variance = [ComplexVariance::ZERO; 1];
-/// nufft1_2d_u(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], std_dev, Sign::Plus, 1e-6, &mut out, &mut variance, &mut scratch)?;
+/// nufft1_2d_u(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], std_dev, Sign::Plus, 1e-6, (&mut out, &mut variance), &mut scratch)?;
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the tensor shape supplements the established uncertainty buffer interface"
-)]
 pub fn nufft1_2d_u<T: Float>(
     points: &[[T; 2]],
     strengths: &[Complex<T>],
@@ -587,10 +584,10 @@ pub fn nufft1_2d_u<T: Float>(
     std_dev: GridStdDev<'_, T, 2>,
     sign: Sign,
     eps: T,
-    out: &mut [Complex<T>],
-    variance: &mut [ComplexVariance<T>],
+    buffers: (&mut [Complex<T>], &mut [ComplexVariance<T>]),
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let (out, variance) = buffers;
     let g = validate(
         points,
         strengths,
@@ -663,6 +660,7 @@ pub fn nufft2_2d<T: Float>(
 /// and in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
 /// `std_dev` lists must have one item or one per sample or point, respectively.
 /// Each component must be finite and not negative. Errors name `std_dev`.
+/// `buffers` pairs the value output `out` with its `variance` output.
 /// `variance` must have the output length.
 /// On error, output buffers are unchanged.
 ///
@@ -673,14 +671,10 @@ pub fn nufft2_2d<T: Float>(
 /// let mut scratch = [Complex::ZERO; 1056];
 /// let std_dev = GridStdDev { strengths: &[Complex::new(0.1, 0.2)], points: &[[0.0; 2]] };
 /// let mut variance = [ComplexVariance::ZERO; 1];
-/// nufft2_2d_u(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], std_dev, Sign::Plus, 1e-6, &mut out, &mut variance, &mut scratch)?;
+/// nufft2_2d_u(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], std_dev, Sign::Plus, 1e-6, (&mut out, &mut variance), &mut scratch)?;
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the tensor shape supplements the established uncertainty buffer interface"
-)]
 pub fn nufft2_2d_u<T: Float>(
     points: &[[T; 2]],
     modes: &[Complex<T>],
@@ -688,10 +682,10 @@ pub fn nufft2_2d_u<T: Float>(
     std_dev: GridStdDev<'_, T, 2>,
     sign: Sign,
     eps: T,
-    out: &mut [Complex<T>],
-    variance: &mut [ComplexVariance<T>],
+    buffers: (&mut [Complex<T>], &mut [ComplexVariance<T>]),
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let (out, variance) = buffers;
     let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     deviations(std_dev, modes.len(), points.len())?;
     length(variance.len(), out.len(), "variance")?;
@@ -762,6 +756,7 @@ pub fn nufft1_3d<T: Float>(
 /// and in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
 /// `std_dev` lists must have one item or one per sample or point, respectively.
 /// Each component must be finite and not negative. Errors name `std_dev`.
+/// `buffers` pairs the value output `out` with its `variance` output.
 /// `variance` must have the output length.
 /// On error, output buffers are unchanged.
 ///
@@ -772,14 +767,10 @@ pub fn nufft1_3d<T: Float>(
 /// let mut scratch = [Complex::ZERO; 32800];
 /// let std_dev = GridStdDev { strengths: &[Complex::new(0.1, 0.2)], points: &[[0.0; 3]] };
 /// let mut variance = [ComplexVariance::ZERO; 1];
-/// nufft1_3d_u(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], std_dev, Sign::Plus, 1e-6, &mut out, &mut variance, &mut scratch)?;
+/// nufft1_3d_u(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], std_dev, Sign::Plus, 1e-6, (&mut out, &mut variance), &mut scratch)?;
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the tensor shape supplements the established uncertainty buffer interface"
-)]
 pub fn nufft1_3d_u<T: Float>(
     points: &[[T; 3]],
     strengths: &[Complex<T>],
@@ -787,10 +778,10 @@ pub fn nufft1_3d_u<T: Float>(
     std_dev: GridStdDev<'_, T, 3>,
     sign: Sign,
     eps: T,
-    out: &mut [Complex<T>],
-    variance: &mut [ComplexVariance<T>],
+    buffers: (&mut [Complex<T>], &mut [ComplexVariance<T>]),
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let (out, variance) = buffers;
     let g = validate(
         points,
         strengths,
@@ -863,6 +854,7 @@ pub fn nufft2_3d<T: Float>(
 /// and in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
 /// `std_dev` lists must have one item or one per sample or point, respectively.
 /// Each component must be finite and not negative. Errors name `std_dev`.
+/// `buffers` pairs the value output `out` with its `variance` output.
 /// `variance` must have the output length.
 /// On error, output buffers are unchanged.
 ///
@@ -873,14 +865,10 @@ pub fn nufft2_3d<T: Float>(
 /// let mut scratch = [Complex::ZERO; 32800];
 /// let std_dev = GridStdDev { strengths: &[Complex::new(0.1, 0.2)], points: &[[0.0; 3]] };
 /// let mut variance = [ComplexVariance::ZERO; 1];
-/// nufft2_3d_u(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], std_dev, Sign::Plus, 1e-6, &mut out, &mut variance, &mut scratch)?;
+/// nufft2_3d_u(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], std_dev, Sign::Plus, 1e-6, (&mut out, &mut variance), &mut scratch)?;
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the tensor shape supplements the established uncertainty buffer interface"
-)]
 pub fn nufft2_3d_u<T: Float>(
     points: &[[T; 3]],
     modes: &[Complex<T>],
@@ -888,10 +876,10 @@ pub fn nufft2_3d_u<T: Float>(
     std_dev: GridStdDev<'_, T, 3>,
     sign: Sign,
     eps: T,
-    out: &mut [Complex<T>],
-    variance: &mut [ComplexVariance<T>],
+    buffers: (&mut [Complex<T>], &mut [ComplexVariance<T>]),
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let (out, variance) = buffers;
     let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     deviations(std_dev, modes.len(), points.len())?;
     length(variance.len(), out.len(), "variance")?;
@@ -899,4 +887,109 @@ pub fn nufft2_3d_u<T: Float>(
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, false);
     positions_two(points, modes, std_dev, shape, sign, variance, scratch, g);
     Ok(())
+}
+
+/// Tensor kernel operations and strided Fourier sums.
+mod kernel {
+
+    use crate::{Complex, Float, Sign, fft};
+    /// An index as a real number. Length validation bounds all indices to 32 bits.
+    pub(super) fn real(i: usize) -> f64 {
+        f64::from(u32::try_from(i).unwrap_or(u32::MAX))
+    }
+
+    /// Reduce the position before multiplication by a frequency or grid length.
+    pub(super) fn angle<T: Float>(x: T) -> f64 {
+        x.to_f64() % core::f64::consts::TAU
+    }
+
+    /// The exponential-of-semicircle kernel at a grid distance.
+    fn kernel(distance: f64, width: usize) -> f64 {
+        let t = distance * 2.0 / real(width);
+        if t.abs() >= 1.0 {
+            return 0.0;
+        }
+        libm::exp(2.3 * real(width) * (libm::sqrt(1.0 - t * t) - 1.0))
+    }
+
+    /// Fourier integral of the kernel. The sine substitution removes the endpoint root.
+    pub(super) fn response(k: f64, len: usize, width: usize) -> f64 {
+        let half = real(width) / 2.0;
+        let step = core::f64::consts::FRAC_PI_2 / 256.0;
+        let mut sum = 0.0;
+        for j in 0..=256 {
+            let theta = real(j) * step;
+            let (s, c) = libm::sincos(theta);
+            let weight = if j == 0 || j == 256 { 0.5 } else { 1.0 };
+            sum += weight
+                * libm::exp(2.3 * real(width) * (c - 1.0))
+                * c
+                * libm::cos(core::f64::consts::TAU * k * half * s / real(len));
+        }
+        2.0 * half * step * sum
+    }
+
+    /// Visit the compact support around one periodic point.
+    pub(super) fn stencil<T: Float>(
+        x: T,
+        len: usize,
+        width: usize,
+        mut visit: impl FnMut(usize, T),
+    ) {
+        let mut position = angle(x) * real(len) / core::f64::consts::TAU;
+        if position < 0.0 {
+            position += real(len);
+        }
+        // The reduced position lies within a validated 32-bit grid.
+        let center = libm::floor(position);
+        for offset in 0..=width {
+            let cell = center + real(offset) - real(width / 2);
+            let wrapped = (cell + real(len)) % real(len);
+            let index = float_index(wrapped);
+            visit(index, T::from_f64(kernel(cell - position, width)));
+        }
+    }
+
+    /// Convert a bounded, non-negative grid coordinate to an index.
+    pub(super) fn float_index(value: f64) -> usize {
+        // Use bit decomposition to avoid a narrowing float cast.
+        let bits = value.to_bits();
+        let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0) - 1023;
+        if exponent < 0 {
+            return 0;
+        }
+        let mantissa = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+        usize::try_from(mantissa >> u32::try_from(52 - exponent).unwrap_or(52)).unwrap_or(0)
+    }
+
+    /// Fourier sum along each axis. The line buffer has the largest axis length.
+    pub(super) fn transform<T: Float, const D: usize>(
+        grid: &mut [Complex<T>],
+        lengths: [usize; D],
+        line: &mut [Complex<T>],
+        sign: Sign,
+    ) {
+        let mut stride = 1;
+        for &length in lengths.iter().rev() {
+            for block in grid.chunks_exact_mut(length * stride) {
+                for offset in 0..stride {
+                    for (j, to) in line.iter_mut().take(length).enumerate() {
+                        *to = block
+                            .get(offset + j * stride)
+                            .copied()
+                            .unwrap_or(Complex::ZERO);
+                    }
+                    if let Some(work) = line.get_mut(..length) {
+                        fft::transform(work, sign);
+                    }
+                    for (j, &value) in line.iter().take(length).enumerate() {
+                        if let Some(to) = block.get_mut(offset + j * stride) {
+                            *to = value;
+                        }
+                    }
+                }
+            }
+            stride *= length;
+        }
+    }
 }
