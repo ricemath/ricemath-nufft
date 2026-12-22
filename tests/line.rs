@@ -640,3 +640,182 @@ fn invalid_arguments_name_the_input_and_preserve_outputs() {
         }]
     );
 }
+
+/// A Gaussian draw from two fixed-generator uniforms.
+#[cfg(test)]
+fn normal(seed: &mut u32) -> f64 {
+    let radius = (-2.0 * random(seed).abs().max(f64::EPSILON).ln()).sqrt();
+    radius * (core::f64::consts::TAU * random(seed)).cos()
+}
+
+#[test]
+fn position_derivatives_match_fixed_seed_monte_carlo() {
+    use ricemath_nufft::{ComplexVariance, InputStdDev, nudft2_direct, nufft1_u, nufft2_u};
+    let points = [-1.3, -0.4, 0.8, 2.1];
+    let modes = [
+        Complex::new(0.8, -0.3),
+        Complex::new(-0.6, 0.9),
+        Complex::new(0.2, 0.4),
+        Complex::new(0.7, -0.8),
+        Complex::new(-0.2, 0.5),
+    ];
+    let position_std = [0.0002];
+    let std_dev = InputStdDev {
+        strengths: &[Complex::ZERO],
+        points: &position_std,
+    };
+    let mut seed = 718;
+    for type1 in [true, false] {
+        let n = if type1 { modes.len() } else { points.len() };
+        let mut base = vec![Complex::ZERO; n];
+        let mut variance = vec![ComplexVariance::ZERO; n];
+        let mut scratch = [Complex::ZERO; 128];
+        if type1 {
+            nufft1_u(
+                &points,
+                &modes[..4],
+                std_dev,
+                Sign::Minus,
+                1e-12,
+                &mut base,
+                &mut variance,
+                &mut scratch,
+            )
+            .unwrap();
+        } else {
+            nufft2_u(
+                &points,
+                &modes,
+                std_dev,
+                Sign::Minus,
+                1e-12,
+                &mut base,
+                &mut variance,
+                &mut scratch,
+            )
+            .unwrap();
+        }
+        let mut moments = vec![[0.0; 5]; n];
+        let mut measured = vec![Complex::ZERO; n];
+        let repetitions = 30_000;
+        for _ in 0..repetitions {
+            let moved = points.map(|x| x + position_std[0] * normal(&mut seed));
+            if type1 {
+                nudft1_direct(&moved, &modes[..4], Sign::Minus, &mut measured).unwrap();
+            } else {
+                nudft2_direct(&moved, &modes, Sign::Minus, &mut measured).unwrap();
+            }
+            for ((value, reference), sum) in measured.iter().zip(&base).zip(&mut moments) {
+                let (a, b) = (value.re - reference.re, value.im - reference.im);
+                for (to, term) in sum.iter_mut().zip([a, b, a * a, b * b, a * b]) {
+                    *to += term;
+                }
+            }
+        }
+        for (sum, expected) in moments.iter().zip(variance) {
+            let count = f64::from(repetitions);
+            let observed = [
+                sum[2] / count - (sum[0] / count).powi(2),
+                sum[3] / count - (sum[1] / count).powi(2),
+                sum[4] / count - sum[0] * sum[1] / count.powi(2),
+            ];
+            let sigma = [
+                (2.0 / count).sqrt() * expected.re,
+                (2.0 / count).sqrt() * expected.im,
+                ((expected.re * expected.im + expected.covariance.powi(2)) / count).sqrt(),
+            ];
+            for ((got, target), error) in observed
+                .into_iter()
+                .zip([expected.re, expected.im, expected.covariance])
+                .zip(sigma)
+            {
+                assert!(
+                    (got - target).abs() < 6.0 * error + 1e-18,
+                    "{got} {target} sampling error {error}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn empty_inputs_periodic_points_and_extreme_finite_points() {
+    use ricemath_nufft::{ComplexVariance, InputStdDev, nudft2_direct, nufft1_u, nufft2_u};
+    let mut scratch = [Complex::ZERO; 128];
+    let mut out = [Complex::new(1.0, 1.0); 3];
+    nufft1(&[], &[], Sign::Plus, 1e-12, &mut out, &mut scratch).unwrap();
+    assert_eq!(out, [Complex::ZERO; 3]);
+    nufft2(&[], &out, Sign::Plus, 1e-12, &mut [], &mut scratch).unwrap();
+    let mut variance = [ComplexVariance::ZERO; 3];
+    nufft1_u(
+        &[],
+        &[],
+        InputStdDev {
+            strengths: &[],
+            points: &[],
+        },
+        Sign::Plus,
+        1e-12,
+        &mut out,
+        &mut variance,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_eq!(variance, [ComplexVariance::ZERO; 3]);
+    nufft2_u(
+        &[],
+        &out,
+        InputStdDev {
+            strengths: &[Complex::ZERO],
+            points: &[],
+        },
+        Sign::Minus,
+        1e-12,
+        &mut [],
+        &mut [],
+        &mut scratch,
+    )
+    .unwrap();
+    let values = [Complex::new(0.1, -0.2); 3];
+    let points = [-f64::MAX, f64::MAX, -0.0];
+    let reduced = points.map(|x| x % core::f64::consts::TAU);
+    let mut other = out;
+    nufft1(&points, &values, Sign::Plus, 1e-12, &mut out, &mut scratch).unwrap();
+    nufft1(
+        &reduced,
+        &values,
+        Sign::Plus,
+        1e-12,
+        &mut other,
+        &mut scratch,
+    )
+    .unwrap();
+    same_bits(&out, &other);
+    nufft2(&points, &values, Sign::Plus, 1e-12, &mut out, &mut scratch).unwrap();
+    nudft2_direct(&points, &values, Sign::Plus, &mut other).unwrap();
+    compare(&out, &other, &values, 1e-12);
+    for sign in [Sign::Minus, Sign::Plus] {
+        nufft1(
+            &[0.2, -2.1],
+            &values[..2],
+            sign,
+            1e-12,
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap();
+        nufft1(
+            &[
+                0.2 + core::f64::consts::TAU * 4.0,
+                -2.1 - core::f64::consts::TAU * 3.0,
+            ],
+            &values[..2],
+            sign,
+            1e-12,
+            &mut other,
+            &mut scratch,
+        )
+        .unwrap();
+        compare(&out, &other, &values, 1e-12);
+    }
+}
