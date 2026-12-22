@@ -8,3 +8,4 @@ Fixture replay and random direct-sum tests are written for both precisions and s
 All six focused tests passed in 28.80 seconds, including every fixture, both precisions, all epsilon decades, direct covariance sums, bit equality, and four fixed-seed Monte Carlo cases. Next add invalid-input coverage and finish lint checks.
 Clippy found only test structure issues; split long uncertainty helpers and kept error tests short. Added named input errors, short buffers, invalid uncertainties, empty points, and large finite coordinates.
 Added all eight API error suites. Their first run exposed output/variance validation order; validate the transform shape before uncertainty buffers. Cached each axis stencil to remove repeated kernel evaluation inside tensor products.
+All 19 grid tests now pass in 25.61 seconds. Invalid arguments leave outputs unchanged. The full gate and release-mode million-point timings are running; fixtures and oracle sources remain unchanged.
