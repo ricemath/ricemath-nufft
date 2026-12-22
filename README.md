@@ -87,6 +87,12 @@ Each strength is `0.7 - 0.2 i`.
 Target axis a at index k is `0.13 k + 0.07 a - 0.4`.
 Both indices start at zero. No other transform library was run.
 
+| Dimensions | Seconds |
+|---|---|
+| 1 | 1.483676 |
+| 2 | 12.373330 |
+| 3 | 226.338587 |
+
 The larger error run uses 4097 sources and 257 targets.
 It uses f64, the plus sign and epsilon 1e-12.
 Source axis a at index j is `0.6 sin(0.37 j + 0.9 a) + 1`.
