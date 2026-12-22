@@ -3,3 +3,4 @@ I will resolve the retained file-scope finding within the allowed Rust module.
 I will preserve the type 3 behavior and run its tests and the project gate.
 The retained helper file is now an inline module in src/targets.rs. Its code is unchanged. Focused tests started before the move.
 Formatting required one line wrap after the move. The helper token text matches its prior form. The full gate is running.
+All 14 focused tests passed in 17.52 seconds. The diff against the merged dependency has no src/targets/kernel.rs entry. The gate has passed lint checks and is running existing tests.
