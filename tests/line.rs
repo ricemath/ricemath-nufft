@@ -223,39 +223,19 @@ fn uncertainty_sums<T: ricemath_nufft::Float>(eps: T) {
             .collect();
         let strengths: Vec<_> = points
             .iter()
-            .map(|_| {
-                Complex::new(
-                    T::from_f64(random(&mut seed)),
-                    T::from_f64(random(&mut seed)),
-                )
-            })
+            .map(|_| random_complex(&mut seed, 1.0, 1.0, false))
             .collect();
         let modes: Vec<_> = (0..n)
-            .map(|_| {
-                Complex::new(
-                    T::from_f64(random(&mut seed)),
-                    T::from_f64(random(&mut seed)),
-                )
-            })
+            .map(|_| random_complex(&mut seed, 1.0, 1.0, false))
             .collect();
         for sign in [Sign::Plus, Sign::Minus] {
             for broadcast in [false, true] {
                 let ps = vec![T::from_f64(0.003); if broadcast { 1 } else { points.len() }];
                 let s: Vec<_> = (0..if broadcast { 1 } else { points.len() })
-                    .map(|_| {
-                        Complex::new(
-                            T::from_f64(0.1 * random(&mut seed).abs()),
-                            T::from_f64(0.07 * random(&mut seed).abs()),
-                        )
-                    })
+                    .map(|_| random_complex(&mut seed, 0.1, 0.07, true))
                     .collect();
                 let ms: Vec<_> = (0..if broadcast { 1 } else { n })
-                    .map(|_| {
-                        Complex::new(
-                            T::from_f64(0.04 * random(&mut seed).abs()),
-                            T::from_f64(0.09 * random(&mut seed).abs()),
-                        )
-                    })
+                    .map(|_| random_complex(&mut seed, 0.04, 0.09, true))
                     .collect();
                 let mut scratch = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
                 let (mut values, mut plain) = (vec![Complex::ZERO; n], vec![Complex::ZERO; n]);
@@ -420,225 +400,229 @@ fn zero_uncertainties_are_exact_zero() {
     }
 }
 
+#[cfg(test)]
+fn named(result: Result<(), ricemath_nufft::Error>, name: &str) {
+    assert!(result.unwrap_err().to_string().contains(name));
+}
+
 #[test]
 fn invalid_arguments_name_the_input_and_preserve_outputs() {
-    use ricemath_nufft::{ComplexVariance, InputStdDev, nudft2_direct, nufft1_u, nufft2_u};
     let point = [0.3];
     let value = [Complex::new(2.0, 1.0)];
     let mut out = [Complex::new(7.0, 8.0)];
     let mut scratch = [Complex::ZERO; 128];
     for eps in [0.0, -1.0, 1.1e-13, 0.11, f64::NAN, f64::INFINITY] {
-        assert!(
-            nufft1(&point, &value, Sign::Plus, eps, &mut out, &mut scratch)
-                .unwrap_err()
-                .to_string()
-                .contains("eps")
+        named(
+            nufft1(&point, &value, Sign::Plus, eps, &mut out, &mut scratch),
+            "eps",
         );
-        assert!(
-            nufft2(&point, &value, Sign::Plus, eps, &mut out, &mut scratch)
-                .unwrap_err()
-                .to_string()
-                .contains("eps")
+        named(
+            nufft2(&point, &value, Sign::Plus, eps, &mut out, &mut scratch),
+            "eps",
         );
     }
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert!(
-            nufft1(&[bad], &value, Sign::Plus, 1e-6, &mut out, &mut scratch)
-                .unwrap_err()
-                .to_string()
-                .contains("points")
+        named(
+            nufft1(&[bad], &value, Sign::Plus, 1e-6, &mut out, &mut scratch),
+            "points",
         );
-        assert!(
-            nufft2(&[bad], &value, Sign::Plus, 1e-6, &mut out, &mut scratch)
-                .unwrap_err()
-                .to_string()
-                .contains("points")
+        named(
+            nufft2(&[bad], &value, Sign::Plus, 1e-6, &mut out, &mut scratch),
+            "points",
         );
         for c in [Complex::new(bad, 0.0), Complex::new(0.0, bad)] {
-            assert!(
-                nufft1(&point, &[c], Sign::Plus, 1e-6, &mut out, &mut scratch)
-                    .unwrap_err()
-                    .to_string()
-                    .contains("strengths")
+            named(
+                nufft1(&point, &[c], Sign::Plus, 1e-6, &mut out, &mut scratch),
+                "strengths",
             );
-            assert!(
-                nufft2(&point, &[c], Sign::Plus, 1e-6, &mut out, &mut scratch)
-                    .unwrap_err()
-                    .to_string()
-                    .contains("modes")
+            named(
+                nufft2(&point, &[c], Sign::Plus, 1e-6, &mut out, &mut scratch),
+                "modes",
             );
         }
     }
-    assert!(
-        nufft1(&point, &[], Sign::Plus, 1e-6, &mut out, &mut scratch)
-            .unwrap_err()
-            .to_string()
-            .contains("strengths")
+    assert_eq!(out, [Complex::new(7.0, 8.0)]);
+}
+
+#[test]
+fn invalid_shapes_and_short_buffers() {
+    use ricemath_nufft::nudft2_direct;
+    let point = [0.3];
+    let value = [Complex::new(2.0, 1.0)];
+    let mut out = [Complex::new(7.0, 8.0)];
+    let mut scratch = [Complex::ZERO; 128];
+    named(
+        nufft1(&point, &[], Sign::Plus, 1e-6, &mut out, &mut scratch),
+        "strengths",
     );
-    assert!(
-        nufft1(&point, &value, Sign::Plus, 1e-6, &mut [], &mut scratch)
-            .unwrap_err()
-            .to_string()
-            .contains("out")
+    named(
+        nufft1(&point, &value, Sign::Plus, 1e-6, &mut [], &mut scratch),
+        "out",
     );
-    assert!(
-        nufft2(&point, &value, Sign::Plus, 1e-6, &mut [], &mut scratch)
-            .unwrap_err()
-            .to_string()
-            .contains("out")
+    named(
+        nufft2(&point, &value, Sign::Plus, 1e-6, &mut [], &mut scratch),
+        "out",
     );
-    assert!(
-        nufft2(&point, &[], Sign::Plus, 1e-6, &mut out, &mut scratch)
-            .unwrap_err()
-            .to_string()
-            .contains("modes")
+    named(
+        nufft2(&point, &[], Sign::Plus, 1e-6, &mut out, &mut scratch),
+        "modes",
     );
-    assert!(
-        nudft2_direct(&point, &[], Sign::Plus, &mut out)
-            .unwrap_err()
-            .to_string()
-            .contains("modes")
+    named(nudft2_direct(&point, &[], Sign::Plus, &mut out), "modes");
+    named(nudft2_direct(&point, &value, Sign::Plus, &mut []), "out");
+    named(
+        nudft2_direct(&[f64::NAN], &value, Sign::Plus, &mut out),
+        "points",
+    );
+    named(
+        nudft2_direct(
+            &point,
+            &[Complex::new(f64::INFINITY, 0.0)],
+            Sign::Plus,
+            &mut out,
+        ),
+        "modes",
     );
     assert!(nufft_scratch_len(usize::MAX, 1e-6).is_err());
+    assert!(nufft_scratch_len(0, 1e-6).is_err());
+    assert!(nufft_scratch_len(1, 1e-6_f32).is_err());
     let needed = nufft_scratch_len(1, 1e-6).unwrap();
     for len in [0, 1, needed - 1] {
-        assert!(
+        named(
             nufft1(
                 &point,
                 &value,
                 Sign::Plus,
                 1e-6,
                 &mut out,
-                &mut scratch[..len]
-            )
-            .unwrap_err()
-            .to_string()
-            .contains("scratch")
+                &mut scratch[..len],
+            ),
+            "scratch",
         );
-        assert!(
+        named(
             nufft2(
                 &point,
                 &value,
                 Sign::Plus,
                 1e-6,
                 &mut out,
-                &mut scratch[..len]
-            )
-            .unwrap_err()
-            .to_string()
-            .contains("scratch")
+                &mut scratch[..len],
+            ),
+            "scratch",
         );
     }
-    let mut variance = [ComplexVariance {
+    assert_eq!(out, [Complex::new(7.0, 8.0)]);
+}
+
+#[cfg(test)]
+fn uncertainty_error(
+    std_dev: ricemath_nufft::InputStdDev<'_, f64>,
+    variance_len: usize,
+    scratch_len: usize,
+    name: &str,
+) {
+    use ricemath_nufft::{ComplexVariance, nufft1_u, nufft2_u};
+    let initial = ComplexVariance {
         re: 7.0,
         im: 8.0,
         covariance: 9.0,
-    }];
-    for bad in [-1.0, f64::NAN, f64::INFINITY] {
-        for std_dev in [
+    };
+    let mut variance = vec![initial; variance_len];
+    let mut scratch = vec![Complex::ZERO; scratch_len];
+    let mut out = [Complex::new(7.0, 8.0)];
+    let point = [0.3];
+    let value = [Complex::new(2.0, 1.0)];
+    named(
+        nufft1_u(
+            &point,
+            &value,
+            std_dev,
+            Sign::Plus,
+            1e-6,
+            &mut out,
+            &mut variance,
+            &mut scratch,
+        ),
+        name,
+    );
+    assert_eq!(out, [Complex::new(7.0, 8.0)]);
+    assert!(variance.iter().all(|v| *v == initial));
+    named(
+        nufft2_u(
+            &point,
+            &value,
+            std_dev,
+            Sign::Plus,
+            1e-6,
+            &mut out,
+            &mut variance,
+            &mut scratch,
+        ),
+        name,
+    );
+    assert_eq!(out, [Complex::new(7.0, 8.0)]);
+    assert!(variance.iter().all(|v| *v == initial));
+}
+
+#[test]
+fn invalid_uncertainties_name_std_dev() {
+    use ricemath_nufft::InputStdDev;
+    for bad in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        uncertainty_error(
             InputStdDev {
                 strengths: &[Complex::new(bad, 0.0)],
                 points: &[0.0],
             },
+            1,
+            128,
+            "std_dev",
+        );
+        uncertainty_error(
             InputStdDev {
                 strengths: &[Complex::new(0.0, bad)],
                 points: &[0.0],
             },
+            1,
+            128,
+            "std_dev",
+        );
+        uncertainty_error(
             InputStdDev {
                 strengths: &[Complex::ZERO],
                 points: &[bad],
             },
-        ] {
-            assert!(
-                nufft1_u(
-                    &point,
-                    &value,
-                    std_dev,
-                    Sign::Plus,
-                    1e-6,
-                    &mut out,
-                    &mut variance,
-                    &mut scratch
-                )
-                .unwrap_err()
-                .to_string()
-                .contains("std_dev")
-            );
-            assert!(
-                nufft2_u(
-                    &point,
-                    &value,
-                    std_dev,
-                    Sign::Plus,
-                    1e-6,
-                    &mut out,
-                    &mut variance,
-                    &mut scratch
-                )
-                .unwrap_err()
-                .to_string()
-                .contains("std_dev")
-            );
-        }
-    }
-    for std_dev in [
-        InputStdDev {
-            strengths: &[],
-            points: &[0.0],
-        },
-        InputStdDev {
-            strengths: &[Complex::ZERO],
-            points: &[],
-        },
-        InputStdDev {
-            strengths: &[Complex::ZERO; 2],
-            points: &[0.0],
-        },
-        InputStdDev {
-            strengths: &[Complex::ZERO],
-            points: &[0.0; 2],
-        },
-    ] {
-        assert!(
-            nufft1_u(
-                &point,
-                &value,
-                std_dev,
-                Sign::Plus,
-                1e-6,
-                &mut out,
-                &mut variance,
-                &mut scratch
-            )
-            .unwrap_err()
-            .to_string()
-            .contains("std_dev")
-        );
-        assert!(
-            nufft2_u(
-                &point,
-                &value,
-                std_dev,
-                Sign::Plus,
-                1e-6,
-                &mut out,
-                &mut variance,
-                &mut scratch
-            )
-            .unwrap_err()
-            .to_string()
-            .contains("std_dev")
+            1,
+            128,
+            "std_dev",
         );
     }
-    assert_eq!(out, [Complex::new(7.0, 8.0)]);
-    assert_eq!(
-        variance,
-        [ComplexVariance {
-            re: 7.0,
-            im: 8.0,
-            covariance: 9.0
-        }]
-    );
+    for strengths in [&[][..], &[Complex::ZERO; 2][..]] {
+        uncertainty_error(
+            InputStdDev {
+                strengths,
+                points: &[0.0],
+            },
+            1,
+            128,
+            "std_dev",
+        );
+    }
+    for points in [&[][..], &[0.0; 2][..]] {
+        uncertainty_error(
+            InputStdDev {
+                strengths: &[Complex::ZERO],
+                points,
+            },
+            1,
+            128,
+            "std_dev",
+        );
+    }
+    let valid = InputStdDev {
+        strengths: &[Complex::ZERO],
+        points: &[0.0],
+    };
+    uncertainty_error(valid, 0, 128, "variance");
+    uncertainty_error(valid, 1, 0, "scratch");
 }
 
 /// A Gaussian draw from two fixed-generator uniforms.
@@ -712,29 +696,7 @@ fn position_derivatives_match_fixed_seed_monte_carlo() {
                 }
             }
         }
-        for (sum, expected) in moments.iter().zip(variance) {
-            let count = f64::from(repetitions);
-            let observed = [
-                sum[2] / count - (sum[0] / count).powi(2),
-                sum[3] / count - (sum[1] / count).powi(2),
-                sum[4] / count - sum[0] * sum[1] / count.powi(2),
-            ];
-            let sigma = [
-                (2.0 / count).sqrt() * expected.re,
-                (2.0 / count).sqrt() * expected.im,
-                ((expected.re * expected.im + expected.covariance.powi(2)) / count).sqrt(),
-            ];
-            for ((got, target), error) in observed
-                .into_iter()
-                .zip([expected.re, expected.im, expected.covariance])
-                .zip(sigma)
-            {
-                assert!(
-                    (got - target).abs() < 6.0 * error + 1e-18,
-                    "{got} {target} sampling error {error}"
-                );
-            }
-        }
+        monte_carlo_close(&moments, &variance, repetitions);
     }
 }
 
@@ -817,5 +779,48 @@ fn empty_inputs_periodic_points_and_extreme_finite_points() {
         )
         .unwrap();
         compare(&out, &other, &values, 1e-12);
+    }
+}
+
+#[cfg(test)]
+fn random_complex<T: ricemath_nufft::Float>(
+    seed: &mut u32,
+    a: f64,
+    b: f64,
+    positive: bool,
+) -> Complex<T> {
+    let (x, y) = (random(seed), random(seed));
+    let (x, y) = if positive { (x.abs(), y.abs()) } else { (x, y) };
+    Complex::new(T::from_f64(a * x), T::from_f64(b * y))
+}
+
+#[cfg(test)]
+fn monte_carlo_close(
+    moments: &[[f64; 5]],
+    variance: &[ricemath_nufft::ComplexVariance<f64>],
+    repetitions: i32,
+) {
+    for (sum, expected) in moments.iter().zip(variance) {
+        let count = f64::from(repetitions);
+        let observed = [
+            sum[2] / count - (sum[0] / count).powi(2),
+            sum[3] / count - (sum[1] / count).powi(2),
+            sum[4] / count - sum[0] * sum[1] / count.powi(2),
+        ];
+        let sigma = [
+            (2.0 / count).sqrt() * expected.re,
+            (2.0 / count).sqrt() * expected.im,
+            ((expected.re * expected.im + expected.covariance.powi(2)) / count).sqrt(),
+        ];
+        for ((got, target), error) in observed
+            .into_iter()
+            .zip([expected.re, expected.im, expected.covariance])
+            .zip(sigma)
+        {
+            assert!(
+                (got - target).abs() < 6.0 * error + 1e-18,
+                "{got} {target} sampling error {error}"
+            );
+        }
     }
 }
