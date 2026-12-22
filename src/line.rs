@@ -2,7 +2,9 @@
 use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
 
 /// An index as a real number. Length validation bounds all indices to 32 bits.
-fn real(i: usize) -> f64 { f64::from(u32::try_from(i).unwrap_or(u32::MAX)) }
+fn real(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap_or(u32::MAX))
+}
 
 /// An error for one input rule.
 fn invalid(name: &'static str, reason: &'static str) -> Error {
@@ -11,20 +13,34 @@ fn invalid(name: &'static str, reason: &'static str) -> Error {
 
 /// The kernel width and the smallest grid length.
 fn geometry<T: Float>(n: usize, eps: T) -> Result<(usize, usize), Error> {
-    let minimum = if T::EPSILON.to_f64() > 1e-10 { 1e-5 } else { 1e-12 };
-    if !eps.is_finite() || eps.to_f64() < minimum || eps.to_f64() > 0.1 {
-        return Err(invalid("eps", "must be between the precision limit and 0.1"));
+    let minimum = if T::EPSILON.to_f64() > 1e-10 {
+        1e-5
+    } else {
+        1e-12
+    };
+    if !eps.is_finite() || eps < T::from_f64(minimum) || eps > T::from_f64(0.1) {
+        return Err(invalid(
+            "eps",
+            "must be between the precision limit and 0.1",
+        ));
     }
-    if n == 0 { return Err(invalid("modes", "must not be empty")); }
+    if n == 0 {
+        return Err(invalid("modes", "must not be empty"));
+    }
     let mut width = 7;
     let mut threshold = 0.1;
     while threshold > eps.to_f64() * 1.000_001 {
         threshold *= 0.1;
         width += 1;
     }
-    let grid = n.max(width).checked_next_power_of_two().and_then(|v| v.checked_mul(2))
+    let grid = n
+        .max(width)
+        .checked_next_power_of_two()
+        .and_then(|v| v.checked_mul(2))
         .filter(|&v| u32::try_from(v).is_ok())
-        .ok_or(Error::Overflow { function: "nufft_scratch_len" })?;
+        .ok_or(Error::Overflow {
+            function: "nufft_scratch_len",
+        })?;
     Ok((width, grid))
 }
 
@@ -49,11 +65,22 @@ pub fn nufft_scratch_len<T: Float>(n: usize, eps: T) -> Result<usize, Error> {
 }
 
 /// Check finite inputs and the output shape before any output is changed.
-fn inputs<T: Float>(points: &[T], values: &[Complex<T>], expected: usize, name: &'static str) -> Result<(), Error> {
+fn inputs<T: Float>(
+    points: &[T],
+    values: &[Complex<T>],
+    expected: usize,
+    name: &'static str,
+) -> Result<(), Error> {
     if values.len() != expected {
-        return Err(Error::Length { name, expected, found: values.len() });
+        return Err(Error::Length {
+            name,
+            expected,
+            found: values.len(),
+        });
     }
-    if !points.iter().all(|x| x.is_finite()) { return Err(invalid("points", "must be finite")); }
+    if !points.iter().all(|x| x.is_finite()) {
+        return Err(invalid("points", "must be finite"));
+    }
     if !values.iter().all(|c| c.re.is_finite() && c.im.is_finite()) {
         return Err(invalid(name, "must be finite"));
     }
@@ -61,20 +88,32 @@ fn inputs<T: Float>(points: &[T], values: &[Complex<T>], expected: usize, name: 
 }
 
 /// Select the grid prefix without a slice panic.
-fn work<T: Float>(scratch: &mut [Complex<T>], n: usize, eps: T) -> Result<(&mut [Complex<T>], usize), Error> {
+fn work<T: Float>(
+    scratch: &mut [Complex<T>],
+    n: usize,
+    eps: T,
+) -> Result<(&mut [Complex<T>], usize), Error> {
     let (width, len) = geometry(n, eps)?;
     let found = scratch.len();
-    let grid = scratch.get_mut(..len).ok_or(Error::Length { name: "scratch", expected: len, found })?;
+    let grid = scratch.get_mut(..len).ok_or(Error::Length {
+        name: "scratch",
+        expected: len,
+        found,
+    })?;
     Ok((grid, width))
 }
 
 /// Reduce the position before multiplication by a frequency or grid length.
-fn angle<T: Float>(x: T) -> f64 { x.to_f64() % core::f64::consts::TAU }
+fn angle<T: Float>(x: T) -> f64 {
+    x.to_f64() % core::f64::consts::TAU
+}
 
 /// The exponential-of-semicircle kernel at a grid distance.
 fn kernel(distance: f64, width: usize) -> f64 {
     let t = distance * 2.0 / real(width);
-    if t.abs() >= 1.0 { return 0.0; }
+    if t.abs() >= 1.0 {
+        return 0.0;
+    }
     libm::exp(2.3 * real(width) * (libm::sqrt(1.0 - t * t) - 1.0))
 }
 
@@ -87,7 +126,9 @@ fn response(k: f64, len: usize, width: usize) -> f64 {
         let theta = real(j) * step;
         let (s, c) = libm::sincos(theta);
         let weight = if j == 0 || j == 256 { 0.5 } else { 1.0 };
-        sum += weight * libm::exp(2.3 * real(width) * (c - 1.0)) * c
+        sum += weight
+            * libm::exp(2.3 * real(width) * (c - 1.0))
+            * c
             * libm::cos(core::f64::consts::TAU * k * half * s / real(len));
     }
     2.0 * half * step * sum
@@ -96,7 +137,9 @@ fn response(k: f64, len: usize, width: usize) -> f64 {
 /// Visit the compact support around one periodic point.
 fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl FnMut(usize, T)) {
     let mut position = angle(x) * real(len) / core::f64::consts::TAU;
-    if position < 0.0 { position += real(len); }
+    if position < 0.0 {
+        position += real(len);
+    }
     // The reduced position lies within a validated 32-bit grid.
     let center = libm::floor(position);
     for offset in 0..=width {
@@ -112,19 +155,29 @@ fn float_index(value: f64) -> usize {
     // Use bit decomposition to avoid a narrowing float cast.
     let bits = value.to_bits();
     let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0) - 1023;
-    if exponent < 0 { return 0; }
+    if exponent < 0 {
+        return 0;
+    }
     let mantissa = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
     usize::try_from(mantissa >> u32::try_from(52 - exponent).unwrap_or(52)).unwrap_or(0)
 }
 
 /// Spread generated strengths and take their Fourier sum.
-fn spread<T: Float>(points: &[T], coefficient: impl Fn(usize) -> Complex<T>, sign: Sign, grid: &mut [Complex<T>], width: usize) {
+fn spread<T: Float>(
+    points: &[T],
+    coefficient: impl Fn(usize) -> Complex<T>,
+    sign: Sign,
+    grid: &mut [Complex<T>],
+    width: usize,
+) {
     grid.fill(Complex::ZERO);
     let len = grid.len();
     for (j, &x) in points.iter().enumerate() {
         let c = coefficient(j);
         stencil(x, len, width, |i, weight| {
-            if let Some(to) = grid.get_mut(i) { *to = *to + c * Complex::new(weight, T::ZERO); }
+            if let Some(to) = grid.get_mut(i) {
+                *to = *to + c * Complex::new(weight, T::ZERO);
+            }
         });
     }
     fft::transform(grid, sign);
@@ -132,13 +185,20 @@ fn spread<T: Float>(points: &[T], coefficient: impl Fn(usize) -> Complex<T>, sig
 
 /// Select a signed Fourier frequency from the periodic grid.
 fn frequency_index(i: usize, middle: usize, len: usize) -> usize {
-    if i >= middle { i - middle } else { len - (middle - i) }
+    if i >= middle {
+        i - middle
+    } else {
+        len - (middle - i)
+    }
 }
 
 /// Deconvolve one Fourier coefficient.
 fn coefficient<T: Float>(grid: &[Complex<T>], i: usize, middle: usize, width: usize) -> Complex<T> {
     let k = real(i) - real(middle);
-    let value = grid.get(frequency_index(i, middle, grid.len())).copied().unwrap_or(Complex::ZERO);
+    let value = grid
+        .get(frequency_index(i, middle, grid.len()))
+        .copied()
+        .unwrap_or(Complex::ZERO);
     let scale = T::from_f64(1.0 / response(k, grid.len(), width));
     value * Complex::new(scale, T::ZERO)
 }
@@ -160,18 +220,41 @@ fn coefficient<T: Float>(grid: &[Complex<T>], i: usize, middle: usize, width: us
 /// assert!((out[1].re - 1.0_f64).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-pub fn nufft1<T: Float>(points: &[T], strengths: &[Complex<T>], sign: Sign, eps: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn nufft1<T: Float>(
+    points: &[T],
+    strengths: &[Complex<T>],
+    sign: Sign,
+    eps: T,
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     inputs(points, strengths, points.len(), "strengths")?;
-    if out.is_empty() { return Err(invalid("out", "must not be empty")); }
+    if out.is_empty() {
+        return Err(invalid("out", "must not be empty"));
+    }
     let (grid, width) = work(scratch, out.len(), eps)?;
-    spread(points, |j| strengths.get(j).copied().unwrap_or(Complex::ZERO), sign, grid, width);
+    spread(
+        points,
+        |j| strengths.get(j).copied().unwrap_or(Complex::ZERO),
+        sign,
+        grid,
+        width,
+    );
     let middle = out.len() / 2;
-    for (i, to) in out.iter_mut().enumerate() { *to = coefficient(grid, i, middle, width); }
+    for (i, to) in out.iter_mut().enumerate() {
+        *to = coefficient(grid, i, middle, width);
+    }
     Ok(())
 }
 
 /// Fill the grid with deconvolved modes and take its Fourier sum.
-fn mode_grid<T: Float>(n: usize, value: impl Fn(usize) -> Complex<T>, sign: Sign, grid: &mut [Complex<T>], width: usize) {
+fn mode_grid<T: Float>(
+    n: usize,
+    value: impl Fn(usize) -> Complex<T>,
+    sign: Sign,
+    grid: &mut [Complex<T>],
+    width: usize,
+) {
     grid.fill(Complex::ZERO);
     let len = grid.len();
     for i in 0..n {
@@ -187,7 +270,9 @@ fn mode_grid<T: Float>(n: usize, value: impl Fn(usize) -> Complex<T>, sign: Sign
 fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> Complex<T> {
     let mut sum = Complex::ZERO;
     stencil(x, grid.len(), width, |i, weight| {
-        if let Some(&v) = grid.get(i) { sum = sum + v * Complex::new(weight, T::ZERO); }
+        if let Some(&v) = grid.get(i) {
+            sum = sum + v * Complex::new(weight, T::ZERO);
+        }
     });
     sum
 }
@@ -208,18 +293,39 @@ fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> Complex<T> 
 /// assert!((out[0].re - 2.0_f64).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-pub fn nufft2<T: Float>(points: &[T], modes: &[Complex<T>], sign: Sign, eps: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn nufft2<T: Float>(
+    points: &[T],
+    modes: &[Complex<T>],
+    sign: Sign,
+    eps: T,
+    out: &mut [Complex<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
     inputs(points, modes, modes.len(), "modes")?;
     output_len(out.len(), points.len(), "out")?;
     let (grid, width) = work(scratch, modes.len(), eps)?;
-    mode_grid(modes.len(), |i| modes.get(i).copied().unwrap_or(Complex::ZERO), sign, grid, width);
-    for (&x, to) in points.iter().zip(out) { *to = interpolate(x, grid, width); }
+    mode_grid(
+        modes.len(),
+        |i| modes.get(i).copied().unwrap_or(Complex::ZERO),
+        sign,
+        grid,
+        width,
+    );
+    for (&x, to) in points.iter().zip(out) {
+        *to = interpolate(x, grid, width);
+    }
     Ok(())
 }
 
 /// Check an output length.
 fn output_len(found: usize, expected: usize, name: &'static str) -> Result<(), Error> {
-    if found != expected { return Err(Error::Length { name, expected, found }); }
+    if found != expected {
+        return Err(Error::Length {
+            name,
+            expected,
+            found,
+        });
+    }
     Ok(())
 }
 
@@ -238,10 +344,20 @@ fn output_len(found: usize, expected: usize, name: &'static str) -> Result<(), E
 /// assert_eq!(out[0].re, 2.0);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
-pub fn nudft2_direct<T: Float>(points: &[T], modes: &[Complex<T>], sign: Sign, out: &mut [Complex<T>]) -> Result<(), Error> {
+pub fn nudft2_direct<T: Float>(
+    points: &[T],
+    modes: &[Complex<T>],
+    sign: Sign,
+    out: &mut [Complex<T>],
+) -> Result<(), Error> {
     inputs(points, modes, modes.len(), "modes")?;
     output_len(out.len(), points.len(), "out")?;
-    if modes.is_empty() || u32::try_from(modes.len()).is_err() { return Err(invalid("modes", "length must fit in 32 bits and not be zero")); }
+    if modes.is_empty() || u32::try_from(modes.len()).is_err() {
+        return Err(invalid(
+            "modes",
+            "length must fit in 32 bits and not be zero",
+        ));
+    }
     let direction = if sign == Sign::Plus { 1.0 } else { -1.0 };
     for (&x, to) in points.iter().zip(out) {
         let mut sum = Complex::ZERO;
@@ -250,6 +366,220 @@ pub fn nudft2_direct<T: Float>(points: &[T], modes: &[Complex<T>], sign: Sign, o
             sum = sum + c * Complex::new(T::from_f64(coss), T::from_f64(s));
         }
         *to = sum;
+    }
+    Ok(())
+}
+
+/// Validate one uncertainty list. Both lists use the argument name `std_dev`.
+fn deviations<T: Float>(
+    std_dev: InputStdDev<'_, T>,
+    samples: usize,
+    points: usize,
+) -> Result<(), Error> {
+    for (found, expected) in [
+        (std_dev.strengths.len(), samples),
+        (std_dev.points.len(), points),
+    ] {
+        if found != 1 && found != expected {
+            return Err(Error::Length {
+                name: "std_dev",
+                expected,
+                found,
+            });
+        }
+    }
+    let good = |v: T| v.is_finite() && v >= T::ZERO;
+    if !std_dev.strengths.iter().all(|v| good(v.re) && good(v.im))
+        || !std_dev.points.iter().copied().all(good)
+    {
+        return Err(invalid("std_dev", "must be finite and not negative"));
+    }
+    Ok(())
+}
+
+/// Broadcast a standard uncertainty after validation.
+fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
+    values
+        .get(if values.len() == 1 { 0 } else { i })
+        .copied()
+        .unwrap_or(zero)
+}
+
+/// Type 1 with independent strength and position uncertainties.
+///
+/// Strength variances are exact linear propagation. Position variances use the first
+/// derivative and require `abs(k) * std_dev.points[j]` small compared with one.
+/// Each list has one item or one item per point. The strength items hold the standard
+/// uncertainties of the real and imaginary parts. The output values have the same
+/// bits as [`nufft1`]. Variances use Fourier sums at twice each mode.
+/// Scratch must have [`nufft_scratch_len`] elements for `2 * out.len() + 1` modes.
+///
+/// # Errors
+/// The errors of [`nufft1`], plus errors naming `std_dev` for invalid uncertainties
+/// or their lengths, and `variance` for a wrong output length. Outputs are unchanged.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, Sign, nufft1_u};
+/// let mut out = [Complex::ZERO];
+/// let mut variance = [ComplexVariance::ZERO];
+/// let s = InputStdDev { strengths: &[Complex::new(0.1, 0.1)], points: &[0.0] };
+/// nufft1_u(&[0.0], &[Complex::new(1.0, 0.0)], s, Sign::Plus, 1e-6, &mut out, &mut variance, &mut [Complex::ZERO; 64])?;
+/// assert!((variance[0].re - 0.01_f64).abs() < 1e-6);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft1_u<T: Float>(
+    points: &[T],
+    strengths: &[Complex<T>],
+    std_dev: InputStdDev<'_, T>,
+    sign: Sign,
+    eps: T,
+    out: &mut [Complex<T>],
+    variance: &mut [ComplexVariance<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    deviations(std_dev, points.len(), points.len())?;
+    output_len(variance.len(), out.len(), "variance")?;
+    let doubled = out
+        .len()
+        .checked_mul(2)
+        .and_then(|n| n.checked_add(1))
+        .ok_or(Error::Overflow {
+            function: "nufft1_u",
+        })?;
+    work(scratch, doubled, eps)?;
+    nufft1(points, strengths, sign, eps, out, scratch)?;
+    let (grid, width) = work(scratch, doubled, eps)?;
+    let half = T::from_f64(0.5);
+    let mut total = T::ZERO;
+    for j in 0..points.len() {
+        let s = deviation(std_dev.strengths, j, Complex::ZERO);
+        total = total + s.re * s.re + s.im * s.im;
+    }
+    spread(
+        points,
+        |j| {
+            let s = deviation(std_dev.strengths, j, Complex::ZERO);
+            Complex::new(s.re * s.re - s.im * s.im, T::ZERO)
+        },
+        sign,
+        grid,
+        width,
+    );
+    let middle = out.len() / 2;
+    for (i, to) in variance.iter_mut().enumerate() {
+        let q = coefficient(grid, 2 * i, 2 * middle, width);
+        *to = ComplexVariance {
+            re: half * (total + q.re),
+            im: half * (total - q.re),
+            covariance: half * q.im,
+        };
+    }
+    let mut moved_total = T::ZERO;
+    for (j, &c) in strengths.iter().enumerate() {
+        let p = deviation(std_dev.points, j, T::ZERO);
+        moved_total = moved_total + p * p * (c.re * c.re + c.im * c.im);
+    }
+    spread(
+        points,
+        |j| {
+            let p = deviation(std_dev.points, j, T::ZERO);
+            let c = strengths.get(j).copied().unwrap_or(Complex::ZERO);
+            c * c * Complex::new(p * p, T::ZERO)
+        },
+        sign,
+        grid,
+        width,
+    );
+    for (i, to) in variance.iter_mut().enumerate() {
+        let q = coefficient(grid, 2 * i, 2 * middle, width);
+        let k = T::from_f64(real(i) - real(middle));
+        let factor = half * k * k;
+        to.re = to.re + factor * (moved_total - q.re);
+        to.im = to.im + factor * (moved_total + q.re);
+        to.covariance = to.covariance - factor * q.im;
+    }
+    Ok(())
+}
+
+/// Type 2 with independent mode and output-position uncertainties.
+///
+/// `std_dev.strengths` has one pair per mode or one pair for all modes.
+/// `std_dev.points` has one value per output point or one value for all points.
+/// Mode variances are exact linear propagation. Position variances use the first
+/// derivative from one further transform with factors `i k`. A position error
+/// contributes only to its own output. Values have the same bits as [`nufft2`].
+///
+/// # Errors
+/// The errors of [`nufft2`], plus `std_dev` for invalid uncertainties or lengths,
+/// and `variance` for a wrong output length. Outputs are unchanged on error.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, Sign, nufft2_u};
+/// let mut out = [Complex::ZERO];
+/// let mut variance = [ComplexVariance::ZERO];
+/// let s = InputStdDev { strengths: &[Complex::new(0.1, 0.1)], points: &[0.0] };
+/// nufft2_u(&[0.0], &[Complex::new(1.0, 0.0)], s, Sign::Plus, 1e-6, &mut out, &mut variance, &mut [Complex::ZERO; 64])?;
+/// assert!((variance[0].im - 0.01_f64).abs() < 1e-6);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft2_u<T: Float>(
+    points: &[T],
+    modes: &[Complex<T>],
+    std_dev: InputStdDev<'_, T>,
+    sign: Sign,
+    eps: T,
+    out: &mut [Complex<T>],
+    variance: &mut [ComplexVariance<T>],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    deviations(std_dev, modes.len(), points.len())?;
+    output_len(variance.len(), points.len(), "variance")?;
+    nufft2(points, modes, sign, eps, out, scratch)?;
+    let (grid, width) = work(scratch, modes.len(), eps)?;
+    let mut total = T::ZERO;
+    for j in 0..modes.len() {
+        let s = deviation(std_dev.strengths, j, Complex::ZERO);
+        total = total + s.re * s.re + s.im * s.im;
+    }
+    mode_grid(
+        modes.len(),
+        |j| {
+            let s = deviation(std_dev.strengths, j, Complex::ZERO);
+            Complex::new(s.re * s.re - s.im * s.im, T::ZERO)
+        },
+        sign,
+        grid,
+        width,
+    );
+    let half = T::from_f64(0.5);
+    for (&x, to) in points.iter().zip(variance.iter_mut()) {
+        let doubled = T::from_f64(2.0 * angle(x));
+        let q = interpolate(doubled, grid, width);
+        *to = ComplexVariance {
+            re: half * (total + q.re),
+            im: half * (total - q.re),
+            covariance: half * q.im,
+        };
+    }
+    mode_grid(
+        modes.len(),
+        |j| {
+            let c = modes.get(j).copied().unwrap_or(Complex::ZERO);
+            let k = T::from_f64(real(j) - real(modes.len() / 2));
+            Complex::new(-k * c.im, k * c.re)
+        },
+        sign,
+        grid,
+        width,
+    );
+    for (j, (&x, to)) in points.iter().zip(variance).enumerate() {
+        let p = deviation(std_dev.points, j, T::ZERO);
+        let d = interpolate(x, grid, width) * Complex::new(p, T::ZERO);
+        to.re = to.re + d.re * d.re;
+        to.im = to.im + d.im * d.im;
+        to.covariance = to.covariance + d.re * d.im;
     }
     Ok(())
 }

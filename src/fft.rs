@@ -24,8 +24,10 @@ pub(crate) fn transform<T: Float>(values: &mut [Complex<T>], sign: Sign) {
         for block in values.chunks_exact_mut(width) {
             let (left, right) = block.split_at_mut(half);
             for (j, (a, b)) in left.iter_mut().zip(right).enumerate() {
-                let angle = direction * core::f64::consts::TAU
-                    * f64::from(u32::try_from(j).unwrap_or(u32::MAX)) / denom;
+                let angle = direction
+                    * core::f64::consts::TAU
+                    * f64::from(u32::try_from(j).unwrap_or(u32::MAX))
+                    / denom;
                 let (sin, cos) = libm::sincos(angle);
                 let turned = *b * Complex::new(T::from_f64(cos), T::from_f64(sin));
                 let first = *a;
@@ -33,7 +35,9 @@ pub(crate) fn transform<T: Float>(values: &mut [Complex<T>], sign: Sign) {
                 *b = first - turned;
             }
         }
-        if width == n { break; }
+        if width == n {
+            break;
+        }
         width *= 2;
     }
 }
