@@ -648,7 +648,7 @@ fn position_uncertainty_monte_carlo_fixed_seed() {
     .unwrap();
     let mut seed = 881;
     let mut mean = Complex::ZERO;
-    let mut observed = ComplexVariance::ZERO;
+    let mut observed: ComplexVariance<f64> = ComplexVariance::ZERO;
     let samples = 40_000;
     for _ in 0..samples {
         // Uniform perturbations have unit variance after scaling by sqrt(3).
