@@ -253,12 +253,12 @@ fn compare<T: Float>(a: &[Complex<T>], b: &[Complex<T>], eps: T, values: &[Compl
 }
 
 #[cfg(test)]
-fn properties<T: Float, const D: usize>(shape: [usize; D], powers: i32) {
+fn properties<T: Float, const D: usize>(shape: [usize; D], powers: core::ops::RangeInclusive<i32>) {
     let mut seed = 711;
     let points: Vec<[T; D]> = (0..7)
         .map(|_| core::array::from_fn(|_| T::from_f64(50.0 * random(&mut seed))))
         .collect();
-    for power in 1..=powers {
+    for power in powers {
         let eps = T::from_f64(10.0_f64.powi(-power));
         for sign in [Sign::Minus, Sign::Plus] {
             for kind in [1, 2] {
@@ -291,13 +291,13 @@ fn properties<T: Float, const D: usize>(shape: [usize; D], powers: i32) {
 
 #[test]
 fn random_shapes_all_eps_f64() {
-    properties::<f64, 2>([5, 7], 12);
-    properties::<f64, 3>([1, 5, 2], 12);
+    properties::<f64, 2>([5, 7], 1..=12);
+    properties::<f64, 3>([1, 5, 2], 1..=12);
 }
 #[test]
 fn random_shapes_all_eps_f32() {
-    properties::<f32, 2>([7, 2], 5);
-    properties::<f32, 3>([3, 1, 5], 5);
+    properties::<f32, 2>([7, 2], 1..=5);
+    properties::<f32, 3>([3, 1, 5], 1..=5);
 }
 
 #[cfg(test)]
@@ -1488,4 +1488,12 @@ fn empty_points_and_large_finite_positions() {
         Err(Error::Overflow { .. })
     ));
     assert!(nufft_grid_scratch_len([1], 1e-6_f64).is_err());
+}
+
+#[test]
+fn larger_shapes_match_direct_sums() {
+    properties::<f64, 2>([19, 23], 12..=12);
+    properties::<f64, 3>([7, 9, 11], 12..=12);
+    properties::<f32, 2>([19, 23], 5..=5);
+    properties::<f32, 3>([7, 9, 11], 5..=5);
 }
