@@ -29,5 +29,5 @@ pub use grid::{
     nufft2_2d_u, nufft2_3d, nufft2_3d_u,
 };
 
-pub use targets::{nufft3, nufft3_scratch_len, nufft3_u};
 pub use plan::{ModeOrder, Plan1, nufft1_batch, nufft1_batch_u, nufft2_batch, nufft2_batch_u};
+pub use targets::{nufft3, nufft3_scratch_len, nufft3_u};

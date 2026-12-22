@@ -193,7 +193,12 @@ fn frequency_index(i: usize, middle: usize, len: usize) -> usize {
 }
 
 /// Deconvolve one Fourier coefficient.
-pub(crate) fn coefficient<T: Float>(grid: &[Complex<T>], i: usize, middle: usize, width: usize) -> Complex<T> {
+pub(crate) fn coefficient<T: Float>(
+    grid: &[Complex<T>],
+    i: usize,
+    middle: usize,
+    width: usize,
+) -> Complex<T> {
     let k = real(i) - real(middle);
     let value = grid
         .get(frequency_index(i, middle, grid.len()))

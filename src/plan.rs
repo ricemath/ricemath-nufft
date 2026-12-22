@@ -1,8 +1,8 @@
 //! Plans: the points are sorted into grid cells one time, then used for many vectors.
 
 use crate::line::{
-    cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid,
-    nufft1_u, nufft2_u, output_len, stencil, work,
+    cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid, nufft1_u,
+    nufft2_u, output_len, stencil, work,
 };
 use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
 
@@ -150,7 +150,12 @@ impl<'a, T: Float> Plan1<'a, T> {
         let (n, mode_order) = (self.n, self.mode_order);
         mode_grid(
             n,
-            |i| modes.get(target(mode_order, i, n)).copied().unwrap_or(Complex::ZERO),
+            |i| {
+                modes
+                    .get(target(mode_order, i, n))
+                    .copied()
+                    .unwrap_or(Complex::ZERO)
+            },
             self.sign,
             grid,
             width,
@@ -229,9 +234,9 @@ fn vector_of<T>(all: &[T], k: usize, each: usize) -> &[T] {
 
 /// The lengths of a batch.
 fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Result<(), Error> {
-    let expected = count.checked_mul(each).ok_or(Error::Overflow {
-        function: "batch",
-    })?;
+    let expected = count
+        .checked_mul(each)
+        .ok_or(Error::Overflow { function: "batch" })?;
     output_len(found, expected, name)
 }
 
@@ -315,7 +320,9 @@ pub fn nufft2_batch<T: Float>(
     let mut plan = Plan1::new(n, eps, sign, mode_order, order, scratch)?;
     plan.set_points(points)?;
     for k in 0..count {
-        let to = out.get_mut(k * points.len()..(k + 1) * points.len()).unwrap_or(&mut []);
+        let to = out
+            .get_mut(k * points.len()..(k + 1) * points.len())
+            .unwrap_or(&mut []);
         plan.execute2(vector_of(modes, k, n), to)?;
     }
     Ok(())
@@ -324,7 +331,10 @@ pub fn nufft2_batch<T: Float>(
 /// Check that the batch uncertainties do not depend on the vector.
 fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
     if std_dev.points.iter().any(|&p| p != T::ZERO) {
-        return Err(invalid("std_dev", "point uncertainties must be zero in a batch"));
+        return Err(invalid(
+            "std_dev",
+            "point uncertainties must be zero in a batch",
+        ));
     }
     Ok(())
 }
@@ -362,7 +372,12 @@ pub fn nufft1_batch_u<T: Float>(
     let mut plan = Plan1::new(n, eps, sign, mode_order, order, scratch)?;
     plan.set_points(points)?;
     let first = out.get_mut(..n).unwrap_or(&mut []);
-    plan.execute1_u(vector_of(strengths, 0, points.len()), std_dev, first, variance)?;
+    plan.execute1_u(
+        vector_of(strengths, 0, points.len()),
+        std_dev,
+        first,
+        variance,
+    )?;
     for k in 1..count {
         let to = out.get_mut(k * n..(k + 1) * n).unwrap_or(&mut []);
         plan.execute1(vector_of(strengths, k, points.len()), to)?;
