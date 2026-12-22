@@ -711,3 +711,298 @@ fn position_derivatives_match_fixed_seed_monte_carlo() {
     monte_carlo([2, 1, 3], 1);
     monte_carlo([2, 1, 3], 2);
 }
+
+#[cfg(test)]
+fn error_named(result: Result<(),Error>, name: &str) {
+    match result { Err(Error::Length{name:got,..}|Error::InvalidInput{name:got,..})=>assert_eq!(got,name), other=>panic!("expected {name}, got {other:?}") }
+}
+
+#[test]
+fn nufft1_2d_rejects_invalid_inputs() {
+    let shape=[1;2];let points=[[0.1_f64;2]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft1_2d($p,$v,$sh,Sign::Plus,$eps,$out,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&values,[0;2],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft1_2d_u_rejects_invalid_inputs() {
+    let shape=[1;2];let points=[[0.1_f64;2]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    let mut variance=[ComplexVariance {re:19.0,im:20.0,covariance:21.0}];
+    let errors=[Complex::new(0.1,0.2)];let moved=[[0.01;2]];
+    let std_dev=GridStdDev{strengths:&errors,points:&moved};
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft1_2d_u($p,$v,$sh,std_dev,Sign::Plus,$eps,$out,&mut variance,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&values,[0;2],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+    assert_eq!(variance[0].re.to_bits(),19.0_f64.to_bits());
+}
+
+#[test]
+fn nufft2_2d_rejects_invalid_inputs() {
+    let shape=[1;2];let points=[[0.1_f64;2]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft2_2d($p,$v,$sh,Sign::Plus,$eps,$out,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&values,[0;2],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft2_2d_u_rejects_invalid_inputs() {
+    let shape=[1;2];let points=[[0.1_f64;2]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    let mut variance=[ComplexVariance {re:19.0,im:20.0,covariance:21.0}];
+    let errors=[Complex::new(0.1,0.2)];let moved=[[0.01;2]];
+    let std_dev=GridStdDev{strengths:&errors,points:&moved};
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft2_2d_u($p,$v,$sh,std_dev,Sign::Plus,$eps,$out,&mut variance,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;2]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&values,[0;2],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+    assert_eq!(variance[0].re.to_bits(),19.0_f64.to_bits());
+}
+
+#[test]
+fn nufft1_2d_u_rejects_invalid_uncertainties() {
+    let mut out=[Complex::new(17.0,18.0)];let mut variance=[ComplexVariance::ZERO];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len([1;2],1e-6).unwrap()];
+    macro_rules! call { ($s:expr,$p:expr,$var:expr) => {
+        nufft1_2d_u(&[[0.1;2]],&[Complex::new(0.2,0.3)],[1;2],GridStdDev{strengths:$s,points:$p},Sign::Plus,1e-6,&mut out,$var,&mut scratch)
+    }; }
+    error_named(call!(&[],&[[0.0;2]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO;2],&[[0.0;2]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;2];2],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;2]],&mut []),"variance");
+    for bad in [-0.1,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
+        error_named(call!(&[Complex::new(bad,0.0)],&[[0.0;2]],&mut variance),"std_dev");
+        error_named(call!(&[Complex::new(0.0,bad)],&[[0.0;2]],&mut variance),"std_dev");
+        for axis in 0..2 {
+            let mut moved=[[0.0;2]];moved[0][axis]=bad;
+            error_named(call!(&[Complex::ZERO],&moved,&mut variance),"std_dev");
+        }
+    }
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft2_2d_u_rejects_invalid_uncertainties() {
+    let mut out=[Complex::new(17.0,18.0)];let mut variance=[ComplexVariance::ZERO];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len([1;2],1e-6).unwrap()];
+    macro_rules! call { ($s:expr,$p:expr,$var:expr) => {
+        nufft2_2d_u(&[[0.1;2]],&[Complex::new(0.2,0.3)],[1;2],GridStdDev{strengths:$s,points:$p},Sign::Plus,1e-6,&mut out,$var,&mut scratch)
+    }; }
+    error_named(call!(&[],&[[0.0;2]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO;2],&[[0.0;2]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;2];2],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;2]],&mut []),"variance");
+    for bad in [-0.1,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
+        error_named(call!(&[Complex::new(bad,0.0)],&[[0.0;2]],&mut variance),"std_dev");
+        error_named(call!(&[Complex::new(0.0,bad)],&[[0.0;2]],&mut variance),"std_dev");
+        for axis in 0..2 {
+            let mut moved=[[0.0;2]];moved[0][axis]=bad;
+            error_named(call!(&[Complex::ZERO],&moved,&mut variance),"std_dev");
+        }
+    }
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft1_3d_rejects_invalid_inputs() {
+    let shape=[1;3];let points=[[0.1_f64;3]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft1_3d($p,$v,$sh,Sign::Plus,$eps,$out,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&values,[0;3],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft1_3d_u_rejects_invalid_inputs() {
+    let shape=[1;3];let points=[[0.1_f64;3]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    let mut variance=[ComplexVariance {re:19.0,im:20.0,covariance:21.0}];
+    let errors=[Complex::new(0.1,0.2)];let moved=[[0.01;3]];
+    let std_dev=GridStdDev{strengths:&errors,points:&moved};
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft1_3d_u($p,$v,$sh,std_dev,Sign::Plus,$eps,$out,&mut variance,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"strengths");
+    error_named(call!(&points,&values,[0;3],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+    assert_eq!(variance[0].re.to_bits(),19.0_f64.to_bits());
+}
+
+#[test]
+fn nufft2_3d_rejects_invalid_inputs() {
+    let shape=[1;3];let points=[[0.1_f64;3]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft2_3d($p,$v,$sh,Sign::Plus,$eps,$out,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&values,[0;3],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft2_3d_u_rejects_invalid_inputs() {
+    let shape=[1;3];let points=[[0.1_f64;3]];let values=[Complex::new(0.2,0.3)];
+    let mut out=[Complex::new(17.0,18.0)];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len(shape,1e-6).unwrap()];
+    let mut variance=[ComplexVariance {re:19.0,im:20.0,covariance:21.0}];
+    let errors=[Complex::new(0.1,0.2)];let moved=[[0.01;3]];
+    let std_dev=GridStdDev{strengths:&errors,points:&moved};
+    macro_rules! call { ($p:expr,$v:expr,$sh:expr,$eps:expr,$out:expr,$scratch:expr) => {
+        nufft2_3d_u($p,$v,$sh,std_dev,Sign::Plus,$eps,$out,&mut variance,$scratch)
+    } }; }
+    error_named(call!(&[[f64::NAN;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&[[f64::INFINITY;3]],&values,shape,1e-6,&mut out,&mut scratch),"points");
+    error_named(call!(&points,&[],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&[Complex::new(f64::NAN,0.0)],shape,1e-6,&mut out,&mut scratch),"modes");
+    error_named(call!(&points,&values,[0;3],1e-6,&mut out,&mut scratch),"shape");
+    error_named(call!(&points,&values,shape,f64::NAN,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-15,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,0.2,&mut out,&mut scratch),"eps");
+    error_named(call!(&points,&values,shape,1e-6,&mut [],&mut scratch),"out");
+    error_named(call!(&points,&values,shape,1e-6,&mut out,&mut []),"scratch");
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+    assert_eq!(variance[0].re.to_bits(),19.0_f64.to_bits());
+}
+
+#[test]
+fn nufft1_3d_u_rejects_invalid_uncertainties() {
+    let mut out=[Complex::new(17.0,18.0)];let mut variance=[ComplexVariance::ZERO];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len([1;3],1e-6).unwrap()];
+    macro_rules! call { ($s:expr,$p:expr,$var:expr) => {
+        nufft1_3d_u(&[[0.1;3]],&[Complex::new(0.2,0.3)],[1;3],GridStdDev{strengths:$s,points:$p},Sign::Plus,1e-6,&mut out,$var,&mut scratch)
+    }; }
+    error_named(call!(&[],&[[0.0;3]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO;2],&[[0.0;3]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;3];2],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;3]],&mut []),"variance");
+    for bad in [-0.1,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
+        error_named(call!(&[Complex::new(bad,0.0)],&[[0.0;3]],&mut variance),"std_dev");
+        error_named(call!(&[Complex::new(0.0,bad)],&[[0.0;3]],&mut variance),"std_dev");
+        for axis in 0..3 {
+            let mut moved=[[0.0;3]];moved[0][axis]=bad;
+            error_named(call!(&[Complex::ZERO],&moved,&mut variance),"std_dev");
+        }
+    }
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn nufft2_3d_u_rejects_invalid_uncertainties() {
+    let mut out=[Complex::new(17.0,18.0)];let mut variance=[ComplexVariance::ZERO];
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len([1;3],1e-6).unwrap()];
+    macro_rules! call { ($s:expr,$p:expr,$var:expr) => {
+        nufft2_3d_u(&[[0.1;3]],&[Complex::new(0.2,0.3)],[1;3],GridStdDev{strengths:$s,points:$p},Sign::Plus,1e-6,&mut out,$var,&mut scratch)
+    }; }
+    error_named(call!(&[],&[[0.0;3]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO;2],&[[0.0;3]],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;3];2],&mut variance),"std_dev");
+    error_named(call!(&[Complex::ZERO],&[[0.0;3]],&mut []),"variance");
+    for bad in [-0.1,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
+        error_named(call!(&[Complex::new(bad,0.0)],&[[0.0;3]],&mut variance),"std_dev");
+        error_named(call!(&[Complex::new(0.0,bad)],&[[0.0;3]],&mut variance),"std_dev");
+        for axis in 0..3 {
+            let mut moved=[[0.0;3]];moved[0][axis]=bad;
+            error_named(call!(&[Complex::ZERO],&moved,&mut variance),"std_dev");
+        }
+    }
+    assert_eq!(out,[Complex::new(17.0,18.0)]);
+}
+
+#[test]
+fn empty_points_and_large_finite_positions() {
+    let mut scratch=vec![Complex::ZERO;nufft_grid_scratch_len([1,1,1],1e-9).unwrap()];
+    let mut out=[Complex::new(5.0_f64,6.0)];let mut variance=[ComplexVariance::ZERO];
+    nufft1_3d_u(&[],&[],[1,1,1],GridStdDev{strengths:&[],points:&[]},Sign::Minus,1e-9,&mut out,&mut variance,&mut scratch).unwrap();
+    assert_eq!(out,[Complex::ZERO]);assert_eq!(variance,[ComplexVariance::ZERO]);
+    nufft2_3d_u(&[],&[Complex::ZERO],[1,1,1],GridStdDev{strengths:&[Complex::ZERO],points:&[]},Sign::Plus,1e-9,&mut [],&mut [],&mut scratch).unwrap();
+    nufft1_3d(&[[f64::MAX,-f64::MAX,0.0]],&[Complex::new(2.0,0.0)],[1,1,1],Sign::Plus,1e-9,&mut out,&mut scratch).unwrap();
+    assert!((out[0].re-2.0).abs()<1e-8);
+    assert!(matches!(nufft_grid_scratch_len([usize::MAX;3],1e-6_f64),Err(Error::Overflow{..})));
+    assert!(matches!(nufft_grid_scratch_len([usize::MAX;2],1e-6_f64),Err(Error::Overflow{..})));
+    assert!(nufft_grid_scratch_len([1],1e-6_f64).is_err());
+}
