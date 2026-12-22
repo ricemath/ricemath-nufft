@@ -227,6 +227,28 @@ impl<'a, T: Float> Plan1<'a, T> {
     }
 }
 
+/// The shape of a batch: how many vectors, and how to transform each.
+#[derive(Debug, Clone, Copy)]
+pub struct BatchSetup<T> {
+    /// The number of vectors. It must not be zero.
+    pub count: usize,
+    /// The sign of the exponent.
+    pub sign: Sign,
+    /// The tolerance, see [`crate::nufft_scratch_len`].
+    pub eps: T,
+    /// The order of the modes in the input or the output.
+    pub mode_order: ModeOrder,
+}
+
+/// The memory of the caller for a batch.
+#[derive(Debug)]
+pub struct Memory<'a, T> {
+    /// Point numbers; at least as long as the points.
+    pub order: &'a mut [usize],
+    /// The grid, see [`crate::nufft_scratch_len`].
+    pub scratch: &'a mut [Complex<T>],
+}
+
 /// Split a batch of `count` vectors of `each` items.
 fn vector_of<T>(all: &[T], k: usize, each: usize) -> &[T] {
     all.get(k * each..(k + 1) * each).unwrap_or(&[])
@@ -250,24 +272,28 @@ fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Res
 ///
 /// # Examples
 /// ```
-/// use ricemath_nufft::{Complex, ModeOrder, Sign, nufft1_batch};
+/// use ricemath_nufft::{BatchSetup, Complex, Memory, ModeOrder, Sign, nufft1_batch};
 /// let mut out = [Complex::ZERO; 6];
-/// nufft1_batch(&[0.0], &[Complex::new(1.0, 0.0); 2], 2, Sign::Plus, 1e-6_f64, ModeOrder::Rising,
-///     &mut out, &mut [0], &mut [Complex::ZERO; 64])?;
+/// let setup = BatchSetup { count: 2, sign: Sign::Plus, eps: 1e-6_f64, mode_order: ModeOrder::Rising };
+/// let memory = Memory { order: &mut [0], scratch: &mut [Complex::ZERO; 64] };
+/// nufft1_batch(&[0.0], &[Complex::new(1.0, 0.0); 2], setup, &mut out, memory)?;
 /// assert!((out[4].re - 1.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
 pub fn nufft1_batch<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
-    count: usize,
-    sign: Sign,
-    eps: T,
-    mode_order: ModeOrder,
+    setup: BatchSetup<T>,
     out: &mut [Complex<T>],
-    order: &mut [usize],
-    scratch: &mut [Complex<T>],
+    memory: Memory<'_, T>,
 ) -> Result<(), Error> {
+    let BatchSetup {
+        count,
+        sign,
+        eps,
+        mode_order,
+    } = setup;
+    let Memory { order, scratch } = memory;
     if count == 0 {
         return Err(invalid("count", "must not be zero"));
     }
@@ -293,24 +319,28 @@ pub fn nufft1_batch<T: Float>(
 ///
 /// # Examples
 /// ```
-/// use ricemath_nufft::{Complex, ModeOrder, Sign, nufft2_batch};
+/// use ricemath_nufft::{BatchSetup, Complex, Memory, ModeOrder, Sign, nufft2_batch};
 /// let mut out = [Complex::ZERO; 2];
-/// nufft2_batch(&[0.0], &[Complex::new(1.0, 0.0); 6], 2, Sign::Plus, 1e-6_f64, ModeOrder::Fft,
-///     &mut out, &mut [0], &mut [Complex::ZERO; 64])?;
+/// let setup = BatchSetup { count: 2, sign: Sign::Plus, eps: 1e-6_f64, mode_order: ModeOrder::Fft };
+/// let memory = Memory { order: &mut [0], scratch: &mut [Complex::ZERO; 64] };
+/// nufft2_batch(&[0.0], &[Complex::new(1.0, 0.0); 6], setup, &mut out, memory)?;
 /// assert!((out[1].re - 3.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
 pub fn nufft2_batch<T: Float>(
     points: &[T],
     modes: &[Complex<T>],
-    count: usize,
-    sign: Sign,
-    eps: T,
-    mode_order: ModeOrder,
+    setup: BatchSetup<T>,
     out: &mut [Complex<T>],
-    order: &mut [usize],
-    scratch: &mut [Complex<T>],
+    memory: Memory<'_, T>,
 ) -> Result<(), Error> {
+    let BatchSetup {
+        count,
+        sign,
+        eps,
+        mode_order,
+    } = setup;
+    let Memory { order, scratch } = memory;
     if count == 0 {
         return Err(invalid("count", "must not be zero"));
     }
@@ -351,17 +381,20 @@ pub fn nufft1_batch_u<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
     std_dev: InputStdDev<'_, T>,
-    count: usize,
-    sign: Sign,
-    eps: T,
-    mode_order: ModeOrder,
+    setup: BatchSetup<T>,
     out: &mut [Complex<T>],
     variance: &mut [ComplexVariance<T>],
-    order: &mut [usize],
-    scratch: &mut [Complex<T>],
+    memory: Memory<'_, T>,
 ) -> Result<(), Error> {
     shared(std_dev)?;
     deviations(std_dev, points.len(), points.len())?;
+    let BatchSetup {
+        count,
+        sign,
+        eps,
+        mode_order,
+    } = setup;
+    let Memory { order, scratch } = memory;
     if count == 0 {
         return Err(invalid("count", "must not be zero"));
     }
@@ -396,21 +429,28 @@ pub fn nufft2_batch_u<T: Float>(
     points: &[T],
     modes: &[Complex<T>],
     std_dev: InputStdDev<'_, T>,
-    count: usize,
-    sign: Sign,
-    eps: T,
+    setup: BatchSetup<T>,
     out: &mut [Complex<T>],
     variance: &mut [ComplexVariance<T>],
-    order: &mut [usize],
-    scratch: &mut [Complex<T>],
+    memory: Memory<'_, T>,
 ) -> Result<(), Error> {
     shared(std_dev)?;
+    let BatchSetup {
+        count,
+        sign,
+        eps,
+        mode_order,
+    } = setup;
+    let Memory { order, scratch } = memory;
     if count == 0 {
         return Err(invalid("count", "must not be zero"));
     }
     let n = modes.len() / count;
     batch_len(count, n, modes.len(), "modes")?;
     batch_len(count, points.len(), out.len(), "out")?;
+    if mode_order != ModeOrder::Rising {
+        return Err(invalid("mode_order", "must be Rising for uncertainties"));
+    }
     let mut plan = Plan1::new(n, eps, sign, ModeOrder::Rising, order, scratch)?;
     plan.set_points(points)?;
     let m = points.len();

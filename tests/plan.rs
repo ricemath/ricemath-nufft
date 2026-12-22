@@ -3,9 +3,9 @@
 mod common;
 
 use ricemath_nufft::{
-    Complex, ComplexVariance, Error, Float, InputStdDev, ModeOrder, Plan1, Sign, nudft1_direct,
-    nudft1_direct_u, nufft_scratch_len, nufft1_batch, nufft1_batch_u, nufft1_u, nufft2_batch,
-    nufft2_batch_u,
+    BatchSetup, Complex, ComplexVariance, Error, Float, InputStdDev, Memory, ModeOrder, Plan1,
+    Sign, nudft1_direct, nudft1_direct_u, nufft_scratch_len, nufft1_batch, nufft1_batch_u,
+    nufft1_u, nufft2_batch, nufft2_batch_u,
 };
 
 #[cfg(test)]
@@ -111,13 +111,17 @@ fn property_sizes_batches_and_type2() {
                 nufft1_batch(
                     &points,
                     &strengths,
-                    count,
-                    Sign::Minus,
-                    1e-10,
-                    mode_order,
+                    BatchSetup {
+                        count: count,
+                        sign: Sign::Minus,
+                        eps: 1e-10,
+                        mode_order: mode_order,
+                    },
                     &mut out,
-                    &mut vec![0; m],
-                    &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+                    Memory {
+                        order: &mut vec![0; m],
+                        scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+                    },
                 )
                 .unwrap();
                 for k in 0..count {
@@ -125,13 +129,17 @@ fn property_sizes_batches_and_type2() {
                     nufft1_batch(
                         &points,
                         &strengths[k * m..(k + 1) * m],
-                        1,
-                        Sign::Minus,
-                        1e-10,
-                        mode_order,
+                        BatchSetup {
+                            count: 1,
+                            sign: Sign::Minus,
+                            eps: 1e-10,
+                            mode_order: mode_order,
+                        },
                         &mut single,
-                        &mut vec![0; m],
-                        &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+                        Memory {
+                            order: &mut vec![0; m],
+                            scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+                        },
                     )
                     .unwrap();
                     assert_eq!(&out[k * n..(k + 1) * n], &single[..]);
@@ -160,13 +168,17 @@ fn property_sizes_batches_and_type2() {
                 nufft2_batch(
                     &points,
                     &modes,
-                    count,
-                    Sign::Plus,
-                    1e-10,
-                    mode_order,
+                    BatchSetup {
+                        count: count,
+                        sign: Sign::Plus,
+                        eps: 1e-10,
+                        mode_order: mode_order,
+                    },
                     &mut got,
-                    &mut vec![0; m],
-                    &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+                    Memory {
+                        order: &mut vec![0; m],
+                        scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+                    },
                 )
                 .unwrap();
                 for k in 0..count {
@@ -279,25 +291,33 @@ fn errors_name_the_argument() {
     let e = nufft1_batch(
         &[0.0],
         &ok[..1],
-        0,
-        Sign::Plus,
-        1e-6,
-        ModeOrder::Rising,
+        BatchSetup {
+            count: 0,
+            sign: Sign::Plus,
+            eps: 1e-6,
+            mode_order: ModeOrder::Rising,
+        },
         &mut o,
-        &mut [0],
-        &mut scratch,
+        Memory {
+            order: &mut [0],
+            scratch: &mut scratch,
+        },
     );
     assert_eq!(name(e.unwrap_err()), "count");
     let e = nufft2_batch(
         &[0.0],
         &ok,
-        2,
-        Sign::Plus,
-        1e-6,
-        ModeOrder::Rising,
+        BatchSetup {
+            count: 2,
+            sign: Sign::Plus,
+            eps: 1e-6,
+            mode_order: ModeOrder::Rising,
+        },
         &mut o,
-        &mut [0],
-        &mut scratch,
+        Memory {
+            order: &mut [0],
+            scratch: &mut scratch,
+        },
     );
     assert_eq!(name(e.unwrap_err()), "out");
 }
@@ -335,14 +355,18 @@ fn std_dev_errors_name_std_dev() {
             &points,
             &c,
             bad,
-            1,
-            Sign::Plus,
-            1e-8,
-            ModeOrder::Rising,
+            BatchSetup {
+                count: 1,
+                sign: Sign::Plus,
+                eps: 1e-8,
+                mode_order: ModeOrder::Rising,
+            },
             &mut out,
             &mut v,
-            &mut [0; 3],
-            &mut scratch,
+            Memory {
+                order: &mut [0; 3],
+                scratch: &mut scratch,
+            },
         )
         .unwrap_err();
         assert!(
@@ -364,13 +388,18 @@ fn std_dev_errors_name_std_dev() {
             &points,
             &c[..3],
             bad,
-            1,
-            Sign::Plus,
-            1e-8,
+            BatchSetup {
+                count: 1,
+                sign: Sign::Plus,
+                eps: 1e-8,
+                mode_order: ModeOrder::Rising,
+            },
             &mut o2,
             &mut v2,
-            &mut [0; 3],
-            &mut scratch,
+            Memory {
+                order: &mut [0; 3],
+                scratch: &mut scratch,
+            },
         );
         if bad.points.len() != 2 {
             assert!(matches!(
@@ -411,26 +440,34 @@ fn uncertainty_agrees_with_direct_sum_and_has_same_bits() {
             &points,
             &strengths,
             std_dev,
-            count,
-            Sign::Plus,
-            1e-12,
-            mode_order,
+            BatchSetup {
+                count: count,
+                sign: Sign::Plus,
+                eps: 1e-12,
+                mode_order: mode_order,
+            },
             &mut out,
             &mut variance,
-            &mut vec![0; m],
-            &mut scratch,
+            Memory {
+                order: &mut vec![0; m],
+                scratch: &mut scratch,
+            },
         )
         .unwrap();
         nufft1_batch(
             &points,
             &strengths,
-            count,
-            Sign::Plus,
-            1e-12,
-            mode_order,
+            BatchSetup {
+                count: count,
+                sign: Sign::Plus,
+                eps: 1e-12,
+                mode_order: mode_order,
+            },
             &mut plain,
-            &mut vec![0; m],
-            &mut scratch,
+            Memory {
+                order: &mut vec![0; m],
+                scratch: &mut scratch,
+            },
         )
         .unwrap();
         assert_eq!(out, plain);
@@ -470,26 +507,35 @@ fn uncertainty_agrees_with_direct_sum_and_has_same_bits() {
         &points,
         modes,
         sd,
-        1,
-        Sign::Plus,
-        1e-12,
+        BatchSetup {
+            count: 1,
+            sign: Sign::Plus,
+            eps: 1e-12,
+            mode_order: ModeOrder::Rising,
+        },
         &mut out,
         &mut var,
-        &mut vec![0; m],
-        &mut scratch,
+        Memory {
+            order: &mut vec![0; m],
+            scratch: &mut scratch,
+        },
     )
     .unwrap();
     let mut plain = vec![Complex::ZERO; m];
     nufft2_batch(
         &points,
         modes,
-        1,
-        Sign::Plus,
-        1e-12,
-        ModeOrder::Rising,
+        BatchSetup {
+            count: 1,
+            sign: Sign::Plus,
+            eps: 1e-12,
+            mode_order: ModeOrder::Rising,
+        },
         &mut plain,
-        &mut vec![0; m],
-        &mut scratch,
+        Memory {
+            order: &mut vec![0; m],
+            scratch: &mut scratch,
+        },
     )
     .unwrap();
     assert_eq!(out, plain);
