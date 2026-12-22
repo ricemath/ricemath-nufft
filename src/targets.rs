@@ -96,7 +96,7 @@ fn geometry<T: Float, const D: usize>(
         let (x, xr) = range(points, axis);
         let (s, sr) = range(targets, axis);
         let h = if sr > 0.0 {
-            core::f64::consts::PI / (4.0 * sr)
+            (core::f64::consts::FRAC_PI_4 / sr).min(xr.max(1.0))
         } else {
             xr.max(1.0)
         };
