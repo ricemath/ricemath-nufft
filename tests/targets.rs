@@ -75,3 +75,109 @@ fn fixtures_3d() {
     replay::<f64, 3>(1e-12);
     replay::<f32, 3>(1e-5);
 }
+
+#[cfg(test)]
+fn random(seed: &mut u32) -> f64 {
+    *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+    f64::from(*seed) / f64::from(u32::MAX) * 2.0 - 1.0
+}
+
+#[cfg(test)]
+fn direct<T: Float, const D: usize>(
+    points: &[[T; D]],
+    strengths: &[Complex<T>],
+    targets: &[[T; D]],
+    sign: Sign,
+) -> Vec<Complex<T>> {
+    targets
+        .iter()
+        .map(|s| {
+            points
+                .iter()
+                .zip(strengths)
+                .fold(Complex::ZERO, |sum, (p, &c)| {
+                    let phase: f64 = p
+                        .iter()
+                        .zip(s)
+                        .map(|(&p, &s)| p.to_f64() * s.to_f64())
+                        .sum();
+                    let (sn, cs) = phase.sin_cos();
+                    sum + c * Complex::new(
+                        T::from_f64(cs),
+                        T::from_f64(if sign == Sign::Plus { sn } else { -sn }),
+                    )
+                })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+fn property<T: Float, const D: usize>(eps: T, count: usize, target_count: usize, offset: f64) {
+    let mut seed = 183;
+    let points: Vec<[T; D]> = (0..count)
+        .map(|_| core::array::from_fn(|_| T::from_f64(0.3 * random(&mut seed) + offset)))
+        .collect();
+    let targets: Vec<[T; D]> = (0..target_count)
+        .map(|_| core::array::from_fn(|_| T::from_f64(0.7 * random(&mut seed) - offset)))
+        .collect();
+    let strengths: Vec<_> = (0..count)
+        .map(|_| {
+            Complex::new(
+                T::from_f64(random(&mut seed)),
+                T::from_f64(random(&mut seed)),
+            )
+        })
+        .collect();
+    let mut scratch = vec![Complex::ZERO; nufft3_scratch_len(&points, &targets, eps).unwrap()];
+    let mut out = vec![Complex::ZERO; targets.len()];
+    for sign in [Sign::Plus, Sign::Minus] {
+        nufft3(
+            &points,
+            &strengths,
+            &targets,
+            sign,
+            eps,
+            &mut out,
+            &mut scratch,
+        )
+        .unwrap();
+        let expected = direct(&points, &strengths, &targets, sign);
+        let error: f64 = out
+            .iter()
+            .zip(&expected)
+            .map(|(a, b)| {
+                (a.re.to_f64() - b.re.to_f64()).powi(2) + (a.im.to_f64() - b.im.to_f64()).powi(2)
+            })
+            .sum();
+        let norm: f64 = expected
+            .iter()
+            .map(|v| v.re.to_f64().powi(2) + v.im.to_f64().powi(2))
+            .sum();
+        assert!(
+            error.sqrt() <= 10.0 * eps.to_f64() * norm.sqrt(),
+            "D={D} eps={} relative={}",
+            eps.to_f64(),
+            (error / norm).sqrt()
+        );
+    }
+}
+
+#[test]
+fn random_fast_1d() {
+    for eps in [0.1, 1e-6, 1e-12] {
+        property::<f64, 1>(eps, 67, 65, 10.0);
+    }
+    property::<f32, 1>(1e-5, 67, 65, 10.0);
+}
+#[test]
+fn random_fast_2d() {
+    for eps in [0.1, 1e-6, 1e-12] {
+        property::<f64, 2>(eps, 67, 65, 1.0);
+    }
+    property::<f32, 2>(1e-5, 67, 65, 1.0);
+}
+#[test]
+fn random_fast_3d() {
+    property::<f64, 3>(1e-12, 67, 65, 1.0);
+    property::<f32, 3>(1e-5, 67, 65, 1.0);
+}
