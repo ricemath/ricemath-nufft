@@ -304,33 +304,7 @@ fn uncertainty<T: Float, const D: usize>(eps: T, count: usize, target_count: usi
             }
         }
     }
-    for std_dev in [
-        GridStdDev {
-            strengths: &[Complex::ZERO],
-            points: &[[T::ZERO; D]],
-        },
-        GridStdDev {
-            strengths: &vec![Complex::ZERO; count],
-            points: &vec![[T::ZERO; D]; count],
-        },
-    ] {
-        nufft3_u(
-            &points,
-            &strengths,
-            &targets,
-            std_dev,
-            Sign::Plus,
-            eps,
-            (&mut out, &mut variance),
-            &mut scratch,
-        )
-        .unwrap();
-        assert!(
-            variance
-                .iter()
-                .all(|v| v.re == T::ZERO && v.im == T::ZERO && v.covariance == T::ZERO)
-        );
-    }
+    zero_uncertainty(&points, &strengths, &targets, eps, &mut scratch);
 }
 
 #[test]
@@ -357,7 +331,7 @@ fn uncertainty_fast_2d() {
 fn named(error: Error, name: &str) {
     match error {
         Error::InvalidInput { name: found, .. } | Error::Length { name: found, .. } => {
-            assert_eq!(found, name)
+            assert_eq!(found, name);
         }
         _ => panic!("wrong error: {error}"),
     }
@@ -371,19 +345,6 @@ fn input_errors_and_unchanged_buffers() {
     let mut scratch = vec![Complex::ZERO; nufft3_scratch_len(&points, &targets, 1e-9).unwrap()];
     let sentinel = Complex::new(23.0, 17.0);
     let mut out = [sentinel];
-    named(
-        nufft3(
-            &points,
-            &[],
-            &targets,
-            Sign::Plus,
-            1e-9,
-            &mut out,
-            &mut scratch,
-        )
-        .unwrap_err(),
-        "strengths",
-    );
     named(
         nufft3(
             &points,
@@ -410,61 +371,20 @@ fn input_errors_and_unchanged_buffers() {
         .unwrap_err(),
         "scratch",
     );
+    let mut call = |p: &[[f64; 1]], c: &[Complex<f64>], t: &[[f64; 1]], eps| {
+        nufft3(p, c, t, Sign::Plus, eps, &mut out, &mut scratch).unwrap_err()
+    };
+    named(call(&points, &[], &targets, 1e-9), "strengths");
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        named(call(&[[bad]], &strengths, &targets, 1e-9), "points");
         named(
-            nufft3(
-                &[[bad]],
-                &strengths,
-                &targets,
-                Sign::Plus,
-                1e-9,
-                &mut out,
-                &mut scratch,
-            )
-            .unwrap_err(),
-            "points",
-        );
-        named(
-            nufft3(
-                &points,
-                &[Complex::new(bad, 0.0)],
-                &targets,
-                Sign::Plus,
-                1e-9,
-                &mut out,
-                &mut scratch,
-            )
-            .unwrap_err(),
+            call(&points, &[Complex::new(bad, 0.0)], &targets, 1e-9),
             "strengths",
         );
-        named(
-            nufft3(
-                &points,
-                &strengths,
-                &[[bad]],
-                Sign::Plus,
-                1e-9,
-                &mut out,
-                &mut scratch,
-            )
-            .unwrap_err(),
-            "targets",
-        );
+        named(call(&points, &strengths, &[[bad]], 1e-9), "targets");
     }
     for eps in [0.0, -1.0, 0.2, 1e-13, f64::NAN, f64::INFINITY] {
-        named(
-            nufft3(
-                &points,
-                &strengths,
-                &targets,
-                Sign::Plus,
-                eps,
-                &mut out,
-                &mut scratch,
-            )
-            .unwrap_err(),
-            "eps",
-        );
+        named(call(&points, &strengths, &targets, eps), "eps");
     }
     named(
         nufft3_scratch_len(&[[0.0; 0]], &[[0.0; 0]], 1e-9).unwrap_err(),
@@ -502,6 +422,19 @@ fn std_dev_errors_leave_both_outputs_unchanged() {
         covariance: 7.0,
     }];
     let original = variance;
+    let mut call = |std_dev| {
+        nufft3_u(
+            &points,
+            &strengths,
+            &points,
+            std_dev,
+            Sign::Plus,
+            1e-9,
+            (&mut out, &mut variance),
+            &mut scratch,
+        )
+        .unwrap_err()
+    };
     for bad in [-0.1, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         for std_dev in [
             GridStdDev {
@@ -517,20 +450,7 @@ fn std_dev_errors_leave_both_outputs_unchanged() {
                 points: &[[bad]],
             },
         ] {
-            named(
-                nufft3_u(
-                    &points,
-                    &strengths,
-                    &points,
-                    std_dev,
-                    Sign::Plus,
-                    1e-9,
-                    (&mut out, &mut variance),
-                    &mut scratch,
-                )
-                .unwrap_err(),
-                "std_dev",
-            );
+            named(call(std_dev), "std_dev");
         }
     }
     for std_dev in [
@@ -551,20 +471,7 @@ fn std_dev_errors_leave_both_outputs_unchanged() {
             points: &[[0.0]; 2],
         },
     ] {
-        named(
-            nufft3_u(
-                &points,
-                &strengths,
-                &points,
-                std_dev,
-                Sign::Plus,
-                1e-9,
-                (&mut out, &mut variance),
-                &mut scratch,
-            )
-            .unwrap_err(),
-            "std_dev",
-        );
+        named(call(std_dev), "std_dev");
     }
     let std_dev = GridStdDev {
         strengths: &[Complex::ZERO],
@@ -676,5 +583,45 @@ fn position_uncertainty_monte_carlo_fixed_seed() {
         (observed.covariance, variance[0].covariance),
     ] {
         assert!((a - b).abs() <= 0.04 * b.abs());
+    }
+}
+
+#[cfg(test)]
+fn zero_uncertainty<T: Float, const D: usize>(
+    points: &[[T; D]],
+    strengths: &[Complex<T>],
+    targets: &[[T; D]],
+    eps: T,
+    scratch: &mut [Complex<T>],
+) {
+    let count = points.len();
+    let mut out = vec![Complex::ZERO; targets.len()];
+    let mut variance = vec![ComplexVariance::ZERO; targets.len()];
+    for std_dev in [
+        GridStdDev {
+            strengths: &[Complex::ZERO],
+            points: &[[T::ZERO; D]],
+        },
+        GridStdDev {
+            strengths: &vec![Complex::ZERO; count],
+            points: &vec![[T::ZERO; D]; count],
+        },
+    ] {
+        nufft3_u(
+            points,
+            strengths,
+            targets,
+            std_dev,
+            Sign::Plus,
+            eps,
+            (&mut out, &mut variance),
+            scratch,
+        )
+        .unwrap();
+        assert!(
+            variance
+                .iter()
+                .all(|v| v.re == T::ZERO && v.im == T::ZERO && v.covariance == T::ZERO)
+        );
     }
 }
