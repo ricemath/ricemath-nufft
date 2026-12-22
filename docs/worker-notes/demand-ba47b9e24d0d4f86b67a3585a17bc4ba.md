@@ -12,3 +12,4 @@ All 19 grid tests now pass in 25.61 seconds. Invalid arguments leave outputs unc
 The gate passed its default-feature tests, examples, and lint checks; no-default-feature checks are in progress. Added larger non-fixture shapes to exercise several grid sizes. The release timing driver now links against the local dependency artifacts.
 The release timing run completed: one million points took 0.758094 s in 1D, 4.065597 s in 2D, and 27.976614 s in 3D, with eight modes per axis at epsilon 1e-6. Recorded the method and limits in docs/grid-measurements.md.
 Larger release grids also agree with direct sums: relative L2 errors range from 2.627333e-15 to 1.059458e-13 at epsilon 1e-12. The final gate includes all 20 grid tests.
+Final verification: 20 default-feature grid tests passed in 29.99 seconds. All four invalid-uncertainty suites passed separately. No fixture, oracle, seed signature, plan, or gate changes were made.
