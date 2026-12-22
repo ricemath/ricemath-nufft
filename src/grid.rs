@@ -178,32 +178,48 @@ fn coefficient<const D: usize>(k: [f64; D], g: Geometry<D>, factor: f64) -> (usi
     (index, 1.0 / response)
 }
 
-/// Visit the tensor product of the one-dimensional compact stencils.
+/// Visit the tensor product of cached one-dimensional compact stencils.
 fn stencil<T: Float, const D: usize>(
     point: &[T; D],
     g: Geometry<D>,
     factor: f64,
     mut visit: impl FnMut(usize, T),
 ) {
-    fn axis<T: Float>(
-        point: &[T],
-        lengths: &[usize],
-        width: usize,
-        factor: f64,
-        index: usize,
-        weight: T,
-        visit: &mut impl FnMut(usize, T),
-    ) {
-        if let (Some((&x, tail)), Some((&n, rest))) = (point.split_first(), lengths.split_first()) {
-            let x = T::from_f64(kernel::angle(x) * factor);
-            kernel::stencil(x, n, width, |j, w| {
-                axis(tail, rest, width, factor, index * n + j, weight * w, visit);
-            });
-        } else {
-            visit(index, weight);
-        }
+    // The smallest accepted epsilon gives width 18, hence at most 19 cells.
+    let mut weights = [[(0, T::ZERO); 19]; D];
+    for ((axis, &x), &n) in weights.iter_mut().zip(point).zip(&g.lengths) {
+        let mut next = 0;
+        kernel::stencil(
+            T::from_f64(kernel::angle(x) * factor),
+            n,
+            g.width,
+            |j, w| {
+                if let Some(to) = axis.get_mut(next) {
+                    *to = (j, w);
+                }
+                next += 1;
+            },
+        );
     }
-    axis(point, &g.lengths, g.width, factor, 0, T::ONE, &mut visit);
+    stencil_axes(&weights, &g.lengths, g.width + 1, 0, T::ONE, &mut visit);
+}
+
+/// Walk cached tensor weights. Geometry bounds all index products.
+fn stencil_axes<T: Float>(
+    weights: &[[(usize, T); 19]],
+    lengths: &[usize],
+    used: usize,
+    index: usize,
+    weight: T,
+    visit: &mut impl FnMut(usize, T),
+) {
+    if let (Some((axis, tail)), Some((&n, rest))) = (weights.split_first(), lengths.split_first()) {
+        for &(j, w) in axis.iter().take(used) {
+            stencil_axes(tail, rest, used, index * n + j, weight * w, visit);
+        }
+    } else {
+        visit(index, weight);
+    }
 }
 
 /// Spread strengths, then take each axis Fourier sum.
