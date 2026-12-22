@@ -5,3 +5,4 @@ Run focused tests and the project gate; record evidence and remaining limits.
 - 2026-12-22T18:04:15Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-ba47b9e24d0d4f86b67a3585a17bc4ba.md, tests/grid.rs.
 The initial test failed on missing exports. Tensor spreading, axis FFTs, and doubled-frequency uncertainty sums are now written; next add full fixture and derivative checks.
 Fixture replay and random direct-sum tests are written for both precisions and signs. Fixed the integer frequency lookup and recursive stencil lint; next verify uncertainty against an independent sum.
+All six focused tests passed in 28.80 seconds, including every fixture, both precisions, all epsilon decades, direct covariance sums, bit equality, and four fixed-seed Monte Carlo cases. Next add invalid-input coverage and finish lint checks.
