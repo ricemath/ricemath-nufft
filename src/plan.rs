@@ -1,0 +1,417 @@
+//! Plans: the points are sorted into grid cells one time, then used for many vectors.
+
+use crate::line::{
+    cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid,
+    nufft1_u, nufft2_u, output_len, stencil, work,
+};
+use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
+
+/// The order of the modes in a vector of modes or of a result.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModeOrder {
+    /// The modes rise from `-n/2` to `n - n/2 - 1`.
+    Rising,
+    /// The modes are `0, 1, ...`, then the negative modes, as an FFT gives them.
+    Fft,
+}
+
+/// The position in a `Rising` vector of `n` modes of item `i` of a vector in `order`.
+fn source(order: ModeOrder, i: usize, n: usize) -> usize {
+    match order {
+        ModeOrder::Rising => i,
+        ModeOrder::Fft => (i + n / 2) % n,
+    }
+}
+
+/// The position in a vector in `order` of the `Rising` item `i`.
+fn target(order: ModeOrder, i: usize, n: usize) -> usize {
+    match order {
+        ModeOrder::Rising => i,
+        ModeOrder::Fft => (i + n - n / 2) % n,
+    }
+}
+
+/// A plan for one-dimensional transforms of type 1 and 2 with the same points.
+///
+/// The plan borrows the memory of the caller: `order` holds the sorted point numbers and
+/// `scratch` the grid. [`Plan1::set_points`] sorts the points into grid cells one time;
+/// [`Plan1::execute1`] and [`Plan1::execute2`] can then run many times.
+/// The values of a plan can differ in the last bits from [`crate::nufft1`], because the
+/// sum has another order; two runs of one plan give the same bits.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign};
+/// let mut order = [0_usize; 1];
+/// let mut scratch = [Complex::ZERO; 64];
+/// let mut plan = Plan1::new(3, 1e-6_f64, Sign::Plus, ModeOrder::Fft, &mut order, &mut scratch)?;
+/// plan.set_points(&[0.0])?;
+/// let mut out = [Complex::ZERO; 3];
+/// plan.execute1(&[Complex::new(1.0, 0.0)], &mut out)?;
+/// assert!((out[0].re - 1.0).abs() < 1e-5);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+#[derive(Debug)]
+pub struct Plan1<'a, T> {
+    n: usize,
+    eps: T,
+    sign: Sign,
+    mode_order: ModeOrder,
+    points: &'a [T],
+    order: &'a mut [usize],
+    scratch: &'a mut [Complex<T>],
+}
+
+impl<'a, T: Float> Plan1<'a, T> {
+    /// A plan for `n` modes. The points come with [`Plan1::set_points`].
+    ///
+    /// # Errors
+    /// An error names `modes` for `n` = 0, `eps` for a tolerance out of range, and `scratch`
+    /// when it is shorter than [`crate::nufft_scratch_len`]`(n, eps)`.
+    pub fn new(
+        n: usize,
+        eps: T,
+        sign: Sign,
+        mode_order: ModeOrder,
+        order: &'a mut [usize],
+        scratch: &'a mut [Complex<T>],
+    ) -> Result<Self, Error> {
+        work(scratch, n, eps)?;
+        Ok(Self {
+            n,
+            eps,
+            sign,
+            mode_order,
+            points: &[],
+            order,
+            scratch,
+        })
+    }
+
+    /// Set the points and sort them into grid cells.
+    ///
+    /// # Errors
+    /// An error names `points` when a point is not finite, and `order` when the order buffer
+    /// is shorter than `points`. On error the old points stay.
+    pub fn set_points(&mut self, points: &'a [T]) -> Result<(), Error> {
+        if !points.iter().all(|x| x.is_finite()) {
+            return Err(invalid("points", "must be finite"));
+        }
+        let found = self.order.len();
+        let order = self.order.get_mut(..points.len()).ok_or(Error::Length {
+            name: "order",
+            expected: points.len(),
+            found,
+        })?;
+        let (_, len) = geometry(self.n, self.eps)?;
+        for (i, to) in order.iter_mut().enumerate() {
+            *to = i;
+        }
+        order.sort_unstable_by_key(|&j| points.get(j).map_or(0, |&x| cell_of(x, len)));
+        self.points = points;
+        Ok(())
+    }
+
+    /// Type 1: `out[k] = sum_j strengths[j] exp(sign i k points[j])` in the order of the plan.
+    ///
+    /// # Errors
+    /// An error names `strengths` or `out` for a wrong length, and `strengths` for a value
+    /// that is not finite. On error `out` is unchanged.
+    pub fn execute1(
+        &mut self,
+        strengths: &[Complex<T>],
+        out: &mut [Complex<T>],
+    ) -> Result<(), Error> {
+        inputs(self.points, strengths, self.points.len(), "strengths")?;
+        output_len(out.len(), self.n, "out")?;
+        let (grid, width) = work(self.scratch, self.n, self.eps)?;
+        grid.fill(Complex::ZERO);
+        let len = grid.len();
+        for &j in self.order.iter().take(self.points.len()) {
+            let c = strengths.get(j).copied().unwrap_or(Complex::ZERO);
+            let x = self.points.get(j).copied().unwrap_or(T::ZERO);
+            stencil(x, len, width, |i, weight| {
+                if let Some(to) = grid.get_mut(i) {
+                    *to = *to + c * Complex::new(weight, T::ZERO);
+                }
+            });
+        }
+        fft::transform(grid, self.sign);
+        let middle = self.n / 2;
+        for i in 0..self.n {
+            if let Some(to) = out.get_mut(target(self.mode_order, i, self.n)) {
+                *to = coefficient(grid, i, middle, width);
+            }
+        }
+        Ok(())
+    }
+
+    /// Type 2: `out[j] = sum_k modes[k] exp(sign i k points[j])`, modes in the order of the plan.
+    ///
+    /// # Errors
+    /// An error names `modes` or `out` for a wrong length or a value that is not finite.
+    /// On error `out` is unchanged.
+    pub fn execute2(&mut self, modes: &[Complex<T>], out: &mut [Complex<T>]) -> Result<(), Error> {
+        inputs(self.points, modes, self.n, "modes")?;
+        output_len(out.len(), self.points.len(), "out")?;
+        let (grid, width) = work(self.scratch, self.n, self.eps)?;
+        let (n, mode_order) = (self.n, self.mode_order);
+        mode_grid(
+            n,
+            |i| modes.get(source(mode_order, i, n)).copied().unwrap_or(Complex::ZERO),
+            self.sign,
+            grid,
+            width,
+        );
+        for &j in self.order.iter().take(self.points.len()) {
+            if let (Some(to), Some(&x)) = (out.get_mut(j), self.points.get(j)) {
+                *to = interpolate(x, grid, width);
+            }
+        }
+        Ok(())
+    }
+
+    /// [`Plan1::execute1`] with uncertainties, see [`crate::nufft1_u`]. `out` has the same bits
+    /// as [`Plan1::execute1`]. The scratch must fit `2 * n + 1` modes. `variance` is in the
+    /// order of the plan.
+    ///
+    /// # Errors
+    /// The errors of [`crate::nufft1_u`]. On error `out` and `variance` are unchanged.
+    pub fn execute1_u(
+        &mut self,
+        strengths: &[Complex<T>],
+        std_dev: InputStdDev<'_, T>,
+        out: &mut [Complex<T>],
+        variance: &mut [ComplexVariance<T>],
+    ) -> Result<(), Error> {
+        output_len(out.len(), self.n, "out")?;
+        nufft1_u(
+            self.points,
+            strengths,
+            std_dev,
+            self.sign,
+            self.eps,
+            out,
+            variance,
+            self.scratch,
+        )?;
+        variance.rotate_left(match self.mode_order {
+            ModeOrder::Rising => 0,
+            ModeOrder::Fft => self.n / 2,
+        });
+        self.execute1(strengths, out)
+    }
+
+    /// [`Plan1::execute2`] with uncertainties, see [`crate::nufft2_u`]. Only `Rising` order.
+    ///
+    /// # Errors
+    /// The errors of [`crate::nufft2_u`]. An error names `mode_order` for `Fft` order.
+    pub fn execute2_u(
+        &mut self,
+        modes: &[Complex<T>],
+        std_dev: InputStdDev<'_, T>,
+        out: &mut [Complex<T>],
+        variance: &mut [ComplexVariance<T>],
+    ) -> Result<(), Error> {
+        if self.mode_order != ModeOrder::Rising {
+            return Err(invalid("mode_order", "must be Rising for uncertainties"));
+        }
+        nufft2_u(
+            self.points,
+            modes,
+            std_dev,
+            self.sign,
+            self.eps,
+            out,
+            variance,
+            self.scratch,
+        )?;
+        self.execute2(modes, out)
+    }
+}
+
+/// Split a batch of `count` vectors of `each` items.
+fn vector_of<T>(all: &[T], k: usize, each: usize) -> &[T] {
+    all.get(k * each..(k + 1) * each).unwrap_or(&[])
+}
+
+/// The lengths of a batch.
+fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Result<(), Error> {
+    let expected = count.checked_mul(each).ok_or(Error::Overflow {
+        function: "batch",
+    })?;
+    output_len(found, expected, name)
+}
+
+/// Type 1 for `count` vectors of strengths, one after the other, with the same points.
+/// Each result is as long as `out.len() / count` and has the order `mode_order`.
+/// Each vector gives the same bits as [`Plan1::execute1`] for it alone.
+///
+/// # Errors
+/// An error names `strengths` or `out` for a length that does not fit `count`, `count` = 0,
+/// and the errors of [`Plan1`].
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, ModeOrder, Sign, nufft1_batch};
+/// let mut out = [Complex::ZERO; 6];
+/// nufft1_batch(&[0.0], &[Complex::new(1.0, 0.0); 2], 2, Sign::Plus, 1e-6_f64, ModeOrder::Rising,
+///     &mut out, &mut [0], &mut [Complex::ZERO; 64])?;
+/// assert!((out[4].re - 1.0).abs() < 1e-5);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft1_batch<T: Float>(
+    points: &[T],
+    strengths: &[Complex<T>],
+    count: usize,
+    sign: Sign,
+    eps: T,
+    mode_order: ModeOrder,
+    out: &mut [Complex<T>],
+    order: &mut [usize],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    if count == 0 {
+        return Err(invalid("count", "must not be zero"));
+    }
+    let n = out.len() / count;
+    batch_len(count, n, out.len(), "out")?;
+    batch_len(count, points.len(), strengths.len(), "strengths")?;
+    let mut plan = Plan1::new(n, eps, sign, mode_order, order, scratch)?;
+    plan.set_points(points)?;
+    for k in 0..count {
+        let to = out.get_mut(k * n..(k + 1) * n).unwrap_or(&mut []);
+        plan.execute1(vector_of(strengths, k, points.len()), to)?;
+    }
+    Ok(())
+}
+
+/// Type 2 for `count` vectors of modes, one after the other, with the same points.
+/// Each result has `points.len()` items. Each vector gives the same bits as
+/// [`Plan1::execute2`] for it alone.
+///
+/// # Errors
+/// An error names `modes` or `out` for a length that does not fit `count`, `count` = 0,
+/// and the errors of [`Plan1`].
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, ModeOrder, Sign, nufft2_batch};
+/// let mut out = [Complex::ZERO; 2];
+/// nufft2_batch(&[0.0], &[Complex::new(1.0, 0.0); 6], 2, Sign::Plus, 1e-6_f64, ModeOrder::Fft,
+///     &mut out, &mut [0], &mut [Complex::ZERO; 64])?;
+/// assert!((out[1].re - 3.0).abs() < 1e-5);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft2_batch<T: Float>(
+    points: &[T],
+    modes: &[Complex<T>],
+    count: usize,
+    sign: Sign,
+    eps: T,
+    mode_order: ModeOrder,
+    out: &mut [Complex<T>],
+    order: &mut [usize],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    if count == 0 {
+        return Err(invalid("count", "must not be zero"));
+    }
+    let n = modes.len() / count;
+    batch_len(count, n, modes.len(), "modes")?;
+    batch_len(count, points.len(), out.len(), "out")?;
+    let mut plan = Plan1::new(n, eps, sign, mode_order, order, scratch)?;
+    plan.set_points(points)?;
+    for k in 0..count {
+        let to = out.get_mut(k * points.len()..(k + 1) * points.len()).unwrap_or(&mut []);
+        plan.execute2(vector_of(modes, k, n), to)?;
+    }
+    Ok(())
+}
+
+/// Check that the batch uncertainties do not depend on the vector.
+fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
+    if std_dev.points.iter().any(|&p| p != T::ZERO) {
+        return Err(invalid("std_dev", "point uncertainties must be zero in a batch"));
+    }
+    Ok(())
+}
+
+/// [`nufft1_batch`] with one `std_dev` for all vectors. Position uncertainties must be zero,
+/// so the variances do not depend on the strengths: `variance` has one result of `n` items
+/// that is computed one time. The scratch must fit `2 * n + 1` modes. Values have the same
+/// bits as [`nufft1_batch`].
+///
+/// # Errors
+/// The errors of [`nufft1_batch`], and `std_dev` for a bad list or a point uncertainty that is
+/// not zero.
+pub fn nufft1_batch_u<T: Float>(
+    points: &[T],
+    strengths: &[Complex<T>],
+    std_dev: InputStdDev<'_, T>,
+    count: usize,
+    sign: Sign,
+    eps: T,
+    mode_order: ModeOrder,
+    out: &mut [Complex<T>],
+    variance: &mut [ComplexVariance<T>],
+    order: &mut [usize],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    shared(std_dev)?;
+    deviations(std_dev, points.len(), points.len())?;
+    if count == 0 {
+        return Err(invalid("count", "must not be zero"));
+    }
+    let n = out.len() / count;
+    batch_len(count, n, out.len(), "out")?;
+    batch_len(count, points.len(), strengths.len(), "strengths")?;
+    output_len(variance.len(), n, "variance")?;
+    let mut plan = Plan1::new(n, eps, sign, mode_order, order, scratch)?;
+    plan.set_points(points)?;
+    let first = out.get_mut(..n).unwrap_or(&mut []);
+    plan.execute1_u(vector_of(strengths, 0, points.len()), std_dev, first, variance)?;
+    for k in 1..count {
+        let to = out.get_mut(k * n..(k + 1) * n).unwrap_or(&mut []);
+        plan.execute1(vector_of(strengths, k, points.len()), to)?;
+    }
+    Ok(())
+}
+
+/// [`nufft2_batch`] with one `std_dev` for all vectors, `Rising` order only. Position
+/// uncertainties must be zero: `variance` has one result of `points.len()` items, computed one
+/// time. Values have the same bits as [`nufft2_batch`].
+///
+/// # Errors
+/// The errors of [`nufft2_batch`], and `std_dev` for a bad list or a point uncertainty that is
+/// not zero.
+pub fn nufft2_batch_u<T: Float>(
+    points: &[T],
+    modes: &[Complex<T>],
+    std_dev: InputStdDev<'_, T>,
+    count: usize,
+    sign: Sign,
+    eps: T,
+    out: &mut [Complex<T>],
+    variance: &mut [ComplexVariance<T>],
+    order: &mut [usize],
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    shared(std_dev)?;
+    if count == 0 {
+        return Err(invalid("count", "must not be zero"));
+    }
+    let n = modes.len() / count;
+    batch_len(count, n, modes.len(), "modes")?;
+    batch_len(count, points.len(), out.len(), "out")?;
+    let mut plan = Plan1::new(n, eps, sign, ModeOrder::Rising, order, scratch)?;
+    plan.set_points(points)?;
+    let m = points.len();
+    let first = out.get_mut(..m).unwrap_or(&mut []);
+    plan.execute2_u(vector_of(modes, 0, n), std_dev, first, variance)?;
+    for k in 1..count {
+        let to = out.get_mut(k * m..(k + 1) * m).unwrap_or(&mut []);
+        plan.execute2(vector_of(modes, k, n), to)?;
+    }
+    Ok(())
+}

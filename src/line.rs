@@ -2,17 +2,17 @@
 use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
 
 /// An index as a real number. Length validation bounds all indices to 32 bits.
-fn real(i: usize) -> f64 {
+pub(crate) fn real(i: usize) -> f64 {
     f64::from(u32::try_from(i).unwrap_or(u32::MAX))
 }
 
 /// An error for one input rule.
-fn invalid(name: &'static str, reason: &'static str) -> Error {
+pub(crate) fn invalid(name: &'static str, reason: &'static str) -> Error {
     Error::InvalidInput { name, reason }
 }
 
 /// The kernel width and the smallest grid length.
-fn geometry<T: Float>(n: usize, eps: T) -> Result<(usize, usize), Error> {
+pub(crate) fn geometry<T: Float>(n: usize, eps: T) -> Result<(usize, usize), Error> {
     let minimum = if T::EPSILON.to_f64() > 1e-10 {
         1e-5
     } else {
@@ -65,7 +65,7 @@ pub fn nufft_scratch_len<T: Float>(n: usize, eps: T) -> Result<usize, Error> {
 }
 
 /// Check finite inputs and the output shape before any output is changed.
-fn inputs<T: Float>(
+pub(crate) fn inputs<T: Float>(
     points: &[T],
     values: &[Complex<T>],
     expected: usize,
@@ -88,7 +88,7 @@ fn inputs<T: Float>(
 }
 
 /// Select the grid prefix without a slice panic.
-fn work<T: Float>(
+pub(crate) fn work<T: Float>(
     scratch: &mut [Complex<T>],
     n: usize,
     eps: T,
@@ -104,7 +104,7 @@ fn work<T: Float>(
 }
 
 /// Reduce the position before multiplication by a frequency or grid length.
-fn angle<T: Float>(x: T) -> f64 {
+pub(crate) fn angle<T: Float>(x: T) -> f64 {
     x.to_f64() % core::f64::consts::TAU
 }
 
@@ -135,7 +135,7 @@ fn response(k: f64, len: usize, width: usize) -> f64 {
 }
 
 /// Visit the compact support around one periodic point.
-fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl FnMut(usize, T)) {
+pub(crate) fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl FnMut(usize, T)) {
     let mut position = angle(x) * real(len) / core::f64::consts::TAU;
     if position < 0.0 {
         position += real(len);
@@ -193,7 +193,7 @@ fn frequency_index(i: usize, middle: usize, len: usize) -> usize {
 }
 
 /// Deconvolve one Fourier coefficient.
-fn coefficient<T: Float>(grid: &[Complex<T>], i: usize, middle: usize, width: usize) -> Complex<T> {
+pub(crate) fn coefficient<T: Float>(grid: &[Complex<T>], i: usize, middle: usize, width: usize) -> Complex<T> {
     let k = real(i) - real(middle);
     let value = grid
         .get(frequency_index(i, middle, grid.len()))
@@ -248,7 +248,7 @@ pub fn nufft1<T: Float>(
 }
 
 /// Fill the grid with deconvolved modes and take its Fourier sum.
-fn mode_grid<T: Float>(
+pub(crate) fn mode_grid<T: Float>(
     n: usize,
     value: impl Fn(usize) -> Complex<T>,
     sign: Sign,
@@ -267,7 +267,7 @@ fn mode_grid<T: Float>(
 }
 
 /// Interpolate the Fourier grid at one point.
-fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> Complex<T> {
+pub(crate) fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> Complex<T> {
     let mut sum = Complex::ZERO;
     stencil(x, grid.len(), width, |i, weight| {
         if let Some(&v) = grid.get(i) {
@@ -318,7 +318,7 @@ pub fn nufft2<T: Float>(
 }
 
 /// Check an output length.
-fn output_len(found: usize, expected: usize, name: &'static str) -> Result<(), Error> {
+pub(crate) fn output_len(found: usize, expected: usize, name: &'static str) -> Result<(), Error> {
     if found != expected {
         return Err(Error::Length {
             name,
@@ -371,7 +371,7 @@ pub fn nudft2_direct<T: Float>(
 }
 
 /// Validate one uncertainty list. Both lists use the argument name `std_dev`.
-fn deviations<T: Float>(
+pub(crate) fn deviations<T: Float>(
     std_dev: InputStdDev<'_, T>,
     samples: usize,
     points: usize,
@@ -582,4 +582,13 @@ pub fn nufft2_u<T: Float>(
         to.covariance = to.covariance + d.re * d.im;
     }
     Ok(())
+}
+
+/// The grid cell that holds the periodic position of `x`, for ordering points.
+pub(crate) fn cell_of<T: Float>(x: T, len: usize) -> usize {
+    let mut position = angle(x) * real(len) / core::f64::consts::TAU;
+    if position < 0.0 {
+        position += real(len);
+    }
+    float_index(libm::floor(position))
 }
