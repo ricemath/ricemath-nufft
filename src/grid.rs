@@ -591,8 +591,6 @@ pub fn nufft1_2d_u<T: Float>(
     variance: &mut [ComplexVariance<T>],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
-    deviations(std_dev, strengths.len(), points.len())?;
-    length(variance.len(), out.len(), "variance")?;
     let g = validate(
         points,
         strengths,
@@ -602,6 +600,8 @@ pub fn nufft1_2d_u<T: Float>(
         scratch.len(),
         true,
     )?;
+    deviations(std_dev, strengths.len(), points.len())?;
+    length(variance.len(), out.len(), "variance")?;
     execute(points, strengths, shape, sign, out, scratch, g, true);
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, true);
     positions_one(
@@ -692,9 +692,9 @@ pub fn nufft2_2d_u<T: Float>(
     variance: &mut [ComplexVariance<T>],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     deviations(std_dev, modes.len(), points.len())?;
     length(variance.len(), out.len(), "variance")?;
-    let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     execute(points, modes, shape, sign, out, scratch, g, false);
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, false);
     positions_two(points, modes, std_dev, shape, sign, variance, scratch, g);
@@ -791,8 +791,6 @@ pub fn nufft1_3d_u<T: Float>(
     variance: &mut [ComplexVariance<T>],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
-    deviations(std_dev, strengths.len(), points.len())?;
-    length(variance.len(), out.len(), "variance")?;
     let g = validate(
         points,
         strengths,
@@ -802,6 +800,8 @@ pub fn nufft1_3d_u<T: Float>(
         scratch.len(),
         true,
     )?;
+    deviations(std_dev, strengths.len(), points.len())?;
+    length(variance.len(), out.len(), "variance")?;
     execute(points, strengths, shape, sign, out, scratch, g, true);
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, true);
     positions_one(
@@ -892,9 +892,9 @@ pub fn nufft2_3d_u<T: Float>(
     variance: &mut [ComplexVariance<T>],
     scratch: &mut [Complex<T>],
 ) -> Result<(), Error> {
+    let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     deviations(std_dev, modes.len(), points.len())?;
     length(variance.len(), out.len(), "variance")?;
-    let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     execute(points, modes, shape, sign, out, scratch, g, false);
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, false);
     positions_two(points, modes, std_dev, shape, sign, variance, scratch, g);

@@ -7,3 +7,4 @@ The initial test failed on missing exports. Tensor spreading, axis FFTs, and dou
 Fixture replay and random direct-sum tests are written for both precisions and signs. Fixed the integer frequency lookup and recursive stencil lint; next verify uncertainty against an independent sum.
 All six focused tests passed in 28.80 seconds, including every fixture, both precisions, all epsilon decades, direct covariance sums, bit equality, and four fixed-seed Monte Carlo cases. Next add invalid-input coverage and finish lint checks.
 Clippy found only test structure issues; split long uncertainty helpers and kept error tests short. Added named input errors, short buffers, invalid uncertainties, empty points, and large finite coordinates.
+Added all eight API error suites. Their first run exposed output/variance validation order; validate the transform shape before uncertainty buffers. Cached each axis stencil to remove repeated kernel evaluation inside tensor products.
