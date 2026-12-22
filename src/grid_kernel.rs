@@ -53,7 +53,7 @@ pub(super) fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl 
 }
 
 /// Convert a bounded, non-negative grid coordinate to an index.
-fn float_index(value: f64) -> usize {
+pub(super) fn float_index(value: f64) -> usize {
     // Use bit decomposition to avoid a narrowing float cast.
     let bits = value.to_bits();
     let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0) - 1023;

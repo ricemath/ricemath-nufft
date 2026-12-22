@@ -170,7 +170,7 @@ fn coefficient<const D: usize>(k: [f64; D], g: Geometry<D>, factor: f64) -> (usi
     for (&v, &n) in k.iter().zip(g.lengths.iter()) {
         let v = v * factor;
         // Frequencies fit in 32 bits. Find the exact integer without a float cast.
-        let absolute = (0..n).find(|&j| kernel::real(j) == v.abs()).unwrap_or(0);
+        let absolute = kernel::float_index(v.abs());
         let wrapped = if v < 0.0 { n - absolute } else { absolute };
         index = index * n + wrapped;
         response *= kernel::response(v, n, g.width);
@@ -197,7 +197,7 @@ fn stencil<T: Float, const D: usize>(
         if let (Some((&x, tail)), Some((&n, rest))) = (point.split_first(), lengths.split_first()) {
             let x = T::from_f64(kernel::angle(x) * factor);
             kernel::stencil(x, n, width, |j, w| {
-                axis(tail, rest, width, factor, index * n + j, weight * w, visit)
+                axis(tail, rest, width, factor, index * n + j, weight * w, visit);
             });
         } else {
             visit(index, weight);
