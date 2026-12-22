@@ -22,7 +22,7 @@ fn complex<T: Float>(text: &str) -> Vec<Complex<T>> {
 #[cfg(test)]
 fn next(state: &mut u64) -> f64 {
     *state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
-    f64::from(u32::try_from(*state >> 33).unwrap()) / 2_147_483_648.0 - 1.0
+    f64::from(u32::try_from(*state >> 33).unwrap()) / 1_073_741_824.0 - 1.0
 }
 
 #[cfg(test)]
@@ -120,7 +120,7 @@ fn property_sizes_batches_and_type2() {
                             sum = sum + c * Complex::new(co, s);
                         }
                         let g = got[k * m + j];
-                        assert!((g.re - sum.re).abs() < 1e-8 && (g.im - sum.im).abs() < 1e-8);
+                        assert!((g.re - sum.re).abs() < 1e-8 && (g.im - sum.im).abs() < 1e-8, "n {n} m {m} {mode_order:?} {g:?} {sum:?}");
                     }
                 }
             }
@@ -263,23 +263,8 @@ fn position_variance_matches_monte_carlo() {
     for i in 0..n {
         let expected = var[i].re + var[i].im;
         let got = sum[i] / f64::from(trials);
-        eprintln!("{i} {got} {expected} {:?}", out[i]); assert!((got - expected).abs() <= 0.1 * expected + 1e-9, "{i}: {got} vs {expected}");
+        assert!((got - expected).abs() <= 0.1 * expected + 1e-9, "{i}: {got} vs {expected}");
     }
     let _ = nufft1_u::<f64>;
 }
 
-#[test]
-fn dbg() {
-    let points = [0.3_f64, -1.1, 2.0];
-    let c = [Complex::new(1.0, 0.5), Complex::new(-0.4, 0.9), Complex::new(0.7, -0.2)];
-    let mut d = vec![Complex::ZERO; 5];
-    nudft1_direct(&points, &c, Sign::Plus, &mut d).unwrap();
-    eprintln!("{:?}", fft_of(&d));
-    let mut order = [0_usize; 3];
-    let mut scratch = vec![Complex::ZERO; 256];
-    let mut plan = Plan1::new(5, 1e-10, Sign::Plus, ModeOrder::Fft, &mut order, &mut scratch).unwrap();
-    plan.set_points(&points).unwrap();
-    let mut out = vec![Complex::ZERO; 5];
-    plan.execute1(&c, &mut out).unwrap();
-    eprintln!("{out:?}");
-}

@@ -15,14 +15,6 @@ pub enum ModeOrder {
     Fft,
 }
 
-/// The position in a `Rising` vector of `n` modes of item `i` of a vector in `order`.
-fn source(order: ModeOrder, i: usize, n: usize) -> usize {
-    match order {
-        ModeOrder::Rising => i,
-        ModeOrder::Fft => (i + n / 2) % n,
-    }
-}
-
 /// The position in a vector in `order` of the `Rising` item `i`.
 fn target(order: ModeOrder, i: usize, n: usize) -> usize {
     match order {
@@ -158,7 +150,7 @@ impl<'a, T: Float> Plan1<'a, T> {
         let (n, mode_order) = (self.n, self.mode_order);
         mode_grid(
             n,
-            |i| modes.get(source(mode_order, i, n)).copied().unwrap_or(Complex::ZERO),
+            |i| modes.get(target(mode_order, i, n)).copied().unwrap_or(Complex::ZERO),
             self.sign,
             grid,
             width,
