@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add type 3 transforms in one, two and three dimensions.
+- Add range-based scratch sizing and doubled-frequency uncertainty sums.
+
 - Add type 1 and type 2 tensor transforms in two and three dimensions.
 - Add independent sample and per-axis position uncertainty propagation.
 
