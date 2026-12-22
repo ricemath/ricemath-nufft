@@ -1,0 +1,256 @@
+//! Tensor Fourier grids. The last axis varies fastest.
+use crate::{Complex, ComplexVariance, Error, Float, Sign, grid_kernel as kernel};
+
+/// Independent standard uncertainties for a tensor transform.
+///
+/// `strengths` has one real and imaginary uncertainty per sample, or one pair
+/// for all samples. `points` has one array per point, or one array for all
+/// points. Each array has one standard uncertainty per axis, in radians.
+/// All components and all samples are independent. Position propagation uses
+/// the first derivative. Strength propagation is exact up to transform error.
+#[derive(Clone, Copy, Debug)]
+pub struct GridStdDev<'a, T, const D: usize> {
+    /// Standard uncertainties of the complex strengths or modes.
+    pub strengths: &'a [Complex<T>],
+    /// Standard uncertainties of each position axis.
+    pub points: &'a [[T; D]],
+}
+
+/// A named input error.
+fn invalid(name: &'static str, reason: &'static str) -> Error {
+    Error::InvalidInput { name, reason }
+}
+
+/// Validate an exact slice length.
+fn length(found: usize, expected: usize, name: &'static str) -> Result<(), Error> {
+    if found == expected { Ok(()) } else { Err(Error::Length { name, expected, found }) }
+}
+
+/// Checked product of the axis sizes.
+fn count<const D: usize>(shape: [usize; D]) -> Result<usize, Error> {
+    if !(2..=3).contains(&D) || shape.contains(&0) {
+        return Err(invalid("shape", "needs two or three nonzero axes"));
+    }
+    shape.iter().try_fold(1_usize, |n, &v| {
+        n.checked_mul(v).filter(|&n| u32::try_from(n).is_ok())
+            .ok_or(Error::Overflow { function: "nufft_grid_scratch_len" })
+    })
+}
+
+/// Tensor work geometry, including doubled frequencies for uncertainty sums.
+#[derive(Clone, Copy)]
+struct Geometry<const D: usize> { lengths: [usize; D], width: usize, cells: usize, line: usize }
+
+/// Select a kernel width and oversampled tensor sizes.
+fn geometry<T: Float, const D: usize>(shape: [usize; D], eps: T) -> Result<Geometry<D>, Error> {
+    count(shape)?;
+    let mut lengths = [0; D];
+    for (to, n) in lengths.iter_mut().zip(shape) {
+        let doubled = n.checked_mul(2).and_then(|n| n.checked_add(1))
+            .ok_or(Error::Overflow { function: "nufft_grid_scratch_len" })?;
+        *to = crate::nufft_scratch_len(doubled, eps)?;
+    }
+    let cells = lengths.iter().try_fold(1_usize, |n, &v| n.checked_mul(v))
+        .ok_or(Error::Overflow { function: "nufft_grid_scratch_len" })?;
+    let line = lengths.iter().copied().max().unwrap_or(0);
+    let mut width = 7;
+    let mut threshold = 0.1;
+    while threshold > eps.to_f64() * 1.000_001 { threshold *= 0.1; width += 1; }
+    Ok(Geometry { lengths, width, cells, line })
+}
+
+/// Number of complex scratch elements for a two- or three-dimensional shape.
+///
+/// All grid functions, including the uncertainty forms, use this size.
+/// Extra scratch is accepted. The caller owns all storage.
+///
+/// # Errors
+/// Reject zero axes, dimensions other than two or three, and size overflow.
+/// `eps` must be finite and in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::nufft_grid_scratch_len;
+/// assert!(nufft_grid_scratch_len([3, 4], 1e-9_f64)? > 12);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft_grid_scratch_len<T: Float, const D: usize>(shape: [usize; D], eps: T) -> Result<usize, Error> {
+    let g = geometry(shape, eps)?;
+    g.cells.checked_add(g.line).ok_or(Error::Overflow { function: "nufft_grid_scratch_len" })
+}
+
+/// All checks precede output writes.
+fn validate<T: Float, const D: usize>(
+    points: &[[T; D]], values: &[Complex<T>], shape: [usize; D],
+    eps: T, out: usize, scratch: usize, type_one: bool,
+) -> Result<Geometry<D>, Error> {
+    let modes = count(shape)?;
+    length(values.len(), if type_one { points.len() } else { modes }, if type_one { "strengths" } else { "modes" })?;
+    length(out, if type_one { modes } else { points.len() }, "out")?;
+    if !points.iter().flatten().all(|x| x.is_finite()) { return Err(invalid("points", "must be finite")); }
+    if !values.iter().all(|c| c.re.is_finite() && c.im.is_finite()) {
+        return Err(invalid(if type_one { "strengths" } else { "modes" }, "must be finite"));
+    }
+    let needed = nufft_grid_scratch_len(shape, eps)?;
+    if scratch < needed { return Err(Error::Length { name: "scratch", expected: needed, found: scratch }); }
+    geometry(shape, eps)
+}
+
+/// A flat rising mode as a vector of signed frequencies.
+fn frequency<const D: usize>(mut flat: usize, shape: [usize; D]) -> [f64; D] {
+    let mut k = [0.0; D];
+    for (to, &n) in k.iter_mut().zip(shape.iter()).rev() {
+        *to = kernel::real(flat % n) - kernel::real(n / 2);
+        flat /= n;
+    }
+    k
+}
+
+/// Wrapped tensor index and deconvolution factor for one mode.
+fn coefficient<const D: usize>(k: [f64; D], g: Geometry<D>, factor: f64) -> (usize, f64) {
+    let mut index = 0;
+    let mut response = 1.0;
+    for (&v, &n) in k.iter().zip(g.lengths.iter()) {
+        let v = v * factor;
+        // Frequencies fit in 32 bits. Find the exact integer without a float cast.
+        let absolute = (0..n).find(|&j| kernel::real(j) == v.abs()).unwrap_or(0);
+        let wrapped = if v < 0.0 { n - absolute } else { absolute };
+        index = index * n + wrapped;
+        response *= kernel::response(v, n, g.width);
+    }
+    (index, 1.0 / response)
+}
+
+/// Visit the tensor product of the one-dimensional compact stencils.
+fn stencil<T: Float, const D: usize>(point: &[T; D], g: Geometry<D>, factor: f64, mut visit: impl FnMut(usize, T)) {
+    fn axis<T: Float>(point: &[T], lengths: &[usize], width: usize, factor: f64, index: usize, weight: T, visit: &mut impl FnMut(usize, T)) {
+        if let (Some((&x, tail)), Some((&n, rest))) = (point.split_first(), lengths.split_first()) {
+            let x = T::from_f64(kernel::angle(x) * factor);
+            kernel::stencil(x, n, width, |j, w| axis(tail, rest, width, factor, index * n + j, weight * w, visit));
+        } else { visit(index, weight); }
+    }
+    axis(point, &g.lengths, g.width, factor, 0, T::ONE, &mut visit);
+}
+
+/// Spread strengths, then take each axis Fourier sum.
+fn spread<T: Float, const D: usize>(points: &[[T; D]], value: impl Fn(usize) -> Complex<T>, sign: Sign, g: Geometry<D>, grid: &mut [Complex<T>], line: &mut [Complex<T>]) {
+    grid.fill(Complex::ZERO);
+    for (j, p) in points.iter().enumerate() {
+        let c = value(j);
+        stencil(p, g, 1.0, |i, w| { if let Some(to) = grid.get_mut(i) { *to = *to + c * Complex::new(w, T::ZERO); } });
+    }
+    kernel::transform(grid, g.lengths, line, sign);
+}
+
+/// Read one Fourier coefficient after spreading.
+fn read<T: Float, const D: usize>(grid: &[Complex<T>], k: [f64; D], g: Geometry<D>, factor: f64) -> Complex<T> {
+    let (i, scale) = coefficient(k, g, factor);
+    grid.get(i).copied().unwrap_or(Complex::ZERO) * Complex::new(T::from_f64(scale), T::ZERO)
+}
+
+/// Fill deconvolved modes, then take each axis Fourier sum.
+fn modes<T: Float, const D: usize>(shape: [usize; D], value: impl Fn(usize) -> Complex<T>, sign: Sign, g: Geometry<D>, grid: &mut [Complex<T>], line: &mut [Complex<T>]) {
+    grid.fill(Complex::ZERO);
+    for i in 0..count(shape).unwrap_or(0) {
+        let (j, scale) = coefficient(frequency(i, shape), g, 1.0);
+        if let Some(to) = grid.get_mut(j) { *to = value(i) * Complex::new(T::from_f64(scale), T::ZERO); }
+    }
+    kernel::transform(grid, g.lengths, line, sign);
+}
+
+/// Interpolate a point from a periodic tensor grid.
+fn interpolate<T: Float, const D: usize>(point: &[T; D], grid: &[Complex<T>], g: Geometry<D>, factor: f64) -> Complex<T> {
+    let mut sum = Complex::ZERO;
+    stencil(point, g, factor, |j, w| { sum = sum + grid.get(j).copied().unwrap_or(Complex::ZERO) * Complex::new(w, T::ZERO); });
+    sum
+}
+
+/// Common value transform. Geometry has been validated.
+fn execute<T: Float, const D: usize>(points: &[[T; D]], values: &[Complex<T>], shape: [usize; D], sign: Sign, out: &mut [Complex<T>], scratch: &mut [Complex<T>], g: Geometry<D>, type_one: bool) {
+    let (grid, line) = scratch.split_at_mut(g.cells);
+    if type_one {
+        spread(points, |j| values.get(j).copied().unwrap_or(Complex::ZERO), sign, g, grid, line);
+        for (i, to) in out.iter_mut().enumerate() { *to = read(grid, frequency(i, shape), g, 1.0); }
+    } else {
+        modes(shape, |j| values.get(j).copied().unwrap_or(Complex::ZERO), sign, g, grid, line);
+        for (p, to) in points.iter().zip(out) { *to = interpolate(p, grid, g, 1.0); }
+    }
+}
+
+/// Broadcast a validated uncertainty list.
+fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
+    values.get(if values.len() == 1 { 0 } else { i }).copied().unwrap_or(zero)
+}
+
+/// Validate both uncertainty lists with the shared argument name.
+fn deviations<T: Float, const D: usize>(std_dev: GridStdDev<'_, T, D>, samples: usize, points: usize) -> Result<(), Error> {
+    for (found, expected) in [(std_dev.strengths.len(), samples), (std_dev.points.len(), points)] {
+        if found != 1 { length(found, expected, "std_dev")?; }
+    }
+    let good = |v: T| v.is_finite() && v >= T::ZERO;
+    if !std_dev.strengths.iter().all(|v| good(v.re) && good(v.im)) || !std_dev.points.iter().flatten().copied().all(good) {
+        return Err(invalid("std_dev", "must be finite and not negative"));
+    }
+    Ok(())
+}
+
+/// Add a rank-one derivative covariance.
+fn add<T: Float>(to: &mut ComplexVariance<T>, derivative: Complex<T>) {
+    to.re = to.re + derivative.re * derivative.re;
+    to.im = to.im + derivative.im * derivative.im;
+    to.covariance = to.covariance + derivative.re * derivative.im;
+}
+
+/// Propagate independent sample errors through a doubled Fourier transform.
+fn sample_variance<T: Float, const D: usize>(points: &[[T; D]], std_dev: GridStdDev<'_, T, D>, shape: [usize; D], sign: Sign, variance: &mut [ComplexVariance<T>], scratch: &mut [Complex<T>], g: Geometry<D>, type_one: bool) {
+    let (grid, line) = scratch.split_at_mut(g.cells);
+    let samples = if type_one { points.len() } else { count(shape).unwrap_or(0) };
+    let mut total = T::ZERO;
+    for j in 0..samples { let s = deviation(std_dev.strengths, j, Complex::ZERO); total = total + s.re * s.re + s.im * s.im; }
+    let value = |j| { let s = deviation(std_dev.strengths, j, Complex::ZERO); Complex::new(s.re * s.re - s.im * s.im, T::ZERO) };
+    if type_one { spread(points, value, sign, g, grid, line); } else { modes(shape, value, sign, g, grid, line); }
+    let half = T::from_f64(0.5);
+    for (i, to) in variance.iter_mut().enumerate() {
+        let q = if type_one { read(grid, frequency(i, shape), g, 2.0) } else { points.get(i).map_or(Complex::ZERO, |p| interpolate(p, grid, g, 2.0)) };
+        *to = ComplexVariance { re: half * (total + q.re), im: half * (total - q.re), covariance: half * q.im };
+    }
+}
+
+/// Type 1 position covariance uses two doubled-frequency sums per axis.
+fn positions_one<T: Float, const D: usize>(points: &[[T; D]], values: &[Complex<T>], std_dev: GridStdDev<'_, T, D>, shape: [usize; D], sign: Sign, variance: &mut [ComplexVariance<T>], scratch: &mut [Complex<T>], g: Geometry<D>) {
+    let (grid, line) = scratch.split_at_mut(g.cells);
+    for axis in 0..D {
+        let mut total = T::ZERO;
+        spread(points, |j| {
+            let c = values.get(j).copied().unwrap_or(Complex::ZERO);
+            let p = deviation(std_dev.points, j, [T::ZERO; D]).get(axis).copied().unwrap_or(T::ZERO);
+            Complex::new((c.im * c.im - c.re * c.re) * p * p, -T::from_f64(2.0) * c.re * c.im * p * p)
+        }, sign, g, grid, line);
+        for (j, c) in values.iter().enumerate() { let p = deviation(std_dev.points, j, [T::ZERO; D]).get(axis).copied().unwrap_or(T::ZERO); total = total + (c.re * c.re + c.im * c.im) * p * p; }
+        for (i, to) in variance.iter_mut().enumerate() {
+            let k = frequency(i, shape);
+            let q = read(grid, k, g, 2.0);
+            let v = T::from_f64(k.get(axis).copied().unwrap_or(0.0));
+            let scale = v * v * T::from_f64(0.5);
+            to.re = to.re + scale * (total + q.re);
+            to.im = to.im + scale * (total - q.re);
+            to.covariance = to.covariance + scale * q.im;
+        }
+    }
+}
+
+/// Type 2 position covariance transforms one derivative per axis.
+fn positions_two<T: Float, const D: usize>(points: &[[T; D]], values: &[Complex<T>], std_dev: GridStdDev<'_, T, D>, shape: [usize; D], sign: Sign, variance: &mut [ComplexVariance<T>], scratch: &mut [Complex<T>], g: Geometry<D>) {
+    let (grid, line) = scratch.split_at_mut(g.cells);
+    for axis in 0..D {
+        modes(shape, |j| {
+            let c = values.get(j).copied().unwrap_or(Complex::ZERO);
+            let k = T::from_f64(frequency(j, shape).get(axis).copied().unwrap_or(0.0));
+            Complex::new(-k * c.im, k * c.re)
+        }, sign, g, grid, line);
+        for (j, (point, to)) in points.iter().zip(variance.iter_mut()).enumerate() {
+            let p = deviation(std_dev.points, j, [T::ZERO; D]).get(axis).copied().unwrap_or(T::ZERO);
+            add(to, interpolate(point, grid, g, 1.0) * Complex::new(p, T::ZERO));
+        }
+    }
+}
