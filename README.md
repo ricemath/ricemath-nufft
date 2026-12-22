@@ -74,3 +74,28 @@ The error is the L2 norm of the difference divided by the direct result norm.
 | 2 | [65, 97] | 1.059458e-13 |
 | 1 | [17, 19, 21] | 2.627333e-15 |
 | 2 | [17, 19, 21] | 3.104778e-15 |
+
+## Type 3 measurements
+
+These results are measurements, not pass conditions.
+The timing run uses f64, release mode, one thread, and epsilon 1e-6.
+It has 1,000,000 source points and eight arbitrary targets.
+It excludes buffer creation. Other validation ran at the same time.
+For point index j, x is `(j * 0.6180339887498949) % (2 pi)`.
+The source axes are x, `0.7 x - 1`, and `0.3 x + 0.5`.
+Each strength is `0.7 - 0.2 i`.
+Target axis a at index k is `0.13 k + 0.07 a - 0.4`.
+Both indices start at zero. No other transform library was run.
+
+The larger error run uses 4097 sources and 257 targets.
+It uses f64, the plus sign and epsilon 1e-12.
+Source axis a at index j is `0.6 sin(0.37 j + 0.9 a) + 1`.
+Target axis a at index k is `0.7 cos(0.51 k + 0.4 a) - 0.2`.
+Strength j is `sin(0.73 j) + i cos(0.91 j)`.
+The error is the L2 difference norm divided by the direct result norm.
+
+| Dimensions | Relative L2 error |
+|---|---|
+| 1 | 1.076762e-14 |
+| 2 | 5.950825e-15 |
+| 3 | 1.415667e-14 |
