@@ -7,6 +7,8 @@
 mod complex;
 mod error;
 mod float;
+mod fft;
+mod line;
 mod nudft;
 mod uncertainty;
 
@@ -15,3 +17,5 @@ pub use error::Error;
 pub use float::Float;
 pub use nudft::{InputStdDev, Sign, nudft1_direct, nudft1_direct_u};
 pub use uncertainty::{ComplexVariance, Polar, polar};
+
+pub use line::{nufft_scratch_len, nufft1, nufft2, nudft2_direct};

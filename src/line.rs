@@ -1,0 +1,255 @@
+//! One-dimensional Fourier sums with an exponential-of-semicircle kernel.
+use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
+
+/// An index as a real number. Length validation bounds all indices to 32 bits.
+fn real(i: usize) -> f64 { f64::from(u32::try_from(i).unwrap_or(u32::MAX)) }
+
+/// An error for one input rule.
+fn invalid(name: &'static str, reason: &'static str) -> Error {
+    Error::InvalidInput { name, reason }
+}
+
+/// The kernel width and the smallest grid length.
+fn geometry<T: Float>(n: usize, eps: T) -> Result<(usize, usize), Error> {
+    let minimum = if T::EPSILON.to_f64() > 1e-10 { 1e-5 } else { 1e-12 };
+    if !eps.is_finite() || eps.to_f64() < minimum || eps.to_f64() > 0.1 {
+        return Err(invalid("eps", "must be between the precision limit and 0.1"));
+    }
+    if n == 0 { return Err(invalid("modes", "must not be empty")); }
+    let mut width = 7;
+    let mut threshold = 0.1;
+    while threshold > eps.to_f64() * 1.000_001 {
+        threshold *= 0.1;
+        width += 1;
+    }
+    let grid = n.max(width).checked_next_power_of_two().and_then(|v| v.checked_mul(2))
+        .filter(|&v| u32::try_from(v).is_ok())
+        .ok_or(Error::Overflow { function: "nufft_scratch_len" })?;
+    Ok((width, grid))
+}
+
+/// The number of complex scratch elements for `n` rising modes.
+///
+/// The grid has twice the next power of two of `max(n, kernel_width)` elements.
+/// For [`nufft1_u`], request `2 * n + 1` modes to include the doubled frequencies.
+/// The other functions need `n` modes. Extra scratch is accepted.
+///
+/// # Errors
+/// An error names `eps` for a non-finite value or a value outside `[1e-12, 0.1]`
+/// for f64 or `[1e-5, 0.1]` for f32. Zero modes and integer overflow are errors.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::nufft_scratch_len;
+/// assert!(nufft_scratch_len(16, 1e-9_f64)? >= 32);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft_scratch_len<T: Float>(n: usize, eps: T) -> Result<usize, Error> {
+    geometry(n, eps).map(|(_, grid)| grid)
+}
+
+/// Check finite inputs and the output shape before any output is changed.
+fn inputs<T: Float>(points: &[T], values: &[Complex<T>], expected: usize, name: &'static str) -> Result<(), Error> {
+    if values.len() != expected {
+        return Err(Error::Length { name, expected, found: values.len() });
+    }
+    if !points.iter().all(|x| x.is_finite()) { return Err(invalid("points", "must be finite")); }
+    if !values.iter().all(|c| c.re.is_finite() && c.im.is_finite()) {
+        return Err(invalid(name, "must be finite"));
+    }
+    Ok(())
+}
+
+/// Select the grid prefix without a slice panic.
+fn work<T: Float>(scratch: &mut [Complex<T>], n: usize, eps: T) -> Result<(&mut [Complex<T>], usize), Error> {
+    let (width, len) = geometry(n, eps)?;
+    let found = scratch.len();
+    let grid = scratch.get_mut(..len).ok_or(Error::Length { name: "scratch", expected: len, found })?;
+    Ok((grid, width))
+}
+
+/// Reduce the position before multiplication by a frequency or grid length.
+fn angle<T: Float>(x: T) -> f64 { x.to_f64() % core::f64::consts::TAU }
+
+/// The exponential-of-semicircle kernel at a grid distance.
+fn kernel(distance: f64, width: usize) -> f64 {
+    let t = distance * 2.0 / real(width);
+    if t.abs() >= 1.0 { return 0.0; }
+    libm::exp(2.3 * real(width) * (libm::sqrt(1.0 - t * t) - 1.0))
+}
+
+/// Fourier integral of the kernel. The sine substitution removes the endpoint root.
+fn response(k: f64, len: usize, width: usize) -> f64 {
+    let half = real(width) / 2.0;
+    let step = core::f64::consts::FRAC_PI_2 / 256.0;
+    let mut sum = 0.0;
+    for j in 0..=256 {
+        let theta = real(j) * step;
+        let (s, c) = libm::sincos(theta);
+        let weight = if j == 0 || j == 256 { 0.5 } else { 1.0 };
+        sum += weight * libm::exp(2.3 * real(width) * (c - 1.0)) * c
+            * libm::cos(core::f64::consts::TAU * k * half * s / real(len));
+    }
+    2.0 * half * step * sum
+}
+
+/// Visit the compact support around one periodic point.
+fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl FnMut(usize, T)) {
+    let mut position = angle(x) * real(len) / core::f64::consts::TAU;
+    if position < 0.0 { position += real(len); }
+    // The reduced position lies within a validated 32-bit grid.
+    let center = libm::floor(position);
+    for offset in 0..=width {
+        let cell = center + real(offset) - real(width / 2);
+        let wrapped = (cell + real(len)) % real(len);
+        let index = float_index(wrapped);
+        visit(index, T::from_f64(kernel(cell - position, width)));
+    }
+}
+
+/// Convert a bounded, non-negative grid coordinate to an index.
+fn float_index(value: f64) -> usize {
+    // Use bit decomposition to avoid a narrowing float cast.
+    let bits = value.to_bits();
+    let exponent = i32::try_from((bits >> 52) & 0x7ff).unwrap_or(0) - 1023;
+    if exponent < 0 { return 0; }
+    let mantissa = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+    usize::try_from(mantissa >> u32::try_from(52 - exponent).unwrap_or(52)).unwrap_or(0)
+}
+
+/// Spread generated strengths and take their Fourier sum.
+fn spread<T: Float>(points: &[T], coefficient: impl Fn(usize) -> Complex<T>, sign: Sign, grid: &mut [Complex<T>], width: usize) {
+    grid.fill(Complex::ZERO);
+    let len = grid.len();
+    for (j, &x) in points.iter().enumerate() {
+        let c = coefficient(j);
+        stencil(x, len, width, |i, weight| {
+            if let Some(to) = grid.get_mut(i) { *to = *to + c * Complex::new(weight, T::ZERO); }
+        });
+    }
+    fft::transform(grid, sign);
+}
+
+/// Select a signed Fourier frequency from the periodic grid.
+fn frequency_index(i: usize, middle: usize, len: usize) -> usize {
+    if i >= middle { i - middle } else { len - (middle - i) }
+}
+
+/// Deconvolve one Fourier coefficient.
+fn coefficient<T: Float>(grid: &[Complex<T>], i: usize, middle: usize, width: usize) -> Complex<T> {
+    let k = real(i) - real(middle);
+    let value = grid.get(frequency_index(i, middle, grid.len())).copied().unwrap_or(Complex::ZERO);
+    let scale = T::from_f64(1.0 / response(k, grid.len(), width));
+    value * Complex::new(scale, T::ZERO)
+}
+
+/// The type 1 sum `sum_j strengths[j] exp(sign i k points[j])`.
+/// Modes rise from `-out.len()/2`. Points are reduced modulo `2 pi`.
+/// The grid uses the exponential-of-semicircle kernel and Fourier quadrature.
+///
+/// # Errors
+/// Errors name `strengths`, `points`, `out`, `eps` or `scratch` for a wrong
+/// length, non-finite input, unsupported tolerance or short work buffer.
+/// On error `out` is unchanged. See [`nufft_scratch_len`] for tolerance limits.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, Sign, nufft1};
+/// let mut out = [Complex::ZERO; 3];
+/// nufft1(&[0.0], &[Complex::new(1.0, 0.0)], Sign::Plus, 1e-6, &mut out, &mut [Complex::ZERO; 64])?;
+/// assert!((out[1].re - 1.0_f64).abs() < 1e-5);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft1<T: Float>(points: &[T], strengths: &[Complex<T>], sign: Sign, eps: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+    inputs(points, strengths, points.len(), "strengths")?;
+    if out.is_empty() { return Err(invalid("out", "must not be empty")); }
+    let (grid, width) = work(scratch, out.len(), eps)?;
+    spread(points, |j| strengths.get(j).copied().unwrap_or(Complex::ZERO), sign, grid, width);
+    let middle = out.len() / 2;
+    for (i, to) in out.iter_mut().enumerate() { *to = coefficient(grid, i, middle, width); }
+    Ok(())
+}
+
+/// Fill the grid with deconvolved modes and take its Fourier sum.
+fn mode_grid<T: Float>(n: usize, value: impl Fn(usize) -> Complex<T>, sign: Sign, grid: &mut [Complex<T>], width: usize) {
+    grid.fill(Complex::ZERO);
+    let len = grid.len();
+    for i in 0..n {
+        let scale = T::from_f64(1.0 / response(real(i) - real(n / 2), len, width));
+        if let Some(to) = grid.get_mut(frequency_index(i, n / 2, len)) {
+            *to = value(i) * Complex::new(scale, T::ZERO);
+        }
+    }
+    fft::transform(grid, sign);
+}
+
+/// Interpolate the Fourier grid at one point.
+fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> Complex<T> {
+    let mut sum = Complex::ZERO;
+    stencil(x, grid.len(), width, |i, weight| {
+        if let Some(&v) = grid.get(i) { sum = sum + v * Complex::new(weight, T::ZERO); }
+    });
+    sum
+}
+
+/// The type 2 sum `sum_k modes[k] exp(sign i k points[j])`.
+/// Modes rise from `-modes.len()/2`. Angles have period `2 pi`.
+///
+/// # Errors
+/// Errors name `out`, `points`, `modes`, `eps` or `scratch` for a wrong length,
+/// non-finite input, empty modes, unsupported tolerance or short scratch.
+/// On error `out` is unchanged. See [`nufft_scratch_len`].
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, Sign, nufft2};
+/// let mut out = [Complex::ZERO];
+/// nufft2(&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, 1e-6, &mut out, &mut [Complex::ZERO; 64])?;
+/// assert!((out[0].re - 2.0_f64).abs() < 1e-5);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft2<T: Float>(points: &[T], modes: &[Complex<T>], sign: Sign, eps: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+    inputs(points, modes, modes.len(), "modes")?;
+    output_len(out.len(), points.len(), "out")?;
+    let (grid, width) = work(scratch, modes.len(), eps)?;
+    mode_grid(modes.len(), |i| modes.get(i).copied().unwrap_or(Complex::ZERO), sign, grid, width);
+    for (&x, to) in points.iter().zip(out) { *to = interpolate(x, grid, width); }
+    Ok(())
+}
+
+/// Check an output length.
+fn output_len(found: usize, expected: usize, name: &'static str) -> Result<(), Error> {
+    if found != expected { return Err(Error::Length { name, expected, found }); }
+    Ok(())
+}
+
+/// The type 2 transform by its defining sum. Modes rise from `-modes.len()/2`.
+/// Points are reduced modulo `2 pi`. An empty point list gives an empty output.
+///
+/// # Errors
+/// Errors name `out`, `points` or `modes` for a wrong length, non-finite value,
+/// empty mode list or mode count above 32 bits. The output is unchanged.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, Sign, nudft2_direct};
+/// let mut out = [Complex::ZERO];
+/// nudft2_direct(&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut out)?;
+/// assert_eq!(out[0].re, 2.0);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nudft2_direct<T: Float>(points: &[T], modes: &[Complex<T>], sign: Sign, out: &mut [Complex<T>]) -> Result<(), Error> {
+    inputs(points, modes, modes.len(), "modes")?;
+    output_len(out.len(), points.len(), "out")?;
+    if modes.is_empty() || u32::try_from(modes.len()).is_err() { return Err(invalid("modes", "length must fit in 32 bits and not be zero")); }
+    let direction = if sign == Sign::Plus { 1.0 } else { -1.0 };
+    for (&x, to) in points.iter().zip(out) {
+        let mut sum = Complex::ZERO;
+        for (i, &c) in modes.iter().enumerate() {
+            let (s, coss) = libm::sincos(direction * (real(i) - real(modes.len() / 2)) * angle(x));
+            sum = sum + c * Complex::new(T::from_f64(coss), T::from_f64(s));
+        }
+        *to = sum;
+    }
+    Ok(())
+}
