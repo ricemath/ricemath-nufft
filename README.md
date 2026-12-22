@@ -17,6 +17,9 @@ assert_eq!(out[1].re, 2.0);
 
 ## Functions
 
+- `nufft3_scratch_len`, `nufft3`, `nufft3_u` for arbitrary targets in one to three dimensions.
+  The uncertainty form takes `GridStdDev` and `(out, variance)`.
+
 - `nufft_grid_scratch_len`, `GridStdDev`
 - `nufft1_2d`, `nufft2_2d`, `nufft1_3d`, `nufft2_3d` and their `_u` forms
   The `_u` forms take `(out, variance)` as one output buffer pair.
