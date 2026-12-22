@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add type 1 and type 2 tensor transforms in two and three dimensions.
+- Add independent sample and per-axis position uncertainty propagation.
+
 - Add the one-dimensional type 1 and type 2 transforms and uncertainty propagation.
 - Add a private radix-two FFT, kernel quadrature and `nudft2_direct`.
 
