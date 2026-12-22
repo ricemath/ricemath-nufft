@@ -13,6 +13,7 @@ mod grid;
 mod line;
 mod nudft;
 mod uncertainty;
+mod targets;
 
 pub use complex::Complex;
 pub use error::Error;
@@ -26,3 +27,5 @@ pub use grid::{
     GridStdDev, nufft_grid_scratch_len, nufft1_2d, nufft1_2d_u, nufft1_3d, nufft1_3d_u, nufft2_2d,
     nufft2_2d_u, nufft2_3d, nufft2_3d_u,
 };
+
+pub use targets::{nufft3, nufft3_scratch_len};

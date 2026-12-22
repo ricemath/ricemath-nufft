@@ -1,0 +1,195 @@
+//! Fourier sums at arbitrary target frequencies.
+mod kernel;
+use crate::{Complex, ComplexVariance, Error, Float, GridStdDev, Sign};
+use kernel::{index, phase, real, response};
+
+/// A named input error.
+fn invalid(name: &'static str, reason: &'static str) -> Error { Error::InvalidInput { name, reason } }
+
+/// Validate an exact buffer length.
+fn length(found: usize, expected: usize, name: &'static str) -> Result<(), Error> {
+    if found == expected { Ok(()) } else { Err(Error::Length { name, expected, found }) }
+}
+
+/// Center and half range without overflow in the subtraction.
+fn range<T: Float, const D: usize>(values: &[[T; D]], axis: usize) -> (f64, f64) {
+    let mut low = f64::INFINITY;
+    let mut high = f64::NEG_INFINITY;
+    for p in values {
+        let x = p.get(axis).copied().unwrap_or(T::ZERO).to_f64();
+        low = low.min(x); high = high.max(x);
+    }
+    if values.is_empty() { (0.0, 0.0) } else { (low * 0.5 + high * 0.5, high * 0.5 - low * 0.5) }
+}
+
+/// Work geometry includes twice the target frequencies for covariance sums.
+#[derive(Clone, Copy)]
+struct Geometry<const D: usize> {
+    center: [f64; D], target: [f64; D], step: [f64; D],
+    shape: [usize; D], fft: [usize; D], cells: usize, modes: usize,
+    radius: usize, alpha: f64, needed: usize,
+}
+
+/// Bound every grid product by 2^32 cells.
+fn product(shape: impl IntoIterator<Item = usize>) -> Result<usize, Error> {
+    shape.into_iter().try_fold(1_usize, |a, b| a.checked_mul(b).filter(|&n| u32::try_from(n).is_ok()).ok_or(invalid("targets", "grid must have fewer than 2^32 cells")))
+}
+
+/// Select scales from the products of source and target ranges.
+fn geometry<T: Float, const D: usize>(points: &[[T; D]], targets: &[[T; D]], eps: T) -> Result<Geometry<D>, Error> {
+    if !(1..=3).contains(&D) { return Err(invalid("points", "dimension must be 1, 2 or 3")); }
+    crate::nufft_scratch_len(1, eps)?;
+    for (values, name) in [(points, "points"), (targets, "targets")] {
+        if !values.iter().flatten().all(|x| x.is_finite()) { return Err(invalid(name, "must be finite")); }
+    }
+    let log = -libm::log(eps.to_f64() * 0.0001);
+    let alpha = core::f64::consts::PI.powi(2) / (2.0 * log);
+    let radius = index(libm::ceil(libm::sqrt(1.25 * log / alpha))) + 1;
+    let mut g = Geometry { center: [0.0; D], target: [0.0; D], step: [1.0; D], shape: [1; D], fft: [1; D], cells: 0, modes: 0, radius, alpha, needed: 0 };
+    let mut phase_bound = 0.0;
+    for axis in 0..D {
+        let (x, xr) = range(points, axis);
+        let (s, sr) = range(targets, axis);
+        let h = if sr > 0.0 { core::f64::consts::PI / (4.0 * sr) } else { xr.max(1.0) };
+        let extent = xr / h + real(radius) + 2.0;
+        phase_bound += (x.abs() + xr) * (s.abs() + sr) * 2.0;
+        if !extent.is_finite() || extent > f64::from(u32::MAX / 4) || !phase_bound.is_finite() || h == 0.0 {
+            return Err(invalid("targets", "range product or phase is too large"));
+        }
+        let n = index(libm::ceil(extent)) * 2 + 1;
+        let fft = n.checked_mul(2).and_then(usize::checked_next_power_of_two).ok_or(invalid("targets", "grid must have fewer than 2^32 cells"))?;
+        if let (Some(cx), Some(cs), Some(step), Some(shape), Some(to)) = (g.center.get_mut(axis), g.target.get_mut(axis), g.step.get_mut(axis), g.shape.get_mut(axis), g.fft.get_mut(axis)) {
+            *cx = x; *cs = s; *step = h; *shape = n; *to = fft;
+        }
+    }
+    g.cells = product(g.fft)?; g.modes = product(g.shape)?;
+    g.needed = g.cells.checked_add(g.modes).and_then(|n| n.checked_add(g.fft.iter().copied().max().unwrap_or(0))).ok_or(invalid("targets", "scratch size does not fit"))?;
+    Ok(g)
+}
+
+/// Number of complex scratch elements for type 3, including its uncertainty form.
+///
+/// The grid size depends on each point range times its target range. Extra
+/// scratch is accepted. Storage is owned by the caller.
+///
+/// # Errors
+/// Names `points` or `targets` for non-finite coordinates or unsupported
+/// dimensions. Names `targets` if the grid reaches 2^32 cells or a phase
+/// overflows. Names `eps` outside `[1e-12, 0.1]` (f64) or `[1e-5, 0.1]` (f32).
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::nufft3_scratch_len;
+/// assert!(nufft3_scratch_len(&[[0.0]], &[[1.0]], 1e-6_f64)? > 0);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft3_scratch_len<T: Float, const D: usize>(points: &[[T; D]], targets: &[[T; D]], eps: T) -> Result<usize, Error> {
+    geometry(points, targets, eps).map(|g| g.needed)
+}
+
+/// Dot product in double precision; input validation bounds its magnitude.
+fn dot<T: Float, const D: usize>(p: &[T; D], q: &[T; D]) -> f64 {
+    p.iter().zip(q).map(|(&x, &s)| x.to_f64() * s.to_f64()).sum()
+}
+
+/// Execute a generated strength transform, with an optional doubled phase.
+fn execute<T: Float, const D: usize>(points: &[[T; D]], targets: &[[T; D]], value: impl Fn(usize) -> Complex<T>, sign: Sign, factor: f64, scratch: &mut [Complex<T>], g: Geometry<D>, mut output: impl FnMut(usize, Complex<T>)) {
+    // Small sums avoid FFT setup. Both paths use the same generated values.
+    if points.len().saturating_mul(targets.len()) <= 4096 {
+        for (k, s) in targets.iter().enumerate() {
+            let mut sum = Complex::ZERO;
+            for (j, p) in points.iter().enumerate() { sum = sum + value(j) * phase(factor * dot(p, s), sign); }
+            output(k, sum);
+        }
+        return;
+    }
+    let (modes, rest) = scratch.split_at_mut(g.modes);
+    let (grid, line) = rest.split_at_mut(g.cells);
+    spread(points, &value, sign, factor, modes, g);
+    type_two(modes, grid, line, g, sign);
+    for (k, s) in targets.iter().enumerate() {
+        let mut correction = Complex::new(T::ONE, T::ZERO);
+        let position = core::array::from_fn(|a| {
+            let v = factor * (s.get(a).copied().unwrap_or(T::ZERO).to_f64() - g.target.get(a).copied().unwrap_or(0.0)) * g.step.get(a).copied().unwrap_or(1.0);
+            correction = correction * Complex::new(T::from_f64(1.0 / response(v, g.alpha)), T::ZERO);
+            (v / core::f64::consts::TAU + 1.0) % 1.0 * real(g.fft.get(a).copied().unwrap_or(1))
+        });
+        let mut sum = Complex::ZERO;
+        kernel::stencil(position, g.fft, g.radius, g.alpha, |j, w| { sum = sum + grid.get(j).copied().unwrap_or(Complex::ZERO) * Complex::new(T::from_f64(w), T::ZERO); });
+        let shift: f64 = s.iter().zip(g.center).map(|(&s, x)| s.to_f64() * x * factor).sum();
+        output(k, sum * correction * phase(shift, sign));
+    }
+}
+
+/// Spread centered, modulated sources onto an aperiodic integer grid.
+fn spread<T: Float, const D: usize>(points: &[[T; D]], value: &impl Fn(usize) -> Complex<T>, sign: Sign, factor: f64, modes: &mut [Complex<T>], g: Geometry<D>) {
+    modes.fill(Complex::ZERO);
+    for (j, p) in points.iter().enumerate() {
+        let mut shift = 0.0;
+        let position = core::array::from_fn(|a| {
+            let x = p.get(a).copied().unwrap_or(T::ZERO).to_f64() - g.center.get(a).copied().unwrap_or(0.0);
+            shift += x * g.target.get(a).copied().unwrap_or(0.0) * factor;
+            x / g.step.get(a).copied().unwrap_or(1.0) + real(g.shape.get(a).copied().unwrap_or(1) / 2)
+        });
+        let c = value(j) * phase(shift, sign);
+        kernel::stencil(position, g.shape, g.radius, g.alpha, |i, w| { if let Some(to) = modes.get_mut(i) { *to = *to + c * Complex::new(T::from_f64(w), T::ZERO); } });
+    }
+}
+
+/// Deconvolve integer modes, FFT the padded grid, then interpolate in execute.
+fn type_two<T: Float, const D: usize>(modes: &[Complex<T>], grid: &mut [Complex<T>], line: &mut [Complex<T>], g: Geometry<D>, sign: Sign) {
+    grid.fill(Complex::ZERO);
+    for (i, &c) in modes.iter().enumerate() {
+        let mut flat = i;
+        let mut index = 0;
+        let mut stride = 1;
+        let mut scale = 1.0;
+        for (&n, &fft) in g.shape.iter().zip(&g.fft).rev() {
+            let j = flat % n;
+            flat /= n;
+            let k = real(j) - real(n / 2);
+            let wrapped = if j < n / 2 { fft - (n / 2 - j) } else { j - n / 2 };
+            index += wrapped * stride; stride *= fft;
+            scale /= response(core::f64::consts::TAU * k / real(fft), g.alpha);
+        }
+        if let Some(to) = grid.get_mut(index) { *to = c * Complex::new(T::from_f64(scale), T::ZERO); }
+    }
+    kernel::transform(grid, g.fft, line, sign);
+}
+
+/// Check all inputs before changing an output buffer.
+fn validate<T: Float, const D: usize>(points: &[[T; D]], strengths: &[Complex<T>], targets: &[[T; D]], eps: T, out: usize, scratch: usize) -> Result<Geometry<D>, Error> {
+    length(strengths.len(), points.len(), "strengths")?; length(out, targets.len(), "out")?;
+    if !strengths.iter().all(|c| c.re.is_finite() && c.im.is_finite()) { return Err(invalid("strengths", "must be finite")); }
+    let g = geometry(points, targets, eps)?;
+    if scratch < g.needed { return Err(Error::Length { name: "scratch", expected: g.needed, found: scratch }); }
+    Ok(g)
+}
+
+/// Sum `strengths[j] exp(sign i dot(points[j], targets[k]))` in 1, 2 or 3 dimensions.
+///
+/// Coordinates are not reduced modulo 2 pi. Large sums use a Gaussian type 1
+/// spread followed by a type 2 transform. Small sums use direct evaluation.
+/// Scratch needs [`nufft3_scratch_len`] elements.
+///
+/// # Errors
+/// Errors name `points`, `strengths`, `targets`, `eps`, `out` or `scratch` for
+/// invalid coordinates, lengths, tolerance or grid size. See the scratch
+/// function for limits. On error, `out` is unchanged. No allocation is used.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{Complex, Sign, nufft3, nufft3_scratch_len};
+/// let points = [[0.5_f64]];
+/// let targets = [[0.0], [0.3]];
+/// let mut work = vec![Complex::ZERO; nufft3_scratch_len(&points, &targets, 1e-9)?];
+/// let mut out = [Complex::ZERO; 2];
+/// nufft3(&points, &[Complex::new(2.0, 0.0)], &targets, Sign::Plus, 1e-9, &mut out, &mut work)?;
+/// assert_eq!(out[0].re, 2.0);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+pub fn nufft3<T: Float, const D: usize>(points: &[[T; D]], strengths: &[Complex<T>], targets: &[[T; D]], sign: Sign, eps: T, out: &mut [Complex<T>], scratch: &mut [Complex<T>]) -> Result<(), Error> {
+    let g = validate(points, strengths, targets, eps, out.len(), scratch.len())?;
+    execute(points, targets, |j| strengths.get(j).copied().unwrap_or(Complex::ZERO), sign, 1.0, scratch, g, |k, v| { if let Some(to) = out.get_mut(k) { *to = v; } });
+    Ok(())
+}
