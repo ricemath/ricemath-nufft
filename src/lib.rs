@@ -9,6 +9,7 @@ mod complex;
 mod error;
 mod fft;
 mod float;
+mod grid;
 mod line;
 mod nudft;
 mod uncertainty;
@@ -20,3 +21,8 @@ pub use nudft::{InputStdDev, Sign, nudft1_direct, nudft1_direct_u};
 pub use uncertainty::{ComplexVariance, Polar, polar};
 
 pub use line::{nudft2_direct, nufft_scratch_len, nufft1, nufft1_u, nufft2, nufft2_u};
+
+pub use grid::{
+    GridStdDev, nufft_grid_scratch_len, nufft1_2d, nufft1_2d_u, nufft1_3d, nufft1_3d_u, nufft2_2d,
+    nufft2_2d_u, nufft2_3d, nufft2_3d_u,
+};
