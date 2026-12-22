@@ -23,3 +23,17 @@ They also test shapes [19, 23] and [7, 9, 11] at the precision limits.
 Both signs and both transform types agree with direct sums to 10 epsilon.
 The limit applies to relative L2 error and to absolute error scaled by the
 sum of the input amplitudes.
+
+A separate release run measures larger grids against the direct sum.
+It uses 37 points, f64, the plus sign, and epsilon 1e-12.
+Coordinate a of point j is `3 sin(0.37 j + 0.9 a)`.
+Input j is `sin(0.73 j) + i cos(0.91 j)`.
+Both indices start at zero. Modes rise. The last axis varies fastest.
+The error is the L2 norm of the difference divided by the direct result norm.
+
+| Type | Shape | Relative L2 error |
+|---|---|---|
+| 1 | [65, 97] | 7.198802e-15 |
+| 2 | [65, 97] | 1.059458e-13 |
+| 1 | [17, 19, 21] | 2.627333e-15 |
+| 2 | [17, 19, 21] | 3.104778e-15 |

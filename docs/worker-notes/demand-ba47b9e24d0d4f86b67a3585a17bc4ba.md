@@ -11,3 +11,4 @@ Added all eight API error suites. Their first run exposed output/variance valida
 All 19 grid tests now pass in 25.61 seconds. Invalid arguments leave outputs unchanged. The full gate and release-mode million-point timings are running; fixtures and oracle sources remain unchanged.
 The gate passed its default-feature tests, examples, and lint checks; no-default-feature checks are in progress. Added larger non-fixture shapes to exercise several grid sizes. The release timing driver now links against the local dependency artifacts.
 The release timing run completed: one million points took 0.758094 s in 1D, 4.065597 s in 2D, and 27.976614 s in 3D, with eight modes per axis at epsilon 1e-6. Recorded the method and limits in docs/grid-measurements.md.
+Larger release grids also agree with direct sums: relative L2 errors range from 2.627333e-15 to 1.059458e-13 at epsilon 1e-12. The final gate includes all 20 grid tests.
