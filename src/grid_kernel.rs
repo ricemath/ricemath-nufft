@@ -64,21 +64,30 @@ fn float_index(value: f64) -> usize {
     usize::try_from(mantissa >> u32::try_from(52 - exponent).unwrap_or(52)).unwrap_or(0)
 }
 
-
 /// Fourier sum along each axis. The line buffer has the largest axis length.
 pub(super) fn transform<T: Float, const D: usize>(
-    grid: &mut [Complex<T>], lengths: [usize; D], line: &mut [Complex<T>], sign: Sign,
+    grid: &mut [Complex<T>],
+    lengths: [usize; D],
+    line: &mut [Complex<T>],
+    sign: Sign,
 ) {
     let mut stride = 1;
     for &length in lengths.iter().rev() {
         for block in grid.chunks_exact_mut(length * stride) {
             for offset in 0..stride {
                 for (j, to) in line.iter_mut().take(length).enumerate() {
-                    *to = block.get(offset + j * stride).copied().unwrap_or(Complex::ZERO);
+                    *to = block
+                        .get(offset + j * stride)
+                        .copied()
+                        .unwrap_or(Complex::ZERO);
                 }
-                if let Some(work) = line.get_mut(..length) { fft::transform(work, sign); }
+                if let Some(work) = line.get_mut(..length) {
+                    fft::transform(work, sign);
+                }
                 for (j, &value) in line.iter().take(length).enumerate() {
-                    if let Some(to) = block.get_mut(offset + j * stride) { *to = value; }
+                    if let Some(to) = block.get_mut(offset + j * stride) {
+                        *to = value;
+                    }
                 }
             }
         }
