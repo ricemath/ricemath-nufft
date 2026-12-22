@@ -2,4 +2,7 @@
 
 ## Unreleased
 
+- Add the one-dimensional type 1 and type 2 transforms and uncertainty propagation.
+- Add a private radix-two FFT, kernel quadrature and `nudft2_direct`.
+
 - Seed: `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`, the error type, the fixtures and the gate.
