@@ -28,8 +28,8 @@ pub(crate) fn transform<T: Float>(values: &mut [Complex<T>], sign: Sign) {
                     * core::f64::consts::TAU
                     * f64::from(u32::try_from(j).unwrap_or(u32::MAX))
                     / denom;
-                let (sin, cos) = libm::sincos(angle);
-                let turned = *b * Complex::new(T::from_f64(cos), T::from_f64(sin));
+                let (sine, cosine) = libm::sincos(angle);
+                let turned = *b * Complex::new(T::from_f64(cosine), T::from_f64(sine));
                 let first = *a;
                 *a = first + turned;
                 *b = first - turned;
