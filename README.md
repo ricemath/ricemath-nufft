@@ -17,6 +17,7 @@ assert_eq!(out[1].re, 2.0);
 
 ## Functions
 
+- `nufft_scratch_len`, `nufft1`, `nufft2`, `nufft1_u`, `nufft2_u`, `nudft2_direct`
 - `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`
 
 ## Limits

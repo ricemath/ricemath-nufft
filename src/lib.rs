@@ -1,6 +1,7 @@
 //! Non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. `no_std`, no allocation, bit-identical on every platform through libm.
 //!
-//! The seed has `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`. `PLAN.md` lists the functions that follow.
+//! Type 1 and type 2 sums in one dimension include direct reference sums and
+//! independent input uncertainty propagation. `PLAN.md` lists the other functions.
 #![no_std]
 #![forbid(unsafe_code)]
 

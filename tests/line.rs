@@ -197,14 +197,19 @@ fn compare<T: ricemath_nufft::Float>(
         .map(|c| c.re.to_f64().hypot(c.im.to_f64()))
         .sum();
     let limit = 10.0 * eps.to_f64() * scale.max(1.0);
+    let mut error_squared = 0.0;
+    let mut reference_squared = 0.0;
     for (a, b) in fast.iter().zip(direct) {
         let error = (a.re.to_f64() - b.re.to_f64()).hypot(a.im.to_f64() - b.im.to_f64());
+        error_squared += error * error;
+        reference_squared += b.re.to_f64().powi(2) + b.im.to_f64().powi(2);
         assert!(
             error <= limit,
             "error {error} limit {limit} eps {}",
             eps.to_f64()
         );
     }
+    assert!(error_squared.sqrt() <= 10.0 * eps.to_f64() * reference_squared.sqrt().max(1e-12));
 }
 
 #[test]
@@ -823,4 +828,78 @@ fn monte_carlo_close(
             );
         }
     }
+}
+
+/// A manual one-dimensional measurement. This is not a timing pass condition.
+#[test]
+#[ignore = "run with --release --ignored --nocapture for the performance report"]
+fn measure_million_points_type1() {
+    let mut seed = 601;
+    let points: Vec<_> = (0..1_000_000).map(|_| 3.0 * random(&mut seed)).collect();
+    let strengths: Vec<_> = points
+        .iter()
+        .map(|_| random_complex::<f64>(&mut seed, 1.0, 1.0, false))
+        .collect();
+    let n = 1_000_000;
+    let mut out = vec![Complex::ZERO; n];
+    let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, 1e-6).unwrap()];
+    let start = std::time::Instant::now();
+    nufft1(
+        &points,
+        &strengths,
+        Sign::Plus,
+        1e-6,
+        &mut out,
+        &mut scratch,
+    )
+    .unwrap();
+    println!(
+        "type1: points={} modes={n} eps=1e-6 seconds={:.6}",
+        points.len(),
+        start.elapsed().as_secs_f64()
+    );
+    let scale: f64 = strengths.iter().map(|c| c.re.hypot(c.im)).sum();
+    let mut max_error = 0.0_f64;
+    for i in [0, 1, n / 4, n / 2, n - 1] {
+        let k = f64::from(u32::try_from(i).unwrap()) - f64::from(u32::try_from(n / 2).unwrap());
+        let mut direct = Complex::ZERO;
+        for (&x, &c) in points.iter().zip(&strengths) {
+            let (s, co) = (k * x).sin_cos();
+            direct = direct + c * Complex::new(co, s);
+        }
+        max_error = max_error.max((out[i].re - direct.re).hypot(out[i].im - direct.im) / scale);
+    }
+    println!("type1: five-mode maximum absolute error / L1 strength scale={max_error:.9e}");
+}
+
+/// A manual type 2 measurement with direct checks at five output points.
+#[test]
+#[ignore = "run with --release --ignored --nocapture for the performance report"]
+fn measure_million_points_type2() {
+    use ricemath_nufft::nudft2_direct;
+    let mut seed = 601;
+    let points: Vec<_> = (0..1_000_000).map(|_| 3.0 * random(&mut seed)).collect();
+    let modes: Vec<_> = points
+        .iter()
+        .map(|_| random_complex::<f64>(&mut seed, 1.0, 1.0, false))
+        .collect();
+    let mut out = vec![Complex::ZERO; points.len()];
+    let mut scratch = vec![Complex::ZERO; nufft_scratch_len(modes.len(), 1e-6).unwrap()];
+    let start = std::time::Instant::now();
+    nufft2(&points, &modes, Sign::Plus, 1e-6, &mut out, &mut scratch).unwrap();
+    println!(
+        "type2: points={} modes={} eps=1e-6 seconds={:.6}",
+        points.len(),
+        modes.len(),
+        start.elapsed().as_secs_f64()
+    );
+    let scale: f64 = modes.iter().map(|c| c.re.hypot(c.im)).sum();
+    let mut max_error = 0.0_f64;
+    for i in [0, 1, points.len() / 4, points.len() / 2, points.len() - 1] {
+        let mut direct = [Complex::ZERO];
+        nudft2_direct(&points[i..=i], &modes, Sign::Plus, &mut direct).unwrap();
+        max_error =
+            max_error.max((out[i].re - direct[0].re).hypot(out[i].im - direct[0].im) / scale);
+    }
+    println!("type2: five-point maximum absolute error / L1 mode scale={max_error:.9e}");
 }
