@@ -2,3 +2,4 @@ Implement the two- and three-dimensional NUFFT functions and uncertainty forms.
 Read the plan and permitted sources, then reuse the existing transform contracts.
 Start with a failing grid test. Keep fixtures and oracle code unchanged.
 Run focused tests and the project gate; record evidence and remaining limits.
+- 2026-12-22T18:04:15Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-ba47b9e24d0d4f86b67a3585a17bc4ba.md, tests/grid.rs.
