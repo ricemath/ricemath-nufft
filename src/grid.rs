@@ -891,7 +891,6 @@ pub fn nufft2_3d_u<T: Float>(
 
 /// Tensor kernel operations and strided Fourier sums.
 mod kernel {
-
     use crate::{Complex, Float, Sign, fft};
     /// An index as a real number. Length validation bounds all indices to 32 bits.
     pub(super) fn real(i: usize) -> f64 {
