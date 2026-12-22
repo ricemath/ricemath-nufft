@@ -2,3 +2,4 @@ I will read the plan and source rules before changes.
 I will resolve the retained file-scope finding within the allowed Rust module.
 I will preserve the type 3 behavior and run its tests and the project gate.
 The retained helper file is now an inline module in src/targets.rs. Its code is unchanged. Focused tests started before the move.
+Formatting required one line wrap after the move. The helper token text matches its prior form. The full gate is running.

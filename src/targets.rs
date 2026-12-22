@@ -60,7 +60,8 @@ mod kernel {
         weight: f64,
         visit: &mut impl FnMut(usize, f64),
     ) {
-        if let (Some((axis, tail)), Some((&n, rest))) = (weights.split_first(), shape.split_first()) {
+        if let (Some((axis, tail)), Some((&n, rest))) = (weights.split_first(), shape.split_first())
+        {
             for &(j, w) in axis.iter().take(used) {
                 walk(tail, rest, used, index * n + j, weight * w, visit);
             }
