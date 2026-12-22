@@ -207,64 +207,54 @@ fn property_sizes_batches_and_type2() {
     }
 }
 
-#[test]
-fn errors_name_the_argument() {
-    let name = |e: Error| match e {
+#[cfg(test)]
+fn name(e: Error) -> &'static str {
+    match e {
         Error::InvalidInput { name, .. } | Error::Length { name, .. } => name,
         _ => "other",
-    };
+    }
+}
+
+#[test]
+fn plan_errors_name_the_argument() {
     let mut order = [0_usize; 2];
     let mut scratch = [Complex::ZERO; 64];
     let ok = [Complex::new(1.0_f64, 0.0); 2];
-    assert_eq!(
-        name(
-            Plan1::new(
-                0,
-                1e-6,
-                Sign::Plus,
-                ModeOrder::Rising,
-                &mut order,
-                &mut scratch
-            )
-            .unwrap_err()
-        ),
-        "modes"
+    let modes = Plan1::new(
+        0,
+        1e-6,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut order,
+        &mut scratch,
     );
-    assert_eq!(
-        name(
-            Plan1::new(
-                4,
-                2.0,
-                Sign::Plus,
-                ModeOrder::Rising,
-                &mut order,
-                &mut scratch
-            )
-            .unwrap_err()
-        ),
-        "eps"
+    assert_eq!(name(modes.unwrap_err()), "modes");
+    let eps = Plan1::new(
+        4,
+        2.0,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut order,
+        &mut scratch,
     );
-    assert_eq!(
-        name(
-            Plan1::new(
-                4,
-                1e-6,
-                Sign::Plus,
-                ModeOrder::Rising,
-                &mut order,
-                &mut [Complex::ZERO; 2]
-            )
-            .unwrap_err()
-        ),
-        "scratch"
+    assert_eq!(name(eps.unwrap_err()), "eps");
+    let mut tiny = [Complex::ZERO; 2];
+    let short = Plan1::new(
+        4,
+        1e-6,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut order,
+        &mut tiny,
     );
-    let mut short = [0_usize; 1];
+    assert_eq!(name(short.unwrap_err()), "scratch");
+    let mut few = [0_usize; 1];
     let mut plan = Plan1::new(
         4,
         1e-6,
         Sign::Plus,
         ModeOrder::Rising,
-        &mut short,
+        &mut few,
         &mut scratch,
     )
     .unwrap();
@@ -278,55 +268,62 @@ fn errors_name_the_argument() {
         "out"
     );
     assert_eq!(name(plan.execute2(&ok, &mut out).unwrap_err()), "modes");
+    let bad = [Complex::new(f64::INFINITY, 0.0)];
     assert_eq!(
-        name(
-            plan.execute1(&[Complex::new(f64::INFINITY, 0.0)], &mut out)
-                .unwrap_err()
-        ),
+        name(plan.execute1(&bad, &mut out).unwrap_err()),
         "strengths"
     );
     assert_eq!(out, [Complex::ZERO; 4]);
+}
+
+#[test]
+fn batch_errors_name_the_argument() {
+    let ok = [Complex::new(1.0_f64, 0.0); 2];
     let mut o = [Complex::ZERO; 4];
-    let e = nufft1_batch(
-        &[0.0],
-        &ok[..1],
-        BatchSetup {
-            count: 0,
-            sign: Sign::Plus,
-            eps: 1e-6,
-            mode_order: ModeOrder::Rising,
-        },
-        &mut o,
-        Memory {
-            order: &mut [0],
-            scratch: &mut scratch,
-        },
-    );
+    let memory = || Memory {
+        order: Vec::leak(vec![0; 1]),
+        scratch: Vec::leak(vec![Complex::ZERO; 64]),
+    };
+    let zero = setup(0, Sign::Plus, ModeOrder::Rising);
+    let e = nufft1_batch(&[0.0], &ok[..1], zero, &mut o, memory());
     assert_eq!(name(e.unwrap_err()), "count");
-    let e = nufft2_batch(
-        &[0.0],
-        &ok,
-        BatchSetup {
-            count: 2,
-            sign: Sign::Plus,
-            eps: 1e-6,
-            mode_order: ModeOrder::Rising,
-        },
-        &mut o,
-        Memory {
-            order: &mut [0],
-            scratch: &mut scratch,
-        },
-    );
+    let two = setup(2, Sign::Plus, ModeOrder::Rising);
+    let e = nufft2_batch(&[0.0], &ok, two, &mut o, memory());
     assert_eq!(name(e.unwrap_err()), "out");
+}
+
+#[cfg(test)]
+type Both = (Vec<Complex<f64>>, Vec<ComplexVariance<f64>>);
+
+/// A batch of one vector of type 1 with uncertainties.
+#[cfg(test)]
+fn run1_u(
+    points: &[f64],
+    c: &[Complex<f64>],
+    std_dev: InputStdDev<'_, f64>,
+    mode_order: ModeOrder,
+) -> Result<Both, Error> {
+    let n = 9;
+    let mut out = vec![Complex::ZERO; n];
+    let mut variance = vec![ComplexVariance::ZERO; n];
+    let memory = Memory {
+        order: &mut vec![0; points.len()],
+        scratch: &mut vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, 1e-12).unwrap()],
+    };
+    let s = BatchSetup {
+        eps: 1e-12,
+        ..setup(1, Sign::Plus, mode_order)
+    };
+    nufft1_batch_u(points, c, std_dev, s, &mut out, &mut variance, memory)?;
+    Ok((out, variance))
 }
 
 #[test]
 fn std_dev_errors_name_std_dev() {
     let points = [0.1_f64, 0.7, 1.3];
     let c = [Complex::new(1.0, 0.5); 3];
-    let mut scratch = vec![Complex::ZERO; nufft_scratch_len(9, 1e-8).unwrap()];
-    for bad in [
+    let one = [Complex::new(1.0, 0.0)];
+    let list = [
         InputStdDev {
             strengths: &[Complex::new(-1.0, 0.0)],
             points: &[0.0],
@@ -340,83 +337,39 @@ fn std_dev_errors_name_std_dev() {
             points: &[0.0],
         },
         InputStdDev {
-            strengths: &[Complex::new(1.0, 0.0)],
+            strengths: &one,
             points: &[0.0, 0.0],
         },
         InputStdDev {
-            strengths: &[Complex::new(1.0, 0.0)],
+            strengths: &one,
             points: &[0.5],
         },
-    ] {
-        let mut out = [Complex::ZERO; 4];
-        let mut v = [ComplexVariance::ZERO; 4];
-        let e = nufft1_batch_u(
-            &points,
-            &c,
-            bad,
-            BatchSetup {
-                count: 1,
-                sign: Sign::Plus,
-                eps: 1e-8,
-                mode_order: ModeOrder::Rising,
-            },
-            &mut out,
-            &mut v,
-            Memory {
-                order: &mut [0; 3],
-                scratch: &mut scratch,
-            },
-        )
-        .unwrap_err();
-        assert!(
-            matches!(
-                e,
-                Error::InvalidInput {
-                    name: "std_dev",
-                    ..
-                } | Error::Length {
-                    name: "std_dev",
-                    ..
-                }
-            ),
-            "{e:?}"
-        );
+        InputStdDev {
+            strengths: &one,
+            points: &[-0.5],
+        },
+        InputStdDev {
+            strengths: &one,
+            points: &[f64::INFINITY],
+        },
+    ];
+    for bad in list {
+        let e = run1_u(&points, &c, bad, ModeOrder::Rising).unwrap_err();
+        assert_eq!(name(e), "std_dev", "{e:?}");
         let mut o2 = [Complex::ZERO; 3];
         let mut v2 = [ComplexVariance::ZERO; 3];
-        let e = nufft2_batch_u(
-            &points,
-            &c[..3],
-            bad,
-            BatchSetup {
-                count: 1,
-                sign: Sign::Plus,
-                eps: 1e-8,
-                mode_order: ModeOrder::Rising,
-            },
-            &mut o2,
-            &mut v2,
-            Memory {
-                order: &mut [0; 3],
-                scratch: &mut scratch,
-            },
-        );
-        if bad.points.len() != 2 {
-            assert!(matches!(
-                e.unwrap_err(),
-                Error::InvalidInput {
-                    name: "std_dev",
-                    ..
-                } | Error::Length {
-                    name: "std_dev",
-                    ..
-                }
-            ));
-        }
+        let memory = Memory {
+            order: &mut [0; 3],
+            scratch: &mut vec![Complex::ZERO; 256],
+        };
+        let s = setup(1, Sign::Plus, ModeOrder::Rising);
+        let e = nufft2_batch_u(&points, &c, bad, s, &mut o2, &mut v2, memory);
+        assert_eq!(name(e.unwrap_err()), "std_dev");
     }
 }
 
 #[test]
-fn uncertainty_agrees_with_direct_sum_and_has_same_bits() {
+fn type1_uncertainty_agrees_with_direct_sum_and_has_same_bits() {
     let mut state = 11_u64;
     let (n, m, count) = (9_usize, 6_usize, 3_usize);
     let points: Vec<f64> = (0..m).map(|_| next(&mut state) * 3.0).collect();
@@ -432,43 +385,31 @@ fn uncertainty_agrees_with_direct_sum_and_has_same_bits() {
     };
     for mode_order in [ModeOrder::Rising, ModeOrder::Fft] {
         let mut out = vec![Complex::ZERO; n * count];
-        let mut plain = out.clone();
         let mut variance = vec![ComplexVariance::ZERO; n];
-        let mut scratch = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, 1e-12).unwrap()];
+        let memory = Memory {
+            order: &mut vec![0; m],
+            scratch: &mut vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, 1e-12).unwrap()],
+        };
+        let setup = BatchSetup {
+            eps: 1e-12,
+            ..setup(count, Sign::Plus, mode_order)
+        };
         nufft1_batch_u(
             &points,
             &strengths,
             std_dev,
-            BatchSetup {
-                count: count,
-                sign: Sign::Plus,
-                eps: 1e-12,
-                mode_order,
-            },
+            setup,
             &mut out,
             &mut variance,
-            Memory {
-                order: &mut vec![0; m],
-                scratch: &mut scratch,
-            },
+            memory,
         )
         .unwrap();
-        nufft1_batch(
-            &points,
-            &strengths,
-            BatchSetup {
-                count: count,
-                sign: Sign::Plus,
-                eps: 1e-12,
-                mode_order,
-            },
-            &mut plain,
-            Memory {
-                order: &mut vec![0; m],
-                scratch: &mut scratch,
-            },
-        )
-        .unwrap();
+        let memory = Memory {
+            order: &mut vec![0; m],
+            scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-12).unwrap()],
+        };
+        let mut plain = vec![Complex::ZERO; n * count];
+        nufft1_batch(&points, &strengths, setup, &mut plain, memory).unwrap();
         assert_eq!(out, plain);
         let mut direct = vec![Complex::ZERO; n];
         let mut dv = vec![ComplexVariance::ZERO; n];
@@ -485,73 +426,52 @@ fn uncertainty_agrees_with_direct_sum_and_has_same_bits() {
             dv = (0..n).map(|i| dv[(i + n / 2) % n]).collect();
         }
         for (a, b) in variance.iter().zip(&dv) {
-            assert!(
-                (a.re - b.re).abs() < 1e-9
-                    && (a.im - b.im).abs() < 1e-9
-                    && (a.covariance - b.covariance).abs() < 1e-9
-            );
+            assert!((a.re - b.re).abs() < 1e-9 && (a.im - b.im).abs() < 1e-9);
+            assert!((a.covariance - b.covariance).abs() < 1e-9);
         }
     }
-    // Type 2: the bits of the values and the variance against the line function.
-    let modes = &strengths[..n.min(strengths.len())];
-    let mut out = vec![Complex::ZERO; m];
-    let mut var = vec![ComplexVariance::ZERO; m];
-    let sm: Vec<Complex<f64>> = (0..n).map(|_| Complex::new(0.1, 0.2)).collect();
+}
+
+#[test]
+fn type2_uncertainty_agrees_with_direct_sum_and_has_same_bits() {
+    let mut state = 12_u64;
+    let (n, m) = (9_usize, 6_usize);
+    let points: Vec<f64> = (0..m).map(|_| next(&mut state) * 3.0).collect();
+    let modes: Vec<Complex<f64>> = (0..n)
+        .map(|_| Complex::new(next(&mut state), next(&mut state)))
+        .collect();
+    let sm = vec![Complex::new(0.1, 0.2); n];
     let sd = InputStdDev {
         strengths: &sm,
         points: &[0.0],
     };
-    let mut scratch = vec![Complex::ZERO; 256];
-    nufft2_batch_u(
-        &points,
-        modes,
-        sd,
-        BatchSetup {
-            count: 1,
-            sign: Sign::Plus,
-            eps: 1e-12,
-            mode_order: ModeOrder::Rising,
-        },
-        &mut out,
-        &mut var,
-        Memory {
-            order: &mut vec![0; m],
-            scratch: &mut scratch,
-        },
-    )
-    .unwrap();
+    let (mut out, mut var) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
+    let memory = Memory {
+        order: &mut vec![0; m],
+        scratch: &mut vec![Complex::ZERO; 256],
+    };
+    let setup = BatchSetup {
+        eps: 1e-12,
+        ..setup(1, Sign::Plus, ModeOrder::Rising)
+    };
+    nufft2_batch_u(&points, &modes, sd, setup, &mut out, &mut var, memory).unwrap();
     let mut plain = vec![Complex::ZERO; m];
-    nufft2_batch(
-        &points,
-        modes,
-        BatchSetup {
-            count: 1,
-            sign: Sign::Plus,
-            eps: 1e-12,
-            mode_order: ModeOrder::Rising,
-        },
-        &mut plain,
-        Memory {
-            order: &mut vec![0; m],
-            scratch: &mut scratch,
-        },
-    )
-    .unwrap();
+    let memory = Memory {
+        order: &mut vec![0; m],
+        scratch: &mut vec![Complex::ZERO; 256],
+    };
+    nufft2_batch(&points, &modes, setup, &mut plain, memory).unwrap();
     assert_eq!(out, plain);
     for (j, x) in points.iter().enumerate() {
         let (mut re, mut im, mut cov) = (0.0, 0.0, 0.0);
         for i in 0..n {
-            let k = kf(i) - kf(n / 2);
-            let (si, co) = (k * x).sin_cos();
+            let (si, co) = (wave(i, n, ModeOrder::Rising) * x).sin_cos();
             re += (co * 0.1).powi(2) + (si * 0.2).powi(2);
             im += (si * 0.1).powi(2) + (co * 0.2).powi(2);
             cov += co * si * (0.01 - 0.04);
         }
-        assert!(
-            (var[j].re - re).abs() < 1e-9
-                && (var[j].im - im).abs() < 1e-9
-                && (var[j].covariance - cov).abs() < 1e-9
-        );
+        assert!((var[j].re - re).abs() < 1e-9 && (var[j].im - im).abs() < 1e-9);
+        assert!((var[j].covariance - cov).abs() < 1e-9);
     }
 }
 
