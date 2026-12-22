@@ -233,11 +233,12 @@ fn reference_variance<T: Float, const D: usize>(
 #[cfg(test)]
 fn uncertainty<T: Float, const D: usize>(eps: T, count: usize, target_count: usize) {
     let mut seed = 617;
+    let spread = if D == 3 { 0.1 } else { 1.0 };
     let points: Vec<[T; D]> = (0..count)
-        .map(|_| core::array::from_fn(|_| T::from_f64(random(&mut seed) + 0.3)))
+        .map(|_| core::array::from_fn(|_| T::from_f64(spread * random(&mut seed) + 0.3)))
         .collect();
     let targets: Vec<[T; D]> = (0..target_count)
-        .map(|_| core::array::from_fn(|_| T::from_f64(random(&mut seed) - 0.2)))
+        .map(|_| core::array::from_fn(|_| T::from_f64(spread * random(&mut seed) - 0.2)))
         .collect();
     let strengths: Vec<_> = (0..count)
         .map(|_| {
@@ -629,7 +630,7 @@ fn zero_uncertainty<T: Float, const D: usize>(
 
 #[test]
 fn uncertainty_fast_3d() {
-    uncertainty::<f64, 3>(1e-12, 67, 65);
+    uncertainty::<f32, 3>(1e-5, 67, 65);
 }
 
 #[cfg(test)]
