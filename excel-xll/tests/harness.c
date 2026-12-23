@@ -341,6 +341,337 @@ static void check_line(HMODULE xll)
     free(scratch);
 }
 
+/* ---- Checks of the UDFs of part 2 ---- */
+
+/* The C exports of the library that have a UDF row in part 1 and part 2. */
+static const char *const g_in_scope[] = {
+    "polar",          "nudft1_direct", "nudft1_direct_u", "nufft1",       "nufft2",       "nudft2_direct",
+    "nufft1_u",       "nufft2_u",      "nufft1_2d",       "nufft1_2d_u",  "nufft2_2d",    "nufft2_2d_u",
+    "nufft1_3d",      "nufft1_3d_u",   "nufft2_3d",       "nufft2_3d_u",  "nufft1_batch", "nufft2_batch",
+    "nufft1_batch_u", "nufft2_batch_u",
+};
+
+static void check_scope(void)
+{
+    for (size_t i = 0; i < sizeof g_in_scope / sizeof g_in_scope[0]; i++) {
+        char procedure[TEXT_MAX];
+        bool found = false;
+        (void)snprintf(procedure, sizeof procedure, "xll_%s", g_in_scope[i]);
+        for (size_t j = 0; j < sizeof g_expected / sizeof g_expected[0]; j++) {
+            found = found || strcmp(g_expected[j].procedure, procedure) == 0;
+        }
+        if (!found) {
+            (void)printf("missing UDF row for the C export rm_nufft_%s\n", g_in_scope[i]);
+        }
+        check(found, g_in_scope[i]);
+    }
+}
+
+typedef XLOPER12 *(*fn_grid_plain)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double, double);
+typedef XLOPER12 *(*fn_line_u)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double, double, double);
+typedef XLOPER12 *(*fn_grid_u)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double, double);
+typedef XLOPER12 *(*fn_batch)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double);
+typedef XLOPER12 *(*fn_batch_u)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double);
+
+typedef struct {
+    size_t n_points;
+    size_t n_vals;
+    size_t n_out;
+    size_t n_modes;
+    size_t scratch;
+    size_t shape[3];
+    double shape_d[3];
+    double points[9];
+    double vals[128];
+    double sd[2];
+    double setup[4];
+    rm_nufft_complex in[64];
+    rm_nufft_complex_variance var_buf[64];
+    rm_nufft_complex out_buf[64];
+    rm_nufft_complex std_s;
+    double std_p;
+    XLOPER12 cp[9];
+    XLOPER12 cv[128];
+    XLOPER12 csh[3];
+    XLOPER12 csd[2];
+    XLOPER12 cset[4];
+    XLOPER12 p;
+    XLOPER12 v;
+    XLOPER12 sh;
+    XLOPER12 d;
+    XLOPER12 set;
+} udf_case;
+
+static udf_case g_case;
+static const double g_case_eps = 1e-9;
+
+/* Inputs for dims 1, 2 or 3: three points; type 1 has 3 strengths, type 2 has the modes. */
+static void case_fill(udf_case *c, size_t dims, bool type2, size_t count)
+{
+    size_t modes = 1;
+    memset(c, 0, sizeof *c);
+    for (size_t i = 0; i < dims; i++) {
+        c->shape[i] = dims == 1U ? 8U : 2U + i;
+        c->shape_d[i] = (double)c->shape[i];
+        modes *= c->shape[i];
+    }
+    c->n_points = 3;
+    c->n_modes = modes;
+    c->n_vals = (type2 ? modes : c->n_points) * count;
+    c->n_out = (type2 ? c->n_points : modes) * count;
+    for (size_t i = 0; i < c->n_points * dims; i++) {
+        c->points[i] = (0.35 * (double)(i + 1U)) - 1.1;
+    }
+    for (size_t i = 0; i < 2U * c->n_vals; i++) {
+        c->vals[i] = ((double)(i % 7U) * 0.25) - 0.5;
+    }
+    for (size_t i = 0; i < c->n_vals; i++) {
+        c->in[i].re = c->vals[2U * i];
+        c->in[i].im = c->vals[(2U * i) + 1U];
+    }
+    c->sd[0] = 0.1;
+    c->sd[1] = 0.2;
+    c->std_s.re = 0.1;
+    c->std_s.im = 0.2;
+    c->setup[0] = (double)count;
+    c->setup[1] = 1.0;
+    c->setup[2] = g_case_eps;
+    c->setup[3] = 1.0;
+    make_block(&c->p, c->cp, c->points, (int)(c->n_points * dims), 1);
+    make_block(&c->v, c->cv, c->vals, (int)c->n_vals, 2);
+    make_block(&c->sh, c->csh, c->shape_d, 1, (int)dims);
+    make_block(&c->d, c->csd, c->sd, 1, 2);
+    make_block(&c->set, c->cset, c->setup, 1, 4);
+    (void)rm_nufft_scratch_len(modes, g_case_eps, &c->scratch, NULL);
+    if (dims == 2U) {
+        (void)rm_nufft_grid_scratch_len_2d(c->shape, g_case_eps, &c->scratch, NULL);
+    } else if (dims == 3U) {
+        (void)rm_nufft_grid_scratch_len_3d(c->shape, g_case_eps, &c->scratch, NULL);
+    }
+}
+
+static void case_expect(const udf_case *c, bool with_var, double *expected)
+{
+    size_t cols = with_var ? 5U : 2U;
+    for (size_t i = 0; i < c->n_out; i++) {
+        expected[cols * i] = c->out_buf[i].re;
+        expected[(cols * i) + 1U] = c->out_buf[i].im;
+        if (with_var) {
+            expected[(cols * i) + 2U] = c->var_buf[i].re;
+            expected[(cols * i) + 3U] = c->var_buf[i].im;
+            expected[(cols * i) + 4U] = c->var_buf[i].covariance;
+        }
+    }
+}
+
+static rm_nufft_complex *case_scratch(const udf_case *c)
+{
+    return calloc(c->scratch + 1U, sizeof(rm_nufft_complex));
+}
+
+typedef int32_t (*c_line_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *,
+                               size_t, const double *, size_t, int32_t, double, rm_nufft_complex *, size_t,
+                               rm_nufft_complex_variance *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+typedef int32_t (*c_grid_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const size_t *, int32_t, double,
+                             rm_nufft_complex *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+typedef int32_t (*c_grid_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *,
+                               size_t, const double *, size_t, const size_t *, int32_t, double, rm_nufft_complex *,
+                               size_t, rm_nufft_complex_variance *, size_t, rm_nufft_complex *, size_t,
+                               rm_nufft_error *);
+typedef int32_t (*c_batch_fn)(const double *, size_t, const rm_nufft_complex *, size_t, size_t, int32_t, double,
+                              int32_t, rm_nufft_complex *, size_t, size_t *, size_t, rm_nufft_complex *, size_t,
+                              rm_nufft_error *);
+typedef int32_t (*c_batch_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *,
+                                size_t, const double *, size_t, size_t, int32_t, double, int32_t, rm_nufft_complex *,
+                                size_t, rm_nufft_complex_variance *, size_t, size_t *, size_t, rm_nufft_complex *,
+                                size_t, rm_nufft_error *);
+
+/* nufft2 and nudft2_direct: the same shapes as the part 1 functions. */
+static void check_type2_plain(HMODULE xll)
+{
+    udf_case *c = &g_case;
+    double expected[128];
+    rm_nufft_complex *work;
+    fn_line fn = (fn_line)load_proc(xll, "xll_nufft2");
+    fn_nudft fn_d = (fn_nudft)load_proc(xll, "xll_nudft2_direct");
+    case_fill(c, 1, true, 1);
+    work = case_scratch(c);
+    if (fn == NULL || fn_d == NULL || work == NULL) {
+        free(work);
+        return;
+    }
+    check(rm_nufft_nufft2(c->points, c->n_points, c->in, c->n_vals, RM_NUFFT_SIGN_PLUS, g_case_eps, c->out_buf,
+                          c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
+          "nufft2: C call");
+    case_expect(c, false, expected);
+    check(block_equals(fn(&c->p, &c->v, 1.0, g_case_eps, (double)c->n_out, (double)c->scratch), (int)c->n_out, 2,
+                       expected),
+          "nufft2: bits equal the C function");
+    check(is_error(fn(&c->p, &c->v, 0.0, g_case_eps, (double)c->n_out, (double)c->scratch), xlerrNum),
+          "nufft2: sign 0 gives #NUM!");
+    check(rm_nufft_nudft2_direct(c->points, c->n_points, c->in, c->n_vals, RM_NUFFT_SIGN_MINUS, c->out_buf, c->n_out,
+                                 NULL) == RM_NUFFT_OK,
+          "nudft2_direct: C call");
+    case_expect(c, false, expected);
+    check(block_equals(fn_d(&c->p, &c->v, -1.0, (double)c->n_out), (int)c->n_out, 2, expected),
+          "nudft2_direct: bits equal the C function");
+    check(is_error(fn_d(&c->p, &c->v, -1.0, 0.0), xlerrNum), "nudft2_direct: zero points give #NUM!");
+    free(work);
+}
+
+static void check_line_u(HMODULE xll, const char *name, c_line_u_fn cfn, bool type2)
+{
+    udf_case *c = &g_case;
+    double expected[320];
+    rm_nufft_complex *work;
+    fn_line_u fn = (fn_line_u)load_proc(xll, name);
+    case_fill(c, 1, type2, 1);
+    work = case_scratch(c);
+    if (fn == NULL || work == NULL) {
+        free(work);
+        return;
+    }
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, RM_NUFFT_SIGN_PLUS, g_case_eps,
+              c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
+          "line_u: C call");
+    case_expect(c, true, expected);
+    check(block_equals(fn(&c->p, &c->v, &c->d, 1.0, g_case_eps, (double)c->n_out, (double)c->n_out,
+                          (double)c->scratch),
+                       (int)c->n_out, 5, expected),
+          name);
+    check(is_error(fn(&c->p, &c->v, &c->d, 5.0, g_case_eps, (double)c->n_out, (double)c->n_out, (double)c->scratch),
+                   xlerrNum),
+          "line_u: sign 5 gives #NUM!");
+    free(work);
+}
+
+static void check_grid(HMODULE xll, const char *name, c_grid_fn cfn, size_t dims, bool type2)
+{
+    udf_case *c = &g_case;
+    double expected[128];
+    rm_nufft_complex *work;
+    fn_grid_plain fn = (fn_grid_plain)load_proc(xll, name);
+    case_fill(c, dims, type2, 1);
+    work = case_scratch(c);
+    if (fn == NULL || work == NULL) {
+        free(work);
+        return;
+    }
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, c->shape, RM_NUFFT_SIGN_PLUS, g_case_eps, c->out_buf,
+              c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
+          "grid: C call");
+    case_expect(c, false, expected);
+    check(block_equals(fn(&c->p, &c->v, &c->sh, 1.0, g_case_eps, (double)c->n_out, (double)c->scratch),
+                       (int)c->n_out, 2, expected),
+          name);
+    check(is_error(fn(&c->p, &c->v, &c->sh, 1.0, g_case_eps, 0.0, (double)c->scratch), xlerrNum),
+          "grid: zero output gives #NUM!");
+    free(work);
+}
+
+static void check_grid_u(HMODULE xll, const char *name, c_grid_u_fn cfn, size_t dims, bool type2)
+{
+    udf_case *c = &g_case;
+    double expected[320];
+    rm_nufft_complex *work;
+    fn_grid_u fn = (fn_grid_u)load_proc(xll, name);
+    case_fill(c, dims, type2, 1);
+    work = case_scratch(c);
+    if (fn == NULL || work == NULL) {
+        free(work);
+        return;
+    }
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, c->shape, RM_NUFFT_SIGN_MINUS,
+              g_case_eps, c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
+          "grid_u: C call");
+    case_expect(c, true, expected);
+    check(block_equals(fn(&c->p, &c->v, &c->sh, &c->d, -1.0, g_case_eps, (double)c->n_out, (double)c->scratch),
+                       (int)c->n_out, 5, expected),
+          name);
+    check(is_error(fn(&c->p, &c->v, &c->sh, &c->d, 0.0, g_case_eps, (double)c->n_out, (double)c->scratch), xlerrNum),
+          "grid_u: sign 0 gives #NUM!");
+    free(work);
+}
+
+static void check_batch(HMODULE xll, const char *name, c_batch_fn cfn, bool type2)
+{
+    udf_case *c = &g_case;
+    double expected[128];
+    rm_nufft_complex *work;
+    size_t order[8];
+    fn_batch fn = (fn_batch)load_proc(xll, name);
+    case_fill(c, 1, type2, 2);
+    work = case_scratch(c);
+    if (fn == NULL || work == NULL) {
+        free(work);
+        return;
+    }
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, 2, RM_NUFFT_SIGN_PLUS, g_case_eps, RM_NUFFT_ORDER_FFT,
+              c->out_buf, c->n_out, order, 8, work, c->scratch, NULL) == RM_NUFFT_OK,
+          "batch: C call");
+    case_expect(c, false, expected);
+    check(block_equals(fn(&c->p, &c->v, &c->set, (double)c->n_out, (double)c->scratch), (int)c->n_out, 2, expected),
+          name);
+    c->setup[3] = 2.0;
+    make_block(&c->set, c->cset, c->setup, 1, 4);
+    check(is_error(fn(&c->p, &c->v, &c->set, (double)c->n_out, (double)c->scratch), xlerrNum),
+          "batch: order 2 gives #NUM!");
+    free(work);
+}
+
+static void check_batch_u(HMODULE xll, const char *name, c_batch_u_fn cfn, bool type2)
+{
+    udf_case *c = &g_case;
+    double expected[320];
+    rm_nufft_complex *work;
+    size_t order[8];
+    fn_batch_u fn = (fn_batch_u)load_proc(xll, name);
+    case_fill(c, 1, type2, 2);
+    work = case_scratch(c);
+    if (fn == NULL || work == NULL) {
+        free(work);
+        return;
+    }
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, 2, RM_NUFFT_SIGN_PLUS,
+              g_case_eps, RM_NUFFT_ORDER_FFT, c->out_buf, c->n_out, c->var_buf, c->n_out, order, 8, work, c->scratch,
+              NULL) == RM_NUFFT_OK,
+          "batch_u: C call");
+    case_expect(c, true, expected);
+    check(block_equals(fn(&c->p, &c->v, &c->d, &c->set, (double)c->n_out, (double)c->n_out, (double)c->scratch),
+                       (int)c->n_out, 5, expected),
+          name);
+    c->setup[1] = 3.0;
+    make_block(&c->set, c->cset, c->setup, 1, 4);
+    check(is_error(fn(&c->p, &c->v, &c->d, &c->set, (double)c->n_out, (double)c->n_out, (double)c->scratch),
+                   xlerrNum),
+          "batch_u: sign 3 gives #NUM!");
+    free(work);
+}
+
+static void check_part2(HMODULE xll)
+{
+    check_scope();
+    check_type2_plain(xll);
+    check_line_u(xll, "xll_nufft1_u", rm_nufft_nufft1_u, false);
+    check_line_u(xll, "xll_nufft2_u", rm_nufft_nufft2_u, true);
+    check_grid(xll, "xll_nufft1_2d", rm_nufft_nufft1_2d, 2, false);
+    check_grid(xll, "xll_nufft2_2d", rm_nufft_nufft2_2d, 2, true);
+    check_grid(xll, "xll_nufft1_3d", rm_nufft_nufft1_3d, 3, false);
+    check_grid(xll, "xll_nufft2_3d", rm_nufft_nufft2_3d, 3, true);
+    check_grid_u(xll, "xll_nufft1_2d_u", rm_nufft_nufft1_2d_u, 2, false);
+    check_grid_u(xll, "xll_nufft2_2d_u", rm_nufft_nufft2_2d_u, 2, true);
+    check_grid_u(xll, "xll_nufft1_3d_u", rm_nufft_nufft1_3d_u, 3, false);
+    check_grid_u(xll, "xll_nufft2_3d_u", rm_nufft_nufft2_3d_u, 3, true);
+    check_batch(xll, "xll_nufft1_batch", rm_nufft_nufft1_batch, false);
+    check_batch(xll, "xll_nufft2_batch", rm_nufft_nufft2_batch, true);
+    check_batch_u(xll, "xll_nufft1_batch_u", rm_nufft_nufft1_batch_u, false);
+    check_batch_u(xll, "xll_nufft2_batch_u", rm_nufft_nufft2_batch_u, true);
+}
+
+/* The replay of the results file: replay.c is a second source file of this program. */
+// NOLINTNEXTLINE(bugprone-suspicious-include): the replay is part of the harness unit
+#include "replay.c"
+
 static void check_manager_info(HMODULE xll)
 {
     XLOPER12 *(*info)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *))load_proc(xll, "xlAddInManagerInfo12");
@@ -390,6 +721,8 @@ int main(int argc, char **argv)
         check_polar(xll);
         check_nudft(xll);
         check_line(xll);
+        check_part2(xll);
+        run_replay(xll, argv[2]);
         check_manager_info(xll);
     }
     if (close_fn != NULL) {
