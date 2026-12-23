@@ -40,8 +40,22 @@ contains
   function to_real(s) result(v)
     character(len=*), intent(in) :: s
     real(8) :: v
-    read (s, *) v
+    if (len_trim(s) == 0) then
+      v = 0.0d0
+    else
+      read (s, *) v
+    end if
   end function to_real
+
+  function semi_to_comma(s) result(t)
+    character(len=*), intent(in) :: s
+    character(len=len(s)) :: t
+    integer :: i
+    t = s
+    do i = 1, len(t)
+      if (t(i:i) == ';') t(i:i) = ','
+    end do
+  end function semi_to_comma
 
   function reals(s) result(x)
     character(len=*), intent(in) :: s
@@ -267,7 +281,7 @@ contains
     real(8), allocatable :: a(:)
     real(8) :: got(4)
     integer :: st
-    a = reals(args)
+    a = reals(semi_to_comma(args))
     call polar(cmplx(a(1), a(2), kind=8), a(3:5), got, st)
     call check(st == 0 .and. maxval(abs(got - want) / (1 + abs(want))) <= 1.0d-14, 'polar fixture')
   end subroutine do_polar
