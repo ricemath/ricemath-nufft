@@ -112,4 +112,41 @@ for t in CoverageTest ErrorTest ThreadTest ReplayTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib="$PWD/target/release/libricemath_nufft_capi.so" -cp "$JAVA_OUT/classes" "com.ricemath.nufft.$t"
 done
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+PERL_PM=$(find perl -type f -name '*.pm' | sort)
+need() { command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is not installed"; exit 1; }; }
+
+step "Perl: perl -c and podchecker (perl/)"
+need perl; need podchecker
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+for f in $PERL_PM; do
+  out=$(podchecker -warnings -warnings "$f" 2>&1) || { echo "$out"; exit 1; }
+  if printf '%s\n' "$out" | grep -E '^\*\*\* (ERROR|WARNING)' >/dev/null; then echo "$out"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+need perlcritic
+perlcritic --profile perl/.perlcriticrc $PERL_FILES
+if grep -nE '##[[:space:]]*no critic' $PERL_FILES | grep -vE '## no critic \([A-Za-z:]+\) -- .+'; then
+  echo "FAILED: a no critic line needs a named policy and a reason"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+need perltidy
+for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+
+step "Perl: tests under prove"
+need prove
+perl -MFFI::Platypus=2.00 -e1 2>/dev/null || { echo "FAILED: FFI::Platypus 2.00 is not installed"; exit 1; }
+perl -MTest2::V0 -e1 2>/dev/null || { echo "FAILED: Test2::V0 is not installed"; exit 1; }
+cargo build --offline --locked $J --release -p ricemath-nufft-capi
+mkdir -p target/perl
+if [ -f wasm/examples/fixture_results.rs ]; then
+  cargo run --offline --locked $J --quiet -p ricemath-nufft-wasm --example fixture_results > target/perl/fixture_results.tsv
+else
+  : > target/perl/fixture_results.tsv
+fi
+RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" RICEMATH_NUFFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
 printf '\nGATE GREEN\n'
