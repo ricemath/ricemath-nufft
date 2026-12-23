@@ -34,11 +34,11 @@ typedef struct rm_nufft_error {
 
 typedef struct rm_nufft_complex { double re; double im; } rm_nufft_complex;
 typedef struct rm_nufft_complex_variance { double re; double im; double covariance; } rm_nufft_complex_variance;
-typedef struct rm_nufft_polar { double amplitude; double amplitude_std_dev; double phase; double phase_std_dev; } rm_nufft_polar;
+typedef struct rm_nufft_polar_value { double amplitude; double amplitude_std_dev; double phase; double phase_std_dev; } rm_nufft_polar_value;
 
 typedef struct rm_nufft_complex_f32 { float re; float im; } rm_nufft_complex_f32;
 typedef struct rm_nufft_complex_variance_f32 { float re; float im; float covariance; } rm_nufft_complex_variance_f32;
-typedef struct rm_nufft_polar_f32 { float amplitude; float amplitude_std_dev; float phase; float phase_std_dev; } rm_nufft_polar_f32;
+typedef struct rm_nufft_polar_value_f32 { float amplitude; float amplitude_std_dev; float phase; float phase_std_dev; } rm_nufft_polar_value_f32;
 
 int32_t rm_nufft_nudft1_direct(
     const double *points,
@@ -149,7 +149,7 @@ int32_t rm_nufft_nufft2_u(
 int32_t rm_nufft_polar(
     rm_nufft_complex value,
     rm_nufft_complex_variance variance,
-    rm_nufft_polar *out,
+    rm_nufft_polar_value *out,
     rm_nufft_error *error);
 
 int32_t rm_nufft_nudft1_direct_f32(
@@ -261,7 +261,7 @@ int32_t rm_nufft_nufft2_u_f32(
 int32_t rm_nufft_polar_f32(
     rm_nufft_complex_f32 value,
     rm_nufft_complex_variance_f32 variance,
-    rm_nufft_polar_f32 *out,
+    rm_nufft_polar_value_f32 *out,
     rm_nufft_error *error);
 
 int32_t rm_nufft_grid_scratch_len_2d(

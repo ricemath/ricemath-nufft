@@ -29,7 +29,7 @@ def ctype(rust: str, t: str) -> str:
         "*mut usize": "size_t *",
         "*mut RmNufftError": "rm_nufft_error *",
     }
-    for kind, name in (("Complex", "complex"), ("ComplexVariance", "complex_variance"), ("Polar", "polar")):
+    for kind, name in (("Complex", "complex"), ("ComplexVariance", "complex_variance"), ("Polar", "polar_value")):
         cname = f"rm_nufft_{name}{sfx}"
         table[f"*const {kind}<{t}>"] = f"const {cname} *"
         table[f"*mut {kind}<{t}>"] = f"{cname} *"
@@ -105,7 +105,7 @@ def generate() -> str:
         lines += [
             f"typedef struct rm_nufft_complex{sfx} {{ {c} re; {c} im; }} rm_nufft_complex{sfx};",
             f"typedef struct rm_nufft_complex_variance{sfx} {{ {c} re; {c} im; {c} covariance; }} rm_nufft_complex_variance{sfx};",
-            f"typedef struct rm_nufft_polar{sfx} {{ {c} amplitude; {c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar{sfx};",
+            f"typedef struct rm_nufft_polar_value{sfx} {{ {c} amplitude; {c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar_value{sfx};",
             "",
         ]
     for macro, t, args in calls(text):
