@@ -51,7 +51,8 @@ pub extern "C" fn retained() -> usize {
     STATE.with(|state| {
         let state = state.borrow();
         state.inputs.iter().map(Vec::capacity).sum::<usize>()
-            + state.output.capacity() + state.error.capacity()
+            + state.output.capacity()
+            + state.error.capacity()
     })
 }
 
@@ -62,7 +63,14 @@ pub extern "C" fn retained() -> usize {
 /// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn value(index: usize) -> f64 {
-    STATE.with(|state| state.borrow().output.get(index).copied().unwrap_or(f64::NAN))
+    STATE.with(|state| {
+        state
+            .borrow()
+            .output
+            .get(index)
+            .copied()
+            .unwrap_or(f64::NAN)
+    })
 }
 
 /// Read an error byte. An index outside the text gives zero.
@@ -72,7 +80,17 @@ pub extern "C" fn value(index: usize) -> f64 {
 /// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn error_byte(index: usize) -> u32 {
-    STATE.with(|state| u32::from(state.borrow().error.as_bytes().get(index).copied().unwrap_or(0)))
+    STATE.with(|state| {
+        u32::from(
+            state
+                .borrow()
+                .error
+                .as_bytes()
+                .get(index)
+                .copied()
+                .unwrap_or(0),
+        )
+    })
 }
 
 /// Run an operation. Returns the output length, or -1 with tab-separated error fields.
@@ -104,9 +122,17 @@ pub extern "C" fn run(op: u32, dim: u32, precision: u32, uncertainty: u32) -> i3
             Err(error) => {
                 state.output.clear();
                 state.error = match error {
-                    Error::InvalidInput { name, reason } => format!("InvalidInput\t{name}\t{reason}"),
-                    Error::Length { name, expected, found } => format!("Length\t{name}\tlength {found}, expected {expected}"),
-                    Error::Overflow { function } => format!("Overflow\t{function}\tthe value does not fit"),
+                    Error::InvalidInput { name, reason } => {
+                        format!("InvalidInput\t{name}\t{reason}")
+                    }
+                    Error::Length {
+                        name,
+                        expected,
+                        found,
+                    } => format!("Length\t{name}\tlength {found}, expected {expected}"),
+                    Error::Overflow { function } => {
+                        format!("Overflow\t{function}\tthe value does not fit")
+                    }
                     _ => "Internal\toperation\tthe operation failed".to_owned(),
                 };
                 -1
@@ -121,29 +147,52 @@ fn invalid(name: &'static str, reason: &'static str) -> Error {
 
 fn integer(value: f64, name: &'static str) -> Result<usize, Error> {
     if !value.is_finite() || value < 0.0 || value > f64::from(u32::MAX) || value.fract() != 0.0 {
-        return Err(invalid(name, "must be an integer from 0 through 4294967295"));
+        return Err(invalid(
+            name,
+            "must be an integer from 0 through 4294967295",
+        ));
     }
-    value.to_string().parse().map_err(|_| invalid(name, "invalid integer"))
+    value
+        .to_string()
+        .parse()
+        .map_err(|_| invalid(name, "invalid integer"))
 }
 
 fn complex<T: Float>(values: &[f64], name: &'static str) -> Result<Vec<Complex<T>>, Error> {
     if values.len() % 2 != 0 {
         return Err(invalid(name, "needs real and imaginary pairs"));
     }
-    Ok(values.chunks_exact(2).map(|v| Complex::new(
-        T::from_f64(v.first().copied().unwrap_or(0.0)),
-        T::from_f64(v.get(1).copied().unwrap_or(0.0)),
-    )).collect())
+    Ok(values
+        .chunks_exact(2)
+        .map(|v| {
+            Complex::new(
+                T::from_f64(v.first().copied().unwrap_or(0.0)),
+                T::from_f64(v.get(1).copied().unwrap_or(0.0)),
+            )
+        })
+        .collect())
 }
 
-fn rows<T: Float, const D: usize>(values: &[f64], name: &'static str) -> Result<Vec<[T; D]>, Error> {
+fn rows<T: Float, const D: usize>(
+    values: &[f64],
+    name: &'static str,
+) -> Result<Vec<[T; D]>, Error> {
     if values.len() % D != 0 {
         return Err(invalid(name, "coordinate count must fit the dimension"));
     }
-    Ok(values.chunks_exact(D).map(|v| core::array::from_fn(|i| T::from_f64(v.get(i).copied().unwrap_or(0.0)))).collect())
+    Ok(values
+        .chunks_exact(D)
+        .map(|v| core::array::from_fn(|i| T::from_f64(v.get(i).copied().unwrap_or(0.0))))
+        .collect())
 }
 
 fn flatten<T: Float>(out: &[Complex<T>], variance: &[ComplexVariance<T>]) -> Vec<f64> {
-    out.iter().flat_map(|c| [c.re.to_f64(), c.im.to_f64()])
-        .chain(variance.iter().flat_map(|v| [v.re.to_f64(), v.im.to_f64(), v.covariance.to_f64()])).collect()
+    out.iter()
+        .flat_map(|c| [c.re.to_f64(), c.im.to_f64()])
+        .chain(
+            variance
+                .iter()
+                .flat_map(|v| [v.re.to_f64(), v.im.to_f64(), v.covariance.to_f64()]),
+        )
+        .collect()
 }
