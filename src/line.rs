@@ -697,3 +697,91 @@ pub(crate) fn cell_of<T: Float>(x: T, len: usize) -> usize {
     }
     float_index(libm::floor(position))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Most cells one stencil visits in these tests.
+    #[cfg(test)]
+    const CELLS: usize = 40;
+
+    /// The stencil before the integer index change, kept to compare bits.
+    #[cfg(test)]
+    fn old_stencil<T: Float>(x: T, len: usize, width: usize) -> [(usize, u64); CELLS] {
+        let mut out = [(0, 0); CELLS];
+        let mut position = angle(x) * real(len) / core::f64::consts::TAU;
+        if position < 0.0 {
+            position += real(len);
+        }
+        let center = libm::floor(position);
+        for offset in 0..=width {
+            let cell = center + real(offset) - real(width / 2);
+            let wrapped = (cell + real(len)) % real(len);
+            let index = float_index(wrapped);
+            let weight = T::from_f64(kernel(cell - position, width));
+            if let Some(slot) = out.get_mut(offset) {
+                *slot = (index, weight.to_f64().to_bits());
+            }
+        }
+        out
+    }
+
+    #[cfg(test)]
+    fn new_stencil<T: Float>(x: T, len: usize, width: usize) -> [(usize, u64); CELLS] {
+        let mut out = [(0, 0); CELLS];
+        let mut count = 0;
+        stencil(x, len, width, |i, w| {
+            if let Some(slot) = out.get_mut(count) {
+                *slot = (i, w.to_f64().to_bits());
+            }
+            count += 1;
+        });
+        out
+    }
+
+    /// Edge inputs and a fixed pseudo-random sweep over [-6, 6).
+    #[cfg(test)]
+    fn sample_points() -> [f64; 15 + 200] {
+        let mut v = [0.0; 15 + 200];
+        let edges = [
+            0.0,
+            -0.0,
+            5e-324,
+            -5e-324,
+            1e-300,
+            -1e-300,
+            1.0,
+            -1.0,
+            3.0,
+            -3.0,
+            core::f64::consts::TAU,
+            -core::f64::consts::TAU,
+            1e9,
+            -1e9,
+            2.5e-7,
+        ];
+        v[..15].copy_from_slice(&edges);
+        let mut seed = 987_654_u64;
+        for slot in v[15..].iter_mut() {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            *slot = f64::from(u32::try_from(seed >> 32).unwrap_or(0)) / 4_294_967_296.0 * 12.0 - 6.0;
+        }
+        v
+    }
+
+    #[test]
+    fn stencil_matches_old_bits_f64_and_f32() {
+        for &len in &[8_usize, 64, 1000, 4096] {
+            for &width in &[2_usize, 7, 13, 16] {
+                for &x in &sample_points() {
+                    assert_eq!(new_stencil(x, len, width), old_stencil(x, len, width));
+                    let y = f64::from(x as f32);
+                    assert_eq!(new_stencil(y, len, width), old_stencil(y, len, width));
+                    let z = x as f32;
+                    assert_eq!(new_stencil(z, len, width), old_stencil(z, len, width));
+                }
+            }
+        }
+    }
+}
