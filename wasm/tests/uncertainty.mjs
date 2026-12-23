@@ -38,8 +38,10 @@ for (const precision of [32, 64]) {
   plan.setPoints(p);
   assert.equal(bits(plan.execute1(v)), bits(api.nufft1Batch(p, v, 3, options)));
   assert.equal(bits(plan.execute1(v, { stdDev: 0.125 }).values), bits(plan.execute1(v)));
-  assert.equal(bits(plan.execute2(v)), bits(api.nufft2Batch(p, v, options)));
-  assert.equal(bits(plan.execute2(v, { stdDev: 0 }).values), bits(plan.execute2(v)));
+  const modes = [...v, 0.5, -0.5];
+  assert.equal(bits(plan.execute2(modes)), bits(api.nufft2Batch(p, modes, options)));
+  assert.throws(() => plan.execute2(v), e => e.argument === 'modes');
+  assert.equal(bits(plan.execute2(modes, { stdDev: 0 }).values), bits(plan.execute2(modes)));
   assert.throws(() => plan.setPoints([NaN]));
   assert.equal(bits(plan.execute1(v)), bits(api.nufft1Batch(p, v, 3, options)));
   const fft = api.plan1(3, { ...options, modeOrder: 'fft' });

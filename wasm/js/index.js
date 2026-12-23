@@ -131,7 +131,12 @@ export class Plan1 {
   /** @param {Numeric} strengths @param {Options} [options] */
   execute1(strengths, options = {}) { return this.api.nufft1Batch(this.points, strengths, this.modes, { ...this.options, ...options, count: 1 }); }
   /** @param {Numeric} modes @param {Options} [options] */
-  execute2(modes, options = {}) { return this.api.nufft2Batch(this.points, modes, { ...this.options, ...options, count: 1 }); }
+  execute2(modes, options = {}) {
+    if (modes.length !== this.modes * 2) {
+      throw new NufftError('Length', 'modes', `length ${modes.length / 2}, expected ${this.modes}`);
+    }
+    return this.api.nufft2Batch(this.points, modes, { ...this.options, ...options, count: 1 });
+  }
 }
 
 /** Load wasm bytes or a compiled module. Use fetch in a browser, or readFile in Node.
