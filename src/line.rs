@@ -167,9 +167,13 @@ impl Nodes {
 /// Fourier integral of the kernel. The sine substitution removes the endpoint root.
 pub(crate) fn response(k: f64, len: usize, nodes: &Nodes) -> f64 {
     let step = core::f64::consts::FRAC_PI_2 / real(NODE_STEPS);
+    // The product TAU * k * half is the same in every node, so it is formed once.
+    // Left to right, it gives the same bits as the product written out in each node.
+    let phase = core::f64::consts::TAU * k * nodes.half;
+    let length = real(len);
     let mut sum = 0.0;
     for (&s, &w) in nodes.sines.iter().zip(nodes.weights.iter()) {
-        sum += w * libm::cos(core::f64::consts::TAU * k * nodes.half * s / real(len));
+        sum += w * libm::cos(phase * s / length);
     }
     2.0 * nodes.half * step * sum
 }
