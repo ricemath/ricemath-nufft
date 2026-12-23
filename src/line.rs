@@ -765,7 +765,8 @@ mod tests {
         let mut seed = 987_654_u64;
         for slot in v[15..].iter_mut() {
             seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
-            *slot = f64::from(u32::try_from(seed >> 32).unwrap_or(0)) / 4_294_967_296.0 * 12.0 - 6.0;
+            *slot =
+                f64::from(u32::try_from(seed >> 32).unwrap_or(0)) / 4_294_967_296.0 * 12.0 - 6.0;
         }
         v
     }
