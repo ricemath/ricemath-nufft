@@ -35,8 +35,8 @@ end
 %!     [o, err] = ricemath.nufft.polar(a(1) + 1i * a(2), v);
 %!     res = [o.amplitude, o.amplitude_std_dev, o.phase, o.phase_std_dev];
 %!   case 'type1_1d_u'
-%!     [o, var, err] = ricemath.nufft.nufft1_u(args{2}(:), cplx(args{3}), cplx(args{4}), ...
-%!                                             args{5}(:), 1, tol, args{1});
+%!     [o, var, err] = ricemath.nufft.nudft1_direct_u(args{2}(:), cplx(args{3}), cplx(args{4}), ...
+%!                                                    args{5}(:), 1, args{1});
 %!     if isempty(err)
 %!       trip = [var.re(:), var.im(:), var.covariance(:)].';
 %!       res = [flat(o), trip(:).'];
@@ -170,7 +170,7 @@ end
 %!     diffs{end + 1} = sprintf('line %d, %s', k, f{4}); %#ok<AGROW>
 %!   end
 %! end
-%! last = strsplit(lines{end}, "\t");
+%! last = strsplit(strtrim(lines{end}));
 %! printf('replayed %d lines, %d differences, %.1f s\n', count, numel(diffs), toc(t0));
 %! for k = 1:min(10, numel(diffs))
 %!   printf('difference: %s\n', diffs{k});
