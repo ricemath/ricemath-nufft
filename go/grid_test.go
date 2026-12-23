@@ -263,9 +263,12 @@ func gridDirectVariance(
 		v := &result[i]
 		var derivative [3]Complex[float64]
 		for j := range values {
-			p, k := coords[i*dim:(i+1)*dim], gridFrequencies(j, shape)
+			var p []float64
+			var k [3]float64
 			if typeOne {
 				p, k = coords[j*dim:(j+1)*dim], gridFrequencies(i, shape)
+			} else {
+				p, k = coords[i*dim:(i+1)*dim], gridFrequencies(j, shape)
 			}
 			w, e := gridUnit(p, k, sign), deviation(sd.Strengths, j)
 			gridCovarianceAdd(v, w.Mul(NewComplex(e.Re, 0)))
