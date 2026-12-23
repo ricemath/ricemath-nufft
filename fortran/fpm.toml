@@ -1,0 +1,10 @@
+name = "ricemath-nufft"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+author = "ricemath"
+description = "Fortran iso_c_binding interface to the ricemath NUFFT C library"
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = false

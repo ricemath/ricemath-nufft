@@ -179,7 +179,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nudft1_direct_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), sg, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), err)
+      st = rm_nufft_nudft1_direct_u(points, npt, strengths, nval, zs, nval, zp, npt, sg, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), err)
     else
       st = rm_nufft_nudft1_direct(points, npt, strengths, nval, sg, out, int(size(out), c_size_t), err)
     end if
@@ -250,7 +250,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nudft1_direct_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), sg, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), err)
+      st = rm_nufft_nudft1_direct_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, sg, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), err)
     else
       st = rm_nufft_nudft1_direct_f32(points, npt, strengths, nval, sg, out, int(size(out), c_size_t), err)
     end if
@@ -408,7 +408,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_u(points, npt, strengths, nval, zs, nval, zp, npt, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1(points, npt, strengths, nval, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -488,7 +488,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_f32(points, npt, strengths, nval, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -568,7 +568,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_u(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_u(points, npt, modes, nval, zs, nval, zp, npt, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2(points, npt, modes, nval, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -648,7 +648,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_u_f32(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_u_f32(points, npt, modes, nval, zs, nval, zp, npt, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_f32(points, npt, modes, nval, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -731,7 +731,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_2d_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_2d_u(points, npt, strengths, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_2d(points, npt, strengths, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -814,7 +814,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_2d_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_2d_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_2d_f32(points, npt, strengths, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -897,7 +897,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_2d_u(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_2d_u(points, npt, modes, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_2d(points, npt, modes, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -980,7 +980,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_2d_u_f32(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_2d_u_f32(points, npt, modes, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_2d_f32(points, npt, modes, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1063,7 +1063,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_3d_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_3d_u(points, npt, strengths, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_3d(points, npt, strengths, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1146,7 +1146,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_3d_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_3d_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_3d_f32(points, npt, strengths, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1229,7 +1229,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_3d_u(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_3d_u(points, npt, modes, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_3d(points, npt, modes, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1312,7 +1312,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_3d_u_f32(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_3d_u_f32(points, npt, modes, nval, zs, nval, zp, npt, shp, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_3d_f32(points, npt, modes, nval, shp, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1389,7 +1389,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft3_1d_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft3_1d_u(points, npt, strengths, nval, zs, nval, zp, npt, targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft3_1d(points, npt, strengths, nval, targets, ntg, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1466,7 +1466,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft3_1d_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft3_1d_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft3_1d_f32(points, npt, strengths, nval, targets, ntg, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1549,7 +1549,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft3_2d_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft3_2d_u(points, npt, strengths, nval, zs, nval, zp, npt, targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft3_2d(points, npt, strengths, nval, targets, ntg, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1632,7 +1632,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft3_2d_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft3_2d_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft3_2d_f32(points, npt, strengths, nval, targets, ntg, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1715,7 +1715,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft3_3d_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft3_3d_u(points, npt, strengths, nval, zs, nval, zp, npt, targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft3_3d(points, npt, strengths, nval, targets, ntg, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1798,7 +1798,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft3_3d_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft3_3d_u_f32(points, npt, strengths, nval, zs, nval, zp, npt, targets, ntg, sg, e, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft3_3d_f32(points, npt, strengths, nval, targets, ntg, sg, e, out, int(size(out), c_size_t), scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1856,11 +1856,11 @@ contains
     unc = present(std_strengths) .or. present(std_points) .or. present(variance)
     if (unc) then
       deallocate(zs, zp, var)
-      allocate(zs(max(size(strengths), 1)), zp(max(size(points), 1)))
+      allocate(zs(max(size(strengths) / n_vectors, 1)), zp(max(size(points), 1)))
       zs = 0; zp = 0
       if (present(std_strengths)) then
-        if (size(std_strengths) /= size(strengths)) then
-          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(strengths), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
+        if (size(std_strengths) /= size(strengths) / n_vectors) then
+          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(strengths) / n_vectors, c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
         end if
         zs(1:size(std_strengths)) = std_strengths
       end if
@@ -1885,7 +1885,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_batch_u(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_batch_u(points, npt, strengths, nval, zs, nval / int(n_vectors, c_size_t), zp, npt, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_batch(points, npt, strengths, nval, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     end if
@@ -1943,11 +1943,11 @@ contains
     unc = present(std_strengths) .or. present(std_points) .or. present(variance)
     if (unc) then
       deallocate(zs, zp, var)
-      allocate(zs(max(size(strengths), 1)), zp(max(size(points), 1)))
+      allocate(zs(max(size(strengths) / n_vectors, 1)), zp(max(size(points), 1)))
       zs = 0; zp = 0
       if (present(std_strengths)) then
-        if (size(std_strengths) /= size(strengths)) then
-          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(strengths), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
+        if (size(std_strengths) /= size(strengths) / n_vectors) then
+          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(strengths) / n_vectors, c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
         end if
         zs(1:size(std_strengths)) = std_strengths
       end if
@@ -1972,7 +1972,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft1_batch_u_f32(points, npt, strengths, nval, zs, nval, zp, int(size(points), c_size_t), int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft1_batch_u_f32(points, npt, strengths, nval, zs, nval / int(n_vectors, c_size_t), zp, npt, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft1_batch_f32(points, npt, strengths, nval, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     end if
@@ -2030,11 +2030,11 @@ contains
     unc = present(std_strengths) .or. present(std_points) .or. present(variance)
     if (unc) then
       deallocate(zs, zp, var)
-      allocate(zs(max(size(modes), 1)), zp(max(size(points), 1)))
+      allocate(zs(max(size(modes) / n_vectors, 1)), zp(max(size(points), 1)))
       zs = 0; zp = 0
       if (present(std_strengths)) then
-        if (size(std_strengths) /= size(modes)) then
-          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(modes), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
+        if (size(std_strengths) /= size(modes) / n_vectors) then
+          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(modes) / n_vectors, c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
         end if
         zs(1:size(std_strengths)) = std_strengths
       end if
@@ -2059,7 +2059,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_batch_u(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_batch_u(points, npt, modes, nval, zs, nval / int(n_vectors, c_size_t), zp, npt, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_batch(points, npt, modes, nval, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     end if
@@ -2117,11 +2117,11 @@ contains
     unc = present(std_strengths) .or. present(std_points) .or. present(variance)
     if (unc) then
       deallocate(zs, zp, var)
-      allocate(zs(max(size(modes), 1)), zp(max(size(points), 1)))
+      allocate(zs(max(size(modes) / n_vectors, 1)), zp(max(size(points), 1)))
       zs = 0; zp = 0
       if (present(std_strengths)) then
-        if (size(std_strengths) /= size(modes)) then
-          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(modes), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
+        if (size(std_strengths) /= size(modes) / n_vectors) then
+          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(modes) / n_vectors, c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
         end if
         zs(1:size(std_strengths)) = std_strengths
       end if
@@ -2146,7 +2146,7 @@ contains
       deallocate(scratch); allocate(scratch(nscr))
     end if
     if (unc) then
-      st = rm_nufft_nufft2_batch_u_f32(points, npt, modes, nval, zs, nval, zp, int(size(points), c_size_t), int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
+      st = rm_nufft_nufft2_batch_u_f32(points, npt, modes, nval, zs, nval / int(n_vectors, c_size_t), zp, npt, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), var, int(size(var, 2), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     else
       st = rm_nufft_nufft2_batch_f32(points, npt, modes, nval, int(n_vectors, c_size_t), sg, e, mo, out, int(size(out), c_size_t), order, nord, scratch, int(size(scratch), c_size_t), err)
     end if
