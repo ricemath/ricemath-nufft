@@ -1,10 +1,10 @@
 function test_part1()
-%TEST_PART1 Octave tests of part 1: gateway, generated wrappers, errors, version.
-%
-%   Run with test test_part1. The expected bits come from one run of the Rust
-%   library through the C ABI; they are exact IEEE 754 values.
-%
-%   Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Octave tests of part 1: gateway, generated wrappers, errors, version.
+    %
+    %   Run with test test_part1. The expected bits come from one run of the Rust
+    %   library through the C ABI; they are exact IEEE 754 values.
+    %
+    %   Copyright (c) 2026 Kevin J. Rice
 
 end
 
@@ -67,7 +67,8 @@ end
 %! % every name of gen_mex.py --list has a wrapper.
 %! here = fileparts(mfilename('fullpath'));
 %! root = fullfile(here, '..', '..');
-%! [status, out] = system(['python3 -I ' fullfile(root, 'tools', 'matlab', 'gen_mex.py') ' --list']);
+%! gen = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
+%! [status, out] = system(['python3 -I ' gen ' --list']);
 %! assert(status, 0);
 %! names = strsplit(strtrim(out), "\n");
 %! assert(numel(names) > 0);
