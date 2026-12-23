@@ -73,8 +73,11 @@ my @TABLE = (
         scratch  => 'complexes_out'
     ],
     [ 'nufft_grid_scratch_len', 'grid_scratch_len_%Dd', 'size', shape => 'shape', eps => 'eps' ],
-    [ 'nufft3_scratch_len', 'nufft3_scratch_len_1d', 'size',
-        points => 'reals', targets => 'reals', eps => 'eps' ],
+    [   'nufft3_scratch_len', 'nufft3_scratch_len_1d', 'size',
+        points  => 'reals',
+        targets => 'reals',
+        eps     => 'eps'
+    ],
     [   'nufft3', 'nufft3_1d', 'ok',
         points    => 'reals',
         strengths => 'complexes',
@@ -224,9 +227,9 @@ my %C_TYPES = (
 
 sub _pack_list {
     my ( $call, $values, $stride, $keep ) = @_;
-    my $rows = @{$values} && ref $values->[0];    # rows of D values (grid points)
+    my $rows = @{$values}   && ref $values->[0];    # rows of D values (grid points)
     my @flat = $stride == 1 && !$rows ? @{$values} : map { ref $_ ? @{$_} : $_ } @{$values};
-    my $buf  = @flat        ? pack( $call->{pack} . q{*}, @flat ) : q{};
+    my $buf  = @flat ? pack( $call->{pack} . q{*}, @flat ) : q{};
     push @{$keep}, \$buf;
     my ( $ptr, $len ) = @flat ? FFI::Platypus::Buffer::scalar_to_buffer($buf) : ( 0, 0 );
     return ( $ptr, scalar @{$values} );
@@ -246,8 +249,8 @@ sub _c_args {
             _pack_list( $call, $value->{points}    // [], 1, $state->{keep} )
         );
     }
-    if ( $kind eq 'shape' )   { return _shape_args( $value, $state ) }
-    if ( $kind eq 'setup' )   { return _setup_args($value) }
+    if ( $kind eq 'shape' ) { return _shape_args( $value, $state ) }
+    if ( $kind eq 'setup' ) { return _setup_args($value) }
     if ( $kind eq 'buffers' ) {
         return (
             _c_args( $call, 'complexes_out', $value->{out},      $state ),
@@ -289,7 +292,7 @@ my %ORDER = ( rising => 0, fft => 1 );
 
 sub _setup_args {
     my ($setup) = @_;
-    my $order = $setup->{mode_order} // 'rising';
+    my $order   = $setup->{mode_order} // 'rising';
     $order = $ORDER{$order} // $order;
     return ( $setup->{count}, _sign_code( $setup->{sign} ), $setup->{eps}, $order );
 }
@@ -587,6 +590,166 @@ The fast transform of type 2 with the variance of each value.
 =head2 nufft2_u_f32
 
 The C<float> version of L</nufft2_u>.
+
+=head2 nufft_grid_scratch_len
+
+    my $len = nufft_grid_scratch_len( $shape, $eps );
+
+Returns the length of the scratch list for a grid with 2 or 3 axes.
+
+=head2 nufft_grid_scratch_len_f32
+
+The C<float> version of L</nufft_grid_scratch_len>.
+
+=head2 nufft1_2d
+
+    nufft1_2d( $points, $strengths, $shape, $sign, $eps, $out, $scratch );
+
+The grid transform of type 1 in 2 dimensions. C<points> is a list of rows of 2 values.
+
+=head2 nufft1_2d_f32
+
+The C<float> version of L</nufft1_2d>.
+
+=head2 nufft1_2d_u
+
+    nufft1_2d_u( $points, $strengths, $shape, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
+
+Like L</nufft1_2d>, with the uncertainty of each mode.
+
+=head2 nufft1_2d_u_f32
+
+The C<float> version of L</nufft1_2d_u>.
+
+=head2 nufft2_2d
+
+    nufft2_2d( $points, $modes, $shape, $sign, $eps, $out, $scratch );
+
+The grid transform of type 2 in 2 dimensions.
+
+=head2 nufft2_2d_f32
+
+The C<float> version of L</nufft2_2d>.
+
+=head2 nufft2_2d_u
+
+    nufft2_2d_u( $points, $modes, $shape, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
+
+Like L</nufft2_2d>, with the uncertainty of each value.
+
+=head2 nufft2_2d_u_f32
+
+The C<float> version of L</nufft2_2d_u>.
+
+=head2 nufft1_3d
+
+    nufft1_3d( $points, $strengths, $shape, $sign, $eps, $out, $scratch );
+
+The grid transform of type 1 in 3 dimensions. C<points> is a list of rows of 3 values.
+
+=head2 nufft1_3d_f32
+
+The C<float> version of L</nufft1_3d>.
+
+=head2 nufft1_3d_u
+
+    nufft1_3d_u( $points, $strengths, $shape, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
+
+Like L</nufft1_3d>, with the uncertainty of each mode.
+
+=head2 nufft1_3d_u_f32
+
+The C<float> version of L</nufft1_3d_u>.
+
+=head2 nufft2_3d
+
+    nufft2_3d( $points, $modes, $shape, $sign, $eps, $out, $scratch );
+
+The grid transform of type 2 in 3 dimensions.
+
+=head2 nufft2_3d_f32
+
+The C<float> version of L</nufft2_3d>.
+
+=head2 nufft2_3d_u
+
+    nufft2_3d_u( $points, $modes, $shape, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
+
+Like L</nufft2_3d>, with the uncertainty of each value.
+
+=head2 nufft2_3d_u_f32
+
+The C<float> version of L</nufft2_3d_u>.
+
+=head2 nufft1_batch
+
+    nufft1_batch( $points, $strengths, $setup, $out, $memory );
+
+Type 1 for C<count> vectors that share the points. C<setup> has C<count>, C<sign>, C<eps> and C<mode_order>. C<memory> has C<order> and C<scratch>.
+
+=head2 nufft1_batch_f32
+
+The C<float> version of L</nufft1_batch>.
+
+=head2 nufft2_batch
+
+    nufft2_batch( $points, $modes, $setup, $out, $memory );
+
+Type 2 for C<count> vectors that share the points.
+
+=head2 nufft2_batch_f32
+
+The C<float> version of L</nufft2_batch>.
+
+=head2 nufft1_batch_u
+
+    nufft1_batch_u( $points, $strengths, $std_dev, $setup, $out, $variance, $memory );
+
+Like L</nufft1_batch>, with the uncertainty. The order is C<rising>.
+
+=head2 nufft1_batch_u_f32
+
+The C<float> version of L</nufft1_batch_u>.
+
+=head2 nufft2_batch_u
+
+    nufft2_batch_u( $points, $modes, $std_dev, $setup, $out, $variance, $memory );
+
+Like L</nufft2_batch>, with the uncertainty. The order is C<rising>.
+
+=head2 nufft2_batch_u_f32
+
+The C<float> version of L</nufft2_batch_u>.
+
+=head2 nufft3_scratch_len
+
+    my $len = nufft3_scratch_len( $points, $targets, $eps );
+
+Returns the length of the scratch list of type 3.
+
+=head2 nufft3_scratch_len_f32
+
+The C<float> version of L</nufft3_scratch_len>.
+
+=head2 nufft3
+
+    nufft3( $points, $strengths, $targets, $sign, $eps, $out, $scratch );
+
+The transform of type 3: the values at the targets.
+
+=head2 nufft3_f32
+
+The C<float> version of L</nufft3>.
+
+=head2 nufft3_u
+
+    nufft3_u( $points, $strengths, $targets, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
+
+Like L</nufft3>, with the uncertainty of each value.
+
+=head2 nufft3_u_f32
+
+The C<float> version of L</nufft3_u>.
 
 =head1 ERRORS
 
