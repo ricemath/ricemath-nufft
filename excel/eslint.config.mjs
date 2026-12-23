@@ -6,7 +6,30 @@ import { fileURLToPath } from "node:url";
 const tools = process.env.RICEMATH_JS_TOOLS ?? join(homedir(), ".local/share/ricemath-js-tools");
 const require = createRequire(join(tools, "package.json"));
 const tseslint = require("typescript-eslint");
+const ts = require("typescript");
 const here = fileURLToPath(new URL(".", import.meta.url));
+
+/** One program over the sources and the tests, with the Node types from the tools prefix. */
+const program = ts.createProgram({
+  rootNames: [
+    join(here, "src/engine.ts"),
+    join(here, "src/functions.ts"),
+    join(here, "tests/dispatch.test.ts"),
+  ],
+  options: {
+    strict: true,
+    noEmit: true,
+    allowImportingTsExtensions: true,
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    allowJs: true,
+    skipLibCheck: true,
+    types: ["node"],
+    typeRoots: [join(tools, "node_modules/@types")],
+    noUncheckedIndexedAccess: true,
+  },
+});
 
 export default tseslint.config(
   { files: ["src/**/*.ts", "tests/**/*.ts"] },
@@ -15,10 +38,7 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ["tests/*.ts"],
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 6,
-        },
+        programs: [program],
         tsconfigRootDir: here,
       },
     },
