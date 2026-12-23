@@ -58,8 +58,8 @@ static void rm_expect_args(int nrhs, int want)
 
 static void rm_need_real(const mxArray *a, const char *what)
 {
-    char text[96];
     if (a == NULL || !mxIsDouble(a) || mxIsComplex(a)) {
+        char text[96];
         (void)snprintf(text, sizeof text, "%s: a real double array is needed", what);
         rm_fail("invalid_input", text);
     }
@@ -67,9 +67,9 @@ static void rm_need_real(const mxArray *a, const char *what)
 
 static double rm_scalar_in(const mxArray *a, const char *what)
 {
-    char text[96];
     rm_need_real(a, what);
     if (mxGetNumberOfElements(a) != 1) {
+        char text[96];
         (void)snprintf(text, sizeof text, "%s: a scalar is needed", what);
         rm_fail("invalid_input", text);
     }
@@ -79,8 +79,8 @@ static double rm_scalar_in(const mxArray *a, const char *what)
 static size_t rm_count_in(const mxArray *a, const char *what)
 {
     const double v = rm_scalar_in(a, what);
-    char text[96];
     if (!(v >= 0.0 && v < RM_MAX_COUNT) || v != (double)(size_t)v) {
+        char text[96];
         (void)snprintf(text, sizeof text, "%s: a count (integer, 0 or more) is needed", what);
         rm_fail("invalid_input", text);
     }
@@ -90,8 +90,8 @@ static size_t rm_count_in(const mxArray *a, const char *what)
 static int32_t rm_flag_in(const mxArray *a, const char *what)
 {
     const double v = rm_scalar_in(a, what);
-    char text[96];
     if (v != 0.0 && v != 1.0) {
+        char text[96];
         (void)snprintf(text, sizeof text, "%s: 0 or 1 is needed", what);
         rm_fail("invalid_input", text);
     }
