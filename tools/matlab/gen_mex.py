@@ -210,7 +210,7 @@ def batch_sizes(base: str, ftag: str, *, with_var: bool) -> list:
         ]
     need = each
     if with_var:
-        lines.append(f"    const size_t n_var = {each};")
+        lines.append(f"    const size_t n_var = {each if each == 'n_modes' else 'n_points'};")
         need = f"rm_mul({each}, 2) + 1"
     lines.append("    size_t n_scratch = 0;")
     call = f"rm_nufft_scratch_len{ftag}({need}, eps, &n_scratch, &error)"
@@ -244,7 +244,7 @@ def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
         lines.append("    plhs[0] = mxCreateDoubleScalar((double)out_len);")
         return lines
     if kind == "batch":
-        lines.extend(batch_sizes(base, ftag))
+        lines.extend(batch_sizes(base, ftag, with_var="variance" in names))
     else:
         lines.append(f"    const size_t n_out = {n_out_expr(kind, d)};")
     if "scratch" in names:
@@ -257,11 +257,11 @@ def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
     lines.append(f"    {cx} *out = rm_alloc(n_out, sizeof({cx}));")
     if "variance" in names:
         cv = "rm_nufft_complex_variance" + ftag
-        lines.append(f"    {cv} *variance = rm_alloc(n_out, sizeof({cv}));")
+        lines.append(f"    {cv} *variance = rm_alloc({nv}, sizeof({cv}));")
     lines.append("    rm_check({}({}), &error);".format(cname, ", ".join(call)))
     lines.append(f"    plhs[0] = rm_complex_out(out, n_out, {flag});")
     if "variance" in names:
-        lines.append(f"    plhs[1] = rm_variance_out(variance, n_out, {flag});")
+        lines.append(f"    plhs[1] = rm_variance_out(variance, {nv}, {flag});")
     return lines
 
 
