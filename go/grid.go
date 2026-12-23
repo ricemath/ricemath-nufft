@@ -481,7 +481,7 @@ func gridRunU[T Float](
 	}
 	p := &tensor[T]{points: points, dim: dim, shape: shape, sign: sign, g: g}
 	p.execute(values, out, scratch, typeOne)
-	p.sampleVariance(stdDev, variance, nil, scratch, typeOne)
+	p.sampleVariance(stdDev, variance, scratch, typeOne)
 	if typeOne {
 		p.positionsOne(values, stdDev, variance, scratch)
 	} else {
