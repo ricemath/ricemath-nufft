@@ -258,7 +258,8 @@ static int samples_read(samples *s, XLOPER12 *points, XLOPER12 *strengths)
 }
 
 /* Write n complex values (and the variances when given) as rows of the result. */
-static int put_rows(const rm_nufft_complex *values, const rm_nufft_complex_variance *variance, size_t n)
+/* The variance has n_var rows; a shorter list repeats for each vector of a batch. */
+static int put_rows(const rm_nufft_complex *values, const rm_nufft_complex_variance *variance, size_t n, size_t n_var)
 {
     size_t columns = variance == NULL ? 2U : 5U;
     XLOPER12 *cells = result_begin(n, columns);
@@ -269,9 +270,10 @@ static int put_rows(const rm_nufft_complex *values, const rm_nufft_complex_varia
         cells[(i * columns)].val.num = values[i].re;
         cells[(i * columns) + 1U].val.num = values[i].im;
         if (variance != NULL) {
-            cells[(i * columns) + 2U].val.num = variance[i].re;
-            cells[(i * columns) + 3U].val.num = variance[i].im;
-            cells[(i * columns) + 4U].val.num = variance[i].covariance;
+            const rm_nufft_complex_variance *v = &variance[i % n_var];
+            cells[(i * columns) + 2U].val.num = v->re;
+            cells[(i * columns) + 3U].val.num = v->im;
+            cells[(i * columns) + 4U].val.num = v->covariance;
         }
     }
     return 0;
@@ -338,7 +340,7 @@ static XLOPER12 *xll_run_nudft(nudft_fn fn, XLOPER12 *points, XLOPER12 *strength
         result = calloc(n_out, sizeof *result);
         code = result == NULL ? xlerrValue : status_code(fn(s.points, s.n_points, s.strengths, s.n_strengths, flag, result, n_out, NULL));
         if (code == 0) {
-            code = put_rows(result, NULL, n_out);
+            code = put_rows(result, NULL, n_out, 1U);
         }
         samples_free(&s);
     }
@@ -388,7 +390,7 @@ static XLOPER12 *xll_run_nudft_u(nudft_u_fn fn, XLOPER12 *points, XLOPER12 *stre
                                   flag, result, n_out, variance, n_out, NULL));
         }
         if (code == 0) {
-            code = put_rows(result, variance, n_out);
+            code = put_rows(result, variance, n_out, n_out);
         }
         samples_free(&s);
     }
@@ -433,7 +435,7 @@ static XLOPER12 *xll_run_line(line_fn fn, XLOPER12 *points, XLOPER12 *strengths,
                                   n_scratch, NULL));
         }
         if (code == 0) {
-            code = put_rows(result, NULL, n_out);
+            code = put_rows(result, NULL, n_out, 1U);
         }
         samples_free(&s);
     }
@@ -574,8 +576,11 @@ static int call_alloc(call_state *c, bool with_variance)
 
 static XLOPER12 *call_finish(call_state *c, int code, bool with_variance)
 {
+    if (code == 0 && with_variance && c->n_var == 0U) {
+        code = xlerrNum;
+    }
     if (code == 0) {
-        code = put_rows(c->out, with_variance ? c->variance : NULL, c->n_out);
+        code = put_rows(c->out, with_variance ? c->variance : NULL, c->n_out, c->n_var);
     }
     call_free(c);
     return finish(code);
@@ -679,7 +684,7 @@ static XLOPER12 *xll_run_grid_u(grid_u_fn fn, size_t dims, XLOPER12 *points, XLO
     }
     if (code == 0) {
         code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
-                              c.std_points, dims, c.shape, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
+                              c.std_points, 1U, c.shape, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
                               c.n_scratch, NULL));
     }
     return call_finish(&c, code, true);

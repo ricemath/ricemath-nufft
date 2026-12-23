@@ -588,7 +588,7 @@ static void check_grid_u(HMODULE xll, const char *name, c_grid_u_fn cfn, size_t 
         free(work);
         return;
     }
-    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, dims, c->shape, RM_NUFFT_SIGN_MINUS,
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, 1, c->shape, RM_NUFFT_SIGN_MINUS,
               g_case_eps, c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
           "grid_u: C call");
     case_expect(c, true, expected);
@@ -641,16 +641,21 @@ static void check_batch_u(HMODULE xll, const char *name, c_batch_u_fn cfn, bool 
         return;
     }
     check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, 1, 2, RM_NUFFT_SIGN_PLUS,
-              g_case_eps, RM_NUFFT_ORDER_FFT, c->out_buf, c->n_out, c->var_buf, c->n_out, order, 8, work, c->scratch,
+              g_case_eps, RM_NUFFT_ORDER_FFT, c->out_buf, c->n_out, c->var_buf, c->n_out / 2U, order, 8, work, c->scratch,
               NULL) == RM_NUFFT_OK,
           "batch_u: C call");
     case_expect(c, true, expected);
-    check(block_equals(fn(&c->p, &c->v, &c->d, &c->set, (double)c->n_out, (double)c->n_out, (double)c->scratch),
+    for (size_t i = 0; i < c->n_out; i++) {
+        expected[(5U * i) + 2U] = c->var_buf[i % (c->n_out / 2U)].re;
+        expected[(5U * i) + 3U] = c->var_buf[i % (c->n_out / 2U)].im;
+        expected[(5U * i) + 4U] = c->var_buf[i % (c->n_out / 2U)].covariance;
+    }
+    check(block_equals(fn(&c->p, &c->v, &c->d, &c->set, (double)c->n_out, (double)(c->n_out / 2U), (double)c->scratch),
                        (int)c->n_out, 5, expected),
           name);
     c->setup[1] = 3.0;
     make_block(&c->set, c->cset, c->setup, 1, 4);
-    check(is_error(fn(&c->p, &c->v, &c->d, &c->set, (double)c->n_out, (double)c->n_out, (double)c->scratch),
+    check(is_error(fn(&c->p, &c->v, &c->d, &c->set, (double)c->n_out, (double)(c->n_out / 2U), (double)c->scratch),
                    xlerrNum),
           "batch_u: sign 3 gives #NUM!");
     free(work);
