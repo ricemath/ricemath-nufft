@@ -37,7 +37,7 @@ end
 
 %!test
 %! % nudft1_direct: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nudft1_direct(p, s, 1, 4);
+%! a = ricemath.nufft.nudft1_direct(p, s, 1, 4);
 %! got = bits(a);
 %! want = ['BFB88B1A02B46238' 'BFF8992BAC835ED7' '4006B2A8EA6EB495' 'BFF469169079E0B6'  ...
 %!         '4012000000000000' '3FF4000000000000' '4007658CC4F67B4A' '401059E90888EF0B'];
@@ -56,7 +56,7 @@ end
 
 %!test
 %! % nudft2_direct: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nudft2_direct(p, m4, 1);
+%! a = ricemath.nufft.nudft2_direct(p, m4, 1);
 %! got = bits(a);
 %! want = ['400942961C53E2C8' 'BFF61E7676A1C780' '3FF3B76FA7C47DB7' 'C00BBEA2C9362025'  ...
 %!         '3FFDBC160F22A4D0' '4001AB67FCDD61F2'];
@@ -64,7 +64,7 @@ end
 
 %!test
 %! % nufft1: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft1(p, s, 1, 1e-9, 4);
+%! a = ricemath.nufft.nufft1(p, s, 1, 1e-9, 4);
 %! got = bits(a);
 %! want = ['BFB88B1A02B462E1' 'BFF8992BAC835F27' '4006B2A8EA6EB47C' 'BFF469169079E0BF'  ...
 %!         '4011FFFFFFFFFFFF' '3FF3FFFFFFFFFFFF' '4007658CC4F67B45' '401059E90888EF10'];
@@ -72,7 +72,7 @@ end
 
 %!test
 %! % nufft2: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft2(p, m4, 1, 1e-9);
+%! a = ricemath.nufft.nufft2(p, m4, 1, 1e-9);
 %! got = bits(a);
 %! want = ['400942961C53E2C2' 'BFF61E7676A1C77B' '3FF3B76FA7C47DB6' 'C00BBEA2C9362032'  ...
 %!         '3FFDBC160F22A4C5' '4001AB67FCDD61E2'];
@@ -101,7 +101,7 @@ end
 
 %!test
 %! % nufft1_2d: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft1_2d(p2, s, [2 3], 1, 1e-9);
+%! a = ricemath.nufft.nufft1_2d(p2, s, [2 3], 1, 1e-9);
 %! got = bits(a);
 %! want = ['40119F6C08B6C771' 'BFF499D070AB4605' '4006B2A8EA6EB474' 'BFF469169079E0A8'  ...
 %!         '3FEEB72461C31D0E' 'BFF2E5E421A64193' '40136A6721429041' '3FFE6AF0349D0956'  ...
@@ -124,7 +124,7 @@ end
 
 %!test
 %! % nufft2_2d: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft2_2d(p2, m6, [2 3], 1, 1e-9);
+%! a = ricemath.nufft.nufft2_2d(p2, m6, [2 3], 1, 1e-9);
 %! got = bits(a);
 %! want = ['4002543C30C473ED' 'BFE23EDB39BC4B1B' '3FD1CB9DE849D8AC' 'BFEDE02BB643BAA8'  ...
 %!         '400A3F42E4A5C5B0' '400B01B3E561B562'];
@@ -142,7 +142,7 @@ end
 
 %!test
 %! % nufft1_3d: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft1_3d(p3, s, [2 2 2], 1, 1e-9);
+%! a = ricemath.nufft.nufft1_3d(p3, s, [2 2 2], 1, 1e-9);
 %! got = bits(a);
 %! want = ['40145BDFC5468664' 'BFFD05D58D4C1DA9' '40119F6C08B6C771' 'BFF499D070AB45F6'  ...
 %!         '400FD05610BF8359' 'BFFDFC1BC0B5D003' '4006B2A8EA6EB476' 'BFF469169079E095'  ...
@@ -168,7 +168,7 @@ end
 
 %!test
 %! % nufft2_3d: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft2_3d(p3, m8, [2 2 2], 1, 1e-9);
+%! a = ricemath.nufft.nufft2_3d(p3, m8, [2 2 2], 1, 1e-9);
 %! got = bits(a);
 %! want = ['4009CD579C33D570' '3FEBF689FD96F994' '400BED8EE323605C' '3FE80CD6FEFFF6F9'  ...
 %!         '40111C68E630D98C' '3FFFD720FC776B8B'];
@@ -186,7 +186,7 @@ end
 
 %!test
 %! % nufft1_batch: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft1_batch(p, sb, 2, 1, 1e-9, 0, 4);
+%! a = ricemath.nufft.nufft1_batch(p, sb, 2, 1, 1e-9, 0, 4);
 %! got = bits(a);
 %! want = ['BFB88B1A02B462E1' 'BFF8992BAC835F27' '4006B2A8EA6EB47C' 'BFF469169079E0BF'  ...
 %!         '4011FFFFFFFFFFFF' '3FF3FFFFFFFFFFFF' '4007658CC4F67B45' '401059E90888EF10'  ...
@@ -196,7 +196,7 @@ end
 
 %!test
 %! % nufft1_batch_fft: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft1_batch(p, sb, 2, 1, 1e-9, 1, 4);
+%! a = ricemath.nufft.nufft1_batch(p, sb, 2, 1, 1e-9, 1, 4);
 %! got = bits(a);
 %! want = ['4011FFFFFFFFFFFF' '3FF3FFFFFFFFFFFF' '4007658CC4F67B45' '401059E90888EF10'  ...
 %!         'BFB88B1A02B462E1' 'BFF8992BAC835F27' '4006B2A8EA6EB47C' 'BFF469169079E0BF'  ...
@@ -206,7 +206,7 @@ end
 
 %!test
 %! % nufft2_batch: bits of the Rust result for one valid input.
-%! a = a = ricemath.nufft.nufft2_batch(p, mb, 2, 1, 1e-9, 0);
+%! a = ricemath.nufft.nufft2_batch(p, mb, 2, 1, 1e-9, 0);
 %! got = bits(a);
 %! want = ['400942961C53E2C2' 'BFF61E7676A1C77B' '3FF3B76FA7C47DB6' 'C00BBEA2C9362032'  ...
 %!         '3FFDBC160F22A4C5' '4001AB67FCDD61E2' '4001C09F2559228C' '400B7FDB4C9C253F'  ...
@@ -224,5 +224,63 @@ end
 %!         '3F513B93B635C88C' '3F47215D36019E06' '3F33A92A30553263' '3F47215D36019E06'  ...
 %!         '3F3D5F8418D2D9BA' '3F4A058C42D35FEE' '3F53A92A30553261' '3F4A058C42D35FEE'  ...
 %!         'BEFCB425C61E7782' '3F1E17F339A75FD5' '0000000000000000' 'BF1E17F339A75FD4'];
+%! assert(got, want);
+
+%!test
+%! % nufft2_batch_u: bits of the Rust result for one valid input.
+%! [a, b] = ricemath.nufft.nufft2_batch_u(p, mb, sd, sz, 2, 1, 1e-9, 0);
+%! got = [bits(a) bits(b)];
+%! want = ['400942961C53E2C2' 'BFF61E7676A1C77B' '3FF3B76FA7C47DB6' 'C00BBEA2C9362032'  ...
+%!         '3FFDBC160F22A4C5' '4001AB67FCDD61E2' '4001C09F2559228C' '400B7FDB4C9C253F'  ...
+%!         '3FFF318F7D435D6F' '40112A3273F070FD' '3FD1E190E6B57930' 'C00468B247D66AA5'  ...
+%!         '3F48963C450E491D' '3F51940780E26689' '3F4ED02BA9C65038' '3F54797D835C2F6A'  ...
+%!         '3F4E61284A01DADE' '3F515C85D1002BDC' '3F21E0A4D02BA54E' 'BF1DC2392E1CD197'  ...
+%!         'BF0A5833C7842D33'];
+%! assert(got, want);
+
+%!test
+%! % nufft3_scratch_len_1d: bits of the Rust result for one valid input.
+%! a = ricemath.nufft.nufft3_scratch_len_1d(p, t, 1e-9);
+%! got = bits(a);
+%! want = ['4072900000000000'];
+%! assert(got, want);
+
+%!test
+%! % nufft3_1d: bits of the Rust result for one valid input.
+%! a = ricemath.nufft.nufft3_1d(p, s, t, 1, 1e-9);
+%! got = bits(a);
+%! want = ['4011FFE5891C904F' '3FF90FF129F034E8' '4011DB574A488ABC' '3FFE2315AFACED44'];
+%! assert(got, want);
+
+%!test
+%! % nufft3_1d_u: bits of the Rust result for one valid input.
+%! [a, b] = ricemath.nufft.nufft3_1d_u(p, s, sd, sp, t, 1, 1e-9);
+%! got = [bits(a) bits(b)];
+%! want = ['4011FFE5891C904F' '3FF90FF129F034E8' '4011DB574A488ABC' '3FFE2315AFACED44'  ...
+%!         '3F340150D6F03AA8' '3F35070B32F8CBE1' '3F5393C4F15C6414' '3F5354439A641B11'  ...
+%!         'BEF90009B60DA57C' 'BF0886F3B1936664'];
+%! assert(got, want);
+
+%!test
+%! % nufft3_2d: bits of the Rust result for one valid input.
+%! a = ricemath.nufft.nufft3_2d(p2, s, t2, 1, 1e-9);
+%! got = bits(a);
+%! want = ['401162EA7236142F' '3FF6DB9F9D0DFA12' '4011B29D8E3B248D' '4002266968654696'];
+%! assert(got, want);
+
+%!test
+%! % nufft3_2d_u: bits of the Rust result for one valid input.
+%! [a, b] = ricemath.nufft.nufft3_2d_u(p2, s, sd, sp2, t2, 1, 1e-9);
+%! got = [bits(a) bits(b)];
+%! want = ['401162EA7236142F' '3FF6DB9F9D0DFA12' '4011B29D8E3B248D' '4002266968654696'  ...
+%!         '3F340F667C665DF6' '3F37FC504019F549' '3F539A8632DE177C' '3F529CBA17396298'  ...
+%!         'BF0F32EC6AAEEAB7' 'BF0AE5A8EF74E1AE'];
+%! assert(got, want);
+
+%!test
+%! % An empty vector is allowed: nudft1_direct gives zeros for 3 modes.
+%! a = ricemath.nufft.nudft1_direct(zeros(0, 1), zeros(0, 1), 1, 3);
+%! got = bits(a);
+%! want = ['0000000000000000' '0000000000000000' '0000000000000000'];
 %! assert(got, want);
 
