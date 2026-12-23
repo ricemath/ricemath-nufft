@@ -153,24 +153,7 @@ static int read_numbers(XLOPER12 *arg, double **out, size_t *count)
         code = type == xltypeErr ? src->val.err : xlerrValue;
     }
     if (code == 0) {
-        double *values = malloc(n * sizeof *values);
-        if (values == NULL) {
-            code = xlerrValue;
-        } else {
-            for (size_t i = 0; i < n && code == 0; i++) {
-                if ((cells[i].xltype & xltypeMask) == xltypeNum) {
-                    values[i] = cells[i].val.num;
-                } else {
-                    code = xlerrValue;
-                }
-            }
-            if (code == 0) {
-                *out = values;
-                *count = n;
-            } else {
-                free(values);
-            }
-        }
+        code = copy_numbers(cells, n, out, count);
     }
     if (owned) {
         release(&coerced);

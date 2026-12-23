@@ -245,7 +245,7 @@ $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -
 step "XLL: clang-tidy and cppcheck"
 xll_need clang-tidy; xll_need cppcheck
 XLL_SYS=""
-for d in $(echo | $XLL_CC -E -Wp,-v -xc - 2>&1 >/dev/null | sed -n 's/^ //p'); do XLL_SYS="$XLL_SYS -isystem $d"; done
+for d in $(echo | $XLL_CC -E -Wp,-v -xc - 2>&1 >/dev/null | sed -n 's/^ //p' | grep -v '/lib/gcc/'); do XLL_SYS="$XLL_SYS -isystem $d"; done
 # shellcheck disable=SC2086
 clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 $XLL_SYS -std=c11 -Icapi/include -Iexcel-xll/src
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -I capi/include -I excel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
