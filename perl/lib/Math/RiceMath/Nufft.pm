@@ -369,24 +369,58 @@ sub _make_sub {
     my @kinds     = @arg_spec[ map { $_ + 1 } @names ];
     my $call
         = { pack => $f32 ? 'f' : 'd', size => $f32 ? 4 : 8, suffix_class => $f32 ? '32' : q{} };
-    my $full_c = 'rm_nufft_' . $c_name . ( $f32 ? '_f32' : q{} );
-    my $function;
+    my %function;
     return sub {
         my @args = @_;
         croak_args( $perl_name, scalar @arg_names, scalar @args );
-        my $ffi   = Math::RiceMath::Nufft::FFI::platypus();
-        my @types = _c_types( $call, undef, \@kinds );
-        push @types, 'record(' . Math::RiceMath::Nufft::FFI::record_class('Detail') . ')*';
+        my $full_c = _full_name( $c_name, $f32, \@kinds, \@args );
+        my $ffi    = Math::RiceMath::Nufft::FFI::platypus();
         my $state  = { keep => [], outs => [] };
-        my @c_args = map { _c_args( $call, $kinds[$_], $args[$_], $state ) } 0 .. $#kinds;
-        my $detail = Math::RiceMath::Nufft::FFI::record_class('Detail')->new;
-        my $extra  = _result_slot( $result, $f32, \@types, \@c_args );
-        $function //= $ffi->function( $full_c => \@types => 'sint32' );
-        my $status = $function->call( @c_args, $detail );
+        my @groups = map { _group( $call, $kinds[$_], $args[$_], $state ) } 0 .. $#kinds;
+        @groups = _c_order( \@kinds, @groups );
+        my @types  = map { @{ $_->[0] } } @groups;
+        my @c_args = map { @{ $_->[1] } } @groups;
+        push @types, 'record(' . Math::RiceMath::Nufft::FFI::record_class('Detail') . ')*';
+        my $detail   = Math::RiceMath::Nufft::FFI::record_class('Detail')->new;
+        my $extra    = _result_slot( $result, $f32, \@types, \@c_args );
+        my $function = $function{$full_c} //= $ffi->function( $full_c => \@types => 'sint32' );
+        my $status   = $function->call( @c_args, $detail );
         _throw( $status, $detail ) if $status != 0;
         _unpack_outs( $state, $call );
         return _result_value( $result, $extra );
     };
+}
+
+# The C name; a name with %D takes the number of axes of the shape.
+sub _full_name {
+    my ( $c_name, $f32, $kinds, $args ) = @_;
+    if ( $c_name =~ /%D/xms ) {
+        my ($at) = grep { $kinds->[$_] eq 'shape' } 0 .. $#{$kinds};
+        my $dims = scalar @{ $args->[$at] };
+        require Carp;
+        Carp::croak("shape: expected 2 or 3 axes, got $dims") if $dims < 2 || $dims > 3;
+        $c_name =~ s/%D/$dims/xms;
+    }
+    return 'rm_nufft_' . $c_name . ( $f32 ? '_f32' : q{} );
+}
+
+# The C types and the C arguments of one argument.
+sub _group {
+    my ( $call, $kind, $value, $state ) = @_;
+    my @types  = _c_types( $call, undef, [$kind] );
+    my @c_args = _c_args( $call, $kind, $value, $state );
+    return [ \@types, \@c_args ];
+}
+
+# The C functions take the standard deviations after the values; the Perl call can have the shape
+# or the targets first.
+sub _c_order {
+    my ( $kinds, @groups ) = @_;
+    my ($at) = grep { $kinds->[$_] eq 'std_dev' } 0 .. $#{$kinds};
+    return @groups if !defined $at || $at <= 2;
+    my ($moved) = splice @groups, $at, 1;
+    splice @groups, 2, 0, $moved;
+    return @groups;
 }
 
 # polar and scratch_len have one more C argument: the place of the result.
