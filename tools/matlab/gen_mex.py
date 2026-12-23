@@ -15,7 +15,17 @@ TABLE = OUT / "ricemath_nufft_mex_table.h"
 PKG = OUT / "+ricemath" / "+nufft"
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 DIM_RE = re.compile(r"_([123])d(?=_|$)")
-HIDDEN = {"order_buf", "out", "out_len", "variance", "scratch", "error", "n_out", "n_scratch", "n_variance"}
+HIDDEN = {
+    "order_buf",
+    "out",
+    "out_len",
+    "variance",
+    "scratch",
+    "error",
+    "n_out",
+    "n_scratch",
+    "n_variance",
+}
 KINDS = (
     "nudft1_direct",
     "nudft2_direct",
@@ -161,7 +171,7 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
     return lines, idx
 
 
-def call_args(names: list) -> list:
+def call_args(names: list, var_len: str = "n_out") -> list:
     """Return the argument list of the C export call."""
     call = []
     for name in names:
@@ -176,14 +186,19 @@ def call_args(names: list) -> list:
         elif name == "error":
             call.append("&error")
         elif name in ("out", "variance", "scratch"):
-            call.extend([name, "n_scratch" if name == "scratch" else "n_out"])
+            length = {"scratch": "n_scratch", "variance": var_len}.get(name, "n_out")
+            call.extend([name, length])
         else:
             call.append(name)
     return call
 
 
-def batch_sizes(base: str, ftag: str) -> list:
-    """Return the lines that size the output and the scratch of a batch function."""
+def batch_sizes(base: str, ftag: str, *, with_var: bool) -> list:
+    """Return the lines that size the output and the scratch of a batch function.
+
+    A batch with uncertainties gives one variance result of one vector, and its scratch
+    must fit 2 * n + 1 modes.
+    """
     if base.startswith("nufft1"):
         each = "n_modes"
         lines = ["    const size_t n_out = rm_mul(count, n_modes);"]
@@ -193,8 +208,13 @@ def batch_sizes(base: str, ftag: str) -> list:
             "    const size_t n_each = count == 0 ? 0 : n_modes / count;",
             "    const size_t n_out = rm_mul(count, n_points);",
         ]
+    need = each
+    if with_var:
+        lines.append(f"    const size_t n_var = {each};")
+        need = f"rm_mul({each}, 2) + 1"
     lines.append("    size_t n_scratch = 0;")
-    lines.append(f"    rm_check(rm_nufft_scratch_len{ftag}({each}, eps, &n_scratch, &error), &error);")
+    call = f"rm_nufft_scratch_len{ftag}({need}, eps, &n_scratch, &error)"
+    lines.append(f"    rm_check({call}, &error);")
     return lines
 
 
@@ -216,7 +236,8 @@ def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
     head = [f"    rm_expect_args(nrhs, {idx - 1});"]
     head += ["    rm_nufft_error error;", "    (void)memset(&error, 0, sizeof error);"]
     lines = head + lines
-    call = call_args(names)
+    nv = "n_var" if kind == "batch" else "n_out"
+    call = call_args(names, nv)
     if kind.endswith("scratch_len"):
         lines.append("    size_t out_len = 0;")
         lines.append("    rm_check({}({}), &error);".format(cname, ", ".join(call)))
