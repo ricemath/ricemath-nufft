@@ -27,7 +27,8 @@ func t3Index(v float64) int {
 	if shift < 0 || shift > 63 {
 		shift = 52
 	}
-	return int(mantissa >> uint(shift))}
+	return int(mantissa >> uint(shift))
+}
 
 // t3Phase is e^(i angle) or e^(-i angle) as a Complex of T.
 func t3Phase[T Float](angle float64, sign Sign) Complex[T] {
