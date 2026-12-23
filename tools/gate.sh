@@ -256,4 +256,14 @@ mkdir -p target/xll/wine target/xll/tmp
 cargo run --offline --locked $J --quiet -p ricemath-nufft-wasm --example fixture_results > target/xll/fixture_results.tsv
 TMPDIR="$PWD/target/xll/tmp" XDG_RUNTIME_DIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_nufft.xll target/xll/fixture_results.tsv tests/fixtures
 
+step "C# binding: generated sources, dotnet build with no package source, dotnet format, tests"
+command -v dotnet >/dev/null 2>&1 || { echo "FAILED: dotnet is not installed; the C# steps cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I csharp/tools/gen_csharp.py --check
+dotnet restore csharp/tests/Tests.csproj --configfile csharp/nuget.config
+dotnet build csharp/tests/Tests.csproj -c Release --no-restore -warnaserror
+dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.Nufft.csproj --verify-no-changes --no-restore
+RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" dotnet target/csharp/bin/Tests/release/RiceMath.Nufft.Tests.dll
+
 printf '\nGATE GREEN\n'
