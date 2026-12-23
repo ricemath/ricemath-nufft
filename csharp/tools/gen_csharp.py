@@ -67,7 +67,7 @@ def native(funcs):
         if not first:
             out.append("")
         first = False
-        args = ", ".join(f"{ntype(t)} {camel(n)}" for t, n in params)
+        args = ", ".join(f"{ntype(t)} {"@out" if n == "out" else camel(n)}" for t, n in params)
         out += ['    [LibraryImport("ricemath_nufft_capi")]', "    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]",
                 f"    internal static partial int {name}({args});"]
     return "\n".join([*out, "}", ""])
