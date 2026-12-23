@@ -57,7 +57,7 @@ for my $row (@rows) {
     push @diff, "$row->{id}: " . join q{; }, @bad if @bad;
 }
 note("replayed $replayed lines, skipped $skipped lines of functions with no Perl sub");
-note("differences: " . scalar @diff);
+note( "differences: " . scalar @diff );
 note($_) for @diff[ 0 .. ( @diff > 10 ? 9 : $#diff ) ];
 is( \@diff, [], 'every replayed line has the same status, bits and detail field' );
 ok( $replayed > 0, 'at least one line was replayed' );
