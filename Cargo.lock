@@ -21,3 +21,10 @@ version = "0.0.0"
 dependencies = [
  "ricemath-nufft",
 ]
+
+[[package]]
+name = "ricemath-nufft-wasm"
+version = "0.0.0"
+dependencies = [
+ "ricemath-nufft",
+]
