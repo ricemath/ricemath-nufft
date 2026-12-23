@@ -2,12 +2,18 @@ package com.ricemath.nufft;
 
 /** Thrown when the library rejects an input or when the C library cannot be loaded. */
 public final class NufftException extends RuntimeException {
+    /** Version of the serial form. */
     private static final long serialVersionUID = 1L;
 
+    /** The error kind. */
     private final ErrorKind kind;
+    /** The argument name. */
     private final String argument;
+    /** The rule that failed. */
     private final String reason;
+    /** The expected size. */
     private final long expected;
+    /** The size found. */
     private final long found;
 
     /**
