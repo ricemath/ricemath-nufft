@@ -37,6 +37,12 @@ contains
     end if
   end function field
 
+  function to_real(s) result(v)
+    character(len=*), intent(in) :: s
+    real(8) :: v
+    read (s, *) v
+  end function to_real
+
   function reals(s) result(x)
     character(len=*), intent(in) :: s
     real(8), allocatable :: x(:)
@@ -88,6 +94,7 @@ contains
 end module fixture_tools
 
 program test_fixtures
+  use, intrinsic :: ieee_arithmetic
   use ricemath_nufft
   use fixture_tools
   implicit none
@@ -137,7 +144,7 @@ contains
     fn = field(row, tab, 1)
     args = field(row, tab, 2)
     want = reals(field(row, tab, 4))
-    read (field(row, tab, 5), *) scale
+    scale = to_real(field(row, tab, 5))
     select case (fn)
     case ('type1_1d'); call do_line(1, args, want, scale)
     case ('type2_1d'); call do_line(2, args, want, scale)
@@ -165,7 +172,7 @@ contains
     pts = reals(field(args, ';', 3))
     vals = cplx(field(args, ';', 4))
     if (t == 1) then
-      read (field(args, ';', 2), *) n
+      n = nint(to_real(field(args, ';', 2)))
     else
       n = size(pts)
     end if
@@ -271,7 +278,7 @@ contains
     real(8), allocatable :: pts(:), spts(:), var(:, :)
     complex(8), allocatable :: vals(:), sd(:), out(:)
     integer :: st, n
-    read (field(args, ';', 1), *) n
+    n = nint(to_real(field(args, ';', 1)))
     pts = reals(field(args, ';', 2))
     vals = cplx(field(args, ';', 3))
     sd = cplx(field(args, ';', 4))
@@ -359,7 +366,7 @@ contains
 
   subroutine test_scratch_and_errors()
     integer :: st, len_out
-    real(8) :: p(2), r(4), pol(4)
+    real(8) :: p(2), r(4), pol(4), bad(2)
     complex(8) :: s(3), o(2), o3(3)
     complex(4) :: s4(1), o4(1)
     type(rm_nufft_error) :: err
@@ -382,8 +389,12 @@ contains
     call check(st /= 0, 'negative eps is rejected')
     call nufft1(p, s(1:2), o, st, eps=0.0d0, error=err)
     call check(st /= 0, 'zero eps is rejected')
-    call nufft1([huge(1.0d0) * 2.0d0 - huge(1.0d0) * 2.0d0 + 1.0d300, 1.0d0], s(1:2), o, st, eps=1.0d-6, error=err)
-    call check(st >= 0, 'huge point does not stop the process')
+    bad = [ieee_value(1.0d0, ieee_quiet_nan), 1.0d0]
+    call nufft1(bad, s(1:2), o, st, eps=1.0d-6, error=err)
+    call check(st == RM_NUFFT_INVALID_INPUT, 'a point that is not a number is rejected')
+    bad = [1.0d300, 1.0d0]
+    call nufft1(bad, s(1:2), o, st, eps=1.0d-6, error=err)
+    call check(st >= 0, 'a huge point does not stop the process')
     call nufft1(p, s(1:2), o, st, std_strengths=s(1:1), error=err)
     call check(st == RM_NUFFT_LENGTH, 'std_dev length mismatch is rejected')
     call nufft1(real(p(1:1), 4), s4, o4(1:0), st, error=err)
