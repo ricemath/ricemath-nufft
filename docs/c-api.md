@@ -108,3 +108,20 @@ mode -1: 2.000000 0.000000
 mode 0: 1.000000 1.000000
 mode 1: 0.000000 0.000000
 ```
+
+## Fixture results file
+
+The program `wasm/examples/fixture_results.rs` prints the results of the Rust core for the rows of `tests/fixtures/values.tsv`. The replay rows of the other languages compare their result bits with this file.
+
+Run it from the repository root: `cargo run --offline --locked --quiet -p ricemath-nufft-wasm --example fixture_results`.
+
+The fields of a line are separated by tabs. A line is `R`, type, function number, `name:case`, arguments, results, status, detail. The last line is `END` and the number of `R` lines.
+
+- The type is `f64`, `f32`, or `text` for a function with text or integers only.
+- The function number is the position of the function name in the sorted list of the names in the fixture file, from 0.
+- A fixture row has no case name, so the case is the line number of the row in the fixture file.
+- A floating-point number is its bits as 16 (f64) or 8 (f32) hexadecimal digits. An integer is `i` and its decimal digits. A text is `t` and its UTF-8 bytes as hexadecimal digits. A complex number is two numbers.
+- A slice argument is `n` and its length, then its elements. An empty list is `-`.
+- The status is the C status number. 0 is success. The detail is the name of the argument that the error names, or `-`.
+
+The program ends with a failure status when a result does not agree with the fixture value.

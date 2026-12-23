@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the Maven jar `com.ricemath:ricemath-nufft` (`java/pom.xml`) with the C library for each platform, a loader for it and the workflow `maven.yml`.
 - Add the workflow `c-release.yml`: prebuilt C library archives for Linux, macOS and Windows, published only for a `v*` or `c-v*` tag.
 - Add the C library `capi/` with a generated header, a C smoke test and `docs/c-api.md`.
 - Add `Plan1`, `ModeOrder`, and batch transforms of types 1 and 2 with shared uncertainties.
@@ -15,6 +16,8 @@
 - Add a private radix-two FFT, kernel quadrature and `nudft2_direct`.
 
 - Seed: `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`, the error type, the fixtures and the gate.
+
+- Add the Java binding in `java/` (Foreign Function and Memory API) with replay tests, a coverage test and the user page `java/README.md`.
 
 - Add the WebAssembly crate and `@ricemath/nufft` ES module with TypeScript types.
 - Bind the transforms, scratch lengths, plans, batches and polar uncertainty helper.
