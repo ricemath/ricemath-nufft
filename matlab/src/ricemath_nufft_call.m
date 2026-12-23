@@ -8,10 +8,18 @@ function varargout = ricemath_nufft_call(name, varargin)
     %   single, it calls the f32 export and gives single results. All other input
     %   goes to the C library as double.
     %
-    %   A C status becomes an error with the identifier ricemath:nufft:<kind>.
+    %   One output form: a C status becomes an error with the identifier
+    %   ricemath:nufft:<kind>.
+    %
+    %   Two output form: [r, err] = f(...) never throws for a C status. Then r is
+    %   [] and err is a struct with the fields status, kind_name, message and the
+    %   set fields of the detail (name, reason, and expected and found for a
+    %   length error). On success err is []. A function with two results has the
+    %   struct as its third output.
     %
     %   Copyright (c) 2026 Kevin J. Rice
 
+    n_result = 1 + double(strcmp(name(max(end - 1, 1):end), '_u'));
     args = varargin;
     use_single = false;
     for k = 1:numel(args)
@@ -23,9 +31,25 @@ function varargout = ricemath_nufft_call(name, varargin)
     if use_single
         name = [name '_f32'];
     end
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_mex(name, args{:});
+    want_err = nargout > n_result;
+    if want_err
+        varargout = cell(1, n_result + 1);
+        try
+            [varargout{1:n_result}] = ricemath_nufft_mex(name, args{:});
+            varargout{n_result + 1} = [];
+        catch caught
+            err = status_struct(caught);
+            if isempty(err)
+                rethrow(caught);
+            end
+            varargout = [repmat({[]}, 1, n_result), {err}];
+            return
+        end
+    else
+        [varargout{1:max(nargout, 1)}] = ricemath_nufft_mex(name, args{:});
+    end
     if use_single
-        for k = 1:numel(varargout)
+        for k = 1:min(numel(varargout), n_result)
             varargout{k} = as_class(varargout{k}, 'single');
         end
     end
@@ -40,5 +64,31 @@ function x = as_class(x, cls)
         end
     elseif isnumeric(x)
         x = cast(x, cls);
+    end
+end
+
+function err = status_struct(caught)
+    % STATUS_STRUCT Build the error struct of a C status; [] for any other error.
+    err = [];
+    parts = strsplit(caught.identifier, ':');
+    kinds = {'invalid_input', 'length', 'overflow', 'null_pointer', 'internal'};
+    if numel(parts) ~= 3 || ~strcmp(strjoin(parts(1:2), ':'), 'ricemath:nufft')
+        return
+    end
+    status = find(strcmp(kinds, parts{3}));
+    if isempty(status)
+        return
+    end
+    err = struct('status', status, 'kind_name', parts{3}, 'message', caught.message);
+    tokens = regexp(caught.message, '^([^:]*): (.*?)(?: \(expected (\d+), found (\d+)\))?$', ...
+                    'tokens', 'once');
+    if isempty(tokens)
+        return
+    end
+    err.name = tokens{1};
+    err.reason = tokens{2};
+    if numel(tokens) >= 4 && ~isempty(tokens{3})
+        err.expected = str2double(tokens{3});
+        err.found = str2double(tokens{4});
     end
 end
