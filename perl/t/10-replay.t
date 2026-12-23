@@ -64,3 +64,5 @@ ok( $replayed > 0, 'at least one line was replayed' );
 is( $replayed + $skipped, $file->{end}, 'replayed and skipped lines add up to END' );
 
 done_testing;
+
+1;
