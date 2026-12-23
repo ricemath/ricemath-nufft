@@ -286,6 +286,111 @@ Math::RiceMath::Nufft - Perl binding of the ricemath NUFFT C library
 This module binds the C library of the ricemath NUFFT crate with
 L<FFI::Platypus>. Later releases add the functions.
 
+Each function has a twin with the suffix C<_f32> that works on C<float> values. A list of points is
+an array ref of numbers. A list of complex values is an array ref of C<[re, im]> pairs. The
+argument C<std_dev> is a hash ref with the keys C<strengths> and C<points>. The argument C<sign> is
+C<1> or C<-1>. A list that is named C<out>, C<variance> or C<scratch> is filled in place; give an
+array ref of the length that the C library needs.
+
+=head1 FUNCTIONS
+
+=head2 polar
+
+    my $p = polar( [ $re, $im ], [ $var_re, $var_im, $covariance ] );
+
+Returns a hash ref with C<amplitude>, C<amplitude_std_dev>, C<phase> and C<phase_std_dev>.
+
+=head2 polar_f32
+
+The C<float> version of L</polar>.
+
+=head2 nudft1_direct
+
+    nudft1_direct( $points, $strengths, $sign, $out );
+
+The exact sum of type 1. It fills C<out>.
+
+=head2 nudft1_direct_f32
+
+The C<float> version of L</nudft1_direct>.
+
+=head2 nudft1_direct_u
+
+    nudft1_direct_u( $points, $strengths, $std_dev, $sign, $out, $variance );
+
+The exact sum of type 1 with the variance of each value, as C<[re, im, covariance]>.
+
+=head2 nudft1_direct_u_f32
+
+The C<float> version of L</nudft1_direct_u>.
+
+=head2 nudft2_direct
+
+    nudft2_direct( $points, $modes, $sign, $out );
+
+The exact sum of type 2. It fills C<out>.
+
+=head2 nudft2_direct_f32
+
+The C<float> version of L</nudft2_direct>.
+
+=head2 nufft_scratch_len
+
+    my $len = nufft_scratch_len( $n, $eps );
+
+Returns the length of the scratch list for C<n> modes and the tolerance C<eps>.
+
+=head2 nufft_scratch_len_f32
+
+The C<float> version of L</nufft_scratch_len>.
+
+=head2 nufft1
+
+    nufft1( $points, $strengths, $sign, $eps, $out, $scratch );
+
+The fast transform of type 1. It fills C<out>.
+
+=head2 nufft1_f32
+
+The C<float> version of L</nufft1>.
+
+=head2 nufft2
+
+    nufft2( $points, $modes, $sign, $eps, $out, $scratch );
+
+The fast transform of type 2. It fills C<out>.
+
+=head2 nufft2_f32
+
+The C<float> version of L</nufft2>.
+
+=head2 nufft1_u
+
+    nufft1_u( $points, $strengths, $std_dev, $sign, $eps, $out, $variance, $scratch );
+
+The fast transform of type 1 with the variance of each value.
+
+=head2 nufft1_u_f32
+
+The C<float> version of L</nufft1_u>.
+
+=head2 nufft2_u
+
+    nufft2_u( $points, $modes, $std_dev, $sign, $eps, $out, $variance, $scratch );
+
+The fast transform of type 2 with the variance of each value.
+
+=head2 nufft2_u_f32
+
+The C<float> version of L</nufft2_u>.
+
+=head1 ERRORS
+
+A call with a non-zero C status throws an object of a subclass of L<Math::RiceMath::Nufft::Error>:
+C<InvalidInput>, C<Length>, C<Overflow>, C<NullPointer> or C<Internal>. If the shared library is
+missing, the call throws C<LibraryNotFound>. The object has C<status>, C<kind>, C<kind_name>,
+C<field>, C<reason>, C<expected> and C<found>.
+
 =head1 LICENSE
 
 MIT OR Apache-2.0

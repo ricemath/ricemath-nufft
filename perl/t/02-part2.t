@@ -6,7 +6,44 @@ use Math::RiceMath::Nufft qw();
 
 # The expected digests are the MD5 of the packed result bits (big endian). They were written from
 # one run of the Rust core through the C library; f32 results are packed with the 'f' format.
-my %EXPECT = ();
+my %EXPECT = (
+    'nudft1_direct:f64:0'     => 'd910600db3953b3344a2666575d05b9d',
+    'nudft1_direct:f64:1'     => '4502e7390a8bdca1036b8a8e171df36a',
+    'nudft1_direct:f32:0'     => 'a1abeb75d864fee30736e99136dd0f67',
+    'nudft1_direct:f32:1'     => 'a326f80a96a75c1b73e58e9276daffa1',
+    'nudft1_direct_u:f64:0'   => 'df4e53b6fc5f6c4aaded029889bc66fb',
+    'nudft1_direct_u:f64:1'   => '5689c5ae5ae6192ddc94d1257a6fba77',
+    'nudft1_direct_u:f32:0'   => 'b0f92938442b1dd63fdd2fb6e649d10b',
+    'nudft1_direct_u:f32:1'   => '66d86ff04e66283fd6d5821f4f07229e',
+    'nudft2_direct:f64:0'     => 'a76e51c4894599aa42cc6d7f512b7d5f',
+    'nudft2_direct:f64:1'     => 'f8f6f937abfbb2dc1adc58cb6a7379df',
+    'nudft2_direct:f32:0'     => '90f62ee96117ab962661354c56b4efd3',
+    'nudft2_direct:f32:1'     => 'f413130c65853204ce3d4f2be2b925a4',
+    'nufft1:f64:0'            => '6cc53cd3b07e43687ac8dd42c9ca3cd5',
+    'nufft1:f64:1'            => 'f4bf91877e49e4e66460ea7947764bd0',
+    'nufft1:f32:0'            => '3a0b2a78b2816d7714c9a112330695b7',
+    'nufft1:f32:1'            => 'ded2b129b0cfe77408c24ec2f1d42f1e',
+    'nufft1_u:f64:0'          => 'a2f8d57c27a7212d55a57dc60f5635ff',
+    'nufft1_u:f64:1'          => '23a6df1d6e20af7388ce2fd2b3bc512e',
+    'nufft1_u:f32:0'          => 'e74d9c7e039216deace7d861707eda33',
+    'nufft1_u:f32:1'          => '2525295e3c3da64acf85fd4d334e0395',
+    'nufft2:f64:0'            => '3086bd2f45f98fa0cd2a8a2f63f8c42a',
+    'nufft2:f64:1'            => '289e4a747d2e485f67dd6e547256176f',
+    'nufft2:f32:0'            => 'ccd125f2d674c0b9394ebe239774906e',
+    'nufft2:f32:1'            => '88d49765f8874975082e988e41fb97a4',
+    'nufft2_u:f64:0'          => '55c21a081a15d38173c8abc8f92a6a11',
+    'nufft2_u:f64:1'          => '67cae77aedc8e9216d068ea0187bc5a2',
+    'nufft2_u:f32:0'          => '9eef29057fc7a50487527eb3bd4baab7',
+    'nufft2_u:f32:1'          => 'a7250d701dc225519b9f35ec0e75a8fc',
+    'nufft_scratch_len:f64:0' => '6364d3f0f495b6ab9dcf8d3b5c6e0b01',
+    'nufft_scratch_len:f64:1' => 'f718499c1c8cef6730f9fd03c8125cab',
+    'nufft_scratch_len:f32:0' => '6364d3f0f495b6ab9dcf8d3b5c6e0b01',
+    'nufft_scratch_len:f32:1' => 'f718499c1c8cef6730f9fd03c8125cab',
+    'polar:f64:0'             => 'ddb064934eb134070a8708cc29911e07',
+    'polar:f64:1'             => '2b3d8ccb7d4d2da14c758e76f903b47a',
+    'polar:f32:0'             => '65ded3e603ab8e2f9737dfb470c87748',
+    'polar:f32:1'             => 'bd213ecd823a5cb8c5714c8652a0d8aa',
+);
 
 my @SETS = (
     {   points    => [ 0.1,  0.5,  -0.7 ],
