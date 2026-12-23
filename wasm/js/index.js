@@ -70,7 +70,8 @@ export class Nufft {
       }
       const data = Array.from({ length: len }, (_, i) => b.value(i));
       const ctor = o.precision === 32 ? Float32Array : Float64Array;
-      if (!uncertainty || op >= 9) return new ctor(data);
+      if (op >= 10) return new Float64Array(data);
+      if (!uncertainty || op === 9) return new ctor(data);
       const outputLength = op === 7 || op === 8 ? n * (o.count ?? 1) : n;
       return { values: new ctor(data.slice(0, 2 * outputLength)), variance: new ctor(data.slice(2 * outputLength)) };
     } finally { b.release(); }
