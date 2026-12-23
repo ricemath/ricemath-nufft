@@ -130,8 +130,10 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
             lines.extend(
                 (
                     f"    size_t n_{name} = 0;",
-                    f"    const {ctype} *{name} = rm_real_in("
-                    f'{p}, {d}, {flag}, &n_{name}, "{name}");',
+                    (
+                        f"    const {ctype} *{name} = rm_real_in("
+                        f'{p}, {d}, {flag}, &n_{name}, "{name}");'
+                    ),
                 )
             )
         elif name in ("strengths", "modes", "std_strengths"):
