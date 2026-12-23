@@ -90,8 +90,8 @@
         CALL(rm_nufft_nufft1_batch_u##S(pts, 1, ones, 2, &sd, 1, zero, 1, 2, 1, eps, 0, out2, \
                                           6, var, 3, order, 8, scratch, len, &e));               \
         CALL(rm_nufft_nufft2_batch_u##S(pts, 1, ones, 6, &sd, 1, zero, 1, 2, 1, eps, 0, out2, \
-                                          2, var, 2, order, 8, scratch, len, &e));               \
-        bad |= rm_nufft_polar##S(one, cv, &p, &e); (void)p.phase;                                           \
+                                          2, var, 1, order, 8, scratch, len, &e));               \
+        CALL(rm_nufft_polar##S(one, cv, &p, &e)); (void)p.phase;                                          \
         if (bad != 0) {                                                                         \
             (void)printf("status %d: %s %s\n", (int)bad, e.name, e.reason);                     \
             return 1;                                                                           \
