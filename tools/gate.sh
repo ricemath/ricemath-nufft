@@ -75,4 +75,16 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "WebAssembly package, JavaScript types and Node fixtures"
+cargo build --offline --locked $J --release -p ricemath-nufft-wasm --lib --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/ricemath_nufft_wasm.wasm wasm/js/nufft.wasm
+cargo build --offline --locked $J -p ricemath-nufft-wasm --bin reference
+tsc -p tools/lint/tsconfig.lint.json
+tsc --strict --noEmit --target es2022 --module nodenext wasm/tests/types.ts
+node wasm/tests/package.mjs
+node wasm/tests/fixtures.mjs
+node wasm/tests/uncertainty.mjs
+node wasm/tests/errors.mjs
+node wasm/tests/example.mjs
+
 printf '\nGATE GREEN\n'

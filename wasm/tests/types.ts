@@ -1,0 +1,14 @@
+import { createNufft, NufftError, type UncertainResult, type Values } from '../js/index.js';
+async function example(bytes: Uint8Array<ArrayBuffer>) {
+  const api = await createNufft(bytes);
+  const plain: Values = api.nufft1([0], [1, 0], 3);
+  const uncertain: UncertainResult = api.nufft1(new Float64Array([0]), [1, 0], 3, { stdDev: 0.1 });
+  const grid: UncertainResult = api.nufft12d([0, 0], [1, 0], [2, 2], { stdDev: [0.1, 0.2] });
+  const three: UncertainResult = api.nufft3([0], [1, 0], [0], 1, { pointStdDev: 0 });
+  const length: bigint = api.nufftScratchLen(3);
+  const plan = api.plan1(3);
+  plan.setPoints([0]);
+  const result: UncertainResult = plan.execute1([1, 0], { stdDev: 0 });
+  return { plain, uncertain, grid, three, length, result, error: new NufftError('Length', 'strengths', 'wrong length') };
+}
+void example;

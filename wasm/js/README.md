@@ -1,0 +1,116 @@
+# @ricemath/nufft
+
+Non-uniform Fourier transforms for web pages and Node. The package uses the Rust
+library through WebAssembly. It has no wasm-bindgen or runtime dependency.
+It supports f64 and f32, types 1, 2 and 3, and one to three dimensions.
+
+## Build and install
+
+The package is not published. From the repository root, run:
+
+```sh
+cargo build --offline --release -p ricemath-nufft-wasm --lib --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/ricemath_nufft_wasm.wasm wasm/js/nufft.wasm
+npm install ./wasm/js
+```
+
+The Rust wasm target must be installed first. The gate builds the same file and
+runs the examples, types and fixture checks. The package version matches Cargo.
+The licences are MIT OR Apache-2.0. Both licence texts are in this package.
+
+## Example
+
+```js
+import { readFile } from 'node:fs/promises';
+import { createNufft } from '@ricemath/nufft';
+const api = await createNufft(await readFile('node_modules/@ricemath/nufft/nufft.wasm'));
+const values = api.nudft1Direct([0], [2, 1], 3, { sign: 1 });
+console.log(Array.from(values).join(', '));
+```
+
+Output:
+
+```text
+2, 1, 2, 1, 2, 1
+```
+
+In a browser, pass `await (await fetch(wasmUrl)).arrayBuffer()` to `createNufft`.
+You can also pass a compiled `WebAssembly.Module`. A transform call is synchronous.
+Each instance has its own memory. Call buffers return to the wasm allocator after
+every call, including a failed call. Wasm memory pages remain available for reuse.
+
+## Values and options
+
+Inputs are `number[]` or numeric typed arrays. Coordinates are flat, with one,
+two or three numbers per point. Complex values are interleaved `[re, im, ...]`.
+Results are new Float64Array objects. Set `precision: 32` for Float32Array results
+and the Rust f32 functions. Coordinates are in radians. There is no normalization.
+Modes rise from `-floor(n/2)`. In a grid the last axis varies fastest.
+
+Options are `sign: -1 | 1` (default -1), `eps` (default 1e-6), `precision: 32 | 64`
+(default 64), `count` (default 1) and `modeOrder: 'rising' | 'fft'` (default rising).
+Only batches and plans use `modeOrder`. Counts and lengths must fit wasm32:
+integers from 0 through 4294967295. Scratch lengths return `bigint`.
+
+## Functions
+
+Each name below is a method of the object from `createNufft(bytes)`.
+All transforms take an optional last `options` argument.
+
+| Function | Inputs before options | Result |
+|---|---|---|
+| `nudft1Direct` | points, strengths, mode count | type 1 sum by its definition |
+| `nudft2Direct` | points, modes | type 2 sum by its definition |
+| `nufft1` | points, strengths, mode count | fast type 1 sum |
+| `nufft2` | points, modes | fast type 2 sum |
+| `nufft12d`, `nufft13d` | points, strengths, shape | type 1 grid sum |
+| `nufft22d`, `nufft23d` | points, modes, shape | type 2 grid sum |
+| `nufft3` | points, strengths, targets, dimension (default 1) | sum at arbitrary frequencies |
+| `nufft1Batch` | points, strengths, mode count | `count` vectors of type 1 results |
+| `nufft2Batch` | points, modes | `count` vectors of type 2 results |
+| `nufftScratchLen` | mode count | complex work length as bigint |
+| `nufftGridScratchLen` | shape | grid work length as bigint |
+| `nufft3ScratchLen` | points, targets, dimension (default 1) | type 3 work length as bigint |
+| `polar` | complex pair, variance triple | amplitude, amplitude standard uncertainty, phase, phase standard uncertainty |
+| `plan1` | mode count | a plan with `setPoints`, `execute1`, `execute2` |
+
+`plan1(modes, options)` validates the plan geometry. `setPoints(points)` copies and
+validates the points. On error the old points stay. `execute1(strengths, options)`
+and `execute2(modes, options)` use those points. A plan uses the Rust batch path
+with one vector. It rebuilds the wasm work buffers each call. It does not cache
+the Rust sort or grid across calls. Its value bits match the Rust plan path.
+
+Batches have consecutive input vectors. `count` gives the number of vectors.
+Each batch result has consecutive output vectors. A type 1 vector has `modes`
+complex outputs. A type 2 vector has one output per point.
+
+## Uncertainty
+
+Set `stdDev` in options to get `{ values, variance }`. A scalar applies to all
+real and imaginary components. An array holds one `[re, im]` pair for all samples,
+or one pair per sample. Values are one standard uncertainty, in the sample unit.
+`pointStdDev` is a scalar, one row of coordinates, or one row per point, in radians.
+Its default is zero. Set it alone to use zero sample uncertainties.
+All deviations must be finite and not negative. Errors of distinct samples and
+components are independent. The value bits match the function without deviations.
+Zero deviations give zero variance. The JavaScript optional arguments replace
+the Rust `_u` functions. `nudft2Direct` has no Rust uncertainty form; use `nufft2`
+for uncertainty propagation.
+
+Each variance triple is `[var(Re), var(Im), covariance]`. The linear propagation
+of sample uncertainty uses squared Fourier kernels. Position uncertainty uses
+the first derivative. Batch position deviations must be zero. A batch returns
+one variance vector, shared by all input vectors. Type 2 plans with uncertainty
+require rising mode order, as in Rust.
+
+`polar` uses first derivatives to propagate the triple to amplitude and phase.
+It throws when the value is zero within its uncertainty. It never returns a phase
+uncertainty for that case.
+
+## Errors
+
+Catch `NufftError`. It has `kind`, `argument` and `reason` strings.
+`kind` is `InvalidInput`, `Length`, `Overflow`, or `Internal`.
+For example, `api.nufft1([0], [1, 0], 3, { stdDev: -1 })` throws with
+`argument === 'std_dev'` and a reason that says the value must be finite and
+not negative. Rust argument names stay in snake_case in errors.
