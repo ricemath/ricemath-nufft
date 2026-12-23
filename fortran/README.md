@@ -50,7 +50,7 @@ Each function takes arrays. A standard deviation array is an optional argument o
 - `nufft1`, `nufft2`: one dimension. Type 1 turns values at scattered points into Fourier modes. Type 2 does the reverse.
 - `nufft1_2d`, `nufft2_2d`, `nufft1_3d`, `nufft2_3d`: the same for two and three dimensions.
 - `nufft3_1d`, `nufft3_2d`, `nufft3_3d`: scattered points to scattered frequencies that you choose.
-- `nufft1_batch`, `nufft2_batch`: many data vectors with the same points.
+- `nufft1_batch`, `nufft2_batch`: many data vectors with the same points. One uncertainty list (`std_strengths`) serves all vectors. Its length is the length of one vector: `size(strengths) / n_vectors` for type 1, `size(modes) / n_vectors` for type 2.
 - `nufft_scratch_len`, `nufft_grid_scratch_len`: the size of the work space. The functions of this module allocate it for you.
 - `polar`: turn a result and its variance into an amplitude and a phase, each with its uncertainty.
 

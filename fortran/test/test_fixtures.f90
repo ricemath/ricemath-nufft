@@ -358,7 +358,7 @@ contains
     complex(8) :: s(8), one(3), both(6), v(8)
     complex(8) :: modes(6), at(8), at_one(4)
     real(8) :: var(3, 3)
-    type(rm_nufft_error) :: e2
+    complex(8) :: sd(4)
     integer :: st, k
     p = [0.1d0, -0.7d0, 1.3d0, 2.0d0]
     do k = 1, 8
@@ -368,15 +368,23 @@ contains
     call check(st == 0, 'nufft1_batch status')
     call nufft1(p, s(5:8), one, st, sign=1, eps=1.0d-12)
     call check(st == 0 .and. maxval(abs(both(4:6) - one)) < 1.0d-9, 'nufft1_batch second vector')
-    call nufft1_batch(p, s, both, st, 2, sign=1, eps=1.0d-12, std_strengths=cmplx(0.0d0, 0.0d0, kind=8) * s, &
-      variance=var, error=e2)
-    print *, 'DBG', st, nufft_error_text(e2)
+    call nufft1_batch(p, s, both, st, 2, sign=1, eps=1.0d-12, std_strengths=cmplx(0.0d0, 0.0d0, kind=8) * s(1:4), &
+      variance=var)
     call check(st == 0 .and. maxval(abs(var)) < 1.0d-9, 'nufft1_batch_u')
     modes = s(1:6)
     call nufft2_batch(p, modes, at, st, 2, sign=-1, eps=1.0d-12)
     call check(st == 0, 'nufft2_batch status')
     call nufft2(p, modes(1:3), at_one, st, sign=-1, eps=1.0d-12)
     call check(st == 0 .and. maxval(abs(at(1:4) - at_one)) < 1.0d-9, 'nufft2_batch first vector')
+    sd = (0.0d0, 0.0d0)
+    call nufft2_batch(p, modes, at, st, 2, sign=-1, eps=1.0d-12, std_strengths=sd(1:3), variance=var)
+    call check(st == 0 .and. maxval(abs(var)) < 1.0d-9, 'nufft2_batch_u')
+    call nufft1_batch(p, s, both, st, 2, sign=1, eps=1.0d-12, std_strengths=cmplx(0.0d0, 0.0d0, kind=8) * s, &
+      variance=var)
+    call check(st /= 0, 'nufft1_batch_u rejects a list for all vectors')
+    call nufft2_batch(p, modes, at, st, 2, sign=-1, eps=1.0d-12, std_strengths=cmplx(0.0d0, 0.0d0, kind=8) * modes, &
+      variance=var)
+    call check(st /= 0, 'nufft2_batch_u rejects a list for all vectors')
     v = at
   end subroutine test_batch
 
