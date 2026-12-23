@@ -14,15 +14,15 @@ our @MISSING = qw(type3_2d type3_3d);
 # One line for each fixture function: the public sub and the positions (from 0) of the integer
 # arguments in the line of the results file.
 my %TABLE = (
-    polar      => { sub => 'polar',      ints => [] },
-    type1_1d   => { sub => 'nufft1',     ints => [ 0, 1 ] },
-    type2_1d   => { sub => 'nufft2',     ints => [ 0, 1 ] },
-    type1_2d   => { sub => 'nufft1_2d',  ints => [ 0, 1 ] },
-    type2_2d   => { sub => 'nufft2_2d',  ints => [ 0, 1 ] },
-    type1_3d   => { sub => 'nufft1_3d',  ints => [ 0, 1 ] },
-    type2_3d   => { sub => 'nufft2_3d',  ints => [ 0, 1 ] },
-    type3_1d   => { sub => 'nufft3',     ints => [0] },
-    type1_1d_u => { sub => 'nufft1_u',   ints => [0] },
+    polar      => { sub => 'polar',     ints => [] },
+    type1_1d   => { sub => 'nufft1',    ints => [ 0, 1 ] },
+    type2_1d   => { sub => 'nufft2',    ints => [ 0, 1 ] },
+    type1_2d   => { sub => 'nufft1_2d', ints => [ 0, 1 ] },
+    type2_2d   => { sub => 'nufft2_2d', ints => [ 0, 1 ] },
+    type1_3d   => { sub => 'nufft1_3d', ints => [ 0, 1 ] },
+    type2_3d   => { sub => 'nufft2_3d', ints => [ 0, 1 ] },
+    type3_1d   => { sub => 'nufft3',    ints => [0] },
+    type1_1d_u => { sub => 'nufft1_u',  ints => [0] },
 );
 
 # The path of the results file; dies with a message that names the variable when it is unset.
@@ -42,7 +42,8 @@ sub bits_of {
 
 sub number_of {
     my ( $type, $hex ) = @_;
-    return $type eq 'f32' ? unpack( 'f<', pack 'L<', hex $hex ) : unpack( 'd<', pack 'Q<', hex $hex );
+    return unpack( 'f<', pack 'L<', hex $hex ) if $type eq 'f32';
+    return unpack( 'd<', pack 'Q<', hex $hex );
 }
 
 sub hex_of {
