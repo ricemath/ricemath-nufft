@@ -31,7 +31,7 @@ sub class_for_status {
 sub status    { my ($self) = @_; return $self->{status} }
 sub kind      { my ($self) = @_; return $self->{kind} }
 sub kind_name { my ($self) = @_; return $self->{kind_name} }
-sub field     { my ($self) = @_; return $self->{field} }
+sub field     { my ($self) = @_; return $self->{field} } ## no critic (ProhibitBuiltinHomonyms)
 sub reason    { my ($self) = @_; return $self->{reason} }
 sub position  { my ($self) = @_; return $self->{position} }
 sub expected  { my ($self) = @_; return $self->{expected} }
