@@ -182,6 +182,22 @@ def call_args(names: list) -> list:
     return call
 
 
+def batch_sizes(base: str, ftag: str) -> list:
+    """Return the lines that size the output and the scratch of a batch function."""
+    if base.startswith("nufft1"):
+        each = "n_modes"
+        lines = ["    const size_t n_out = rm_mul(count, n_modes);"]
+    else:
+        each = "n_each"
+        lines = [
+            "    const size_t n_each = count == 0 ? 0 : n_modes / count;",
+            "    const size_t n_out = rm_mul(count, n_points);",
+        ]
+    lines.append("    size_t n_scratch = 0;")
+    lines.append(f"    rm_check(rm_nufft_scratch_len{ftag}({each}, eps, &n_scratch, &error), &error);")
+    return lines
+
+
 def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
     """Return the lines of the C glue function of one export."""
     kind, d = kind_of(base), dim_of(base)
@@ -277,6 +293,8 @@ def wrapper_inputs(base: str, args: list) -> list:
     names = [a[1] for a in args]
     ins = [n for n in names if n not in HIDDEN and not n.startswith("n_")]
     if kind_of(base) in ("nudft1_direct", "nufft1") and dim_of(base) == 1:
+        ins.append("n_modes")
+    if kind_of(base) == "batch" and base.startswith("nufft1"):
         ins.append("n_modes")
     return ins
 

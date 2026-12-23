@@ -1162,6 +1162,222 @@ static void glue_nufft3_3d_u_f32(int nrhs, mxArray *plhs[], const mxArray *prhs[
     plhs[1] = rm_variance_out(variance, n_out, 1);
 }
 
+static void glue_nufft1_batch(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 7);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const double *points = rm_real_in(prhs[1], 1, 0, &n_points, "points");
+    size_t n_strengths = 0;
+    const rm_nufft_complex *strengths = rm_complex_in(prhs[2], 0, &n_strengths, "strengths");
+    const size_t count = rm_count_in(prhs[3], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
+    const double eps = rm_scalar_in(prhs[5], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[6], "mode_order");
+    const size_t n_modes = rm_count_in(prhs[7], "n_modes");
+    const size_t n_out = rm_mul(count, n_modes);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len(n_modes, eps, &n_scratch, &error), &error);
+    rm_nufft_complex *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex *out = rm_alloc(n_out, sizeof(rm_nufft_complex));
+    rm_check(rm_nufft_nufft1_batch(points, n_points, strengths, n_strengths, count, sign_flag, eps, mode_order, out, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 0);
+}
+
+static void glue_nufft2_batch(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 6);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const double *points = rm_real_in(prhs[1], 1, 0, &n_points, "points");
+    size_t n_modes = 0;
+    const rm_nufft_complex *modes = rm_complex_in(prhs[2], 0, &n_modes, "modes");
+    const size_t count = rm_count_in(prhs[3], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
+    const double eps = rm_scalar_in(prhs[5], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[6], "mode_order");
+    const size_t n_each = count == 0 ? 0 : n_modes / count;
+    const size_t n_out = rm_mul(count, n_points);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len(n_each, eps, &n_scratch, &error), &error);
+    rm_nufft_complex *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex *out = rm_alloc(n_out, sizeof(rm_nufft_complex));
+    rm_check(rm_nufft_nufft2_batch(points, n_points, modes, n_modes, count, sign_flag, eps, mode_order, out, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 0);
+}
+
+static void glue_nufft1_batch_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 9);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const double *points = rm_real_in(prhs[1], 1, 0, &n_points, "points");
+    size_t n_strengths = 0;
+    const rm_nufft_complex *strengths = rm_complex_in(prhs[2], 0, &n_strengths, "strengths");
+    size_t n_std_strengths = 0;
+    const rm_nufft_complex *std_strengths = rm_complex_in(prhs[3], 0, &n_std_strengths, "std_strengths");
+    size_t n_std_points = 0;
+    const double *std_points = rm_real_in(prhs[4], 1, 0, &n_std_points, "std_points");
+    const size_t count = rm_count_in(prhs[5], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
+    const double eps = rm_scalar_in(prhs[7], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[8], "mode_order");
+    const size_t n_modes = rm_count_in(prhs[9], "n_modes");
+    const size_t n_out = rm_mul(count, n_modes);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len(n_modes, eps, &n_scratch, &error), &error);
+    rm_nufft_complex *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex *out = rm_alloc(n_out, sizeof(rm_nufft_complex));
+    rm_nufft_complex_variance *variance = rm_alloc(n_out, sizeof(rm_nufft_complex_variance));
+    rm_check(rm_nufft_nufft1_batch_u(points, n_points, strengths, n_strengths, std_strengths, n_std_strengths, std_points, n_std_points, count, sign_flag, eps, mode_order, out, n_out, variance, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 0);
+    plhs[1] = rm_variance_out(variance, n_out, 0);
+}
+
+static void glue_nufft2_batch_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 8);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const double *points = rm_real_in(prhs[1], 1, 0, &n_points, "points");
+    size_t n_modes = 0;
+    const rm_nufft_complex *modes = rm_complex_in(prhs[2], 0, &n_modes, "modes");
+    size_t n_std_strengths = 0;
+    const rm_nufft_complex *std_strengths = rm_complex_in(prhs[3], 0, &n_std_strengths, "std_strengths");
+    size_t n_std_points = 0;
+    const double *std_points = rm_real_in(prhs[4], 1, 0, &n_std_points, "std_points");
+    const size_t count = rm_count_in(prhs[5], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
+    const double eps = rm_scalar_in(prhs[7], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[8], "mode_order");
+    const size_t n_each = count == 0 ? 0 : n_modes / count;
+    const size_t n_out = rm_mul(count, n_points);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len(n_each, eps, &n_scratch, &error), &error);
+    rm_nufft_complex *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex *out = rm_alloc(n_out, sizeof(rm_nufft_complex));
+    rm_nufft_complex_variance *variance = rm_alloc(n_out, sizeof(rm_nufft_complex_variance));
+    rm_check(rm_nufft_nufft2_batch_u(points, n_points, modes, n_modes, std_strengths, n_std_strengths, std_points, n_std_points, count, sign_flag, eps, mode_order, out, n_out, variance, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 0);
+    plhs[1] = rm_variance_out(variance, n_out, 0);
+}
+
+static void glue_nufft1_batch_f32(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 7);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const float *points = rm_real_in(prhs[1], 1, 1, &n_points, "points");
+    size_t n_strengths = 0;
+    const rm_nufft_complex_f32 *strengths = rm_complex_in(prhs[2], 1, &n_strengths, "strengths");
+    const size_t count = rm_count_in(prhs[3], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
+    const float eps = (float)rm_scalar_in(prhs[5], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[6], "mode_order");
+    const size_t n_modes = rm_count_in(prhs[7], "n_modes");
+    const size_t n_out = rm_mul(count, n_modes);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len_f32(n_modes, eps, &n_scratch, &error), &error);
+    rm_nufft_complex_f32 *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex_f32));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex_f32 *out = rm_alloc(n_out, sizeof(rm_nufft_complex_f32));
+    rm_check(rm_nufft_nufft1_batch_f32(points, n_points, strengths, n_strengths, count, sign_flag, eps, mode_order, out, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 1);
+}
+
+static void glue_nufft2_batch_f32(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 6);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const float *points = rm_real_in(prhs[1], 1, 1, &n_points, "points");
+    size_t n_modes = 0;
+    const rm_nufft_complex_f32 *modes = rm_complex_in(prhs[2], 1, &n_modes, "modes");
+    const size_t count = rm_count_in(prhs[3], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
+    const float eps = (float)rm_scalar_in(prhs[5], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[6], "mode_order");
+    const size_t n_each = count == 0 ? 0 : n_modes / count;
+    const size_t n_out = rm_mul(count, n_points);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len_f32(n_each, eps, &n_scratch, &error), &error);
+    rm_nufft_complex_f32 *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex_f32));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex_f32 *out = rm_alloc(n_out, sizeof(rm_nufft_complex_f32));
+    rm_check(rm_nufft_nufft2_batch_f32(points, n_points, modes, n_modes, count, sign_flag, eps, mode_order, out, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 1);
+}
+
+static void glue_nufft1_batch_u_f32(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 9);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const float *points = rm_real_in(prhs[1], 1, 1, &n_points, "points");
+    size_t n_strengths = 0;
+    const rm_nufft_complex_f32 *strengths = rm_complex_in(prhs[2], 1, &n_strengths, "strengths");
+    size_t n_std_strengths = 0;
+    const rm_nufft_complex_f32 *std_strengths = rm_complex_in(prhs[3], 1, &n_std_strengths, "std_strengths");
+    size_t n_std_points = 0;
+    const float *std_points = rm_real_in(prhs[4], 1, 1, &n_std_points, "std_points");
+    const size_t count = rm_count_in(prhs[5], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
+    const float eps = (float)rm_scalar_in(prhs[7], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[8], "mode_order");
+    const size_t n_modes = rm_count_in(prhs[9], "n_modes");
+    const size_t n_out = rm_mul(count, n_modes);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len_f32(n_modes, eps, &n_scratch, &error), &error);
+    rm_nufft_complex_f32 *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex_f32));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex_f32 *out = rm_alloc(n_out, sizeof(rm_nufft_complex_f32));
+    rm_nufft_complex_variance_f32 *variance = rm_alloc(n_out, sizeof(rm_nufft_complex_variance_f32));
+    rm_check(rm_nufft_nufft1_batch_u_f32(points, n_points, strengths, n_strengths, std_strengths, n_std_strengths, std_points, n_std_points, count, sign_flag, eps, mode_order, out, n_out, variance, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 1);
+    plhs[1] = rm_variance_out(variance, n_out, 1);
+}
+
+static void glue_nufft2_batch_u_f32(int nrhs, mxArray *plhs[], const mxArray *prhs[])
+{
+    rm_expect_args(nrhs, 8);
+    rm_nufft_error error;
+    (void)memset(&error, 0, sizeof error);
+    size_t n_points = 0;
+    const float *points = rm_real_in(prhs[1], 1, 1, &n_points, "points");
+    size_t n_modes = 0;
+    const rm_nufft_complex_f32 *modes = rm_complex_in(prhs[2], 1, &n_modes, "modes");
+    size_t n_std_strengths = 0;
+    const rm_nufft_complex_f32 *std_strengths = rm_complex_in(prhs[3], 1, &n_std_strengths, "std_strengths");
+    size_t n_std_points = 0;
+    const float *std_points = rm_real_in(prhs[4], 1, 1, &n_std_points, "std_points");
+    const size_t count = rm_count_in(prhs[5], "count");
+    const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
+    const float eps = (float)rm_scalar_in(prhs[7], "eps");
+    const int32_t mode_order = rm_flag_in(prhs[8], "mode_order");
+    const size_t n_each = count == 0 ? 0 : n_modes / count;
+    const size_t n_out = rm_mul(count, n_points);
+    size_t n_scratch = 0;
+    rm_check(rm_nufft_scratch_len_f32(n_each, eps, &n_scratch, &error), &error);
+    rm_nufft_complex_f32 *scratch = rm_alloc(n_scratch, sizeof(rm_nufft_complex_f32));
+    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));
+    rm_nufft_complex_f32 *out = rm_alloc(n_out, sizeof(rm_nufft_complex_f32));
+    rm_nufft_complex_variance_f32 *variance = rm_alloc(n_out, sizeof(rm_nufft_complex_variance_f32));
+    rm_check(rm_nufft_nufft2_batch_u_f32(points, n_points, modes, n_modes, std_strengths, n_std_strengths, std_points, n_std_points, count, sign_flag, eps, mode_order, out, n_out, variance, n_out, order_buf, n_points, scratch, n_scratch, &error), &error);
+    plhs[0] = rm_complex_out(out, n_out, 1);
+    plhs[1] = rm_variance_out(variance, n_out, 1);
+}
+
 static const rm_entry rm_table[] = {
     {"grid_scratch_len_2d", glue_grid_scratch_len_2d},
     {"grid_scratch_len_2d_f32", glue_grid_scratch_len_2d_f32},
@@ -1182,6 +1398,10 @@ static const rm_entry rm_table[] = {
     {"nufft1_3d_f32", glue_nufft1_3d_f32},
     {"nufft1_3d_u", glue_nufft1_3d_u},
     {"nufft1_3d_u_f32", glue_nufft1_3d_u_f32},
+    {"nufft1_batch", glue_nufft1_batch},
+    {"nufft1_batch_f32", glue_nufft1_batch_f32},
+    {"nufft1_batch_u", glue_nufft1_batch_u},
+    {"nufft1_batch_u_f32", glue_nufft1_batch_u_f32},
     {"nufft1_f32", glue_nufft1_f32},
     {"nufft1_u", glue_nufft1_u},
     {"nufft1_u_f32", glue_nufft1_u_f32},
@@ -1194,6 +1414,10 @@ static const rm_entry rm_table[] = {
     {"nufft2_3d_f32", glue_nufft2_3d_f32},
     {"nufft2_3d_u", glue_nufft2_3d_u},
     {"nufft2_3d_u_f32", glue_nufft2_3d_u_f32},
+    {"nufft2_batch", glue_nufft2_batch},
+    {"nufft2_batch_f32", glue_nufft2_batch_f32},
+    {"nufft2_batch_u", glue_nufft2_batch_u},
+    {"nufft2_batch_u_f32", glue_nufft2_batch_u_f32},
     {"nufft2_f32", glue_nufft2_f32},
     {"nufft2_u", glue_nufft2_u},
     {"nufft2_u_f32", glue_nufft2_u_f32},
@@ -1232,12 +1456,16 @@ static const char *const rm_names[] = {
     "nufft1_2d_u",
     "nufft1_3d",
     "nufft1_3d_u",
+    "nufft1_batch",
+    "nufft1_batch_u",
     "nufft1_u",
     "nufft2",
     "nufft2_2d",
     "nufft2_2d_u",
     "nufft2_3d",
     "nufft2_3d_u",
+    "nufft2_batch",
+    "nufft2_batch_u",
     "nufft2_u",
     "nufft3_1d",
     "nufft3_1d_u",
