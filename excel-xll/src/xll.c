@@ -108,6 +108,30 @@ static int status_code(int32_t status)
 
 /* ---- Inputs ---- */
 
+/* Copy n numeric cells into a new array. Returns 0 or an error code. */
+static int copy_numbers(const XLOPER12 *cells, size_t n, double **out, size_t *count)
+{
+    double *values = malloc(n * sizeof *values);
+    int code = 0;
+    if (values == NULL) {
+        return xlerrValue;
+    }
+    for (size_t i = 0; i < n && code == 0; i++) {
+        if ((cells[i].xltype & xltypeMask) == xltypeNum) {
+            values[i] = cells[i].val.num;
+        } else {
+            code = xlerrValue;
+        }
+    }
+    if (code == 0) {
+        *out = values;
+        *count = n;
+    } else {
+        free(values);
+    }
+    return code;
+}
+
 /* Read a number, a block or a reference as a list of numbers. Returns 0 or an error code. */
 static int read_numbers(XLOPER12 *arg, double **out, size_t *count)
 {
