@@ -16,7 +16,7 @@ fn every_fixture_row_has_one_line_or_a_listed_exception() {
     let text = program::render().unwrap();
     let lines: Vec<&str> = text.lines().collect();
     let results = lines.iter().filter(|l| l.starts_with("R\t")).count();
-    assert!(program::EXCEPTIONS.is_empty());
+    assert_eq!(program::EXCEPTIONS.len(), 0);
     assert_eq!(results + program::EXCEPTIONS.len(), fixture_rows());
     assert_eq!(
         lines.last().copied(),

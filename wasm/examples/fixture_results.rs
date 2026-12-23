@@ -25,8 +25,8 @@
 //!
 //! Every row is run in f64 precision. The program checks each result against the fixture value
 //! and ends with a failure status when one does not agree.
+use core::fmt::Write as _;
 use ricemath_nufft_wasm::{error_byte, push, release, run, value};
-use std::fmt::Write as _;
 use std::io::{self, Write as _};
 use std::process::ExitCode;
 
@@ -106,8 +106,7 @@ fn floats(text: &str) -> Result<Vec<f64>, String> {
 fn kind(name: &str, index: usize) -> (bool, bool) {
     match (name, index) {
         ("polar", _) => (false, true),
-        ("type1_1d" | "type2_1d", 1) => (true, true),
-        (_, 0) => (true, true),
+        (_, 0) | ("type1_1d" | "type2_1d", 1) => (true, true),
         ("type1_2d" | "type1_3d" | "type2_2d" | "type2_3d", 1) => (true, false),
         _ => (false, false),
     }
@@ -144,6 +143,25 @@ fn first(text: &str) -> Result<f64, String> {
         .ok_or_else(|| format!("{text}: a number is needed"))
 }
 
+/// The call for a `polar` row.
+fn polar_call(row: &Row<'_>) -> Result<Call, String> {
+    let mut slots: [Vec<f64>; 6] = Default::default();
+    let mut v = Vec::new();
+    for a in &row.args {
+        v.extend(floats(a)?);
+    }
+    slots[1] = v.get(..2).unwrap_or(&[]).to_vec();
+    slots[2] = v.get(2..).unwrap_or(&[]).to_vec();
+    Ok(Call {
+        op: 9,
+        dim: 1,
+        uncertainty: 0,
+        slots,
+        tolerance: Tolerance::Relative(1e-14),
+        skip: 0,
+    })
+}
+
 /// The call of the transport for a row.
 fn call(row: &Row<'_>) -> Result<Call, String> {
     let arg = |i: usize| {
@@ -154,20 +172,7 @@ fn call(row: &Row<'_>) -> Result<Call, String> {
     };
     let mut slots: [Vec<f64>; 6] = Default::default();
     if row.name == "polar" {
-        let mut v = Vec::new();
-        for a in &row.args {
-            v.extend(floats(a)?);
-        }
-        slots[1] = v.get(..2).unwrap_or(&[]).to_vec();
-        slots[2] = v.get(2..).unwrap_or(&[]).to_vec();
-        return Ok(Call {
-            op: 9,
-            dim: 1,
-            uncertainty: 0,
-            slots,
-            tolerance: Tolerance::Relative(1e-14),
-            skip: 0,
-        });
+        return polar_call(row);
     }
     if row.name == "type1_1d_u" {
         let n: usize = arg(0)?.parse().map_err(|e| format!("size: {e}"))?;
@@ -244,7 +249,7 @@ fn status(kind: &str) -> u32 {
 
 /// The error text of the last call of the transport.
 fn error_text() -> String {
-    let bytes: Vec<u8> = (0..)
+    let bytes: Vec<u8> = (0..4096)
         .map(|i| error_byte(i))
         .take_while(|b| *b != 0)
         .filter_map(|b| u8::try_from(b).ok())
