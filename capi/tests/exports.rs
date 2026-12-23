@@ -8,6 +8,7 @@ use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, Sign};
 use ricemath_nufft_capi::exports::*;
 use ricemath_nufft_capi::support::RmNufftError;
 
+#[cfg(test)]
 fn blank() -> RmNufftError {
     RmNufftError {
         kind: -1,
@@ -18,6 +19,7 @@ fn blank() -> RmNufftError {
     }
 }
 
+#[cfg(test)]
 fn text(chars: &[core::ffi::c_char]) -> String {
     chars
         .iter()
@@ -26,6 +28,7 @@ fn text(chars: &[core::ffi::c_char]) -> String {
         .collect()
 }
 
+#[cfg(test)]
 fn complex(text: &str) -> Vec<Complex<f64>> {
     common::list::<f64>(text)
         .chunks_exact(2)
@@ -33,10 +36,12 @@ fn complex(text: &str) -> Vec<Complex<f64>> {
         .collect()
 }
 
+#[cfg(test)]
 fn bits(v: &[Complex<f64>]) -> Vec<(u64, u64)> {
     v.iter().map(|c| (c.re.to_bits(), c.im.to_bits())).collect()
 }
 
+#[cfg(test)]
 fn sign_of(arg: &str) -> (Sign, i32) {
     if arg == "1" {
         (Sign::Plus, 1)
@@ -46,6 +51,7 @@ fn sign_of(arg: &str) -> (Sign, i32) {
 }
 
 #[test]
+#[cfg(test)]
 fn fixtures_replay_with_the_same_bits() {
     let eps = 1e-6;
     for name in ["type1_1d", "type2_1d"] {
@@ -103,6 +109,7 @@ fn fixtures_replay_with_the_same_bits() {
 }
 
 #[test]
+#[cfg(test)]
 fn f32_and_uncertainty_functions_match_rust() {
     let points = [0.1_f32, -0.7, 1.9];
     let strengths = [Complex::new(0.3_f32, -0.2); 3];
@@ -163,6 +170,7 @@ fn f32_and_uncertainty_functions_match_rust() {
 }
 
 #[test]
+#[cfg(test)]
 fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
     let points = [0.5_f64];
     let strengths = [Complex::new(1.0, 0.0)];
@@ -225,6 +233,7 @@ fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
     assert_eq!(status, 1);
 }
 
+#[cfg(test)]
 unsafe fn rm_nudft_null(
     out: &mut [Complex<f64>; 3],
     points: *const f64,
@@ -235,6 +244,7 @@ unsafe fn rm_nudft_null(
 }
 
 #[test]
+#[cfg(test)]
 fn four_threads_give_the_same_bits() {
     let points = [0.1_f64, -0.7, 1.9];
     let strengths = [Complex::new(0.3, -0.2); 3];
@@ -266,6 +276,7 @@ fn four_threads_give_the_same_bits() {
 }
 
 #[test]
+#[cfg(test)]
 fn each_public_function_has_a_c_export() {
     let header = std::fs::read_to_string("include/ricemath_nufft.h").unwrap();
     let map = [

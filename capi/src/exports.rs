@@ -30,6 +30,12 @@ macro_rules! line_exports {
     ($t:ty, $dim:literal, $nudft1:ident, $nudft1_u:ident, $nudft2:ident, $scratch:ident,
      $nufft1:ident, $nufft2:ident, $nufft1_u:ident, $nufft2_u:ident, $polar:ident) => {
         /// Type 1 sum by its definition.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nudft1(
             points: *const $t,
@@ -52,6 +58,12 @@ macro_rules! line_exports {
         }
 
         /// Type 1 sum by its definition, with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nudft1_u(
             points: *const $t,
@@ -92,6 +104,12 @@ macro_rules! line_exports {
         }
 
         /// Type 2 sum by its definition.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nudft2(
             points: *const $t,
@@ -114,6 +132,12 @@ macro_rules! line_exports {
         }
 
         /// The scratch length for `n` modes.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $scratch(
             n: usize,
@@ -133,6 +157,12 @@ macro_rules! line_exports {
         }
 
         /// Fast type 1 transform.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft1(
             points: *const $t,
@@ -159,6 +189,12 @@ macro_rules! line_exports {
         }
 
         /// Fast type 2 transform.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft2(
             points: *const $t,
@@ -185,6 +221,12 @@ macro_rules! line_exports {
         }
 
         /// Fast type 1 transform, with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft1_u(
             points: *const $t,
@@ -231,6 +273,12 @@ macro_rules! line_exports {
         }
 
         /// Fast type 2 transform, with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft2_u(
             points: *const $t,
@@ -277,6 +325,12 @@ macro_rules! line_exports {
         }
 
         /// Amplitude and phase with their standard uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $polar(
             value: Complex<$t>,
@@ -302,6 +356,12 @@ macro_rules! grid_exports {
      $nufft2_u:ident,
      $f1:ident, $f2:ident, $f1_u:ident, $f2_u:ident) => {
         /// The scratch length of a grid transform. `shape` has the axis sizes.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $scratch(
             shape: *const usize,
@@ -323,6 +383,12 @@ macro_rules! grid_exports {
         }
 
         /// Grid type 1 transform. `points` has `n_points` rows of one value for each axis.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft1(
             points: *const $t,
@@ -353,6 +419,12 @@ macro_rules! grid_exports {
         }
 
         /// Grid type 2 transform.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft2(
             points: *const $t,
@@ -383,6 +455,12 @@ macro_rules! grid_exports {
         }
 
         /// Grid type 1 transform with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft1_u(
             points: *const $t,
@@ -433,6 +511,12 @@ macro_rules! grid_exports {
         }
 
         /// Grid type 2 transform with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft2_u(
             points: *const $t,
@@ -478,6 +562,12 @@ macro_rules! grid_exports {
 macro_rules! targets_exports {
     ($t:ty, $d:literal, $scratch:ident, $nufft3:ident, $nufft3_u:ident) => {
         /// The scratch length of a type 3 transform.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $scratch(
             points: *const $t,
@@ -502,6 +592,12 @@ macro_rules! targets_exports {
         }
 
         /// Type 3 transform: from points to any target frequencies.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft3(
             points: *const $t,
@@ -532,6 +628,12 @@ macro_rules! targets_exports {
         }
 
         /// Type 3 transform with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft3_u(
             points: *const $t,
@@ -587,6 +689,12 @@ macro_rules! batch_exports {
     ($t:ty, $dim:literal, $nufft1:ident, $nufft2:ident, $nufft1_u:ident, $nufft2_u:ident) => {
         /// Type 1 transform of `count` vectors of strengths for the same points.
         /// `mode_order` is 0 (rising) or 1 (FFT order).
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft1(
             points: *const $t,
@@ -626,6 +734,12 @@ macro_rules! batch_exports {
         }
 
         /// Type 2 transform of `count` vectors of modes for the same points.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft2(
             points: *const $t,
@@ -665,6 +779,12 @@ macro_rules! batch_exports {
         }
 
         /// Type 1 batch with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft1_u(
             points: *const $t,
@@ -717,6 +837,12 @@ macro_rules! batch_exports {
         }
 
         /// Type 2 batch with uncertainties.
+        ///
+        /// # Safety
+        /// Non-null pointers must be aligned and valid for their item counts.
+        /// Input buffers must be initialized. Output and work buffers must be
+        /// writable and must not overlap any other buffer. A non-null error
+        /// pointer must be writable and must not overlap any buffer.
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $nufft2_u(
             points: *const $t,
