@@ -2,8 +2,8 @@ package nufft
 
 import "math"
 
-// real is an index as a float64. Length validation bounds all indices to 32 bits.
-func real(i int) float64 { return float64(i) }
+// asFloat is an index as a float64. Length validation bounds all indices to 32 bits.
+func asFloat(i int) float64 { return float64(i) }
 
 // invalid is an error for one input rule.
 func invalid(name, reason string) error {
@@ -39,7 +39,7 @@ func geometry[T Float](n int, eps T) (width, grid int, err error) {
 	return width, grid * 2, nil
 }
 
-// NufftScratchLen gives the number of complex scratch cells that Nufft1,
+// ScratchLen gives the number of complex scratch cells that Nufft1,
 // Nufft2, Nufft1U and Nufft2U need for n modes (the Rust function
 // nufft_scratch_len). The grid has twice the next power of two of
 // max(n, kernel width) cells. For Nufft1U give 2n + 1 modes. The unit is one
@@ -49,7 +49,7 @@ func geometry[T Float](n int, eps T) (width, grid int, err error) {
 // outside [1e-12, 0.1] (float64) or [1e-5, 0.1] (float32), an
 // *InvalidInputError that names modes when n is 0, and an *OverflowError when
 // the grid does not fit in 32 bits.
-func NufftScratchLen[T Float](n int, eps T) (int, error) {
+func ScratchLen[T Float](n int, eps T) (int, error) {
 	_, grid, err := geometry(n, eps)
 	return grid, err
 }
@@ -90,11 +90,11 @@ func angle[T Float](x T) float64 { return math.Mod(float64(x), math.Pi*2) }
 
 // kernel is the exponential-of-semicircle kernel at a grid distance.
 func kernel(distance float64, width int) float64 {
-	t := distance * 2.0 / real(width)
+	t := distance * 2.0 / asFloat(width)
 	if math.Abs(t) >= 1.0 {
 		return 0.0
 	}
-	return math.Exp(float64(2.3*real(width)) * (math.Sqrt(1.0-float64(t*t)) - 1.0))
+	return math.Exp(float64(2.3*asFloat(width)) * (math.Sqrt(1.0-float64(t*t)) - 1.0))
 }
 
 // nodeSteps is the number of quadrature nodes of the Fourier integral less one.
@@ -113,16 +113,16 @@ type nodes struct {
 
 // newNodes computes the nodes for one kernel width.
 func newNodes(width int) *nodes {
-	n := &nodes{half: real(width) / 2.0}
-	step := math.Pi / 2 / real(nodeSteps)
+	n := &nodes{half: asFloat(width) / 2.0}
+	step := math.Pi / 2 / asFloat(nodeSteps)
 	for j := range n.sines {
-		s, c := math.Sincos(real(j) * step)
+		s, c := math.Sincos(asFloat(j) * step)
 		weight := 1.0
 		if j == 0 || j == nodeSteps {
 			weight = 0.5
 		}
 		n.sines[j] = s
-		n.weights[j] = float64(weight*math.Exp(float64(2.3*real(width))*(c-1.0))) * c
+		n.weights[j] = float64(weight*math.Exp(float64(2.3*asFloat(width))*(c-1.0))) * c
 	}
 	return n
 }
@@ -130,9 +130,9 @@ func newNodes(width int) *nodes {
 // response is the Fourier integral of the kernel. The sine substitution
 // removes the endpoint root.
 func response(k float64, length int, n *nodes) float64 {
-	step := math.Pi / 2 / real(nodeSteps)
+	step := math.Pi / 2 / asFloat(nodeSteps)
 	phase := float64(float64(math.Pi*2*k) * n.half)
-	size := real(length)
+	size := asFloat(length)
 	sum := 0.0
 	for i, s := range n.sines {
 		sum += float64(n.weights[i] * math.Cos(float64(phase*s)/size))
@@ -142,15 +142,15 @@ func response(k float64, length int, n *nodes) float64 {
 
 // stencil visits the compact support around one periodic point.
 func stencil[T Float](x T, length, width int, visit func(int, T)) {
-	position := float64(angle(x)*real(length)) / (math.Pi * 2)
+	position := float64(angle(x)*asFloat(length)) / (math.Pi * 2)
 	if position < 0.0 {
-		position += real(length)
+		position += asFloat(length)
 	}
 	center := math.Floor(position)
 	half := width / 2
 	origin := int(center) + length - half
 	for offset := 0; offset <= width; offset++ {
-		cell := center + real(offset) - real(half)
+		cell := center + asFloat(offset) - asFloat(half)
 		wrapped := ((origin+offset)%length + length) % length
 		visit(wrapped, fromF64[T](kernel(cell-position, width)))
 	}
@@ -178,7 +178,7 @@ func frequencyIndex(i, middle, length int) int {
 
 // coefficient deconvolves one Fourier coefficient.
 func coefficient[T Float](grid []Complex[T], i, middle int, n *nodes) Complex[T] {
-	k := real(i) - real(middle)
+	k := asFloat(i) - asFloat(middle)
 	value := grid[frequencyIndex(i, middle, len(grid))]
 	scale := fromF64[T](1.0 / response(k, len(grid), n))
 	return value.Mul(NewComplex(scale, 0))
@@ -189,7 +189,7 @@ func coefficient[T Float](grid []Complex[T], i, middle int, n *nodes) Complex[T]
 // accuracy eps. out[i] = sum over j of strengths[j] e^(sign i k points[j]) with
 // k = i - len(out)/2. The points are angles in radians, reduced modulo 2 pi.
 // The grid uses the exponential-of-semicircle kernel. Get scratch from
-// NufftScratchLen.
+// ScratchLen.
 //
 // It returns a *LengthError that names strengths, out or scratch, and an
 // *InvalidInputError that names strengths, points, out or eps. out is then
@@ -220,7 +220,7 @@ func modeGrid[T Float](count int, value func(int) Complex[T], sign Sign, grid []
 	length := len(grid)
 	n := newNodes(width)
 	for i := 0; i < count; i++ {
-		scale := fromF64[T](1.0 / response(real(i)-real(count/2), length, n))
+		scale := fromF64[T](1.0 / response(asFloat(i)-asFloat(count/2), length, n))
 		grid[frequencyIndex(i, count/2, length)] = value(i).Mul(NewComplex(scale, 0))
 	}
 	transform(grid, sign)
@@ -294,7 +294,7 @@ func Nudft2Direct[T Float](points []T, modes []Complex[T], sign Sign, out []Comp
 	for j, x := range points {
 		var sum Complex[T]
 		for i, c := range modes {
-			s, cosine := math.Sincos(float64(direction*(real(i)-real(len(modes)/2))) * angle(x))
+			s, cosine := math.Sincos(float64(direction*(asFloat(i)-asFloat(len(modes)/2))) * angle(x))
 			sum = sum.Add(c.Mul(NewComplex(fromF64[T](cosine), fromF64[T](s))))
 		}
 		out[j] = sum
@@ -370,7 +370,7 @@ func strengthVariance[T Float](variance []ComplexVariance[T], grid []Complex[T],
 // first derivative: it needs |k| times the uncertainty small against 1. Each
 // list of stdDev has one item or one item for each point. The values of out
 // have the same bits as Nufft1. The units of variance are the squares of the
-// units of the strengths. Scratch needs NufftScratchLen(2 len(out) + 1, eps)
+// units of the strengths. Scratch needs ScratchLen(2 len(out) + 1, eps)
 // cells.
 //
 // It returns the errors of Nufft1, a *LengthError or an *InvalidInputError that
@@ -404,7 +404,7 @@ func Nufft1U[T Float](
 	var moved T
 	for j, c := range strengths {
 		p := deviation(stdDev.Points, j)
-		moved = moved + T(T(p*p)*T(T(c.Re*c.Re)+T(c.Im*c.Im)))
+		moved += T(T(p*p)*T(T(c.Re*c.Re)+T(c.Im*c.Im)))
 	}
 	spread(points, func(j int) Complex[T] {
 		p, c := deviation(stdDev.Points, j), strengths[j]
@@ -419,11 +419,11 @@ func positionVariance[T Float](variance []ComplexVariance[T], grid []Complex[T],
 	half := fromF64[T](0.5)
 	for i := range variance {
 		q := coefficient(grid, 2*i, 2*middle, n)
-		k := fromF64[T](real(i) - real(middle))
+		k := fromF64[T](asFloat(i) - asFloat(middle))
 		factor := T(T(half*k) * k)
-		variance[i].Re = variance[i].Re + T(factor*T(moved-q.Re))
-		variance[i].Im = variance[i].Im + T(factor*T(moved+q.Re))
-		variance[i].Covariance = variance[i].Covariance - T(factor*q.Im)
+		variance[i].Re += T(factor*T(moved-q.Re))
+		variance[i].Im += T(factor*T(moved+q.Re))
+		variance[i].Covariance -= T(factor*q.Im)
 	}
 }
 
@@ -465,15 +465,15 @@ func Nufft2U[T Float](
 	}
 	modeGrid(len(modes), func(j int) Complex[T] {
 		c := modes[j]
-		k := fromF64[T](real(j) - real(len(modes)/2))
+		k := fromF64[T](asFloat(j) - asFloat(len(modes)/2))
 		return NewComplex(T(-k*c.Im), T(k*c.Re))
 	}, sign, grid, width)
 	for j, x := range points {
 		p := deviation(stdDev.Points, j)
 		d := interpolate(x, grid, width).Mul(NewComplex(p, 0))
-		variance[j].Re = variance[j].Re + T(d.Re*d.Re)
-		variance[j].Im = variance[j].Im + T(d.Im*d.Im)
-		variance[j].Covariance = variance[j].Covariance + T(d.Re*d.Im)
+		variance[j].Re += T(d.Re*d.Re)
+		variance[j].Im += T(d.Im*d.Im)
+		variance[j].Covariance += T(d.Re*d.Im)
 	}
 	return nil
 }

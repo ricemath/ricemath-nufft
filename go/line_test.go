@@ -89,7 +89,7 @@ func TestNufft1FastTransformsMatchDirectSums(t *testing.T) {
 	points := []float64{0.1, -0.7, 1.9}
 	strengths := []Complex[float64]{{0.3, -0.2}, {0.3, -0.2}, {0.3, -0.2}}
 	out, direct := make([]Complex[float64], 19), make([]Complex[float64], 19)
-	n, err := NufftScratchLen(19, 1e-10)
+	n, err := ScratchLen(19, 1e-10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func replayLine[T Float](t *testing.T, eps T) {
 		rep := replayFloats(t, name, tol, func(r row) ([]T, error) {
 			sign, n := signOf(r.Args[0]), atoi(t, r.Args[1])
 			points, values := reals[T](t, r.Args[2]), complexes[T](t, r.Args[3])
-			size, err := NufftScratchLen(n, eps)
+			size, err := ScratchLen(n, eps)
 			if err != nil {
 				return nil, err
 			}
@@ -169,7 +169,7 @@ func replayLine[T Float](t *testing.T, eps T) {
 		points, strengths := reals[T](t, r.Args[1]), complexes[T](t, r.Args[2])
 		stdDev := InputStdDev[T]{Strengths: complexes[T](t, r.Args[3]), Points: reals[T](t, r.Args[4])}
 		out, variance := make([]Complex[T], n), make([]ComplexVariance[T], n)
-		size, err := NufftScratchLen(2*n+1, eps)
+		size, err := ScratchLen(2*n+1, eps)
 		if err != nil {
 			return nil, err
 		}
@@ -199,7 +199,7 @@ func properties[T Float](t *testing.T, maxPower int) {
 		for _, sign := range []Sign{SignMinus, SignPlus} {
 			for power := 1; power <= maxPower; power++ {
 				eps := fromF64[T](math.Pow(10, float64(-power)))
-				size, err := NufftScratchLen(n, eps)
+				size, err := ScratchLen(n, eps)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -326,7 +326,7 @@ func uncertaintyCase[T Float](
 	for i := range ms {
 		ms[i] = randomComplex[T](seed, 0.04, 0.09, true)
 	}
-	size, err := NufftScratchLen(2*n+1, eps)
+	size, err := ScratchLen(2*n+1, eps)
 	must(t, err)
 	scratch := make([]Complex[T], size)
 	values, plain := make([]Complex[T], n), make([]Complex[T], n)
@@ -409,14 +409,14 @@ func TestNufft2InvalidShapesAndShortBuffers(t *testing.T) {
 	named(t, Nudft2Direct([]float64{math.NaN()}, value, SignPlus, out), "points")
 	named(t, Nudft2Direct(point, []Complex[float64]{{math.Inf(1), 0}}, SignPlus, out), "modes")
 	for _, n := range []int{math.MaxInt, 0} {
-		if _, err := NufftScratchLen(n, 1e-6); err == nil {
-			t.Errorf("NufftScratchLen(%d) has no error", n)
+		if _, err := ScratchLen(n, 1e-6); err == nil {
+			t.Errorf("ScratchLen(%d) has no error", n)
 		}
 	}
-	if _, err := NufftScratchLen(1, float32(1e-6)); err == nil {
+	if _, err := ScratchLen(1, float32(1e-6)); err == nil {
 		t.Error("float32 eps 1e-6 has no error")
 	}
-	needed, err := NufftScratchLen(1, 1e-6)
+	needed, err := ScratchLen(1, 1e-6)
 	must(t, err)
 	for _, n := range []int{0, 1, needed - 1} {
 		named(t, Nufft1(point, value, SignPlus, 1e-6, out, scratch[:n]), "scratch")
@@ -427,22 +427,22 @@ func TestNufft2InvalidShapesAndShortBuffers(t *testing.T) {
 	}
 }
 
-func TestNufftScratchLenErrorTypesMatchTheRust(t *testing.T) {
+func TestNufft2ScratchLenErrorTypesMatchTheRust(t *testing.T) {
 	var ii *InvalidInputError
-	_, err := NufftScratchLen(4, math.NaN())
+	_, err := ScratchLen(4, math.NaN())
 	if !errors.As(err, &ii) || ii.Name != "eps" || !errors.Is(err, ErrInvalidInput) {
 		t.Errorf("eps: %v", err)
 	}
-	_, err = NufftScratchLen(0, 1e-6)
+	_, err = ScratchLen(0, 1e-6)
 	if !errors.As(err, &ii) || ii.Name != "modes" {
 		t.Errorf("modes: %v", err)
 	}
 	var oe *OverflowError
-	_, err = NufftScratchLen(math.MaxInt, 1e-6)
+	_, err = ScratchLen(math.MaxInt, 1e-6)
 	if !errors.As(err, &oe) || oe.Function != "nufft_scratch_len" || !errors.Is(err, ErrOverflow) {
 		t.Errorf("overflow: %v", err)
 	}
-	if n, err := NufftScratchLen(16, 1e-9); err != nil || n < 32 {
+	if n, err := ScratchLen(16, 1e-9); err != nil || n < 32 {
 		t.Errorf("16 modes: %d, %v", n, err)
 	}
 }
@@ -506,8 +506,8 @@ func monteCarloClose(t *testing.T, moments [][5]float64, variance []ComplexVaria
 	for i, sum := range moments {
 		e := variance[i]
 		observed := [3]float64{
-			sum[2]/count - math.Pow(sum[0]/count, 2),
-			sum[3]/count - math.Pow(sum[1]/count, 2),
+			sum[2]/count - sum[0]/count*(sum[0]/count),
+			sum[3]/count - sum[1]/count*(sum[1]/count),
 			sum[4]/count - sum[0]*sum[1]/count/count,
 		}
 		sigma := [3]float64{
