@@ -77,6 +77,34 @@ static bool cur_int(cursor *c, long *out)
     return true;
 }
 
+static double bits_to_double(const char *hex);
+
+/* A shape: the token "n<len>" and len integer tokens "i<digits>", as numbers. The caller frees *out. */
+static bool cur_shape(cursor *c, double **out, size_t *len)
+{
+    size_t n = 0;
+    if (c->pos >= c->n || c->tok[c->pos][0] != 'n') {
+        return false;
+    }
+    n = (size_t)strtoul(c->tok[c->pos++] + 1, NULL, 10);
+    if (n == 0U || c->pos + n > c->n) {
+        return false;
+    }
+    *out = malloc(n * sizeof **out);
+    if (*out == NULL) {
+        return false;
+    }
+    for (size_t i = 0; i < n; i++) {
+        long v = 0;
+        if (!cur_int(c, &v)) {
+            return false;
+        }
+        (*out)[i] = (double)v;
+    }
+    *len = n;
+    return true;
+}
+
 static double bits_to_double(const char *hex)
 {
     uint64_t u = strtoull(hex, NULL, 16);
@@ -216,7 +244,7 @@ static XLOPER12 *replay_call_fast(HMODULE xll, const replay_map *m, cursor *c, s
         ok = cur_int(c, &n_modes);
         n_shape = 1U;
     } else if (ok) {
-        ok = cur_slice(c, &shape, &n_shape) && n_shape == (size_t)m->dims;
+        ok = cur_shape(c, &shape, &n_shape) && n_shape == (size_t)m->dims;
     }
     ok = ok && cur_slice(c, &points, &n_points) && cur_slice(c, &values, &n_values);
     if (ok && n_points > 0U && n_values > 0U && (m->dims == 1 || n_shape > 0U)) {
