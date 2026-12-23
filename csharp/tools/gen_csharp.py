@@ -13,6 +13,7 @@ HEADER = ROOT / "capi/include/ricemath_nufft.h"
 OUT = ROOT / "csharp/src"
 
 _spec = importlib.util.spec_from_file_location("gen_java", pathlib.Path(__file__).resolve().parents[2] / "java/tools/gen_java.py")
+assert _spec is not None and _spec.loader is not None
 _gen_java = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_gen_java)
 camel = _gen_java.camel
@@ -89,8 +90,8 @@ def scratch_method(name, core, scr, T):
             f"ReadOnlySpan<{T}> points, ReadOnlySpan<{T}> targets, {T} eps", "",
             "sPoints, (nuint)nPoints, sTargets, (nuint)nTargets, eps",
             "Number of complex scratch cells for a type 3 transform.",
-            f"        long nPoints = Native.Rows(points, {d}, \"points\");\n"
-            f"        long nTargets = Native.Rows(targets, {d}, \"targets\");\n")
+            (f"        long nPoints = Native.Rows(points, {d}, \"points\");\n"
+             f"        long nTargets = Native.Rows(targets, {d}, \"targets\");\n"))
 
 
 def scratch(name, core, scr, T):
