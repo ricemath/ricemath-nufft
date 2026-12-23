@@ -106,6 +106,14 @@ static void *rm_alloc(size_t n, size_t item)
     return mxCalloc(n, item);
 }
 
+static size_t rm_mul(size_t a, size_t b)
+{
+    if (a != 0 && b > SIZE_MAX / a) {
+        rm_fail("overflow", "out: the buffer is too large");
+    }
+    return a * b;
+}
+
 static size_t rm_prod(const size_t *shape, int dims)
 {
     size_t total = 1;
