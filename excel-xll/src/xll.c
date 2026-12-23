@@ -513,11 +513,10 @@ static void set_text(XLOPER12 *op, XCHAR *buffer)
     op->val.str = buffer;
 }
 
-static bool register_row(const udf_row *row, XLOPER12 *module)
+static bool register_row(const udf_row *row, const XLOPER12 *module)
 {
     XCHAR text[5][XLL_STR_MAX + 1U];
     XLOPER12 ops[XLL_REGISTER_ARGS];
-    XLOPER12 *args[XLL_REGISTER_ARGS];
     XLOPER12 res;
     const char *fields[5];
     int rc;
@@ -549,6 +548,7 @@ static bool register_row(const udf_row *row, XLOPER12 *module)
     ops[8].xltype = xltypeMissing;
     {
         XCHAR help[XLL_STR_MAX + 1U];
+        XLOPER12 *args[XLL_REGISTER_ARGS];
         if (!put_counted(help, XLL_STR_MAX + 1U, row->help)) {
             return false;
         }

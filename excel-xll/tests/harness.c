@@ -198,7 +198,7 @@ static void check_polar(HMODULE xll)
     XLOPER12 cvar[3];
     XLOPER12 value;
     XLOPER12 variance;
-    XLOPER12 *r;
+    const XLOPER12 *r;
     const double v[2] = {3.0, 4.0};
     const double var[3] = {0.01, 0.02, 0.003};
     const double bad[3] = {-1.0, 0.02, 0.003};
@@ -253,7 +253,7 @@ static void check_nudft(HMODULE xll)
     XLOPER12 p;
     XLOPER12 s;
     XLOPER12 d;
-    XLOPER12 *r;
+    const XLOPER12 *r;
     rm_nufft_complex in[3];
     rm_nufft_complex out[4];
     rm_nufft_complex_variance var[4];
@@ -305,7 +305,7 @@ static void check_line(HMODULE xll)
     XLOPER12 cs[6];
     XLOPER12 p;
     XLOPER12 s;
-    XLOPER12 *r;
+    const XLOPER12 *r;
     rm_nufft_complex in[3];
     rm_nufft_complex out[8];
     rm_nufft_complex *scratch;
@@ -346,7 +346,7 @@ static void check_manager_info(HMODULE xll)
     XLOPER12 *(*info)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *))load_proc(xll, "xlAddInManagerInfo12");
     XLOPER12 ask;
     char name[TEXT_MAX];
-    XLOPER12 *r;
+    const XLOPER12 *r;
     if (info == NULL) {
         return;
     }
