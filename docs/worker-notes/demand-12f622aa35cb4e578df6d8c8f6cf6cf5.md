@@ -1,0 +1,1 @@
+- 15:12 Plan: fix plan.rs scope finding, gate failure (rustfmt/clippy in tests/nufft_bench.rs), then bit-equality test, bench, docs.
