@@ -10,7 +10,7 @@ export interface Options {
   pointStdDev?: number | Numeric;
 }
 export type UncertaintyOptions = Options & ({ stdDev: number | Numeric } | { pointStdDev: number | Numeric });
-export type ValueOptions = Omit<Options, 'stdDev' | 'pointStdDev'>;
+export type ValueOptions = Omit<Options, 'stdDev' | 'pointStdDev'> & { stdDev?: never; pointStdDev?: never };
 export type Values = Float32Array | Float64Array;
 export interface UncertainResult {
   values: Float32Array | Float64Array;
@@ -60,7 +60,7 @@ export class Nufft {
   nufftScratchLen(modes: number, options?: Options): bigint;
   nufftGridScratchLen(shape: Numeric, options?: Options): bigint;
   nufft3ScratchLen(points: Numeric, targets: Numeric, dimension?: number, options?: Options): bigint;
-  plan1(modes: number, options?: Options): Plan1;
+  plan1(modes: number, options?: ValueOptions): Plan1;
 }
 export class Plan1 {
   private constructor();
