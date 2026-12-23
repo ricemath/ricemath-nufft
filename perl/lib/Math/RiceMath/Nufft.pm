@@ -128,10 +128,17 @@ sub _unpack_outs {
     return;
 }
 
+sub _text {
+    my ($text) = @_;
+    $text //= q{};
+    $text =~ s/[\x00\s]+\z//xms;
+    return $text;
+}
+
 sub _throw {
     my ( $status, $detail ) = @_;
     my $class = Math::RiceMath::Nufft::Error->class_for_status($status);
-    my %fields = ( status => $status, kind => $detail->kind, field => $detail->name, reason => $detail->reason );
+    my %fields = ( status => $status, kind => $detail->kind, field => _text( $detail->name ), reason => _text( $detail->reason ) );
     $fields{kind_name} = ( split /::/xms, $class )[-1];
     if ( $detail->kind == 2 ) { @fields{qw(expected found)} = ( $detail->expected, $detail->found ) }
     return $class->throw(%fields);
