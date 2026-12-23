@@ -35,6 +35,23 @@ function size(n, name) {
   return n;
 }
 
+/** @param {Numeric} points @param {number} dim @param {string} name */
+function coordinateCount(points, dim, name) {
+  if (!Number.isInteger(dim) || dim < 1 || dim > 3) {
+    throw new NufftError('InvalidInput', 'dimension', 'must be 1, 2 or 3');
+  }
+  const count = array(points, name).length / dim;
+  if (!Number.isInteger(count)) {
+    throw new NufftError('InvalidInput', name, 'coordinate count must fit the dimension');
+  }
+  return count;
+}
+
+/** @param {Numeric} shape */
+function shapeCount(shape) {
+  return array(shape, 'shape').reduce((a, b) => size(a * size(b, 'shape'), 'shape'), 1);
+}
+
 /** A synchronous transform interface. Construct it with createNufft. */
 export class Nufft {
   /** @param {Bridge} bridge */
@@ -86,15 +103,15 @@ export class Nufft {
   /** @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
   nufft2(points, modes, options = {}) { return this.call(3, 1, points, modes, [], points.length, options); }
   /** @param {Numeric} points @param {Numeric} strengths @param {Numeric} shape @param {Options} [options] */
-  nufft12d(points, strengths, shape, options = {}) { return this.call(4, 2, points, strengths, shape, Array.from(shape).reduce((a, b) => a * b, 1), options); }
+  nufft12d(points, strengths, shape, options = {}) { return this.call(4, 2, points, strengths, shape, shapeCount(shape), options); }
   /** @param {Numeric} points @param {Numeric} modes @param {Numeric} shape @param {Options} [options] */
-  nufft22d(points, modes, shape, options = {}) { return this.call(5, 2, points, modes, shape, points.length / 2, options); }
+  nufft22d(points, modes, shape, options = {}) { return this.call(5, 2, points, modes, shape, coordinateCount(points, 2, 'points'), options); }
   /** @param {Numeric} points @param {Numeric} strengths @param {Numeric} shape @param {Options} [options] */
-  nufft13d(points, strengths, shape, options = {}) { return this.call(4, 3, points, strengths, shape, Array.from(shape).reduce((a, b) => a * b, 1), options); }
+  nufft13d(points, strengths, shape, options = {}) { return this.call(4, 3, points, strengths, shape, shapeCount(shape), options); }
   /** @param {Numeric} points @param {Numeric} modes @param {Numeric} shape @param {Options} [options] */
-  nufft23d(points, modes, shape, options = {}) { return this.call(5, 3, points, modes, shape, points.length / 3, options); }
+  nufft23d(points, modes, shape, options = {}) { return this.call(5, 3, points, modes, shape, coordinateCount(points, 3, 'points'), options); }
   /** @param {Numeric} points @param {Numeric} strengths @param {Numeric} targets @param {number} [dimension] @param {Options} [options] */
-  nufft3(points, strengths, targets, dimension = 1, options = {}) { return this.call(6, dimension, points, strengths, targets, targets.length / dimension, options); }
+  nufft3(points, strengths, targets, dimension = 1, options = {}) { return this.call(6, dimension, points, strengths, targets, coordinateCount(targets, dimension, 'targets'), options); }
   /** @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
   nufft1Batch(points, strengths, modes, options = {}) { return this.call(7, 1, points, strengths, [], modes, options); }
   /** @param {Numeric} points @param {Numeric} modes @param {Options} [options] */

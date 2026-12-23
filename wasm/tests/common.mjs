@@ -17,7 +17,7 @@ export function record(op, dim, points, values, extra, n, options, result) {
   const u = options.stdDev !== undefined || options.pointStdDev !== undefined;
   packets.push([[op, dim, options.precision ?? 64, Number(u)], points, values, extra, sd, psd,
     [n, options.sign ?? -1, options.eps ?? 1e-6, options.count ?? 1, options.modeOrder === 'fft' ? 1 : 0]].map(v => Array.from(v).join(',')).join('|'));
-  outputs.push(typeof result === 'bigint' ? bits([Number(result)]) : bits(result.values && !ArrayBuffer.isView(result) ? [...result.values, ...result.variance] : result));
+  outputs.push(typeof result === 'bigint' ? bits([Number(result)]) : bits(!Array.isArray(result) && !ArrayBuffer.isView(result) ? [...result.values, ...result.variance] : result));
 }
 export function compareNative(label) {
   const result = spawnSync(fileURLToPath(new URL('../../target/debug/reference', import.meta.url)), [], { input: packets.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
