@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Write capi/include/ricemath_nufft.h from the exports in capi/src/exports.rs.
 
 Usage: gen_capi.py [--check]. With --check the script writes nothing and exits 1 when the
@@ -29,23 +28,30 @@ def ctype(rust: str, t: str) -> str:
         "*mut usize": "size_t *",
         "*mut RmNufftError": "rm_nufft_error *",
     }
-    for kind, name in (("Complex", "complex"), ("ComplexVariance", "complex_variance"), ("Polar", "polar_value")):
+    for kind, name in (
+        ("Complex", "complex"),
+        ("ComplexVariance", "complex_variance"),
+        ("Polar", "polar_value"),
+    ):
         cname = f"rm_nufft_{name}{sfx}"
         table[f"*const {kind}<{t}>"] = f"const {cname} *"
         table[f"*mut {kind}<{t}>"] = f"{cname} *"
         table[f"{kind}<{t}>"] = cname
     if rust not in table:
-        raise SystemExit(f"gen_capi: no C type for {rust!r}")
+        message = f"gen_capi: no C type for {rust!r}"
+        raise SystemExit(message)
     return table[rust]
 
 
 def macros(text: str) -> dict[str, list[str]]:
-    """The `fn $name(...)` prototypes of each macro: name -> list of (metavar, params)."""
+    """Read the `fn $name(...)` prototypes of each export macro."""
     out = {}
-    for m in re.finditer(r"macro_rules! (\w+_exports) \{(.*?)\n\}\n", text, re.S):
+    for m in re.finditer(r"macro_rules! (\w+_exports) \{(.*?)\n\}\n", text, re.DOTALL):
         body = m.group(2)
         protos = []
-        for f in re.finditer(r"pub unsafe extern \"C\" fn \$(\w+)\((.*?)\) -> i32", body, re.S):
+        for f in re.finditer(
+            r"pub unsafe extern \"C\" fn \$(\w+)\((.*?)\) -> i32", body, re.DOTALL,
+        ):
             params = []
             for line in f.group(2).strip().splitlines():
                 name, typ = line.strip().rstrip(",").split(": ", 1)
@@ -56,17 +62,19 @@ def macros(text: str) -> dict[str, list[str]]:
 
 
 def calls(text: str) -> list[tuple[str, str, list[str]]]:
+    """Read export macro calls, including calls split over multiple lines."""
     return [
         (m.group(1), m.group(2), [x.strip() for x in m.group(3).split(",")])
         for m in re.finditer(
             r"^(\w+_exports)!\(\s*(f64|f32),\s*\d+,\s*(.*?)\s*\);$",
             text,
-            re.M | re.S,
+            re.MULTILINE | re.DOTALL,
         )
     ]
 
 
 def generate() -> str:
+    """Generate the C header from the export signatures and macro calls."""
     text = SRC.read_text(encoding="utf-8")
     protos = macros(text)
     lines = [
@@ -105,23 +113,29 @@ def generate() -> str:
         "} rm_nufft_error;",
         "",
     ]
-    for t, (c, sfx) in FLOATS.items():
+    for c, sfx in FLOATS.values():
         lines += [
             f"typedef struct rm_nufft_complex{sfx} {{ {c} re; {c} im; }} rm_nufft_complex{sfx};",
-            f"typedef struct rm_nufft_complex_variance{sfx} {{ {c} re; {c} im; {c} covariance; }} rm_nufft_complex_variance{sfx};",
-            f"typedef struct rm_nufft_polar_value{sfx} {{ {c} amplitude; {c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar_value{sfx};",
+            (f"typedef struct rm_nufft_complex_variance{sfx} "
+            f"{{ {c} re; {c} im; {c} covariance; }} rm_nufft_complex_variance{sfx};"),
+            (f"typedef struct rm_nufft_polar_value{sfx} {{ {c} amplitude; "
+            f"{c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar_value{sfx};"),
             "",
         ]
     for macro, t, args in calls(text):
         plist = protos[macro]
-        for (_, params), name in zip(plist, args):
-            ps = ",\n    ".join(f"{ctype(ty, t)}{'' if ctype(ty, t).endswith('*') else ' '}{n}" for n, ty in params)
+        for (_, params), name in zip(plist, args, strict=False):
+            ps = ",\n    ".join(
+                f"{ctype(ty, t)}{'' if ctype(ty, t).endswith('*') else ' '}{n}"
+                for n, ty in params
+            )
             lines.append(f"int32_t {name}(\n    {ps});\n")
     lines += ["#ifdef __cplusplus", "}", "#endif", "", "#endif", ""]
     return "\n".join(lines)
 
 
 def main() -> int:
+    """Write the header or check that it matches the exports."""
     new = generate()
     if "--check" in sys.argv:
         if not HEADER.exists() or HEADER.read_text(encoding="utf-8") != new:
