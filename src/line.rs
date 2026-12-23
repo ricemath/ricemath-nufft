@@ -186,10 +186,15 @@ pub(crate) fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl 
     }
     // The reduced position lies within a validated 32-bit grid.
     let center = libm::floor(position);
+    // The wrapped cell is a whole number, so integer arithmetic gives the same index as
+    // the float remainder did. The float remainder is slow in software, so it is not used.
+    let half = i64::try_from(width / 2).unwrap_or(i64::MAX);
+    let period = i64::try_from(len).unwrap_or(i64::MAX);
+    let origin = i64::try_from(float_index(center)).unwrap_or(0) + period - half;
     for offset in 0..=width {
         let cell = center + real(offset) - real(width / 2);
-        let wrapped = (cell + real(len)) % real(len);
-        let index = float_index(wrapped);
+        let wrapped = (origin + i64::try_from(offset).unwrap_or(0)).rem_euclid(period);
+        let index = usize::try_from(wrapped).unwrap_or(0);
         visit(index, T::from_f64(kernel(cell - position, width)));
     }
 }
@@ -691,4 +696,62 @@ pub(crate) fn cell_of<T: Float>(x: T, len: usize) -> usize {
         position += real(len);
     }
     float_index(libm::floor(position))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The stencil before the integer index change. It is kept to compare bits.
+    #[cfg(test)]
+    fn old_stencil<T: Float>(x: T, len: usize, width: usize) -> Vec<(usize, u64)> {
+        let mut position = angle(x) * real(len) / core::f64::consts::TAU;
+        if position < 0.0 {
+            position += real(len);
+        }
+        let center = libm::floor(position);
+        let mut out = Vec::new();
+        for offset in 0..=width {
+            let cell = center + real(offset) - real(width / 2);
+            let wrapped = (cell + real(len)) % real(len);
+            let index = float_index(wrapped);
+            out.push((index, T::from_f64(kernel(cell - position, width)).to_f64().to_bits()));
+        }
+        out
+    }
+
+    #[cfg(test)]
+    fn new_stencil<T: Float>(x: T, len: usize, width: usize) -> Vec<(usize, u64)> {
+        let mut out = Vec::new();
+        stencil(x, len, width, |i, w| out.push((i, w.to_f64().to_bits())));
+        out
+    }
+
+    #[cfg(test)]
+    fn edge_values() -> Vec<f64> {
+        let mut v = vec![
+            0.0, -0.0, 5e-324, -5e-324, 1e-300, -1e-300, 1.0, -1.0, 3.0, -3.0,
+            core::f64::consts::TAU, -core::f64::consts::TAU, 1e9, -1e9, 2.5e-7,
+        ];
+        let mut seed = 987_654_u64;
+        for _ in 0..200 {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            v.push(f64::from(u32::try_from(seed >> 32).unwrap_or(0)) / 4_294_967_296.0 * 12.0 - 6.0);
+        }
+        v
+    }
+
+    #[test]
+    fn stencil_matches_old_bits_f64_and_f32() {
+        for &len in &[8_usize, 64, 1000, 4096] {
+            for &width in &[2_usize, 7, 13, 16] {
+                for &x in &edge_values() {
+                    assert_eq!(new_stencil(x, len, width), old_stencil(x, len, width));
+                    let y = x as f32;
+                    let y64 = f64::from(y);
+                    assert_eq!(new_stencil(y64, len, width), old_stencil(y64, len, width));
+                }
+            }
+        }
+    }
 }
