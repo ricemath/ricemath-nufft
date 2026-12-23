@@ -216,6 +216,46 @@ else
 fi
 RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" RICEMATH_NUFFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+# A required tool or target is missing: the step fails and names it (gate tools are required).
+xll_need() {
+  command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is not installed (needed by the XLL steps)"; exit 1; }
+}
+xll_need_target() {
+  rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "FAILED: rust target $XLL_TARGET is not installed (needed by the XLL steps)"; exit 1; }
+}
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Werror -Icapi/include -Iexcel-xll/src"
+XLL_LIB="target/$XLL_TARGET/release/libricemath_nufft_capi.a"
+
+step "XLL: capi static library (windows-gnu)"
+xll_need_target
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-nufft-capi
+
+step "XLL: cross build with -Werror"
+xll_need "$XLL_CC"
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-nufft-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -n 1 || true)
+[ -n "$NATIVE" ] || NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt"
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_nufft.xll
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+
+step "XLL: clang-tidy and cppcheck"
+xll_need clang-tidy; xll_need cppcheck
+XLL_SYS=""
+for d in $(echo | $XLL_CC -E -Wp,-v -xc - 2>&1 >/dev/null | sed -n 's/^ //p' | grep -v '/lib/gcc/'); do XLL_SYS="$XLL_SYS -isystem $d"; done
+# shellcheck disable=SC2086
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 $XLL_SYS -std=c11 -Icapi/include -Iexcel-xll/src
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -I capi/include -I excel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+
+step "XLL: UDF harness under wine"
+xll_need wine
+mkdir -p target/xll/wine target/xll/tmp
+cargo run --offline --locked $J --quiet -p ricemath-nufft-wasm --example fixture_results > target/xll/fixture_results.tsv
+TMPDIR="$PWD/target/xll/tmp" XDG_RUNTIME_DIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_nufft.xll target/xll/fixture_results.tsv tests/fixtures
+
 step "C# binding: generated sources, dotnet build with no package source, dotnet format, tests"
 command -v dotnet >/dev/null 2>&1 || { echo "FAILED: dotnet is not installed; the C# steps cannot run"; exit 1; }
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
