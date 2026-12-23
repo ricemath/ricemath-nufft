@@ -20,12 +20,47 @@ Each method is in the class `com.ricemath.nufft.Nufft`. Each method has a `doubl
 You need Java 22 or later. The library calls the C library `ricemath_nufft_capi` with the Foreign Function and Memory API.
 It uses no JNI and no other package.
 
-1. Put the classes of `com.ricemath.nufft` on your class path (or use the jar).
-2. Give the path of the C library. The loader tries, in this order:
-   the system property `ricemath.nufft.lib`, the environment variable `RICEMATH_NUFFT_LIB`,
-   a copy packed in the jar, then the system library path.
-   The file name is `libricemath_nufft_capi.so` on Linux, `libricemath_nufft_capi.dylib` on macOS and `ricemath_nufft_capi.dll` on Windows.
-3. Start Java with `--enable-native-access=ALL-UNNAMED`.
+Add one dependency. The jar holds the C library, so you install no C library.
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-nufft</artifactId>
+  <version>VERSION</version>
+</dependency>
+```
+
+Gradle (Groovy):
+
+```groovy
+implementation 'com.ricemath:ricemath-nufft:VERSION'
+```
+
+Gradle (Kotlin):
+
+```kotlin
+implementation("com.ricemath:ricemath-nufft:VERSION")
+```
+
+Use the version of `Cargo.toml` for `VERSION`. Start Java with `--enable-native-access=ALL-UNNAMED`.
+
+### Platforms
+
+The jar holds the library for these platforms, in `native/<os>-<arch>/`:
+
+- `linux-x86_64`
+- `linux-aarch64`
+- `macos-x86_64`
+- `macos-aarch64`
+- `windows-x86_64`
+
+The loader copies the file for your platform to a private temporary folder, loads it and removes it when the process ends.
+The loader tries, in this order: the system property `ricemath.nufft.lib`, the environment variable `RICEMATH_NUFFT_LIB`,
+the copy in the jar, then the system library path.
+The file name is `libricemath_nufft_capi.so` on Linux, `libricemath_nufft_capi.dylib` on macOS and `ricemath_nufft_capi.dll` on Windows.
+For a platform that the jar does not hold, the error names the platform and the property `ricemath.nufft.lib`.
 
 If no library loads, the exception names the property `ricemath.nufft.lib` and the file name that it expected.
 
