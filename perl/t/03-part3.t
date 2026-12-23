@@ -145,7 +145,17 @@ sub std_dev_for {
     };
 }
 
-sub prod { my $p = 1; $p *= $_ for @_; return $p }
+sub prod {
+    my @factors = @_;
+    my $p       = 1;
+    $p *= $_ for @factors;
+    return $p;
+}
+
+sub row_of {
+    my ( $r, $dim ) = @_;
+    return [ map { 0.01 * ( 1 + ( $r + $_ ) % 3 ) } 1 .. $dim ];
+}
 
 # The grid functions: 2d and 3d, types 1 and 2, with and without the variance.
 sub grid_case {
@@ -178,12 +188,7 @@ sub _sd2 {
     my ( $m, $n, $dim ) = @_;
     return {
         strengths => [ map { [ 0.1 + 0.01 * $_, 0.1 ] } 1 .. $m ],
-        points    => [
-            map {
-                my $r = $_;
-                [ map { 0.01 * ( 1 + ( $r + $_ ) % 3 ) } 1 .. $dim ]
-            } 1 .. $n
-        ],
+        points    => [ map { row_of( $_, $dim ) } 1 .. $n ],
     };
 }
 
