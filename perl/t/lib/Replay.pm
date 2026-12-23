@@ -61,10 +61,12 @@ sub read_results {
         chomp $line;
         my @f = split m{\t}xms, $line, -1;
         if ( $f[0] eq 'R' ) {
-            my %row;
-            @row{qw(type number id args results status detail)} = @f[ 1 .. 7 ];
-            ( $row{name} ) = split m{:}xms, $row{id};
-            push @rows, \%row;
+            my ( $type, $number, $id, $args, $results, $status, $detail ) = @f[ 1 .. 7 ];
+            my $name = substr $id, 0, index $id, q{:};
+            push @rows, {
+                type => $type, number => $number, id => $id, args => $args,
+                results => $results, status => $status, detail => $detail, name => $name,
+            };
         }
         elsif ( $f[0] eq 'END' ) { $end = $f[1]; }
     }
