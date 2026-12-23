@@ -6,14 +6,15 @@
 
 #define CAP 1048576
 
-#define CALL(x)                                                                                \
-    do {                                                                                       \
-        int rc_ = (x);                                                                         \
-        if (rc_ != 0) {                                                                        \
-            (void)printf("%.40s: %d %s %s\n", #x, rc_, e.name, e.reason);                      \
-            bad |= rc_;                                                                        \
-        }                                                                                      \
-    } while (0)
+static int check_status(int32_t status, const rm_nufft_error *error, const char *call)
+{
+    if (status != RM_NUFFT_OK) {
+        (void)printf("%.40s: %d %s %s\n", call, (int)status, error->name, error->reason);
+    }
+    return (int)status;
+}
+
+#define CALL(x) bad |= check_status((x), &e, #x)
 
 #define SMOKE(TAG, T, S, CX, CV, PL)                                                           \
     static int smoke_##TAG(void)                                                                \
@@ -91,27 +92,37 @@
                                           6, var, 3, order, 8, scratch, len, &e));               \
         CALL(rm_nufft_nufft2_batch_u##S(pts, 1, ones, 6, &sd, 1, zero, 1, 2, 1, eps, 0, out2, \
                                           2, var, 1, order, 8, scratch, len, &e));               \
-        CALL(rm_nufft_polar##S(one, cv, &p, &e)); (void)p.phase;                                          \
+        CALL(rm_nufft_polar##S(one, cv, &p, &e));                                          \
         if (bad != 0) {                                                                         \
             (void)printf("status %d: %s %s\n", (int)bad, e.name, e.reason);                     \
-            return 1;                                                                           \
-        }                                                                                       \
-        /* A null pointer gives the status and the detail, and no output. */                    \
-        out[0].re = (T)5.0;                                                                     \
-        if (rm_nufft_nudft1_direct##S(pts, 1, NULL, 1, 1, out, 3, &e) != RM_NUFFT_NULL_POINTER  \
-            || e.kind != RM_NUFFT_NULL_POINTER || strcmp(e.name, "strengths") != 0              \
-            || out[0].re != (T)5.0) {                                                           \
             return 1;                                                                           \
         }                                                                                       \
         return 0;                                                                               \
     }
 
+#define NULL_SMOKE(TAG, T, S, CX)                                                               \
+    static int null_smoke_##TAG(void)                                                           \
+    {                                                                                          \
+        const T pts[1] = {(T)0.25};                                                             \
+        CX out[3] = {{(T)5.0, (T)0.0}, {(T)0.0, (T)0.0}, {(T)0.0, (T)0.0}};                     \
+        rm_nufft_error e = {0};                                                                 \
+        if (rm_nufft_nudft1_direct##S(pts, 1, NULL, 1, 1, out, 3, &e) != RM_NUFFT_NULL_POINTER    \
+            || e.kind != RM_NUFFT_NULL_POINTER || strcmp(e.name, "strengths") != 0                \
+            || out[0].re != (T)5.0) {                                                           \
+            return 1;                                                                          \
+        }                                                                                      \
+        return 0;                                                                              \
+    }
+
 SMOKE(f64, double, , rm_nufft_complex, rm_nufft_complex_variance, rm_nufft_polar_value)
 SMOKE(f32, float, _f32, rm_nufft_complex_f32, rm_nufft_complex_variance_f32, rm_nufft_polar_value_f32)
 
+NULL_SMOKE(f64, double, , rm_nufft_complex)
+NULL_SMOKE(f32, float, _f32, rm_nufft_complex_f32)
+
 int main(void)
 {
-    if (smoke_f64() != 0 || smoke_f32() != 0) {
+    if (smoke_f64() != 0 || smoke_f32() != 0 || null_smoke_f64() != 0 || null_smoke_f32() != 0) {
         (void)printf("smoke failed\n");
         return 1;
     }
