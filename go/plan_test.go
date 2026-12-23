@@ -126,9 +126,7 @@ func planCheckType1(t *testing.T, points []float64, strengths []Complex[float64]
 	out := planRun1(t, points, strengths, count, n, order)
 	for k := 0; k < count; k++ {
 		part := strengths[k*m : (k+1)*m]
-		single := planRun1(t, part[:0:0], nil, 1, n, order)
-		_ = single
-		single = planRun1(t, points, part, 1, n, order)
+		single := planRun1(t, points, part, 1, n, order)
 		sameBits(t, out[k*n:(k+1)*n], single)
 		direct := make([]Complex[float64], n)
 		must(t, Nudft1Direct(points, part, SignMinus, direct))
