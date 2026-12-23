@@ -12,6 +12,7 @@ from pathlib import Path
 
 PY = Path(__file__).resolve().parents[1]
 ROOT = PY.parent
+__all__ = ["OfflineWheel", "PackageData"]
 
 
 def _built() -> Path | None:
@@ -45,7 +46,7 @@ class OfflineWheel(unittest.TestCase):
         library = _built()
         if library is None:
             self.skipTest("C library is not built")
-        if subprocess.run([sys.executable, "-c", "import build, setuptools"], capture_output=True).returncode:
+        if subprocess.run([sys.executable, "-c", "import build, setuptools"], capture_output=True, check=False).returncode:
             self.skipTest("python build tools are missing")
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / "python"
@@ -56,7 +57,7 @@ class OfflineWheel(unittest.TestCase):
             shutil.copy(library, work / "pyrmathnufft" / "_lib" / library.name)
             done = subprocess.run(
                 [sys.executable, "-m", "build", "--wheel", "--no-isolation", "--outdir", str(Path(tmp) / "out"), str(work)],
-                capture_output=True, text=True, cwd=tmp)
+                capture_output=True, text=True, cwd=tmp, check=False)
             if done.returncode:
                 self.skipTest("wheel build is not possible offline: " + done.stderr[-200:])
             wheel = next((Path(tmp) / "out").glob("*.whl"))
@@ -69,7 +70,7 @@ class OfflineWheel(unittest.TestCase):
             code = "import pyrmathnufft as p; print(len(p.nufft1([0.0], [1.0], 3)))"
             env = {"PYTHONPATH": str(empty), "PATH": ""}
             run = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True,
-                                 cwd=empty, env=env)
+                                 cwd=empty, env=env, check=False)
             self.assertEqual(run.stdout.strip(), "3", run.stderr)
 
 
