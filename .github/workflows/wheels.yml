@@ -1,0 +1,20 @@
+name: wheels
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      package-kind: ctypes
+      python-package: pyrmathnufft
+      c-library-package: ricemath-nufft-capi
+      library-stem: ricemath_nufft_capi
+      replay-package: ricemath-nufft
+      replay-results-variable: RICEMATH_NUFFT_REPLAY_RESULTS
