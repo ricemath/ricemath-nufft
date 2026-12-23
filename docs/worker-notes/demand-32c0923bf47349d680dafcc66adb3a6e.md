@@ -1,1 +1,2 @@
 XLL-2: added runners and 16 rows in xll.c/udf_list.h; next harness.c + replay.c, then gate.
+- 2026-12-23T16:05:43Z launcher: no commit for 60 s; 301 s elapsed. Files changed so far: docs/worker-notes/demand-32c0923bf47349d680dafcc66adb3a6e.md, excel-xll/src/udf_list.h, excel-xll/src/xll.c, excel-xll/tests/replay.c, excel/eslint.config.mjs, excel/generated/functions.json, excel/manifest.xml, excel/src/functions.html, excel/src/register.ts, excel/tests/addin.test.ts, excel/tools/addin.mjs, r/README.md.
