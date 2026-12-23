@@ -95,9 +95,7 @@ function parseSource(text, label) {
     const sig = splitParams(signature);
     const docs = tags.filter((t) => t.startsWith("@param"));
     if (docs.length !== sig.length) {
-      fail(
-        "function " + id + ": " + docs.length + " @param tags but " + sig.length + " arguments",
-      );
+      fail("function " + id + ": " + docs.length + " @param tags but " + sig.length + " arguments");
     }
     const parameters = docs.map((doc, i) => {
       const parts = /^@param\s+(\w+)\s*(.*)$/.exec(doc);
