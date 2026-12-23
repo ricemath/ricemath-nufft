@@ -245,6 +245,31 @@ def wrapper_inputs(base, args):
     return ins
 
 
+def fold(head, items, tail, indent):
+    """Join the items after head; break the line with MATLAB continuation when it is long."""
+    lines, cur = [], head
+    for k, item in enumerate(items):
+        piece = item + (", " if k < len(items) - 1 else tail)
+        if len(cur) + len(piece) > 92:
+            lines.append(cur.rstrip() + " ...")
+            cur = indent
+        cur += piece
+    lines.append(cur)
+    return lines
+
+
+def comment_fold(text):
+    """Break a usage comment line at 90 characters."""
+    out, cur = [], "%"
+    for word in text.split():
+        if len(cur) + len(word) > 90:
+            out.append(cur)
+            cur = "%       "
+        cur += " " + word if cur.strip("% ") else "   " + word
+    out.append(cur)
+    return out
+
+
 def wrapper(base, args):
     kind = kind_of(base)
     names = [a[1] for a in args]
@@ -254,10 +279,10 @@ def wrapper(base, args):
         outs = "len"
     elif "variance" in names:
         outs = "[out, variance]"
-    lines = ["function varargout = %s(%s)" % (base, ", ".join(ins))]
+    lines = fold("function varargout = %s(" % base, ins, ")", "        ")
     lines.append("%%%s Call %s of the C library." % (base.upper(), base))
     lines.append("%")
-    lines.append("%   %s = ricemath.nufft.%s(%s)" % (outs, base, ", ".join(ins)))
+    lines.extend(comment_fold("%s = ricemath.nufft.%s(%s)" % (outs, base, ", ".join(ins))))
     lines.append("%")
     lines.append("%   Inputs:")
     lines.extend("%%     %s" % DOCS.get(name, name) for name in ins)
@@ -275,7 +300,7 @@ def wrapper(base, args):
     lines.append("%     ricemath:nufft:<kind> with the C error text (kind: invalid_input,")
     lines.append("%     length, overflow, null_pointer, internal).")
     lines.append("%")
-    lines.append("%   %s" % COPYRIGHT)
+    lines.append("%%   %s" % COPYRIGHT)
     lines.append("")
     lines.append(
         "    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('%s'%s);"
