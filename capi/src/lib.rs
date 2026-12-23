@@ -5,7 +5,7 @@
 //! `unsafe` is only at the C boundary. Each use has a `// SAFETY:` comment.
 //! No state, no allocation, no panic path: a function returns a status.
 
-mod exports;
-mod support;
+pub mod exports;
+pub mod support;
 
-pub use support::RmNufftError;
+

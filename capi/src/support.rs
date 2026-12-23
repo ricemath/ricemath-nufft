@@ -162,7 +162,7 @@ pub(crate) unsafe fn write<'a, X>(
 ///
 /// # Safety
 /// A non-null `p` points to `D` readable `usize`.
-pub(crate) unsafe fn shape<const D: usize>(p: *const usize) -> Result<[usize; D], Fail> {
+pub(crate) unsafe fn read_shape<const D: usize>(p: *const usize) -> Result<[usize; D], Fail> {
     // SAFETY: the same promise as `read`.
     let s = unsafe { read(p, D, "shape") }?;
     let mut out = [0; D];
