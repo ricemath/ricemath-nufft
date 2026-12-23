@@ -228,17 +228,12 @@ def gen_method(name, params):
         if grid:
             outn, varn, m = "nPoints", "nPoints", "cells"
         elif isbatch:
-            outn, varn, m = "nPoints * count", "nPoints", "nModes"
-            pre.append("            long nModes = nModesTotal / count;")
+            outn, varn, m = "nPoints * count", "nPoints", "mPer"
+            pre.append('            Native.requireDivisible(nModes, count, "modes");')
+            pre.append("            long mPer = nModes / count;")
         else:
             outn, varn, m = "nPoints", "nPoints", "nModes"
-            pre.append("            long nModes = nModesTotal;")
-    # fix: type 2 (non-grid) modes count variable
-    if typ == 2 and not grid:
-        pre = [p.replace("nModes = nModesTotal", "nModes = nModes0") for p in pre]
     out = "\n".join(p for p in pre if p)
-    if typ == 2 and not grid:
-        out = out.replace("long nModes0", "long nModes0")
     # segments
     seg = []
     for ctype, pn in params:
@@ -252,7 +247,7 @@ def gen_method(name, params):
         seg.append(f"            MemorySegment variance = a.allocate(Native.bytes({varn}, {3 * es}), 8);")
     # scratch
     if "scratch" in pnames:
-        mm = "2 * " + m + " + 1" if u else m
+        mm = ("2 * " + m + " + 1" if u else m) if m else ""
         if grid:
             seg.append(f"            long nScratch = Native.scratchLen(a, \"rm_nufft_grid_scratch_len_{dim}d{'_f32' if f32 else ''}\", sShape, eps);")
         elif t3:
@@ -300,20 +295,7 @@ def gen_method(name, params):
             args.append("n" + camel(pn[2:])[0].upper() + camel(pn[2:])[1:])
         else:
             args.append("s" + C)
-    # type-2 modes naming: nModes count derived from modes array
     body_pre = out
-    if typ == 2 and not grid:
-        # modes array count
-        extra = "            long nModes = " + ("nModes0 / count" if isbatch else "nModes0") + ";"
-        body_pre = out.replace("            long nModes = nModesTotal / count;", "").replace("            long nModes = nModesTotal;", "")
-        body_pre = body_pre.replace("long nModes0", "long nModes0")
-        body_pre += "\n" + extra
-    # rename pairs() count for the modes array of type 2 non-grid to nModes0
-    if typ == 2 and not grid:
-        body_pre = body_pre.replace("long nModes = Native.pairs(modes", "long nModes0 = Native.pairs(modes")
-    if typ == 2 and not grid:
-        # n_modes call argument uses nModes0 (total cells), handled below
-        args = ["nModes0" if a == "nModes" else a for a in args]
     rec = ""
     if u:
         ret = ("WithVarianceF32" if f32 else "WithVariance")
@@ -321,8 +303,6 @@ def gen_method(name, params):
     else:
         ret = f"{T}[]"
         ret_expr = f"out.toArray(ValueLayout.JAVA_{L})"
-    if typ == 2 and not grid and isbatch:
-        body_pre += '\n            Native.requireDivisible(nModes0, count, "modes");'
     sig_s = ", ".join(sig)
     segs = "\n".join(seg)
     return f"""
