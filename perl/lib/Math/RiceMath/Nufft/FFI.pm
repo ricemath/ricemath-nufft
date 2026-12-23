@@ -7,7 +7,6 @@ use Cwd ();
 use File::Basename ();
 use File::Spec ();
 use FFI::Platypus 2.00;
-use FFI::Platypus::Record ();
 use Math::RiceMath::Nufft::Error ();
 
 our $VERSION = '0.0.0';
@@ -66,11 +65,11 @@ sub record_class {
 sub _define_records {
     for my $name ( sort keys %LAYOUTS ) {
         my $class  = record_class($name);
-        my @layout = @{ $LAYOUTS{$name} };
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- sets @ISA of the record class
-        push @{"${class}::ISA"}, 'FFI::Platypus::Record';
-        $class->can('record_layout_1') or croak 'FFI::Platypus::Record has no record_layout_1';
-        FFI::Platypus::Record::record_layout_1( $class, @layout );
+        my @pairs  = @{ $LAYOUTS{$name} };
+        my @layout = map { $pairs[ $_ + 1 ], $pairs[$_] } grep { !( $_ % 2 ) } 0 .. $#pairs;
+        my $code = "package $class; use FFI::Platypus::Record; record_layout_1(\@layout); 1;";
+        ## no critic (BuiltinFunctions::ProhibitStringyEval) -- record_layout_1 reads its caller package
+        eval $code or croak "record $class: $@";
     }
     return;
 }
