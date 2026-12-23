@@ -1,36 +1,42 @@
+package main;
+
 use strict;
 use warnings;
-use Test2::V0;
+use Carp       qw(croak);
 use File::Find ();
+use Test2::V0;
 
-my $root = -d 'perl' ? 'perl' : '.';
+my $root = -d 'perl' ? 'perl' : q{.};
 
 my %on_disk;
-File::Find::find(
-    {   no_chdir => 1,
-        wanted   => sub {
-            return if !-f $File::Find::name;
-            ( my $rel = $File::Find::name ) =~ s{\A\Q$root\E/}{};
-            $on_disk{$rel} = 1;
-        },
-    },
-    $root
-);
+my $collect = sub {
+    return if !-f $File::Find::name;
+    my $rel = $File::Find::name;
+    $rel =~ s{\A\Q$root\E/}{}xms;
+    $on_disk{$rel} = 1;
+    return;
+};
+File::Find::find( { no_chdir => 1, wanted => $collect }, $root );
 
-open my $fh, '<', "$root/MANIFEST" or die "MANIFEST: $!";
-my %listed = map { chomp; $_ => 1 } grep { /\S/ } <$fh>;
-close $fh;
+open my $manifest, '<', "$root/MANIFEST" or croak "MANIFEST: $!";
+my @lines = grep {/\S/xms} <$manifest>;
+close $manifest or croak "MANIFEST: $!";
+chomp @lines;
+my %listed = map { ( $_ => 1 ) } @lines;
 
-is( [ sort grep { !$listed{$_} } keys %on_disk ], [], 'every file is in MANIFEST' );
+is( [ sort grep { !$listed{$_} } keys %on_disk ],  [], 'every file is in MANIFEST' );
 is( [ sort grep { !-e "$root/$_" } keys %listed ], [], 'every MANIFEST line exists' );
 
-open my $cg, '<', "$root/../Cargo.toml" or die "Cargo.toml: $!";
-my ($cargo) = map { /^version\s*=\s*"([^"]+)"/ ? $1 : () } <$cg>;
-close $cg;
+open my $cargo_fh, '<', "$root/../Cargo.toml" or croak "Cargo.toml: $!";
+my @versions = grep {defined} map { /^version\s*=\s*"([^"]+)"/xms ? $1 : undef } <$cargo_fh>;
+close $cargo_fh or croak "Cargo.toml: $!";
 
-use lib "$root/lib";
-require Math::RiceMath::Nufft;
-is( $Math::RiceMath::Nufft::VERSION, $cargo, 'VERSION equals Cargo.toml' );
-ok( Math::RiceMath::Nufft->can('import') || 1, 'module loads' );
+require lib;
+lib->import("$root/lib");
+my $loaded = eval { require Math::RiceMath::Nufft; 1 };
+ok( $loaded, "module loads" );
+is( $Math::RiceMath::Nufft::VERSION, $versions[0], 'VERSION equals Cargo.toml' );
 
 done_testing;
+
+1;
