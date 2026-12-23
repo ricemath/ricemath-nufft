@@ -244,10 +244,19 @@ fn geometry<T: Float, const D: usize>(
     Ok(g)
 }
 
+/// Tells you how many working cells to give to [`nufft3`](crate::nufft3) and
+/// [`nufft3_u`](crate::nufft3_u).
+///
 /// Number of complex scratch elements for type 3, including its uncertainty form.
 ///
 /// The grid size depends on each point range times its target range. Extra
 /// scratch is accepted. Storage is owned by the caller.
+///
+/// # How it fits
+///
+/// Call it before [`nufft3`](crate::nufft3) or [`nufft3_u`](crate::nufft3_u). For types 1 and 2 use
+/// [`nufft_scratch_len`](crate::nufft_scratch_len) or
+/// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
 /// # Errors
 /// Names `points` or `targets` for non-finite coordinates or unsupported
@@ -418,11 +427,21 @@ fn validate<T: Float, const D: usize>(
     Ok(g)
 }
 
+/// Adds up waves at scattered points and gives the result at any frequencies you choose. Use it
+/// when neither the points nor the frequencies lie on a grid.
+///
 /// Sum `strengths[j] exp(sign i dot(points[j], targets[k]))` in 1, 2 or 3 dimensions.
 ///
 /// Coordinates are not reduced modulo 2 pi. Large sums use a Gaussian type 1
 /// spread followed by a type 2 transform. Small sums use direct evaluation.
 /// Scratch needs [`nufft3_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// Get `scratch` from [`nufft3_scratch_len`](crate::nufft3_scratch_len). For errors on the inputs
+/// use [`nufft3_u`](crate::nufft3_u). If your targets are regular modes, [`nufft1`](crate::nufft1)
+/// is the better choice. The method is a type 3 [non-uniform fast Fourier
+/// transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform).
 ///
 /// # Errors
 /// Errors name `points`, `strengths`, `targets`, `eps`, `out` or `scratch` for
@@ -582,6 +601,9 @@ fn position_variance<T: Float, const D: usize>(
     }
 }
 
+/// [`nufft3`](crate::nufft3) plus the uncertainty of each output. Use it when the strengths or the
+/// source positions are measured values with errors.
+///
 /// Type 3 sum with independent strength and source position uncertainties.
 ///
 /// `std_dev` uses [`GridStdDev`]. Each list has one entry per source, or one
@@ -591,6 +613,11 @@ fn position_variance<T: Float, const D: usize>(
 /// are independent. Variances and covariance are returned for each output.
 /// Doubled-frequency transforms compute the Fourier kernel squares.
 /// The values have the same bits as [`nufft3`]. Zero deviations give zero.
+///
+/// # How it fits
+///
+/// The plain form is [`nufft3`](crate::nufft3). Use [`polar`](crate::polar) for amplitude and
+/// phase. The scratch size is the one from [`nufft3_scratch_len`](crate::nufft3_scratch_len).
 ///
 /// # Errors
 /// The same rules as [`nufft3`] apply. A malformed, negative or non-finite

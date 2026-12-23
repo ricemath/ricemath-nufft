@@ -91,10 +91,19 @@ fn geometry<T: Float, const D: usize>(shape: [usize; D], eps: T) -> Result<Geome
     })
 }
 
+/// Tells you how many working cells to give to the two- and three-dimensional fast functions. Call
+/// it before any grid function.
+///
 /// Number of complex scratch elements for a two- or three-dimensional shape.
 ///
 /// All grid functions, including the uncertainty forms, use this size.
 /// Extra scratch is accepted. The caller owns all storage.
+///
+/// # How it fits
+///
+/// It sizes the memory for [`nufft1_2d`](crate::nufft1_2d), [`nufft2_2d`](crate::nufft2_2d),
+/// [`nufft1_3d`](crate::nufft1_3d), [`nufft2_3d`](crate::nufft2_3d) and their `_u` forms. For one
+/// dimension use [`nufft_scratch_len`](crate::nufft_scratch_len).
 ///
 /// # Errors
 /// Reject zero axes, dimensions other than two or three, and size overflow.
@@ -501,12 +510,22 @@ fn positions_two<T: Float, const D: usize>(
     }
 }
 
+/// Type 1 transform for points in plane: it turns values at scattered points `(x, y)` into a
+/// two-dimensional block of Fourier modes.
+///
 /// Type 1 Fourier sum in 2 dimensions.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
 /// Points are angles in radians, reduced modulo `2 pi`. The tensor kernel
 /// uses an oversampled grid and a Fourier sum along each axis.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// Its partner is [`nufft2_2d`](crate::nufft2_2d). With uncertainties use
+/// [`nufft1_2d_u`](crate::nufft1_2d_u). The same idea with three axes is
+/// [`nufft1_3d`](crate::nufft1_3d). Get `scratch` from
+/// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
@@ -545,6 +564,9 @@ pub fn nufft1_2d<T: Float>(
     Ok(())
 }
 
+/// [`nufft1_2d`](crate::nufft1_2d) plus the uncertainty of each mode. Use it when the strengths or
+/// the positions are measured values with errors.
+///
 /// Type 1 Fourier sum in 2 dimensions, with independent input uncertainties.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
@@ -555,6 +577,11 @@ pub fn nufft1_2d<T: Float>(
 /// samples, and position axes are independent. Values have the same bits as
 /// the value-only function. Zero uncertainties give zero covariance.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// The plain form is [`nufft1_2d`](crate::nufft1_2d). The type 2 partner is
+/// [`nufft2_2d_u`](crate::nufft2_2d_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
@@ -607,12 +634,22 @@ pub fn nufft1_2d_u<T: Float>(
     Ok(())
 }
 
+/// Type 2 transform for points in plane: it finds the wave sum at scattered points `(x, y)` from a
+/// two-dimensional block of modes.
+///
 /// Type 2 Fourier sum in 2 dimensions.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
 /// Points are angles in radians, reduced modulo `2 pi`. The tensor kernel
 /// uses an oversampled grid and a Fourier sum along each axis.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// Its partner is [`nufft1_2d`](crate::nufft1_2d). With uncertainties use
+/// [`nufft2_2d_u`](crate::nufft2_2d_u). The same idea with three axes is
+/// [`nufft2_3d`](crate::nufft2_3d). Get `scratch` from
+/// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,
@@ -643,6 +680,9 @@ pub fn nufft2_2d<T: Float>(
     Ok(())
 }
 
+/// [`nufft2_2d`](crate::nufft2_2d) plus the uncertainty of each output value. Use it when the modes
+/// or the positions are measured values with errors.
+///
 /// Type 2 Fourier sum in 2 dimensions, with independent input uncertainties.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
@@ -653,6 +693,11 @@ pub fn nufft2_2d<T: Float>(
 /// samples, and position axes are independent. Values have the same bits as
 /// the value-only function. Zero uncertainties give zero covariance.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// The plain form is [`nufft2_2d`](crate::nufft2_2d). The type 1 partner is
+/// [`nufft1_2d_u`](crate::nufft1_2d_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,
@@ -695,12 +740,22 @@ pub fn nufft2_2d_u<T: Float>(
     Ok(())
 }
 
+/// Type 1 transform for points in space: it turns values at scattered points `(x, y, z)` into a
+/// three-dimensional block of Fourier modes.
+///
 /// Type 1 Fourier sum in 3 dimensions.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
 /// Points are angles in radians, reduced modulo `2 pi`. The tensor kernel
 /// uses an oversampled grid and a Fourier sum along each axis.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// Its partner is [`nufft2_3d`](crate::nufft2_3d). With uncertainties use
+/// [`nufft1_3d_u`](crate::nufft1_3d_u). The same idea with two axes is
+/// [`nufft1_2d`](crate::nufft1_2d). Get `scratch` from
+/// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
@@ -739,6 +794,9 @@ pub fn nufft1_3d<T: Float>(
     Ok(())
 }
 
+/// [`nufft1_3d`](crate::nufft1_3d) plus the uncertainty of each mode. Use it when the strengths or
+/// the positions are measured values with errors.
+///
 /// Type 1 Fourier sum in 3 dimensions, with independent input uncertainties.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
@@ -749,6 +807,11 @@ pub fn nufft1_3d<T: Float>(
 /// samples, and position axes are independent. Values have the same bits as
 /// the value-only function. Zero uncertainties give zero covariance.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// The plain form is [`nufft1_3d`](crate::nufft1_3d). The type 2 partner is
+/// [`nufft2_3d_u`](crate::nufft2_3d_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
@@ -801,12 +864,22 @@ pub fn nufft1_3d_u<T: Float>(
     Ok(())
 }
 
+/// Type 2 transform for points in space: it finds the wave sum at scattered points `(x, y, z)` from
+/// a three-dimensional block of modes.
+///
 /// Type 2 Fourier sum in 3 dimensions.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
 /// Points are angles in radians, reduced modulo `2 pi`. The tensor kernel
 /// uses an oversampled grid and a Fourier sum along each axis.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// Its partner is [`nufft1_3d`](crate::nufft1_3d). With uncertainties use
+/// [`nufft2_3d_u`](crate::nufft2_3d_u). The same idea with two axes is
+/// [`nufft2_2d`](crate::nufft2_2d). Get `scratch` from
+/// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,
@@ -837,6 +910,9 @@ pub fn nufft2_3d<T: Float>(
     Ok(())
 }
 
+/// [`nufft2_3d`](crate::nufft2_3d) plus the uncertainty of each output value. Use it when the modes
+/// or the positions are measured values with errors.
+///
 /// Type 2 Fourier sum in 3 dimensions, with independent input uncertainties.
 ///
 /// Each axis rises from `-shape[axis]/2`. The last axis varies fastest.
@@ -847,6 +923,11 @@ pub fn nufft2_3d<T: Float>(
 /// samples, and position axes are independent. Values have the same bits as
 /// the value-only function. Zero uncertainties give zero covariance.
 /// Scratch needs [`nufft_grid_scratch_len`] elements.
+///
+/// # How it fits
+///
+/// The plain form is [`nufft2_3d`](crate::nufft2_3d). The type 1 partner is
+/// [`nufft1_3d_u`](crate::nufft1_3d_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,

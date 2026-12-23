@@ -55,7 +55,16 @@ pub struct Plan1<'a, T> {
 }
 
 impl<'a, T: Float> Plan1<'a, T> {
+    /// Makes a plan for one-dimensional transforms of type 1 and 2 with `n` modes. Set the points next.
+    ///
     /// A plan for `n` modes. The points come with [`Plan1::set_points`].
+    ///
+    /// # How it fits
+    ///
+    /// Next call [`Plan1::set_points`](crate::Plan1::set_points), then
+    /// [`Plan1::execute1`](crate::Plan1::execute1) or [`Plan1::execute2`](crate::Plan1::execute2) as
+    /// often as you like. The batch functions [`nufft1_batch`](crate::nufft1_batch) and
+    /// [`nufft2_batch`](crate::nufft2_batch) do these steps for you.
     ///
     /// # Errors
     /// An error names `modes` for `n` = 0, `eps` for a tolerance out of range, and `scratch`
@@ -80,7 +89,15 @@ impl<'a, T: Float> Plan1<'a, T> {
         })
     }
 
+    /// Gives a plan its points. It sorts them into grid cells one time.
+    ///
     /// Set the points and sort them into grid cells.
+    ///
+    /// # How it fits
+    ///
+    /// Call it after [`Plan1::new`](crate::Plan1::new) and before
+    /// [`Plan1::execute1`](crate::Plan1::execute1), [`Plan1::execute2`](crate::Plan1::execute2) and the
+    /// `_u` forms.
     ///
     /// # Errors
     /// An error names `points` when a point is not finite, and `order` when the order buffer
@@ -104,7 +121,16 @@ impl<'a, T: Float> Plan1<'a, T> {
         Ok(())
     }
 
+    /// Runs the type 1 transform with the plan. Use it for each new vector of strengths.
+    ///
     /// Type 1: `out[k] = sum_j strengths[j] exp(sign i k points[j])` in the order of the plan.
+    ///
+    /// # How it fits
+    ///
+    /// The same transform for one call is [`nufft1`](crate::nufft1). Many vectors at once:
+    /// [`nufft1_batch`](crate::nufft1_batch). With uncertainties:
+    /// [`Plan1::execute1_u`](crate::Plan1::execute1_u). Type 2:
+    /// [`Plan1::execute2`](crate::Plan1::execute2).
     ///
     /// # Errors
     /// An error names `strengths` or `out` for a wrong length, and `strengths` for a value
@@ -138,7 +164,16 @@ impl<'a, T: Float> Plan1<'a, T> {
         Ok(())
     }
 
+    /// Runs the type 2 transform with the plan. Use it for each new vector of modes.
+    ///
     /// Type 2: `out[j] = sum_k modes[k] exp(sign i k points[j])`, modes in the order of the plan.
+    ///
+    /// # How it fits
+    ///
+    /// The same transform for one call is [`nufft2`](crate::nufft2). Many vectors at once:
+    /// [`nufft2_batch`](crate::nufft2_batch). With uncertainties:
+    /// [`Plan1::execute2_u`](crate::Plan1::execute2_u). Type 1:
+    /// [`Plan1::execute1`](crate::Plan1::execute1).
     ///
     /// # Errors
     /// An error names `modes` or `out` for a wrong length or a value that is not finite.
@@ -168,9 +203,16 @@ impl<'a, T: Float> Plan1<'a, T> {
         Ok(())
     }
 
+    /// [`Plan1::execute1`](crate::Plan1::execute1) plus the uncertainty of each mode.
+    ///
     /// [`Plan1::execute1`] with uncertainties, see [`crate::nufft1_u`]. `out` has the same bits
     /// as [`Plan1::execute1`]. The scratch must fit `2 * n + 1` modes. `variance` is in the
     /// order of the plan.
+    ///
+    /// # How it fits
+    ///
+    /// The type 2 partner is [`Plan1::execute2_u`](crate::Plan1::execute2_u). The plain form is
+    /// [`Plan1::execute1`](crate::Plan1::execute1).
     ///
     /// # Errors
     /// The errors of [`crate::nufft1_u`]. On error `out` and `variance` are unchanged.
@@ -199,7 +241,15 @@ impl<'a, T: Float> Plan1<'a, T> {
         self.execute1(strengths, out)
     }
 
+    /// [`Plan1::execute2`](crate::Plan1::execute2) plus the uncertainty of each output value. It works
+    /// only with `Rising` order.
+    ///
     /// [`Plan1::execute2`] with uncertainties, see [`crate::nufft2_u`]. Only `Rising` order.
+    ///
+    /// # How it fits
+    ///
+    /// The type 1 partner is [`Plan1::execute1_u`](crate::Plan1::execute1_u). The plain form is
+    /// [`Plan1::execute2`](crate::Plan1::execute2).
     ///
     /// # Errors
     /// The errors of [`crate::nufft2_u`]. An error names `mode_order` for `Fft` order.
@@ -262,9 +312,18 @@ fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Res
     output_len(found, expected, name)
 }
 
+/// Runs the type 1 transform on many strength vectors that share the same points. Use it to save
+/// time when only the data changes.
+///
 /// Type 1 for `count` vectors of strengths, one after the other, with the same points.
 /// Each result is as long as `out.len() / count` and has the order `mode_order`.
 /// Each vector gives the same bits as [`Plan1::execute1`] for it alone.
+///
+/// # How it fits
+///
+/// The type 2 form is [`nufft2_batch`](crate::nufft2_batch). With uncertainties use
+/// [`nufft1_batch_u`](crate::nufft1_batch_u). For one vector use [`nufft1`](crate::nufft1). It
+/// builds a [`Plan1`](crate::Plan1) inside.
 ///
 /// # Errors
 /// An error names `strengths` or `out` for a length that does not fit `count`, `count` = 0,
@@ -309,9 +368,17 @@ pub fn nufft1_batch<T: Float>(
     Ok(())
 }
 
+/// Runs the type 2 transform on many mode vectors that share the same points.
+///
 /// Type 2 for `count` vectors of modes, one after the other, with the same points.
 /// Each result has `points.len()` items. Each vector gives the same bits as
 /// [`Plan1::execute2`] for it alone.
+///
+/// # How it fits
+///
+/// The type 1 form is [`nufft1_batch`](crate::nufft1_batch). With uncertainties use
+/// [`nufft2_batch_u`](crate::nufft2_batch_u). For one vector use [`nufft2`](crate::nufft2). It
+/// builds a [`Plan1`](crate::Plan1) inside.
 ///
 /// # Errors
 /// An error names `modes` or `out` for a length that does not fit `count`, `count` = 0,
@@ -369,10 +436,19 @@ fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
     Ok(())
 }
 
+/// [`nufft1_batch`](crate::nufft1_batch) with the uncertainty of each mode. One uncertainty list
+/// serves all vectors.
+///
 /// [`nufft1_batch`] with one `std_dev` for all vectors. Position uncertainties must be zero,
 /// so the variances do not depend on the strengths: `variance` has one result of `n` items
 /// that is computed one time. The scratch must fit `2 * n + 1` modes. Values have the same
 /// bits as [`nufft1_batch`].
+///
+/// # How it fits
+///
+/// The type 2 form is [`nufft2_batch_u`](crate::nufft2_batch_u). The plain form is
+/// [`nufft1_batch`](crate::nufft1_batch). The first vector uses
+/// [`Plan1::execute1_u`](crate::Plan1::execute1_u).
 ///
 /// # Errors
 /// The errors of [`nufft1_batch`], and `std_dev` for a bad list or a point uncertainty that is
@@ -418,9 +494,18 @@ pub fn nufft1_batch_u<T: Float>(
     Ok(())
 }
 
+/// [`nufft2_batch`](crate::nufft2_batch) with the uncertainty of each output. One uncertainty list
+/// serves all vectors.
+///
 /// [`nufft2_batch`] with one `std_dev` for all vectors, `Rising` order only. Position
 /// uncertainties must be zero: `variance` has one result of `points.len()` items, computed one
 /// time. Values have the same bits as [`nufft2_batch`].
+///
+/// # How it fits
+///
+/// The type 1 form is [`nufft1_batch_u`](crate::nufft1_batch_u). The plain form is
+/// [`nufft2_batch`](crate::nufft2_batch). The first vector uses
+/// [`Plan1::execute2_u`](crate::Plan1::execute2_u).
 ///
 /// # Errors
 /// The errors of [`nufft2_batch`], and `std_dev` for a bad list or a point uncertainty that is

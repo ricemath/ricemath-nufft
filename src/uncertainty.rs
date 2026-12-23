@@ -37,8 +37,19 @@ pub struct Polar<T> {
     pub phase_std_dev: T,
 }
 
+/// Turns a complex result and its variance into an amplitude and a phase, each with its standard
+/// uncertainty. Use it after a function with the `_u` ending.
+///
 /// The amplitude and the phase of `value` with their standard uncertainties, by the first
 /// derivative.
+///
+/// # How it fits
+///
+/// Feed it one output of [`nufft1_u`](crate::nufft1_u), [`nufft2_u`](crate::nufft2_u),
+/// [`nufft3_u`](crate::nufft3_u) or a grid `_u` function with its
+/// [`ComplexVariance`](crate::ComplexVariance). The method is the first derivative ([propagation of
+/// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty)); the phase comes from
+/// [atan2](https://en.wikipedia.org/wiki/Atan2).
 ///
 /// # Errors
 /// [`Error::InvalidInput`] when `value` or `variance` is not finite, when a variance is
