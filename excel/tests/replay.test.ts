@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { before, describe, it } from "node:test";
 import { createNufft } from "../../wasm/js/index.js";
-import type { Nufft, Options } from "../../wasm/js/index.js";
+import type { Nufft, UncertaintyOptions, ValueOptions } from "../../wasm/js/index.js";
 import { setEngine } from "../src/engine.ts";
 import * as fn from "../src/functions.ts";
 import { bits, list, readRows } from "./lib/fixtures.ts";
@@ -54,7 +54,7 @@ function pairRows(values: readonly number[]): number[][] {
 /** The result of a row through the custom function and through the wrapper, as flat lists. */
 function run(r: Row): { custom: number[]; direct: number[]; want: number[] } {
   const sign = r.args[0] === "1" ? 1 : -1;
-  const o: Options = { sign, eps: EPS };
+  const o: ValueOptions = { sign, eps: EPS };
   const want = list(r.value);
   const m = /^type(\d)_(\d)d(_u)?$/.exec(r.name);
   if (r.name === "polar") {
@@ -73,7 +73,7 @@ function run(r: Row): { custom: number[]; direct: number[]; want: number[] } {
     const strengths = list(r.args[2] ?? "");
     const sd = list(r.args[3] ?? "");
     const psd = list(r.args[4] ?? "");
-    const opts: Options = { sign: 1, eps: EPS, stdDev: sd, pointStdDev: psd };
+    const opts: UncertaintyOptions = { sign: 1, eps: EPS, stdDev: sd, pointStdDev: psd };
     const direct = wrapper.nufft1(points, strengths, n, opts);
     const custom = fn.nufft1U(column(points), pairRows(strengths), row1(sd), 1, EPS, n, row1(psd));
     return {
