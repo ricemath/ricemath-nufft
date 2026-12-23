@@ -99,7 +99,6 @@ def classify(funcs: list) -> tuple:
     bound, skipped = [], []
     for cname, args in funcs:
         base, f32 = split_name(cname)
-        names = {a[1] for a in args}
         item = (cname, base, f32, args)
         if kind_of(base) == "unknown":
             skipped.append(item)
@@ -161,12 +160,8 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
         elif name == "eps":
             cast = "" if ctype == "double" else f"({ctype})"
             lines.append(f'    const {ctype} eps = {cast}rm_scalar_in({p}, "eps");')
-        elif name == "count":
-            lines.append(f'    const size_t count = rm_count_in({p}, "count");')
-        elif name == "mode_order":
-            lines.append(f'    const int32_t mode_order = rm_flag_in({p}, "mode_order");')
-        elif name == "n":
-            lines.append(f'    const size_t n = rm_count_in({p}, "n");')
+        elif name in ("n", "count"):
+            lines.append(f'    const size_t {name} = rm_count_in({p}, "{name}");')
         idx += 1
     return lines, idx
 
