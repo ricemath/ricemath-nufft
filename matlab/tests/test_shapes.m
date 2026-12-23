@@ -284,3 +284,40 @@ end
 %! want = ['0000000000000000' '0000000000000000' '0000000000000000'];
 %! assert(got, want);
 
+%!test
+%! % A bad length throws ricemath:nufft:length in a function of each kind.
+%! calls = {@() ricemath.nufft.nudft1_direct(p, s(1:2), 1, 4), ...
+%!          @() ricemath.nufft.nufft1_batch(p, sb(1:5), 2, 1, 1e-9, 0, 4), ...
+%!          @() ricemath.nufft.nufft2_batch(p, mb(1:7), 2, 1, 1e-9, 0), ...
+%!          @() ricemath.nufft.nufft1_batch_u(p, sb(1:5), sd, sz, 2, 1, 1e-9, 0, 4), ...
+%!          @() ricemath.nufft.nufft2_batch_u(p, mb(1:7), sd, sz, 2, 1, 1e-9, 0), ...
+%!          @() ricemath.nufft.nufft1_2d(p2, s(1:2), [2 3], 1, 1e-9), ...
+%!          @() ricemath.nufft.nufft3_1d(p, s(1:2), t, 1, 1e-9)};
+%! for k = 1:numel(calls)
+%!   id = '';
+%!   try
+%!     calls{k}();
+%!   catch err
+%!     id = err.identifier;
+%!   end
+%!   assert(id, 'ricemath:nufft:length');
+%! end
+
+%!test
+%! % A zero count throws ricemath:nufft:invalid_input.
+%! id = '';
+%! try
+%!   ricemath.nufft.nufft1_batch(p, sb, 0, 1, 1e-9, 0, 4);
+%! catch err
+%!   id = err.identifier;
+%! end
+%! assert(id, 'ricemath:nufft:invalid_input');
+
+%!test
+%! % Each vector of a batch has the bits of the single call.
+%! a = ricemath.nufft.nufft1_batch(p, sb, 2, 1, 1e-9, 0, 4);
+%! assert(bits(a(1:4)), bits(ricemath.nufft.nufft1(p, sb(1:3), 1, 1e-9, 4)));
+%! assert(bits(a(5:8)), bits(ricemath.nufft.nufft1(p, sb(4:6), 1, 1e-9, 4)));
+%! b = ricemath.nufft.nufft2_batch(p, mb, 2, 1, 1e-9, 0);
+%! assert(bits(b(4:6)), bits(ricemath.nufft.nufft2(p, mb(5:8), 1, 1e-9)));
+
