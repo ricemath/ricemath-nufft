@@ -66,40 +66,30 @@ fn fixtures_replay_with_the_same_bits() {
             let mut want = vec![Complex::ZERO; len];
             let mut got = vec![Complex::ZERO; len];
             let mut e = blank();
+            let transform = if name == "type1_1d" {
+                ricemath_nufft::nufft1(&points, &values, sign, eps, &mut want, &mut scratch)
+                    .unwrap();
+                rm_nufft_nufft1
+            } else {
+                ricemath_nufft::nufft2(&points, &values, sign, eps, &mut want, &mut scratch)
+                    .unwrap();
+                rm_nufft_nufft2
+            };
+            // SAFETY: the live slices have the stated lengths and separate output buffers.
             let status = unsafe {
-                if name == "type1_1d" {
-                    ricemath_nufft::nufft1(&points, &values, sign, eps, &mut want, &mut scratch)
-                        .unwrap();
-                    rm_nufft_nufft1(
-                        points.as_ptr(),
-                        points.len(),
-                        values.as_ptr(),
-                        values.len(),
-                        flag,
-                        eps,
-                        got.as_mut_ptr(),
-                        got.len(),
-                        scratch.as_mut_ptr(),
-                        scratch.len(),
-                        &mut e,
-                    )
-                } else {
-                    ricemath_nufft::nufft2(&points, &values, sign, eps, &mut want, &mut scratch)
-                        .unwrap();
-                    rm_nufft_nufft2(
-                        points.as_ptr(),
-                        points.len(),
-                        values.as_ptr(),
-                        values.len(),
-                        flag,
-                        eps,
-                        got.as_mut_ptr(),
-                        got.len(),
-                        scratch.as_mut_ptr(),
-                        scratch.len(),
-                        &mut e,
-                    )
-                }
+                transform(
+                    points.as_ptr(),
+                    points.len(),
+                    values.as_ptr(),
+                    values.len(),
+                    flag,
+                    eps,
+                    got.as_mut_ptr(),
+                    got.len(),
+                    scratch.as_mut_ptr(),
+                    scratch.len(),
+                    &raw mut e,
+                )
             };
             assert_eq!(status, 0);
             assert_eq!(e.kind, 0);
@@ -135,6 +125,7 @@ fn f32_and_uncertainty_functions_match_rust() {
     )
     .unwrap();
     let zero = 0.0_f32;
+    // SAFETY: live buffers have the stated lengths and do not overlap.
     let status = unsafe {
         rm_nufft_nufft1_u_f32(
             points.as_ptr(),
@@ -143,7 +134,7 @@ fn f32_and_uncertainty_functions_match_rust() {
             3,
             std.as_ptr(),
             1,
-            &zero,
+            &raw const zero,
             1,
             1,
             1e-5,
@@ -176,13 +167,26 @@ fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
     let strengths = [Complex::new(1.0, 0.0)];
     let mut out = [Complex::new(7.0, 7.0); 3];
     let mut e = blank();
-    let status = unsafe { rm_nudft_null(&mut out, points.as_ptr(), strengths.as_ptr(), &mut e) };
+    // SAFETY: the null input is checked; all other buffers have the stated lengths.
+    let status = unsafe {
+        rm_nufft_nudft1_direct(
+            points.as_ptr(),
+            1,
+            null(),
+            1,
+            1,
+            out.as_mut_ptr(),
+            3,
+            &raw mut e,
+        )
+    };
     assert_eq!(status, 4);
     assert_eq!((e.kind, text(&e.name)), (4, "strengths".to_string()));
     assert_eq!(out, [Complex::new(7.0, 7.0); 3]);
 
     let bad = [Complex::new(-1.0, 0.0)];
     let mut var = [ComplexVariance::ZERO; 3];
+    // SAFETY: live buffers have the stated lengths and do not overlap.
     let status = unsafe {
         rm_nufft_nudft1_direct_u(
             points.as_ptr(),
@@ -198,26 +202,29 @@ fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
             3,
             var.as_mut_ptr(),
             3,
-            &mut e,
+            &raw mut e,
         )
     };
     assert_eq!(status, 1);
     assert_eq!(text(&e.name), "std_dev");
     assert_eq!(out, [Complex::new(7.0, 7.0); 3]);
 
+    let extra_strengths = [strengths[0]; 2];
+    // SAFETY: live buffers have the stated lengths and do not overlap.
     let status = unsafe {
         rm_nufft_nudft1_direct(
             points.as_ptr(),
             1,
-            strengths.as_ptr(),
+            extra_strengths.as_ptr(),
             2,
             1,
             out.as_mut_ptr(),
             3,
-            &mut e,
+            &raw mut e,
         )
     };
     assert_eq!((status, e.expected, e.found), (2, 1, 2));
+    // SAFETY: live buffers have the stated lengths and do not overlap.
     let status = unsafe {
         rm_nufft_nudft1_direct(
             points.as_ptr(),
@@ -233,16 +240,6 @@ fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
     assert_eq!(status, 1);
 }
 
-#[cfg(test)]
-unsafe fn rm_nudft_null(
-    out: &mut [Complex<f64>; 3],
-    points: *const f64,
-    _s: *const Complex<f64>,
-    e: &mut RmNufftError,
-) -> i32 {
-    unsafe { rm_nufft_nudft1_direct(points, 1, null(), 1, 1, out.as_mut_ptr(), 3, e) }
-}
-
 #[test]
 #[cfg(test)]
 fn four_threads_give_the_same_bits() {
@@ -255,6 +252,7 @@ fn four_threads_give_the_same_bits() {
             s.spawn(|| {
                 for _ in 0..200 {
                     let mut got = [Complex::ZERO; 5];
+                    // SAFETY: live buffers have the stated lengths and do not overlap.
                     let status = unsafe {
                         rm_nufft_nudft1_direct(
                             points.as_ptr(),
