@@ -531,8 +531,11 @@ static void check_line_u(HMODULE xll, const char *name, c_line_u_fn cfn, bool ty
         free(work);
         return;
     }
-    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, RM_NUFFT_SIGN_PLUS, g_case_eps,
-              c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
+    rm_nufft_error dbg;
+    int32_t dbg_st = cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, RM_NUFFT_SIGN_PLUS, g_case_eps,
+              c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, &dbg);
+    printf("DBG %d %s %s %llu %llu\n", dbg_st, dbg.name, dbg.reason, (unsigned long long)dbg.expected, (unsigned long long)dbg.found);
+    check(dbg_st == RM_NUFFT_OK,
           "line_u: C call");
     case_expect(c, true, expected);
     check(block_equals(fn(&c->p, &c->v, &c->d, 1.0, g_case_eps, (double)c->n_out, (double)c->n_out,
