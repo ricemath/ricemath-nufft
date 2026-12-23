@@ -4,8 +4,6 @@
 use ricemath_nufft::{Complex, Sign, nufft_scratch_len, nufft1};
 use std::time::Instant;
 
-// The random generator maps 53 bits to [0, 1); the cast is exact there.
-#[allow(clippy::cast_precision_loss)]
 #[test]
 #[ignore = "timing by hand only"]
 fn nufft1_time() {
@@ -15,7 +13,8 @@ fn nufft1_time() {
             seed = seed
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
-            (seed >> 11) as f64 / (1_u64 << 53) as f64
+            // The high 32 bits of the state, as an exact f64 in [0, 1).
+            f64::from(u32::try_from(seed >> 32).unwrap_or(u32::MAX)) / 4_294_967_296.0
         };
         let points: Vec<f64> = (0..points_n).map(|_| 6.0 * next() - 3.0).collect();
         let strengths: Vec<Complex<f64>> = (0..points_n)
