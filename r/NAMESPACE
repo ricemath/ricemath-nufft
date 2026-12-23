@@ -1,0 +1,5 @@
+useDynLib(ricemathnufft, .registration = TRUE, .fixes = "C_")
+export(nudft1_direct, nudft2_direct, nufft1, nufft2)
+export(nufft1_2d, nufft2_2d, nufft1_3d, nufft2_3d, nufft3)
+export(nufft1_batch, nufft2_batch)
+export(nufft_scratch_len, nufft_grid_scratch_len, nufft3_scratch_len, polar)

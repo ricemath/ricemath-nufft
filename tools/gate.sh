@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -86,5 +86,16 @@ node wasm/tests/fixtures.mjs
 node wasm/tests/uncertainty.mjs
 node wasm/tests/errors.mjs
 node wasm/tests/example.mjs
+
+step "R package: build in a copy, install, run the testthat tests"
+if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  R_WORK=$(mktemp -d)
+  trap 'rm -rf "$R_WORK"' EXIT
+  cp -r r "$R_WORK/r"
+  mkdir "$R_WORK/lib"
+  RM_NUFFT_LIBDIR="$PWD/target/release" RM_NUFFT_INCLUDE="$PWD/capi/include" R CMD INSTALL --no-test-load --library="$R_WORK/lib" "$R_WORK/r"
+  RM_NUFFT_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$R_WORK/lib" Rscript -e 'library(testthat); library(ricemathnufft); test_dir("r/tests/testthat", package = "ricemathnufft", load_package = "installed", stop_on_failure = TRUE)'
+fi
 
 printf '\nGATE GREEN\n'
