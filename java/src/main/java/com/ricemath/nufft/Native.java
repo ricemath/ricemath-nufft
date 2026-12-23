@@ -1,7 +1,6 @@
 package com.ricemath.nufft;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -9,7 +8,6 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
@@ -42,13 +40,11 @@ final class Native {
                 throw failedLoad(file, e);
             }
         }
-        String resource = "/native/" + file;
-        try (InputStream in = Native.class.getResourceAsStream(resource)) {
-            if (in != null) {
-                Path tmp = Files.createTempFile("ricemath-nufft-", "-" + file);
-                tmp.toFile().deleteOnExit();
-                Files.copy(in, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(tmp, Arena.global());
+        String platform = Loader.platform();
+        try {
+            Optional<Path> copy = Loader.extract(platform, file);
+            if (copy.isPresent()) {
+                return SymbolLookup.libraryLookup(copy.get(), Arena.global());
             }
         } catch (IOException | IllegalArgumentException e) {
             throw failedLoad(file, e);
@@ -56,7 +52,7 @@ final class Native {
         try {
             return SymbolLookup.libraryLookup(file, Arena.global());
         } catch (IllegalArgumentException e) {
-            throw failedLoad(file, e);
+            throw Loader.missing(platform, file, e);
         }
     }
 
