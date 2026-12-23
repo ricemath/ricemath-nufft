@@ -12,11 +12,12 @@ from pathlib import Path
 
 PY = Path(__file__).resolve().parents[1]
 ROOT = PY.parent
-sys.path.insert(0, str(PY))
-from pyrmathnufft import _lib  # noqa: E402
 
 
 def _built() -> Path | None:
+    sys.path.insert(0, str(PY))
+    from pyrmathnufft import _lib
+
     for profile in ("release", "debug"):
         path = ROOT / "target" / profile / _lib._names()[0]
         if path.is_file():
