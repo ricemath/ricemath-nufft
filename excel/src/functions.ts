@@ -41,7 +41,7 @@ export function polar(value: Range, variance: Range): number[][] {
 }
 
 /**
- * Direct non-uniform sum for modes -out/2 upward, over complex strengths.
+ * Direct non-uniform sum over complex strengths, one result per mode.
  * @customfunction NUDFT1_DIRECT
  * @param points The point positions, in radians, as a column.
  * @param strengths The strengths, one row per point: real part, imaginary part.
