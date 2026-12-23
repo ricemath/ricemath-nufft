@@ -1,0 +1,5 @@
+# The gate sets RM_NUFFT_LIBDIR (the folder of libricemath_nufft_capi.a) and RM_NUFFT_INCLUDE.
+RM_NUFFT_LIBDIR ?= $(CURDIR)/../../target/release
+RM_NUFFT_INCLUDE ?= $(CURDIR)/../../capi/include
+PKG_CPPFLAGS = -I"$(RM_NUFFT_INCLUDE)"
+PKG_LIBS = "$(RM_NUFFT_LIBDIR)/libricemath_nufft_capi.a" -ldl -lpthread -lm

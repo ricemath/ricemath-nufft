@@ -1,0 +1,13 @@
+Package: ricemathnufft
+Type: Package
+Title: Non-Uniform Fast Fourier Transforms with Uncertainties
+Version: 0.0.0
+Authors@R: person("ricemath", role = c("aut", "cre"), email = "noreply@ricemath.com")
+Description: Fast Fourier transforms of types 1, 2 and 3 in one, two and three
+    dimensions for points that are not on a regular grid. The functions give the
+    variance of each result when you give the uncertainty of the samples or of
+    the points. The package calls the C library of ricemath-nufft.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
