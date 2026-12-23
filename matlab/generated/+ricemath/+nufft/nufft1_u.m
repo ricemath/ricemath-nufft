@@ -1,7 +1,9 @@
-function varargout = nufft1_u(points, strengths, std_strengths, std_points, sign_flag, eps, n_modes)
+function varargout = nufft1_u(points, strengths, std_strengths, std_points, sign_flag, eps, ...
+        n_modes)
 %NUFFT1_U Call nufft1_u of the C library.
 %
-%   [out, variance] = ricemath.nufft.nufft1_u(points, strengths, std_strengths, std_points, sign_flag, eps, n_modes)
+%   [out, variance] = ricemath.nufft.nufft1_u(points, strengths, std_strengths, std_points,
+%          sign_flag, eps, n_modes)
 %
 %   Inputs:
 %     points: real array, n rows of D columns, in radians
@@ -21,5 +23,6 @@ function varargout = nufft1_u(points, strengths, std_strengths, std_points, sign
 %
 %   Copyright (c) 2026 Kevin J. Rice
 
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft1_u', points, strengths, std_strengths, std_points, sign_flag, eps, n_modes);
+    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft1_u', points, strengths, ...
+        std_strengths, std_points, sign_flag, eps, n_modes);
 end

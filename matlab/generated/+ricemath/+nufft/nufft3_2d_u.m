@@ -1,7 +1,9 @@
-function varargout = nufft3_2d_u(points, strengths, std_strengths, std_points, targets, sign_flag, eps)
+function varargout = nufft3_2d_u(points, strengths, std_strengths, std_points, targets, ...
+        sign_flag, eps)
 %NUFFT3_2D_U Call nufft3_2d_u of the C library.
 %
-%   [out, variance] = ricemath.nufft.nufft3_2d_u(points, strengths, std_strengths, std_points, targets, sign_flag, eps)
+%   [out, variance] = ricemath.nufft.nufft3_2d_u(points, strengths, std_strengths,
+%          std_points, targets, sign_flag, eps)
 %
 %   Inputs:
 %     points: real array, n rows of D columns, in radians
@@ -21,5 +23,6 @@ function varargout = nufft3_2d_u(points, strengths, std_strengths, std_points, t
 %
 %   Copyright (c) 2026 Kevin J. Rice
 
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft3_2d_u', points, strengths, std_strengths, std_points, targets, sign_flag, eps);
+    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft3_2d_u', points, strengths, ...
+        std_strengths, std_points, targets, sign_flag, eps);
 end

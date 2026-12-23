@@ -302,10 +302,8 @@ def wrapper(base, args):
     lines.append("%")
     lines.append("%%   %s" % COPYRIGHT)
     lines.append("")
-    lines.append(
-        "    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('%s'%s);"
-        % (base, "".join(", " + n for n in ins))
-    )
+    head = "    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call("
+    lines.extend(fold(head, ["'%s'" % base] + ins, ");", "        "))
     lines.append("end")
     return "\n".join(lines) + "\n"
 

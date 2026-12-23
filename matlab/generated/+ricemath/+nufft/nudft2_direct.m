@@ -16,5 +16,6 @@ function varargout = nudft2_direct(points, modes, sign_flag)
 %
 %   Copyright (c) 2026 Kevin J. Rice
 
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nudft2_direct', points, modes, sign_flag);
+    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nudft2_direct', points, modes, ...
+        sign_flag);
 end

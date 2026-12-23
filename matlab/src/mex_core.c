@@ -198,7 +198,7 @@ static void *rm_complex_in(const mxArray *a, int f32, size_t *n, const char *wha
 
 static mxArray *rm_complex_out(const void *buf, size_t n, int f32)
 {
-    mxArray *a = mxCreateDoubleMatrix(n, 1, mxCOMPLEX);
+    mxArray *a = mxCreateDoubleMatrix((mwSize)n, 1, mxCOMPLEX);
     double *re = mxGetPr(a);
     double *im = mxGetPi(a);
     size_t k;
@@ -222,7 +222,7 @@ static mxArray *rm_variance_out(const void *buf, size_t n, int f32)
     size_t k;
     int j;
     for (j = 0; j < 3; j++) {
-        field[j] = mxCreateDoubleMatrix(n, 1, mxREAL);
+        field[j] = mxCreateDoubleMatrix((mwSize)n, 1, mxREAL);
     }
     for (k = 0; k < n; k++) {
         if (f32) {
@@ -349,10 +349,10 @@ static void rm_polar_call(const mxArray *const *prhs, mxArray **plhs, int f32)
 static mxArray *rm_function_list(void)
 {
     const size_t n = sizeof rm_names / sizeof rm_names[0];
-    mxArray *cells = mxCreateCellMatrix(n, 1);
+    mxArray *cells = mxCreateCellMatrix((mwSize)n, 1);
     size_t k;
     for (k = 0; k < n; k++) {
-        mxSetCell(cells, k, mxCreateString(rm_names[k]));
+        mxSetCell(cells, (mwIndex)k, mxCreateString(rm_names[k]));
     }
     return cells;
 }

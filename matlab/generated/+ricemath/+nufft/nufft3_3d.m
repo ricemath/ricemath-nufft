@@ -18,5 +18,6 @@ function varargout = nufft3_3d(points, strengths, targets, sign_flag, eps)
 %
 %   Copyright (c) 2026 Kevin J. Rice
 
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft3_3d', points, strengths, targets, sign_flag, eps);
+    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft3_3d', points, strengths, ...
+        targets, sign_flag, eps);
 end

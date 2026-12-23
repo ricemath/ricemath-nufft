@@ -18,5 +18,6 @@ function varargout = nufft1(points, strengths, sign_flag, eps, n_modes)
 %
 %   Copyright (c) 2026 Kevin J. Rice
 
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft1', points, strengths, sign_flag, eps, n_modes);
+    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft1', points, strengths, ...
+        sign_flag, eps, n_modes);
 end

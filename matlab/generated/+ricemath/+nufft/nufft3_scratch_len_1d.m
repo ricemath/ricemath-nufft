@@ -16,5 +16,6 @@ function varargout = nufft3_scratch_len_1d(points, targets, eps)
 %
 %   Copyright (c) 2026 Kevin J. Rice
 
-    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft3_scratch_len_1d', points, targets, eps);
+    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call('nufft3_scratch_len_1d', points, ...
+        targets, eps);
 end
