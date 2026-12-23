@@ -2,10 +2,9 @@
 python3 -I fortran/tools/gen_fortran.py
 """
 import re
-from pathlib import Path
 
-hdr = Path("capi/include/ricemath_nufft.h").read_text(encoding="utf-8")
-funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.DOTALL)
+hdr = open("capi/include/ricemath_nufft.h", encoding="utf-8").read()
+funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.S)
 
 RAW_HEAD = """! Raw interfaces of every function of capi/include/ricemath_nufft.h. Made from the header; do not edit.
 module ricemath_nufft_c
@@ -176,18 +175,18 @@ def wrapper(prec, kind, t, d):
               "    if (present(mode_order)) mo = int(mode_order, c_int32_t)"]
     if pts2:
         L += [f"    if (size(points, 1) /= {d}) then",
-              (f"      call fail(err, RM_NUFFT_LENGTH, 'points', 'first extent must be the dimension', "
-              f"{d}_c_int64_t, int(size(points, 1), c_int64_t)); go to 900"),
+              f"      call fail(err, RM_NUFFT_LENGTH, 'points', 'first extent must be the dimension', "
+              f"{d}_c_int64_t, int(size(points, 1), c_int64_t)); go to 900",
               "    end if"]
     if kind == "t3" and pts2:
         L += [f"    if (size(targets, 1) /= {d}) then",
-              (f"      call fail(err, RM_NUFFT_LENGTH, 'targets', 'first extent must be the dimension', "
-              f"{d}_c_int64_t, int(size(targets, 1), c_int64_t)); go to 900"),
+              f"      call fail(err, RM_NUFFT_LENGTH, 'targets', 'first extent must be the dimension', "
+              f"{d}_c_int64_t, int(size(targets, 1), c_int64_t)); go to 900",
               "    end if"]
     if kind == "grid":
         L += [f"    if (size(shape) /= {d}) then",
-              (f"      call fail(err, RM_NUFFT_LENGTH, 'shape', 'axis count must fit the dimension', "
-              f"{d}_c_int64_t, int(size(shape), c_int64_t)); go to 900"),
+              f"      call fail(err, RM_NUFFT_LENGTH, 'shape', 'axis count must fit the dimension', "
+              f"{d}_c_int64_t, int(size(shape), c_int64_t)); go to 900",
               "    end if",
               "    deallocate(shp); allocate(shp(size(shape))); shp = int(shape, c_size_t)"]
     L.append("    unc = present(std_strengths) .or. present(std_points) .or. present(variance)"
@@ -199,15 +198,15 @@ def wrapper(prec, kind, t, d):
           "      zs = 0; zp = 0",
           "      if (present(std_strengths)) then",
           f"        if (size(std_strengths) /= size({valname})) then",
-          ("          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', "
-          f"int(size({valname}), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900"),
+          "          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', "
+          f"int(size({valname}), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900",
           "        end if",
           "        zs(1:size(std_strengths)) = std_strengths",
           "      end if",
           "      if (present(std_points)) then",
           "        if (size(std_points) /= size(points)) then",
-          ("          call fail(err, RM_NUFFT_LENGTH, 'point_std_dev', 'length must fit the points', "
-          "int(size(points), c_int64_t), int(size(std_points), c_int64_t)); go to 900"),
+          "          call fail(err, RM_NUFFT_LENGTH, 'point_std_dev', 'length must fit the points', "
+          "int(size(points), c_int64_t), int(size(std_points), c_int64_t)); go to 900",
           "        end if",
           "        zp(1:size(std_points)) = reshape(std_points, [size(std_points)])",
           "      end if"]
@@ -219,8 +218,8 @@ def wrapper(prec, kind, t, d):
         del L[blk:]
     if kind == "line":
         modes = "size(out)" if t == 1 else "size(modes)"
-        L += ["    block",
-              "      integer(c_size_t) :: m",
+        L += [f"    block",
+              f"      integer(c_size_t) :: m",
               f"      m = int({modes}, c_size_t)",
               "      if (unc) m = 2 * m + 1",
               f"      st = rm_nufft_scratch_len{suf}(m, e, nscr, err)",
@@ -277,8 +276,8 @@ def wrapper(prec, kind, t, d):
     if unc_ok:
         L += ["    if (present(variance)) then",
               "      if (size(variance, 1) < 3 .or. size(variance, 2) < size(var, 2)) then",
-              ("        call fail(err, RM_NUFFT_LENGTH, 'variance', 'array is too small', "
-              "int(size(var, 2), c_int64_t), int(size(variance, 2), c_int64_t)); go to 900"),
+              "        call fail(err, RM_NUFFT_LENGTH, 'variance', 'array is too small', "
+              "int(size(var, 2), c_int64_t), int(size(variance, 2), c_int64_t)); go to 900",
               "      end if",
               "      variance(1:3, 1:size(var, 2)) = var",
               "    end if"]
@@ -432,12 +431,12 @@ FIXED = """  function nufft_error_text(error) result(text)
 
 
 def main():
-    Path("fortran/src/ricemath_nufft_c.f90").write_text(raw(), encoding="utf-8")
+    open("fortran/src/ricemath_nufft_c.f90", "w", encoding="utf-8").write(raw())
     pub = [f"  public :: {g}\n  interface {g}\n    module procedure {', '.join(ss)}\n  end interface {g}"
            for g, ss in generics.items()]
     text = HEAD + "\n".join(pub) + "\n\ncontains\n\n" + FIXED + "\n".join(subs) + "\n" + "\n".join(sc)
     text += "end module ricemath_nufft\n"
-    Path("fortran/src/ricemath_nufft.f90").write_text(text, encoding="utf-8")
+    open("fortran/src/ricemath_nufft.f90", "w", encoding="utf-8").write(text)
 
 
 main()
