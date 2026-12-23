@@ -200,8 +200,9 @@ def _line_scratch(kit: _Kit, modes: int, eps: float, uncertain: bool) -> Any:
     return (kit.cx * n)()
 
 
-def _out(kit: _Kit, n: int, uncertain: bool) -> tuple[Any, Any]:
-    return (kit.cx * n)(), (kit.var * (n if uncertain else 0))()
+def _out(kit: _Kit, n: int, uncertain: bool, shared: int | None = None) -> tuple[Any, Any]:
+    """The output buffers. A batch has one variance list for all vectors: pass its length."""
+    return (kit.cx * n)(), (kit.var * ((n if shared is None else shared) if uncertain else 0))()
 
 
 def _result(out: Any, var: Any, uncertain: bool) -> Any:
@@ -469,7 +470,7 @@ def _batch(kind: int, points: Any, values: Any, modes: int | None, count: int, s
     s = _std(kit, std_dev, point_std_dev, 1)
     e = _eps(kit, eps)
     n = m if kind == 1 else len(p)
-    out, var = _out(kit, n * k, s is not None)
+    out, var = _out(kit, n * k, s is not None, n)
     scratch = _line_scratch(kit, m, e.value, s is not None)
     order = (ctypes.c_size_t * len(p))()
     name = f"nufft{kind}_batch"

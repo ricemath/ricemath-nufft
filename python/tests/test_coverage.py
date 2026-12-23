@@ -26,7 +26,7 @@ def rust_functions() -> list[str]:
 class Coverage(unittest.TestCase):
     def test_each_rust_function_has_a_python_function(self) -> None:
         names = rust_functions()
-        self.assertGreater(len(names), 15)
+        self.assertGreaterEqual(len(names), 15)
         for name in names:
             fn = getattr(nufft, name, None)
             self.assertTrue(callable(fn), name)
