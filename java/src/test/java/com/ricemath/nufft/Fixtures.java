@@ -25,7 +25,7 @@ final class Fixtures {
             }
             String[] f = line.split("\t", -1);
             if (f[0].equals(function)) {
-                out.add(new Row(f[0], f[1].split(";"), nums(f[3]), Double.parseDouble(f[4])));
+                out.add(new Row(f[0], f[1].split(";", -1), nums(f[3]), f[4].isEmpty() ? 1.0 : Double.parseDouble(f[4])));
             }
         }
         if (out.isEmpty()) {
