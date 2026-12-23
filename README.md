@@ -28,6 +28,10 @@ assert_eq!(out[1].re, 2.0);
 - `nufft_scratch_len`, `nufft1`, `nufft2`, `nufft1_u`, `nufft2_u`, `nudft2_direct`
 - `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`
 
+## C library
+
+`capi/` builds a static and a shared C library with a generated header. See `docs/c-api.md`.
+
 ## Limits
 
 No GPU, no threads, no derivatives with respect to the inputs for optimisers. Each library has its own private FFT: no library of this family depends on another. Lomb-Scargle is in `ricemath-spectral-est`.
