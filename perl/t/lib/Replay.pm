@@ -54,8 +54,10 @@ sub hex_of {
 sub read_results {
     my ($path) = @_;
     open my $fh, '<', $path or die "cannot read $path: $!\n";
+    my @lines = <$fh>;
+    close $fh or die "cannot close $path: $!\n";
     my ( @rows, $end );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         chomp $line;
         my @f = split /\t/xms, $line, -1;
         if ( $f[0] eq 'R' ) {
@@ -66,7 +68,6 @@ sub read_results {
         }
         elsif ( $f[0] eq 'END' ) { $end = $f[1] }
     }
-    close $fh or die "cannot close $path: $!\n";
     return { rows => \@rows, end => $end };
 }
 
@@ -138,16 +139,16 @@ sub _call {
         );
         return map { @{$_} } @{$out}, @{$var};
     }
-    my ( $sign, $extra, $first, $second ) = @{$args};
+    my ( $sign, $extra, $first, $other ) = @{$args};
     if ( $name eq 'type3_1d' ) {
         my $len = _fn( 'nufft3_scratch_len', $type )->( $first, $extra, $eps );
         my ( $out, $scratch ) = ( _zeros( scalar @{$extra}, 2 ), _zeros( $len, 2 ) );
-        $call->( $first, _pairs($second), $extra, $sign, $eps, $out, $scratch );
+        $call->( $first, _pairs($other), $extra, $sign, $eps, $out, $scratch );
         return map { @{$_} } @{$out};
     }
     my $kind  = $name =~ /\Atype(\d)/xms ? $1 : 0;
     my $count = @{$first} / $dim;
-    my ( $points, $values ) = ( $dim == 1 ? $first : _rows( $first, $dim ), _pairs($second) );
+    my ( $points, $values ) = ( $dim == 1 ? $first : _rows( $first, $dim ), _pairs($other) );
     my ( $shape, $mode_count );
     if ( $dim == 1 ) { $mode_count = $kind == 1 ? $extra : scalar @{$values} }
     else {
@@ -182,7 +183,7 @@ sub replay_row {
 
 sub is_bound { my ($name) = @_; return exists $TABLE{$name} }
 
-sub names_bound { return sort keys %TABLE }
+sub names_bound { my @names = sort keys %TABLE; return @names }
 
 1;
 
