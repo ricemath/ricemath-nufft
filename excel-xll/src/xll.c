@@ -442,7 +442,335 @@ static XLOPER12 *xll_run_line(line_fn fn, XLOPER12 *points, XLOPER12 *strengths,
     return finish(code);
 }
 
+/* ---- Shapes of the later parts: line with variance, grid, plan ---- */
+
+/* The state of one call: the inputs read from the cells and the buffers for the C call. */
+typedef struct {
+    samples s;
+    int32_t flag;
+    int32_t order;
+    double eps;
+    size_t n_out;
+    size_t n_var;
+    size_t n_scratch;
+    size_t count;
+    size_t shape[3];
+    rm_nufft_complex std_strengths;
+    double std_points;
+    rm_nufft_complex *out;
+    rm_nufft_complex_variance *variance;
+    rm_nufft_complex *work;
+    size_t *order_buf;
+} call_state;
+
+static void call_init(call_state *c)
+{
+    memset(c, 0, sizeof *c);
+}
+
+static void call_free(call_state *c)
+{
+    samples_free(&c->s);
+    free(c->out);
+    free(c->variance);
+    free(c->work);
+    free(c->order_buf);
+    call_init(c);
+}
+
+/* The sign, the tolerance, the output length and the scratch length. */
+static int call_args(call_state *c, double sign, double eps, double out, double scratch)
+{
+    int code = to_sign(sign, &c->flag);
+    c->eps = eps;
+    if (code == 0) {
+        code = to_count(out, &c->n_out);
+    }
+    if (code == 0) {
+        code = to_count(scratch, &c->n_scratch);
+    }
+    if (code == 0 && c->n_out == 0U) {
+        code = xlerrNum;
+    }
+    c->n_var = c->n_out;
+    return code;
+}
+
+/* The standard deviation of the strengths: one cell, or the real and the imaginary part. */
+static int call_std(call_state *c, XLOPER12 *std_dev)
+{
+    double *sd = NULL;
+    size_t n_sd = 0;
+    int code = read_numbers(std_dev, &sd, &n_sd);
+    if (code == 0 && n_sd != 1U && n_sd != 2U) {
+        code = xlerrValue;
+    }
+    if (code == 0) {
+        c->std_strengths.re = sd[0];
+        c->std_strengths.im = sd[n_sd - 1U];
+    }
+    free(sd);
+    return code;
+}
+
+/* The shape: exactly dims whole numbers above 0. */
+static int call_shape(call_state *c, XLOPER12 *shape, size_t dims)
+{
+    double *v = NULL;
+    size_t n = 0;
+    int code = read_numbers(shape, &v, &n);
+    if (code == 0 && n != dims) {
+        code = xlerrValue;
+    }
+    for (size_t i = 0; i < dims && code == 0; i++) {
+        code = to_count(v[i], &c->shape[i]);
+        if (code == 0 && c->shape[i] == 0U) {
+            code = xlerrNum;
+        }
+    }
+    free(v);
+    return code;
+}
+
+/* The setup of a plan: count, sign, tolerance, order of the modes (0 rising, 1 as the FFT). */
+static int call_setup(call_state *c, XLOPER12 *setup)
+{
+    double *v = NULL;
+    size_t n = 0;
+    int code = read_numbers(setup, &v, &n);
+    if (code == 0 && n != 4U) {
+        code = xlerrValue;
+    }
+    if (code == 0) {
+        code = to_count(v[0], &c->count);
+    }
+    if (code == 0) {
+        code = to_sign(v[1], &c->flag);
+        c->eps = v[2];
+    }
+    if (code == 0) {
+        c->order = v[3] == 0.0 ? RM_NUFFT_ORDER_RISING : RM_NUFFT_ORDER_FFT;
+        code = (v[3] == 0.0 || v[3] == 1.0) ? 0 : xlerrNum;
+    }
+    free(v);
+    return code;
+}
+
+/* Memory for the result, the variance, the scratch and the order list. */
+static int call_alloc(call_state *c, bool with_variance)
+{
+    size_t n_order = c->s.n_points == 0U ? 1U : c->s.n_points;
+    c->out = calloc(c->n_out, sizeof *c->out);
+    c->work = calloc(c->n_scratch == 0U ? 1U : c->n_scratch, sizeof *c->work);
+    c->order_buf = calloc(n_order, sizeof *c->order_buf);
+    if (with_variance) {
+        c->variance = calloc(c->n_var == 0U ? 1U : c->n_var, sizeof *c->variance);
+    }
+    if (c->out == NULL || c->work == NULL || c->order_buf == NULL || (with_variance && c->variance == NULL)) {
+        return xlerrValue;
+    }
+    return 0;
+}
+
+static XLOPER12 *call_finish(call_state *c, int code, bool with_variance)
+{
+    if (code == 0) {
+        code = put_rows(c->out, with_variance ? c->variance : NULL, c->n_out);
+    }
+    call_free(c);
+    return finish(code);
+}
+
+typedef int32_t (*line_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *, size_t,
+                             const double *, size_t, int32_t, double, rm_nufft_complex *, size_t,
+                             rm_nufft_complex_variance *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+
+static XLOPER12 *xll_run_line_u(line_u_fn fn, XLOPER12 *points, XLOPER12 *strengths, XLOPER12 *std_dev, double sign,
+                                double eps, double out, double variance, double scratch)
+{
+    call_state c;
+    int code;
+    call_init(&c);
+    code = call_args(&c, sign, eps, out, scratch);
+    if (code == 0) {
+        code = to_count(variance, &c.n_var);
+    }
+    if (code == 0) {
+        code = call_std(&c, std_dev);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, true);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
+                              &c.std_points, 1U, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
+                              c.n_scratch, NULL));
+    }
+    return call_finish(&c, code, true);
+}
+
+typedef int32_t (*grid_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const size_t *, int32_t, double,
+                           rm_nufft_complex *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+
+static XLOPER12 *xll_run_grid(grid_fn fn, size_t dims, XLOPER12 *points, XLOPER12 *strengths, XLOPER12 *shape,
+                              double sign, double eps, double out, double scratch)
+{
+    call_state c;
+    int code;
+    call_init(&c);
+    code = call_args(&c, sign, eps, out, scratch);
+    if (code == 0) {
+        code = call_shape(&c, shape, dims);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, false);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, c.shape, c.flag, c.eps, c.out,
+                              c.n_out, c.work, c.n_scratch, NULL));
+    }
+    return call_finish(&c, code, false);
+}
+
+typedef int32_t (*grid_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *, size_t,
+                             const double *, size_t, const size_t *, int32_t, double, rm_nufft_complex *, size_t,
+                             rm_nufft_complex_variance *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+
+static XLOPER12 *xll_run_grid_u(grid_u_fn fn, size_t dims, XLOPER12 *points, XLOPER12 *strengths, XLOPER12 *shape,
+                                XLOPER12 *std_dev, double sign, double eps, double buffers, double scratch)
+{
+    call_state c;
+    int code;
+    call_init(&c);
+    code = call_args(&c, sign, eps, buffers, scratch);
+    if (code == 0) {
+        code = call_shape(&c, shape, dims);
+    }
+    if (code == 0) {
+        code = call_std(&c, std_dev);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, true);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
+                              &c.std_points, 1U, c.shape, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
+                              c.n_scratch, NULL));
+    }
+    return call_finish(&c, code, true);
+}
+
+typedef int32_t (*batch_fn)(const double *, size_t, const rm_nufft_complex *, size_t, size_t, int32_t, double, int32_t,
+                            rm_nufft_complex *, size_t, size_t *, size_t, rm_nufft_complex *, size_t,
+                            rm_nufft_error *);
+
+static XLOPER12 *xll_run_batch(batch_fn fn, XLOPER12 *points, XLOPER12 *strengths, XLOPER12 *setup, double out,
+                               double memory)
+{
+    call_state c;
+    int code;
+    call_init(&c);
+    code = call_args(&c, 1.0, 0.0, out, memory);
+    if (code == 0) {
+        code = call_setup(&c, setup);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, false);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, c.count, c.flag, c.eps,
+                              c.order, c.out, c.n_out, c.order_buf, c.s.n_points, c.work, c.n_scratch, NULL));
+    }
+    return call_finish(&c, code, false);
+}
+
+typedef int32_t (*batch_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *,
+                              size_t, const double *, size_t, size_t, int32_t, double, int32_t, rm_nufft_complex *,
+                              size_t, rm_nufft_complex_variance *, size_t, size_t *, size_t, rm_nufft_complex *, size_t,
+                              rm_nufft_error *);
+
+static XLOPER12 *xll_run_batch_u(batch_u_fn fn, XLOPER12 *points, XLOPER12 *strengths, XLOPER12 *std_dev,
+                                 XLOPER12 *setup, double out, double variance, double memory)
+{
+    call_state c;
+    int code;
+    call_init(&c);
+    code = call_args(&c, 1.0, 0.0, out, memory);
+    if (code == 0) {
+        code = to_count(variance, &c.n_var);
+    }
+    if (code == 0) {
+        code = call_setup(&c, setup);
+    }
+    if (code == 0) {
+        code = call_std(&c, std_dev);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, true);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
+                              &c.std_points, 1U, c.count, c.flag, c.eps, c.order, c.out, c.n_out, c.variance, c.n_var,
+                              c.order_buf, c.s.n_points, c.work, c.n_scratch, NULL));
+    }
+    return call_finish(&c, code, true);
+}
+
 /* ---- The functions: each row of udf_list.h gives xll_<name> ---- */
+
+#define XLL_DEFINE_line_u(fn)                                                                       \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e, double f, double g, \
+                                  double h);                                                    \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e, double f, double g, \
+                                  double h)                                                     \
+    {                                                                                           \
+        return xll_run_line_u(rm_nufft_##fn, a, b, c, d, e, f, g, h);                           \
+    }
+#define XLL_DEFINE_GRID(fn, dims)                                                                   \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e, double f, double g); \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e, double f, double g)  \
+    {                                                                                           \
+        return xll_run_grid(rm_nufft_##fn, dims, a, b, c, d, e, f, g);                          \
+    }
+#define XLL_DEFINE_grid2(fn) XLL_DEFINE_GRID(fn, 2U)
+#define XLL_DEFINE_grid3(fn) XLL_DEFINE_GRID(fn, 3U)
+#define XLL_DEFINE_GRID_U(fn, dims)                                                                 \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, double e, double f, double g, \
+                                  double h);                                                    \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, double e, double f, double g, \
+                                  double h)                                                     \
+    {                                                                                           \
+        return xll_run_grid_u(rm_nufft_##fn, dims, a, b, c, d, e, f, g, h);                     \
+    }
+#define XLL_DEFINE_grid2_u(fn) XLL_DEFINE_GRID_U(fn, 2U)
+#define XLL_DEFINE_grid3_u(fn) XLL_DEFINE_GRID_U(fn, 3U)
+#define XLL_DEFINE_batch(fn)                                                                        \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e);       \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e)        \
+    {                                                                                           \
+        return xll_run_batch(rm_nufft_##fn, a, b, c, d, e);                                     \
+    }
+#define XLL_DEFINE_batch_u(fn)                                                                      \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, double e, double f, double g); \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, double e, double f, double g)  \
+    {                                                                                           \
+        return xll_run_batch_u(rm_nufft_##fn, a, b, c, d, e, f, g);                             \
+    }
 
 #define XLL_DEFINE_uncertainty(fn)                                                                  \
     XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b);                                        \
