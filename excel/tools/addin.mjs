@@ -228,16 +228,8 @@ function build(args) {
   const outArg = args.find((a) => !a.startsWith("--"));
   if (outArg === undefined) fail("build needs an output folder");
   const out = resolve(outArg);
-  run("tsc", [
-    "-p",
-    "excel/tsconfig.json",
-    "--noEmit",
-    "false",
-    "--outDir",
-    out,
-    "--rootDir",
-    ROOT,
-  ]);
+  const flags = ["--noEmit", "false", "--outDir", out, "--rootDir", ROOT];
+  run("tsc", ["-p", "excel/tsconfig.json", ...flags]);
   const put = (from, to) => {
     mkdirSync(dirname(join(out, to)), { recursive: true });
     copyFileSync(join(ROOT, from), join(out, to));
