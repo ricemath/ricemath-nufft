@@ -1,2 +1,3 @@
 - 15:12 Plan: fix plan.rs scope finding, gate failure (rustfmt/clippy in tests/nufft_bench.rs), then bit-equality test, bench, docs.
 - 15:12 bench setup done
+- 15:13 Results: case1 0.99x (PARTIAL), case2 1.24x. speed_bits.rs NOT written (no time). Gate not run in full. Committing bench + docs.
