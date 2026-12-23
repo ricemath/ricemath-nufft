@@ -108,9 +108,41 @@ rm -rf "$JAVA_OUT"
 mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/doc"
 javac --release 22 -Xlint:all,-restricted -Werror -d "$JAVA_OUT/classes" $(find java/src -name '*.java' | sort)
 javadoc -Xdoclint:all -Werror -quiet -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.nufft
-for t in CoverageTest ErrorTest ThreadTest ReplayTest; do
+for t in LoaderTest CoverageTest ErrorTest ThreadTest ReplayTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib="$PWD/target/release/libricemath_nufft_capi.so" -cp "$JAVA_OUT/classes" "com.ricemath.nufft.$t"
 done
+
+step "Java jar: library inside the jar, replay with no property and no library path, pom.xml"
+case "$(uname -s)" in Linux) JOS=linux; JFILE=libricemath_nufft_capi.so;; Darwin) JOS=macos; JFILE=libricemath_nufft_capi.dylib;; *) echo "FAILED: unsupported system for the jar step"; exit 1;; esac
+case "$(uname -m)" in x86_64|amd64) JARCH=x86_64;; aarch64|arm64) JARCH=aarch64;; *) echo "FAILED: unsupported architecture for the jar step"; exit 1;; esac
+JAR_DIR="$JAVA_OUT/jar"
+mkdir -p "$JAR_DIR/main/classes" "$JAR_DIR/main/native/$JOS-$JARCH" "$JAR_DIR/test"
+javac --release 22 -Xlint:all,-restricted -Werror -d "$JAR_DIR/main/classes" $(find java/src/main -name '*.java' | sort)
+cp "target/release/$JFILE" "$JAR_DIR/main/native/$JOS-$JARCH/$JFILE"
+jar --create --file "$JAR_DIR/ricemath-nufft.jar" -C "$JAR_DIR/main/classes" . -C "$JAR_DIR/main" native
+javac --release 22 -Xlint:all,-restricted -Werror -cp "$JAR_DIR/ricemath-nufft.jar" -d "$JAR_DIR/test" $(find java/src/test -name '*.java' | sort)
+for t in LoaderTest CoverageTest ErrorTest ThreadTest ReplayTest; do
+  env -u RICEMATH_NUFFT_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -Djava.library.path= -cp "$JAR_DIR/ricemath-nufft.jar:$JAR_DIR/test" "com.ricemath.nufft.$t"
+done
+python3 -I - <<'PY'
+import re
+import xml.etree.ElementTree as ET
+ns = "{http://maven.apache.org/POM/4.0.0}"
+root = ET.parse("java/pom.xml").getroot()
+def need(tag):
+    node = root.find(ns + tag)
+    assert node is not None and (node.text or "").strip() or node is not None and len(node), "pom.xml lacks " + tag
+    return node
+for tag in ("groupId", "artifactId", "version", "name", "description", "url", "licenses", "developers", "scm"):
+    need(tag)
+assert root.find(ns + "groupId").text == "com.ricemath"
+assert root.find(ns + "artifactId").text == "ricemath-nufft"
+assert len(root.find(ns + "licenses")) == 2, "pom.xml needs both licences"
+cargo = re.search(r'^version = "([^"]+)"', open("Cargo.toml").read(), re.M).group(1)
+assert root.find(ns + "version").text == cargo, "pom.xml version differs from Cargo.toml"
+assert root.find(ns + "dependencies") is None, "pom.xml has a dependency"
+print("pom.xml ok, version", cargo)
+PY
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
