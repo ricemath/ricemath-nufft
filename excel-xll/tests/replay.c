@@ -175,11 +175,11 @@ static size_t replay_scratch(int dims, const double *shape, size_t n_modes)
 }
 
 /* Run a polar row: value (2 numbers) and variance (3 numbers) are five numbers in a row. */
-static XLOPER12 *replay_call_polar(HMODULE xll, cursor *c, bool *skipped)
+static XLOPER12 *replay_call_polar(HMODULE xll, const cursor *c, bool *skipped)
 {
     static XLOPER12 cells[5];
-    XLOPER12 value;
-    XLOPER12 variance;
+    static XLOPER12 value;
+    static XLOPER12 variance;
     double v[5];
     fn_uncertainty fn = (fn_uncertainty)(void (*)(void))GetProcAddress(xll, "xll_polar");
     *skipped = true;
@@ -211,7 +211,6 @@ static XLOPER12 *replay_call_fast(HMODULE xll, const replay_map *m, cursor *c, s
     long n_modes = 0;
     XLOPER12 *r = NULL;
     bool ok = cur_int(c, &sign);
-    size_t scratch;
     *skipped = true;
     if (ok && m->dims == 1) {
         ok = cur_int(c, &n_modes);
@@ -224,7 +223,7 @@ static XLOPER12 *replay_call_fast(HMODULE xll, const replay_map *m, cursor *c, s
         void (*proc)(void) = (void (*)(void))GetProcAddress(xll, m->procedure);
         size_t n_out = n_res / 2U;
         double eps = REPLAY_EPS;
-        scratch = replay_scratch(m->dims, shape, (size_t)n_modes);
+        const size_t scratch = replay_scratch(m->dims, shape, (size_t)n_modes);
         *skipped = false;
         (void)make_operand(&p, points, n_points);
         (void)make_operand(&s, values, n_values);
@@ -252,10 +251,10 @@ static void replay_line(HMODULE xll, char *line, char **tok, replay_counts *rc)
     char *p = line;
     cursor c;
     cursor res;
-    char *name;
+    const char *name;
     const replay_map *m = NULL;
     bool skipped = true;
-    XLOPER12 *r = NULL;
+    const XLOPER12 *r = NULL;
     while (nf < 8U) {
         f[nf++] = p;
         p = strchr(p, '\t');
@@ -283,7 +282,6 @@ static void replay_line(HMODULE xll, char *line, char **tok, replay_counts *rc)
     c.pos = 0;
     c.n = split_commas(f[4], tok, REPLAY_TOKENS / 2U);
     res.tok = &tok[REPLAY_TOKENS / 2U];
-    res.pos = 0;
     res.n = strcmp(f[5], "-") == 0 ? 0U : split_commas(f[5], res.tok, REPLAY_TOKENS / 2U);
     r = m->dims == 0 ? replay_call_polar(xll, &c, &skipped) : replay_call_fast(xll, m, &c, res.n, &skipped);
     if (skipped) {
@@ -302,10 +300,10 @@ static void run_replay(HMODULE xll, const char *path)
     replay_counts rc = {0, 0, 0, 0, 0, 0};
     FILE *file = fopen(path, "r");
     static char line[REPLAY_LINE_MAX];
-    static char *tok[REPLAY_TOKENS];
     bool end_seen = false;
     check(file != NULL, "replay: the results file can be read");
     if (file != NULL) {
+        static char *tok[REPLAY_TOKENS];
         while (fgets(line, (int)REPLAY_LINE_MAX, file) != NULL) {
             const size_t len = strcspn(line, "\r\n");
             if (len < REPLAY_LINE_MAX) {
