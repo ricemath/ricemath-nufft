@@ -127,14 +127,18 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
             continue
         p = f"prhs[{idx}]"
         if name in ("points", "targets", "std_points"):
-            lines.append(f"    size_t n_{name} = 0;")
-            lines.append(
-                f'    const {ctype} *{name} = rm_real_in({p}, {d}, {flag}, &n_{name}, "{name}");'
+            lines.extend(
+                (
+                    f"    size_t n_{name} = 0;",
+                    f'    const {ctype} *{name} = rm_real_in({p}, {d}, {flag}, &n_{name}, "{name}");',
+                )
             )
         elif name in ("strengths", "modes", "std_strengths"):
-            lines.append(f"    size_t n_{name} = 0;")
-            lines.append(
-                f'    const {cx} *{name} = rm_complex_in({p}, {flag}, &n_{name}, "{name}");'
+            lines.extend(
+                (
+                    f"    size_t n_{name} = 0;",
+                    f'    const {cx} *{name} = rm_complex_in({p}, {flag}, &n_{name}, "{name}");',
+                )
             )
         elif name == "shape":
             lines.append(f'    const size_t *shape = rm_shape_in({p}, {d}, "shape");')
@@ -220,28 +224,23 @@ def table_text(bound: list, version: str) -> tuple:
     for cname, base, f32, args in bound:
         short = cname[len("rm_nufft_") :]
         fn = "glue_" + short
-        out.append(f"static void {fn}(int nrhs, mxArray *plhs[], const mxArray *prhs[])")
-        out.append("{")
+        out.extend(
+            (f"static void {fn}(int nrhs, mxArray *plhs[], const mxArray *prhs[])", "{")
+        )
         if base == "polar":
-            out.append("    rm_expect_args(nrhs, 2);")
-            out.append(f"    rm_polar_call(prhs, plhs, {1 if f32 else 0});")
+            out.extend(("    rm_expect_args(nrhs, 2);", f"    rm_polar_call(prhs, plhs, {1 if f32 else 0});"))
         else:
             out.extend(glue(cname, base, args, f32=f32))
-        out.append("}")
-        out.append("")
+        out.extend(("}", ""))
         entries.append((short, fn))
         if not f32:
             rust_names.append(base)
     out.append("static const rm_entry rm_table[] = {")
     for short, fn in sorted(entries):
         out.append(f'    {{"{short}", {fn}}},')
-    out.append("};")
-    out.append("")
-    out.append("static const char *const rm_names[] = {")
+    out.extend(("};", "", "static const char *const rm_names[] = {"))
     out.extend(f'    "{n}",' for n in sorted(rust_names))
-    out.append("};")
-    out.append("")
-    out.append("#endif")
+    out.extend(("};", "", "#endif"))
     return "\n".join(out) + "\n", sorted(rust_names)
 
 
@@ -292,14 +291,13 @@ def wrapper(base: str, args: list) -> str:
     elif "variance" in names:
         outs = "[out, variance]"
     lines = fold(f"function varargout = {base}(", ins, ")", "        ")
-    lines.append(f"%{base.upper()} Call {base} of the C library.")
-    lines.append("%")
+    lines.extend((f"%{base.upper()} Call {base} of the C library.", "%"))
     lines.extend(comment_fold("{} = ricemath.nufft.{}({})".format(outs, base, ", ".join(ins))))
-    lines.append("%")
-    lines.append("%   Inputs:")
+    lines.extend(("%", "%   Inputs:"))
     lines.extend(f"%     {DOCS.get(name, name)}" for name in ins)
-    lines.append("%   A single input calls the f32 export and gives single output.")
-    lines.append("%   Outputs:")
+    lines.extend(
+        ("%   A single input calls the f32 export and gives single output.", "%   Outputs:")
+    )
     if base == "polar":
         lines.append("%     out: struct with amplitude, amplitude_std_dev, phase, phase_std_dev")
     elif kind.endswith("scratch_len"):
@@ -308,12 +306,16 @@ def wrapper(base: str, args: list) -> str:
         lines.append("%     out: complex column vector (grid results in C order)")
         if "variance" in names:
             lines.append("%     variance: struct with re, im and covariance columns")
-    lines.append("%   Errors:")
-    lines.append("%     ricemath:nufft:<kind> with the C error text (kind: invalid_input,")
-    lines.append("%     length, overflow, null_pointer, internal).")
-    lines.append("%")
-    lines.append(f"%   {COPYRIGHT}")
-    lines.append("")
+    lines.extend(
+        (
+            "%   Errors:",
+            "%     ricemath:nufft:<kind> with the C error text (kind: invalid_input,",
+            "%     length, overflow, null_pointer, internal).",
+            "%",
+            f"%   {COPYRIGHT}",
+            "",
+        )
+    )
     head = "    [varargout{1:max(nargout, 1)}] = ricemath_nufft_call("
     lines.extend(fold(head, [f"'{base}'", *ins], ");", "        "))
     lines.append("end")
