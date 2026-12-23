@@ -1,6 +1,20 @@
 # ricemath-nufft
 
-Non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. no_std, no allocation, bit-identical on every platform through libm.
+This library adds up waves at points that are not evenly spaced, and it does this fast. You choose the accuracy, and the library can also tell you how uncertain each result is.
+
+**What you can do with it:**
+
+- Turn values measured at scattered points into evenly spaced Fourier modes: `nufft1`, `nufft1_2d`, `nufft1_3d`.
+- Do the reverse: find the wave sum at scattered points from evenly spaced modes: `nufft2`, `nufft2_2d`, `nufft2_3d`.
+- Go from scattered points to any scattered frequencies you pick: `nufft3`.
+- Carry the measurement uncertainty of the values and of the point positions through the transform: `nufft1_u`, `nufft2_u`, `nufft3_u`.
+- Turn a result and its variance into an amplitude and a phase, each with its uncertainty: `polar`.
+- Re-use the same points for many data vectors: `Plan1`, `nufft1_batch`, `nufft2_batch`.
+- Check a fast result against the slow, exact sum: `nudft1_direct`, `nudft2_direct`.
+
+See [the function page](docs/pages/functions.md) for plain-word explanations, drawings and every function.
+
+Technical summary: non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. no_std, no allocation, bit-identical on every platform through libm.
 
 ## Status
 

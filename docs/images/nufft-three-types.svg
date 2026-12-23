@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 385" width="640" height="385" role="img" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>The three NUFFT types</title>
+<desc>Three rows. Type 1 turns values at scattered points into regular Fourier modes. Type 2 turns regular Fourier modes into values at scattered points. Type 3 turns values at scattered points into values at scattered frequencies.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="20" y="30" font-weight="bold">Type 1 (nufft1): points to modes</text>
+<text x="20" y="52">values at scattered points</text>
+<line x1="20" y1="85" x2="270" y2="85" stroke="currentColor" stroke-opacity="0.5"/>
+<circle cx="38" cy="85" r="5" fill="#d9822b"/>
+<circle cx="62" cy="85" r="5" fill="#d9822b"/>
+<circle cx="71" cy="85" r="5" fill="#d9822b"/>
+<circle cx="130" cy="85" r="5" fill="#d9822b"/>
+<circle cx="152" cy="85" r="5" fill="#d9822b"/>
+<circle cx="210" cy="85" r="5" fill="#d9822b"/>
+<circle cx="224" cy="85" r="5" fill="#d9822b"/>
+<circle cx="255" cy="85" r="5" fill="#d9822b"/>
+<text x="20" y="112">scattered</text>
+<line x1="290" y1="85" x2="350" y2="85" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="370" y1="85" x2="620" y2="85" stroke="currentColor" stroke-opacity="0.5"/>
+<circle cx="395" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="425" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="455" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="485" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="515" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="545" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="575" cy="85" r="5" fill="#3b82c4"/>
+<circle cx="605" cy="85" r="5" fill="#3b82c4"/>
+<text x="370" y="112">regular</text>
+<text x="370" y="52">Fourier modes k = -n/2 ...</text>
+<text x="20" y="140" font-weight="bold">Type 2 (nufft2): modes to points</text>
+<text x="20" y="162">Fourier modes k = -n/2 ...</text>
+<line x1="20" y1="195" x2="270" y2="195" stroke="currentColor" stroke-opacity="0.5"/>
+<circle cx="45" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="75" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="105" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="135" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="165" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="195" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="225" cy="195" r="5" fill="#3b82c4"/>
+<circle cx="255" cy="195" r="5" fill="#3b82c4"/>
+<text x="20" y="222">regular</text>
+<line x1="290" y1="195" x2="350" y2="195" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="370" y1="195" x2="620" y2="195" stroke="currentColor" stroke-opacity="0.5"/>
+<circle cx="380" cy="195" r="5" fill="#d9822b"/>
+<circle cx="415" cy="195" r="5" fill="#d9822b"/>
+<circle cx="430" cy="195" r="5" fill="#d9822b"/>
+<circle cx="490" cy="195" r="5" fill="#d9822b"/>
+<circle cx="512" cy="195" r="5" fill="#d9822b"/>
+<circle cx="540" cy="195" r="5" fill="#d9822b"/>
+<circle cx="590" cy="195" r="5" fill="#d9822b"/>
+<circle cx="610" cy="195" r="5" fill="#d9822b"/>
+<text x="370" y="222">scattered</text>
+<text x="370" y="162">values at scattered points</text>
+<text x="20" y="250" font-weight="bold">Type 3 (nufft3): points to targets</text>
+<text x="20" y="272">values at scattered points</text>
+<line x1="20" y1="305" x2="270" y2="305" stroke="currentColor" stroke-opacity="0.5"/>
+<circle cx="38" cy="305" r="5" fill="#d9822b"/>
+<circle cx="62" cy="305" r="5" fill="#d9822b"/>
+<circle cx="71" cy="305" r="5" fill="#d9822b"/>
+<circle cx="130" cy="305" r="5" fill="#d9822b"/>
+<circle cx="152" cy="305" r="5" fill="#d9822b"/>
+<circle cx="210" cy="305" r="5" fill="#d9822b"/>
+<circle cx="224" cy="305" r="5" fill="#d9822b"/>
+<circle cx="255" cy="305" r="5" fill="#d9822b"/>
+<text x="20" y="332">scattered</text>
+<line x1="290" y1="305" x2="350" y2="305" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="370" y1="305" x2="620" y2="305" stroke="currentColor" stroke-opacity="0.5"/>
+<circle cx="380" cy="305" r="5" fill="#d9822b"/>
+<circle cx="415" cy="305" r="5" fill="#d9822b"/>
+<circle cx="430" cy="305" r="5" fill="#d9822b"/>
+<circle cx="490" cy="305" r="5" fill="#d9822b"/>
+<circle cx="512" cy="305" r="5" fill="#d9822b"/>
+<circle cx="540" cy="305" r="5" fill="#d9822b"/>
+<circle cx="590" cy="305" r="5" fill="#d9822b"/>
+<circle cx="610" cy="305" r="5" fill="#d9822b"/>
+<text x="370" y="332">scattered</text>
+<text x="370" y="272">values at scattered frequencies</text>
+<text x="20" y="372" font-size="12" fill-opacity="0.8">Illustration, not to scale. Blue: regular positions. Orange: scattered positions.</text>
+</svg>

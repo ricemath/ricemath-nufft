@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 325" width="720" height="325" role="img" font-family="sans-serif" font-size="14" fill="currentColor">
+<title>Usual order of calls in ricemath-nufft</title>
+<desc>A flow of boxes. Choose eps, ask for scratch length, then transform. From the transform you can add uncertainty with the _u forms, reuse points for many vectors with a plan or batch, or check the answer against the direct sums. The polar function turns a result and its variance into amplitude and phase.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="20" y="20" width="200" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="120" y="44" text-anchor="middle" font-weight="bold">1. Choose eps</text>
+<text x="120" y="64" text-anchor="middle" font-size="12">1e-12 to 0.1 (f64)</text>
+<rect x="260" y="20" width="230" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="375" y="44" text-anchor="middle" font-weight="bold">2. Ask for scratch</text>
+<text x="375" y="64" text-anchor="middle" font-size="12">nufft_scratch_len and friends</text>
+<rect x="530" y="20" width="170" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="615" y="44" text-anchor="middle" font-weight="bold">3. Transform</text>
+<text x="615" y="64" text-anchor="middle" font-size="12">nufft1 / nufft2 / nufft3</text>
+<line x1="222" y1="48" x2="258" y2="48" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="492" y1="48" x2="528" y2="48" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<rect x="20" y="130" width="200" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="120" y="154" text-anchor="middle" font-weight="bold">Add uncertainty</text>
+<text x="120" y="174" text-anchor="middle" font-size="12">_u forms: same values,</text>
+<text x="120" y="190" text-anchor="middle" font-size="12">plus variance</text>
+<rect x="260" y="130" width="230" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="375" y="154" text-anchor="middle" font-weight="bold">Many vectors, same points</text>
+<text x="375" y="174" text-anchor="middle" font-size="12">Plan1, nufft1_batch,</text>
+<text x="375" y="190" text-anchor="middle" font-size="12">nufft2_batch</text>
+<rect x="530" y="130" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="615" y="154" text-anchor="middle" font-weight="bold">Check the answer</text>
+<text x="615" y="174" text-anchor="middle" font-size="12">nudft1_direct and</text>
+<text x="615" y="190" text-anchor="middle" font-size="12">nudft2_direct (slow)</text>
+<polyline points="615,78 615,102 120,102 120,128" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="375" y1="102" x2="375" y2="128" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<line x1="615" y1="102" x2="615" y2="128" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<text x="130" y="96" font-size="12">then, as you need:</text>
+<rect x="20" y="250" width="200" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="120" y="274" text-anchor="middle" font-weight="bold">Report phase</text>
+<text x="120" y="294" text-anchor="middle" font-size="12">polar: amplitude, phase</text>
+<line x1="120" y1="202" x2="120" y2="248" stroke="currentColor" stroke-width="2" marker-end="url(#a)"/>
+<text x="270" y="290" font-size="12" fill-opacity="0.8">Illustration. Dimension: line (1D), grid_2d / grid_3d, or type 3 (any targets).</text>
+</svg>

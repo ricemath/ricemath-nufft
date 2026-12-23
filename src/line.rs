@@ -44,11 +44,21 @@ pub(crate) fn geometry<T: Float>(n: usize, eps: T) -> Result<(usize, usize), Err
     Ok((width, grid))
 }
 
+/// Tells you how many working cells to give to the one-dimensional fast functions. Call it before
+/// [`nufft1`](crate::nufft1) or [`nufft2`](crate::nufft2).
+///
 /// The number of complex scratch elements for `n` rising modes.
 ///
 /// The grid has twice the next power of two of `max(n, kernel_width)` elements.
 /// For [`nufft1_u`], request `2 * n + 1` modes to include the doubled frequencies.
 /// The other functions need `n` modes. Extra scratch is accepted.
+///
+/// # How it fits
+///
+/// Call it before [`nufft1`](crate::nufft1), [`nufft2`](crate::nufft2),
+/// [`nufft1_u`](crate::nufft1_u) and [`nufft2_u`](crate::nufft2_u). For two or three dimensions use
+/// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len); for type 3 use
+/// [`nufft3_scratch_len`](crate::nufft3_scratch_len).
 ///
 /// # Errors
 /// An error names `eps` for a non-finite value or a value outside `[1e-12, 0.1]`
@@ -208,9 +218,21 @@ pub(crate) fn coefficient<T: Float>(
     value * Complex::new(scale, T::ZERO)
 }
 
+/// Fast version of [`nudft1_direct`](crate::nudft1_direct): it turns values at scattered points
+/// into evenly numbered Fourier modes, to the accuracy `eps` that you choose.
+///
 /// The type 1 sum `sum_j strengths[j] exp(sign i k points[j])`.
 /// Modes rise from `-out.len()/2`. Points are reduced modulo `2 pi`.
 /// The grid uses the exponential-of-semicircle kernel and Fourier quadrature.
+///
+/// # How it fits
+///
+/// Check it against [`nudft1_direct`](crate::nudft1_direct). Get `scratch` from
+/// [`nufft_scratch_len`](crate::nufft_scratch_len). For uncertainties use
+/// [`nufft1_u`](crate::nufft1_u); for many vectors with the same points use
+/// [`nufft1_batch`](crate::nufft1_batch). The method is a [non-uniform fast Fourier
+/// transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform) of type 1 with an
+/// exponential-of-semicircle kernel.
 ///
 /// # Errors
 /// Errors name `strengths`, `points`, `out`, `eps` or `scratch` for a wrong
@@ -282,8 +304,18 @@ pub(crate) fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> 
     sum
 }
 
+/// Fast version of [`nudft2_direct`](crate::nudft2_direct): it finds the wave sum at scattered
+/// points from evenly numbered modes, to the accuracy `eps` that you choose.
+///
 /// The type 2 sum `sum_k modes[k] exp(sign i k points[j])`.
 /// Modes rise from `-modes.len()/2`. Angles have period `2 pi`.
+///
+/// # How it fits
+///
+/// Its partner is [`nufft1`](crate::nufft1). Check it against
+/// [`nudft2_direct`](crate::nudft2_direct). For uncertainties use [`nufft2_u`](crate::nufft2_u);
+/// for many vectors use [`nufft2_batch`](crate::nufft2_batch). The method is a [non-uniform fast
+/// Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform) of type 2.
 ///
 /// # Errors
 /// Errors name `out`, `points`, `modes`, `eps` or `scratch` for a wrong length,
@@ -334,8 +366,17 @@ pub(crate) fn output_len(found: usize, expected: usize, name: &'static str) -> R
     Ok(())
 }
 
+/// Finds the wave sum at your scattered points from evenly numbered modes, the slow, exact way. Use
+/// it to check [`nufft2`](crate::nufft2).
+///
 /// The type 2 transform by its defining sum. Modes rise from `-modes.len()/2`.
 /// Points are reduced modulo `2 pi`. An empty point list gives an empty output.
+///
+/// # How it fits
+///
+/// The fast version is [`nufft2`](crate::nufft2). The type 1 direct sum is
+/// [`nudft1_direct`](crate::nudft1_direct). Each output is like a [Fourier
+/// series](https://en.wikipedia.org/wiki/Fourier_series) evaluated at one point.
 ///
 /// # Errors
 /// Errors name `out`, `points` or `modes` for a wrong length, non-finite value,
@@ -410,6 +451,9 @@ fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
         .unwrap_or(zero)
 }
 
+/// [`nufft1`](crate::nufft1) plus the uncertainty of each mode. Use it when your strengths or point
+/// positions are measured values with errors.
+///
 /// Type 1 with independent strength and position uncertainties.
 ///
 /// Strength variances are exact linear propagation. Position variances use the first
@@ -418,6 +462,12 @@ fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
 /// uncertainties of the real and imaginary parts. The output values have the same
 /// bits as [`nufft1`]. Variances use Fourier sums at twice each mode.
 /// Scratch must have [`nufft_scratch_len`] elements for `2 * out.len() + 1` modes.
+///
+/// # How it fits
+///
+/// The plain form is [`nufft1`](crate::nufft1). The direct form is
+/// [`nudft1_direct_u`](crate::nudft1_direct_u). The type 2 partner is
+/// [`nufft2_u`](crate::nufft2_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// # Errors
 /// The errors of [`nufft1`], plus errors naming `std_dev` for invalid uncertainties
@@ -507,6 +557,9 @@ pub fn nufft1_u<T: Float>(
     Ok(())
 }
 
+/// [`nufft2`](crate::nufft2) plus the uncertainty of each output value. Use it when your modes or
+/// point positions are measured values with errors.
+///
 /// Type 2 with independent mode and output-position uncertainties.
 ///
 /// `std_dev.strengths` has one pair per mode or one pair for all modes.
@@ -514,6 +567,11 @@ pub fn nufft1_u<T: Float>(
 /// Mode variances are exact linear propagation. Position variances use the first
 /// derivative from one further transform with factors `i k`. A position error
 /// contributes only to its own output. Values have the same bits as [`nufft2`].
+///
+/// # How it fits
+///
+/// The plain form is [`nufft2`](crate::nufft2). The type 1 partner is
+/// [`nufft1_u`](crate::nufft1_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// # Errors
 /// The errors of [`nufft2`], plus `std_dev` for invalid uncertainties or lengths,

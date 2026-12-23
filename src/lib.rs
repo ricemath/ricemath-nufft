@@ -1,7 +1,18 @@
+//! Adds up waves at points that are not evenly spaced, fast, to an accuracy that you choose. It can also tell you how uncertain each result is.
+//!
+//! # Details
+//!
 //! Non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. `no_std`, no allocation, bit-identical on every platform through libm.
 //!
 //! Type 1 and type 2 sums in one dimension include direct reference sums and
 //! independent input uncertainty propagation. `PLAN.md` lists the other functions.
+//!
+//! # How it fits
+//!
+//! Start with [`nufft_scratch_len`] and [`nufft1`] (one dimension), [`nufft_grid_scratch_len`] and
+//! [`nufft1_2d`] (more dimensions) or [`nufft3_scratch_len`] and [`nufft3`] (any targets). Check
+//! a result with [`nudft1_direct`]. Add the `_u` ending to get variances, and use [`polar`] for
+//! amplitude and phase. For many vectors with the same points use [`Plan1`] or [`nufft1_batch`].
 #![no_std]
 #![forbid(unsafe_code)]
 

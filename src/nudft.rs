@@ -25,12 +25,22 @@ fn unit<T: Float>(k: T, x: T, exponent: Sign) -> Complex<T> {
     }
 }
 
+/// Adds up waves at your scattered points the slow, exact way. Use it to check a fast result, or
+/// when you have few points.
+///
 /// The type 1 transform (from points to modes) by the defining sum:
 /// `out[i] = sum over j of strengths[j] e^(-+i k points[j])` with `k = i - out.len() / 2`.
 ///
 /// `points` are angles in radians with period `2 pi`. The modes `k` rise. The work is
 /// `points.len() * out.len()`: the function is the reference of the fast ones. With no points
 /// the result is 0.
+///
+/// # How it fits
+///
+/// The fast version is [`nufft1`](crate::nufft1). With uncertainties use
+/// [`nudft1_direct_u`](crate::nudft1_direct_u). The type 2 direct sum is
+/// [`nudft2_direct`](crate::nudft2_direct). The sum is the type 1 case of the [non-uniform discrete
+/// Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_discrete_Fourier_transform).
 ///
 /// # Errors
 /// [`Error::Length`] when `strengths` does not have the length of `points`, or when `out` is empty
@@ -99,11 +109,20 @@ pub struct InputStdDev<'a, T> {
     pub points: &'a [T],
 }
 
+/// The same slow, exact sum as [`nudft1_direct`](crate::nudft1_direct), plus the uncertainty of
+/// each output. Use it when you want to know how sure each mode is.
+///
 /// [`nudft1_direct`] with the standard uncertainty of each strength and of each position.
 ///
 /// The transform is linear in the strengths, so their part of `variance` is exact. The part of the
 /// positions is the first derivative: it is correct when `k` times the uncertainty is small
 /// against 1. `out` has the same bits as the result of [`nudft1_direct`].
+///
+/// # How it fits
+///
+/// The fast version is [`nufft1_u`](crate::nufft1_u). Use [`polar`](crate::polar) to turn a result
+/// and its variance into amplitude and phase. The first-derivative rule for the positions is
+/// [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
 /// # Errors
 /// The errors of [`nudft1_direct`], and an error that names `std_dev`, `point_std_dev` or
