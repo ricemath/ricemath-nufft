@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Writes java/src/main/java/com/ricemath/nufft/Nufft.java and Descriptors.java from the C header.
 
 Use --check to compare the files on disk with the output (no write).
@@ -15,7 +14,6 @@ OUT = ROOT / "java/src/main/java/com/ricemath/nufft"
 PD = {
     "points": "point rows, in radians",
     "strengths": "complex strengths, one pair per point",
-    "n": "number of modes",
     "modes": "complex modes, one pair per mode",
     "stdStrengths": "standard deviations of the complex values, as pairs",
     "stdPoints": "standard deviations of the point coordinates",
@@ -40,35 +38,21 @@ def parse():
     for m in re.finditer(r"int32_t (rm_nufft_\w+)\(([^)]*)\);", text):
         params = []
         for p in m.group(2).split(","):
-            p = " ".join(p.split())
-            mm = _need(re.match(r"(.*?)(\w+)$", p))
-            ctype = mm.group(1).strip()
-            ctype = ctype.replace(" *", "*").replace("* ", "*")
-            params.append((ctype, mm.group(2)))
+            mm = _need(re.match(r"(.*?)(\w+)$", " ".join(p.split())))
+            params.append((mm.group(1).strip().replace(" *", "*").replace("* ", "*"), mm.group(2)))
         funcs.append((m.group(1), params))
     return funcs
 
 
+LAYOUTS = {
+    "int32_t": "INT", "size_t": "LONG", "double": "DOUBLE", "float": "FLOAT",
+    "rm_nufft_complex": "CPLX", "rm_nufft_complex_f32": "CPLX32",
+    "rm_nufft_complex_variance": "CVAR", "rm_nufft_complex_variance_f32": "CVAR32",
+}
+
+
 def layout(ctype):
-    if ctype == "int32_t":
-        return "INT"
-    if ctype == "size_t":
-        return "LONG"
-    if ctype == "double":
-        return "DOUBLE"
-    if ctype == "float":
-        return "FLOAT"
-    if ctype.endswith("*"):
-        return "ADDR"
-    if ctype == "rm_nufft_complex":
-        return "CPLX"
-    if ctype == "rm_nufft_complex_f32":
-        return "CPLX32"
-    if ctype == "rm_nufft_complex_variance":
-        return "CVAR"
-    if ctype == "rm_nufft_complex_variance_f32":
-        return "CVAR32"
-    raise ValueError(ctype)
+    return "ADDR" if ctype.endswith("*") else LAYOUTS[ctype]
 
 
 def descriptors(funcs):
@@ -208,15 +192,11 @@ def _signature(params, T, need_modes):
 
 
 def _checks(params, dim, grid, isbatch):
-    pre = []
-    for t, n in params:
-        if n.startswith("n_") or not t.startswith("const "):
-            continue
-        cap = n[0].upper() + camel(n)[1:]
-        if t.startswith("const rm_nufft_complex"):
-            pre.append(f'            long n{cap} = Native.pairs({camel(n)}, "{n}");')
-        elif t.rstrip("*") in ("const double", "const float"):
-            pre.append(f'            long n{cap} = Native.rows({camel(n)}, {dim}, "{n}");')
+    ins = [(t, n) for t, n in params if t.startswith("const ") and not n.startswith("n_")]
+    pre = [f'            long n{n[0].upper() + camel(n)[1:]} = Native.pairs({camel(n)}, "{n}");'
+           for t, n in ins if t.startswith("const rm_nufft_complex")]
+    pre += [f'            long n{n[0].upper() + camel(n)[1:]} = Native.rows({camel(n)}, {dim}, "{n}");'
+            for t, n in ins if t.rstrip("*") in ("const double", "const float")]
     if grid:
         pre.append(f'            Native.requireLength(shape, {dim}, "shape");')
         pre.append("            long cells = Native.product(shape);")
