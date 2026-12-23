@@ -2,7 +2,7 @@ package Replay;
 
 use strict;
 use warnings;
-use Scalar::Util qw(blessed);
+use Scalar::Util          qw(blessed);
 use Math::RiceMath::Nufft qw();
 
 our $VERSION = '0.0.0';
@@ -64,10 +64,17 @@ sub read_results {
         if ( $f[0] eq 'R' ) {
             my ( $type, $number, $id, $args, $results, $status, $detail ) = @f[ 1 .. 7 ];
             my $name = substr $id, 0, index $id, q{:};
-            push @rows, {
-                type => $type, number => $number, id => $id, args => $args,
-                results => $results, status => $status, detail => $detail, name => $name,
-            };
+            push @rows,
+                {
+                type    => $type,
+                number  => $number,
+                id      => $id,
+                args    => $args,
+                results => $results,
+                status  => $status,
+                detail  => $detail,
+                name    => $name,
+                };
         }
         elsif ( $f[0] eq 'END' ) { $end = $f[1]; }
     }
@@ -80,9 +87,9 @@ sub parse_args {
     my @items = $text eq q{-} ? () : split m{,}xms, $text;
     my ( @args, $list );
     for my $item (@items) {
-        if ( $item =~ /\A n (\d+) \z/xms ) { $list = []; push @args, $list; next }
+        if ( $item =~ /\A n (\d+) \z/xms )   { $list = []; push @args, $list; next }
         if ( $item =~ /\A i (-?\d+) \z/xms ) { push @args, $1; $list = undef; next }
-        if ( defined $list ) { push @{$list}, number_of( $type, $item ) }
+        if ( defined $list )                 { push @{$list}, number_of( $type, $item ) }
         else                 { push @args, number_of( $type, $item ) }
     }
     return \@args;
@@ -123,7 +130,7 @@ sub _dim { my ($name) = @_; return $name =~ /(\d)d/xms ? $1 : 1 }
 
 # Runs the row through the public sub. Gives the flat list of the result numbers.
 sub _call {
-    my ( $row, $args ) = @_;
+    my ( $row, $args )  = @_;
     my ( $name, $type ) = ( $row->{name}, $row->{type} );
     my $call = _fn( $TABLE{$name}{sub}, $type );
     my $eps  = _eps($type);
@@ -159,9 +166,10 @@ sub _call {
         $mode_count = 1;
         $mode_count *= $_ for @{$shape};
     }
-    my $len = $dim == 1
-        ? _fn( 'nufft_scratch_len', $type )->( $mode_count, $eps )
-        : _fn( 'nufft_grid_scratch_len', $type )->( $shape, $eps );
+    my $len
+        = $dim == 1
+        ? _fn( 'nufft_scratch_len',      $type )->( $mode_count, $eps )
+        : _fn( 'nufft_grid_scratch_len', $type )->( $shape,      $eps );
     my $out = _zeros( $kind == 1 ? $mode_count : $count, 2 );
     my @pre = ( $points, $values, ( $dim == 1 ? () : $shape ), $sign, $eps );
     $call->( @pre, $out, _zeros( $len, 2 ) );
@@ -171,9 +179,9 @@ sub _call {
 # Replays one row. Gives { status, detail, results } as text, like the results file.
 sub replay_row {
     my ($row) = @_;
-    my $args = parse_args( $row->{type}, $row->{args} );
-    my @got  = eval { _call( $row, $args ) };
-    my $err  = $@;
+    my $args  = parse_args( $row->{type}, $row->{args} );
+    my @got   = eval { _call( $row, $args ) };
+    my $err   = $@;
     if ( !$err ) {
         my $list = @got ? join q{,}, map { hex_of( $row->{type}, $_ ) } @got : q{-};
         return { status => 0, detail => q{-}, results => $list };
