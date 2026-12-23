@@ -5,6 +5,7 @@ package nufft
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"testing"
 )
@@ -116,7 +117,7 @@ func gridReplay[T Float](t *testing.T, shape []int, eps T) {
 		if typeOne {
 			kind = 1
 		}
-		name := "type" + string(rune('0'+kind)) + "_" + string(rune('0'+dim)) + "d"
+		name := fmt.Sprintf("type%d_%dd", kind, dim)
 		rep := replayFloats(t, name, lineTolerance(eps), gridReplayRun[T](t, dim, typeOne, eps, shape))
 		if rep.ErrorRows != 0 {
 			t.Errorf("%s: error rows %d", name, rep.ErrorRows)
@@ -448,7 +449,6 @@ type gridRejectSetup struct {
 	dim       int
 	typeOne   bool
 	uncertain bool
-	out       []Complex[float64]
 	variance  []ComplexVariance[float64]
 }
 
