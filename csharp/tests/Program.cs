@@ -7,6 +7,7 @@ using RiceMath.Nufft.Tests;
     ("errors", OtherTests.Errors),
     ("threads", OtherTests.Threads),
     ("replay", ReplayTest.Run),
+    ("example", OtherTests.Example),
 ];
 int failed = 0;
 foreach ((string name, Func<string> run) in tests)

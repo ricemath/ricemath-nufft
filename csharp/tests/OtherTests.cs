@@ -110,4 +110,16 @@ internal static class OtherTests
         Check.That(message.Contains(NativeLoader.VariableName, StringComparison.Ordinal) && message.Contains(NativeLoader.FileName, StringComparison.Ordinal), "message: " + message);
         return "loader ok: " + NativeLoader.RuntimeFolder;
     }
+
+    internal static string Example()
+    {
+        double[] modes = Transform.Nufft1([0.0, Math.PI / 2], [1.0, 0.0, 0.0, 1.0], 3, Sign.Plus, 1e-9);
+        string output = string.Concat(Enumerable.Range(0, 3).Select(k =>
+            FormattableString.Invariant($"mode {k - 1}: {Math.Round(modes[2 * k], 6) + 0.0:F6} {Math.Round(modes[2 * k + 1], 6) + 0.0:F6}\n")));
+        string readme = File.ReadAllText(Environment.GetEnvironmentVariable("RICEMATH_NUFFT_README") ?? "csharp/README.md");
+        Match m = Regex.Match(readme, "Output:\\n\\n```\\n(.*?)```", RegexOptions.Singleline);
+        Check.That(m.Success && m.Groups[1].Value.Replace("\r", string.Empty, StringComparison.Ordinal) == output, "README output differs from the example: " + output);
+        Check.That(readme.Contains("<!-- user-page -->", StringComparison.Ordinal), "README lacks the user-page mark");
+        return "example ok";
+    }
 }
