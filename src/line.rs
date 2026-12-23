@@ -127,21 +127,55 @@ fn kernel(distance: f64, width: usize) -> f64 {
     libm::exp(2.3 * real(width) * (libm::sqrt(1.0 - t * t) - 1.0))
 }
 
-/// Fourier integral of the kernel. The sine substitution removes the endpoint root.
-fn response(k: f64, len: usize, width: usize) -> f64 {
-    let half = real(width) / 2.0;
-    let step = core::f64::consts::FRAC_PI_2 / 256.0;
-    let mut sum = 0.0;
-    for j in 0..=256 {
-        let theta = real(j) * step;
-        let (s, c) = libm::sincos(theta);
-        let weight = if j == 0 || j == 256 { 0.5 } else { 1.0 };
-        sum += weight
-            * libm::exp(2.3 * real(width) * (c - 1.0))
-            * c
-            * libm::cos(core::f64::consts::TAU * k * half * s / real(len));
+/// Number of quadrature nodes of the Fourier integral of the kernel, less one.
+const NODE_STEPS: usize = 256;
+
+/// Quadrature nodes of the Fourier integral. They depend only on the kernel width,
+/// so a call computes them once and reuses them for every mode.
+#[derive(Clone, Copy)]
+pub(crate) struct Nodes {
+    /// Half the kernel width.
+    half: f64,
+    /// Sine of each node angle.
+    sines: [f64; NODE_STEPS + 1],
+    /// Weight times exponential times cosine of each node.
+    weights: [f64; NODE_STEPS + 1],
+}
+
+impl Nodes {
+    /// Compute the nodes for one kernel width.
+    pub(crate) fn new(width: usize) -> Self {
+        let half = real(width) / 2.0;
+        let step = core::f64::consts::FRAC_PI_2 / real(NODE_STEPS);
+        let mut sines = [0.0; NODE_STEPS + 1];
+        let mut weights = [0.0; NODE_STEPS + 1];
+        for (j, (sine, weight_to)) in sines.iter_mut().zip(weights.iter_mut()).enumerate() {
+            let theta = real(j) * step;
+            let (s, c) = libm::sincos(theta);
+            let weight = if j == 0 || j == NODE_STEPS { 0.5 } else { 1.0 };
+            *sine = s;
+            *weight_to = weight * libm::exp(2.3 * real(width) * (c - 1.0)) * c;
+        }
+        Self {
+            half,
+            sines,
+            weights,
+        }
     }
-    2.0 * half * step * sum
+}
+
+/// Fourier integral of the kernel. The sine substitution removes the endpoint root.
+pub(crate) fn response(k: f64, len: usize, nodes: &Nodes) -> f64 {
+    let step = core::f64::consts::FRAC_PI_2 / real(NODE_STEPS);
+    // The product TAU * k * half is the same in every node, so it is formed once.
+    // Left to right, it gives the same bits as the product written out in each node.
+    let phase = core::f64::consts::TAU * k * nodes.half;
+    let length = real(len);
+    let mut sum = 0.0;
+    for (&s, &w) in nodes.sines.iter().zip(nodes.weights.iter()) {
+        sum += w * libm::cos(phase * s / length);
+    }
+    2.0 * nodes.half * step * sum
 }
 
 /// Visit the compact support around one periodic point.
@@ -152,10 +186,15 @@ pub(crate) fn stencil<T: Float>(x: T, len: usize, width: usize, mut visit: impl 
     }
     // The reduced position lies within a validated 32-bit grid.
     let center = libm::floor(position);
+    // The wrapped cell is a whole number, so integer arithmetic gives the same index as
+    // the float remainder did. The float remainder is slow in software, so it is not used.
+    let half = i64::try_from(width / 2).unwrap_or(i64::MAX);
+    let period = i64::try_from(len).unwrap_or(i64::MAX);
+    let origin = i64::try_from(float_index(center)).unwrap_or(0) + period - half;
     for offset in 0..=width {
         let cell = center + real(offset) - real(width / 2);
-        let wrapped = (cell + real(len)) % real(len);
-        let index = float_index(wrapped);
+        let wrapped = (origin + i64::try_from(offset).unwrap_or(0)).rem_euclid(period);
+        let index = usize::try_from(wrapped).unwrap_or(0);
         visit(index, T::from_f64(kernel(cell - position, width)));
     }
 }
@@ -207,14 +246,14 @@ pub(crate) fn coefficient<T: Float>(
     grid: &[Complex<T>],
     i: usize,
     middle: usize,
-    width: usize,
+    nodes: &Nodes,
 ) -> Complex<T> {
     let k = real(i) - real(middle);
     let value = grid
         .get(frequency_index(i, middle, grid.len()))
         .copied()
         .unwrap_or(Complex::ZERO);
-    let scale = T::from_f64(1.0 / response(k, grid.len(), width));
+    let scale = T::from_f64(1.0 / response(k, grid.len(), nodes));
     value * Complex::new(scale, T::ZERO)
 }
 
@@ -268,8 +307,9 @@ pub fn nufft1<T: Float>(
         width,
     );
     let middle = out.len() / 2;
+    let nodes = Nodes::new(width);
     for (i, to) in out.iter_mut().enumerate() {
-        *to = coefficient(grid, i, middle, width);
+        *to = coefficient(grid, i, middle, &nodes);
     }
     Ok(())
 }
@@ -284,8 +324,9 @@ pub(crate) fn mode_grid<T: Float>(
 ) {
     grid.fill(Complex::ZERO);
     let len = grid.len();
+    let nodes = Nodes::new(width);
     for i in 0..n {
-        let scale = T::from_f64(1.0 / response(real(i) - real(n / 2), len, width));
+        let scale = T::from_f64(1.0 / response(real(i) - real(n / 2), len, &nodes));
         if let Some(to) = grid.get_mut(frequency_index(i, n / 2, len)) {
             *to = value(i) * Complex::new(scale, T::ZERO);
         }
@@ -522,8 +563,9 @@ pub fn nufft1_u<T: Float>(
         width,
     );
     let middle = out.len() / 2;
+    let nodes = Nodes::new(width);
     for (i, to) in variance.iter_mut().enumerate() {
-        let q = coefficient(grid, 2 * i, 2 * middle, width);
+        let q = coefficient(grid, 2 * i, 2 * middle, &nodes);
         *to = ComplexVariance {
             re: half * (total + q.re),
             im: half * (total - q.re),
@@ -547,7 +589,7 @@ pub fn nufft1_u<T: Float>(
         width,
     );
     for (i, to) in variance.iter_mut().enumerate() {
-        let q = coefficient(grid, 2 * i, 2 * middle, width);
+        let q = coefficient(grid, 2 * i, 2 * middle, &nodes);
         let k = T::from_f64(real(i) - real(middle));
         let factor = half * k * k;
         to.re = to.re + factor * (moved_total - q.re);
@@ -654,4 +696,93 @@ pub(crate) fn cell_of<T: Float>(x: T, len: usize) -> usize {
         position += real(len);
     }
     float_index(libm::floor(position))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Most cells one stencil visits in these tests.
+    #[cfg(test)]
+    const CELLS: usize = 40;
+
+    /// The stencil before the integer index change, kept to compare bits.
+    #[cfg(test)]
+    fn old_stencil<T: Float>(x: T, len: usize, width: usize) -> [(usize, u64); CELLS] {
+        let mut out = [(0, 0); CELLS];
+        let mut position = angle(x) * real(len) / core::f64::consts::TAU;
+        if position < 0.0 {
+            position += real(len);
+        }
+        let center = libm::floor(position);
+        for offset in 0..=width {
+            let cell = center + real(offset) - real(width / 2);
+            let wrapped = (cell + real(len)) % real(len);
+            let index = float_index(wrapped);
+            let weight = T::from_f64(kernel(cell - position, width));
+            if let Some(slot) = out.get_mut(offset) {
+                *slot = (index, weight.to_f64().to_bits());
+            }
+        }
+        out
+    }
+
+    #[cfg(test)]
+    fn new_stencil<T: Float>(x: T, len: usize, width: usize) -> [(usize, u64); CELLS] {
+        let mut out = [(0, 0); CELLS];
+        let mut count = 0;
+        stencil(x, len, width, |i, w| {
+            if let Some(slot) = out.get_mut(count) {
+                *slot = (i, w.to_f64().to_bits());
+            }
+            count += 1;
+        });
+        out
+    }
+
+    /// Edge inputs and a fixed pseudo-random sweep over [-6, 6).
+    #[cfg(test)]
+    fn sample_points() -> [f64; 15 + 200] {
+        let mut v = [0.0; 15 + 200];
+        let edges = [
+            0.0,
+            -0.0,
+            5e-324,
+            -5e-324,
+            1e-300,
+            -1e-300,
+            1.0,
+            -1.0,
+            3.0,
+            -3.0,
+            core::f64::consts::TAU,
+            -core::f64::consts::TAU,
+            1e9,
+            -1e9,
+            2.5e-7,
+        ];
+        v[..15].copy_from_slice(&edges);
+        let mut seed = 987_654_u64;
+        for slot in &mut v[15..] {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            *slot =
+                f64::from(u32::try_from(seed >> 32).unwrap_or(0)) / 4_294_967_296.0 * 12.0 - 6.0;
+        }
+        v
+    }
+
+    #[test]
+    fn stencil_matches_old_bits_f64_and_f32() {
+        for &len in &[8_usize, 64, 1000, 4096] {
+            for &width in &[2_usize, 7, 13, 16] {
+                for &x in &sample_points() {
+                    assert_eq!(new_stencil(x, len, width), old_stencil(x, len, width));
+                    let y = f64::from(<f32 as Float>::from_f64(x));
+                    assert_eq!(new_stencil(y, len, width), old_stencil(y, len, width));
+                    let z = <f32 as Float>::from_f64(x);
+                    assert_eq!(new_stencil(z, len, width), old_stencil(z, len, width));
+                }
+            }
+        }
+    }
 }
