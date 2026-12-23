@@ -10,11 +10,11 @@ rows <- function(name) {
   lines <- lines[!startsWith(lines, "#")][-1]
   parts <- strsplit(lines, "\t", fixed = TRUE)
   parts <- Filter(function(p) p[1] == name, parts)
-  lapply(parts, function(p) list(args = strsplit(p[2], ";", fixed = TRUE)[[1]], value = p[4],
+  lapply(parts, function(p) list(args = head(strsplit(paste0(p[2], ";end"), ";", fixed = TRUE)[[1]], -1), value = p[4],
                                  scale = as.numeric(p[5])))
 }
 nums <- function(text) as.numeric(strsplit(text, ",", fixed = TRUE)[[1]])
-cplx <- function(text) { v <- nums(text); complex(real = v[c(TRUE, FALSE)], imaginary = v[c(FALSE, TRUE)]) }
+cplx <- function(text) { v <- nums(text); v[c(TRUE, FALSE)] + 1i * v[c(FALSE, TRUE)] }
 flat <- function(z) as.vector(rbind(Re(z), Im(z)))
 sgn <- function(a) if (a == "1") 1 else -1
 
@@ -65,8 +65,7 @@ for (prec in c(64L, 32L)) {
       for (r in rows(paste0("type3_", d, "d"))) {
         tg <- matrix(nums(r$args[2]), ncol = d, byrow = TRUE)
         pts <- matrix(nums(r$args[3]), ncol = d, byrow = TRUE)
-        out <- nufft3(pts, complex(real = nums(r$args[4])[c(TRUE, FALSE)],
-                                   imaginary = nums(r$args[4])[c(FALSE, TRUE)]), tg,
+        out <- nufft3(pts, cplx(r$args[4]), tg,
                       sign = sgn(r$args[1]), eps = eps, precision = prec)
         check_close(flat(out), r, eps)
       }
