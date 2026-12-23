@@ -127,21 +127,51 @@ fn kernel(distance: f64, width: usize) -> f64 {
     libm::exp(2.3 * real(width) * (libm::sqrt(1.0 - t * t) - 1.0))
 }
 
-/// Fourier integral of the kernel. The sine substitution removes the endpoint root.
-fn response(k: f64, len: usize, width: usize) -> f64 {
-    let half = real(width) / 2.0;
-    let step = core::f64::consts::FRAC_PI_2 / 256.0;
-    let mut sum = 0.0;
-    for j in 0..=256 {
-        let theta = real(j) * step;
-        let (s, c) = libm::sincos(theta);
-        let weight = if j == 0 || j == 256 { 0.5 } else { 1.0 };
-        sum += weight
-            * libm::exp(2.3 * real(width) * (c - 1.0))
-            * c
-            * libm::cos(core::f64::consts::TAU * k * half * s / real(len));
+/// Number of quadrature nodes of the Fourier integral of the kernel, less one.
+const NODE_STEPS: usize = 256;
+
+/// Quadrature nodes of the Fourier integral. They depend only on the kernel width,
+/// so a call computes them once and reuses them for every mode.
+#[derive(Clone, Copy)]
+pub(crate) struct Nodes {
+    /// Half the kernel width.
+    half: f64,
+    /// Sine of each node angle.
+    sines: [f64; NODE_STEPS + 1],
+    /// Weight times exponential times cosine of each node.
+    weights: [f64; NODE_STEPS + 1],
+}
+
+impl Nodes {
+    /// Compute the nodes for one kernel width.
+    pub(crate) fn new(width: usize) -> Self {
+        let half = real(width) / 2.0;
+        let step = core::f64::consts::FRAC_PI_2 / real(NODE_STEPS);
+        let mut sines = [0.0; NODE_STEPS + 1];
+        let mut weights = [0.0; NODE_STEPS + 1];
+        for (j, (sine, weight_to)) in sines.iter_mut().zip(weights.iter_mut()).enumerate() {
+            let theta = real(j) * step;
+            let (s, c) = libm::sincos(theta);
+            let weight = if j == 0 || j == NODE_STEPS { 0.5 } else { 1.0 };
+            *sine = s;
+            *weight_to = weight * libm::exp(2.3 * real(width) * (c - 1.0)) * c;
+        }
+        Self {
+            half,
+            sines,
+            weights,
+        }
     }
-    2.0 * half * step * sum
+}
+
+/// Fourier integral of the kernel. The sine substitution removes the endpoint root.
+pub(crate) fn response(k: f64, len: usize, nodes: &Nodes) -> f64 {
+    let step = core::f64::consts::FRAC_PI_2 / real(NODE_STEPS);
+    let mut sum = 0.0;
+    for (&s, &w) in nodes.sines.iter().zip(nodes.weights.iter()) {
+        sum += w * libm::cos(core::f64::consts::TAU * k * nodes.half * s / real(len));
+    }
+    2.0 * nodes.half * step * sum
 }
 
 /// Visit the compact support around one periodic point.
@@ -207,14 +237,14 @@ pub(crate) fn coefficient<T: Float>(
     grid: &[Complex<T>],
     i: usize,
     middle: usize,
-    width: usize,
+    nodes: &Nodes,
 ) -> Complex<T> {
     let k = real(i) - real(middle);
     let value = grid
         .get(frequency_index(i, middle, grid.len()))
         .copied()
         .unwrap_or(Complex::ZERO);
-    let scale = T::from_f64(1.0 / response(k, grid.len(), width));
+    let scale = T::from_f64(1.0 / response(k, grid.len(), nodes));
     value * Complex::new(scale, T::ZERO)
 }
 
@@ -268,8 +298,9 @@ pub fn nufft1<T: Float>(
         width,
     );
     let middle = out.len() / 2;
+    let nodes = Nodes::new(width);
     for (i, to) in out.iter_mut().enumerate() {
-        *to = coefficient(grid, i, middle, width);
+        *to = coefficient(grid, i, middle, &nodes);
     }
     Ok(())
 }
@@ -284,8 +315,9 @@ pub(crate) fn mode_grid<T: Float>(
 ) {
     grid.fill(Complex::ZERO);
     let len = grid.len();
+    let nodes = Nodes::new(width);
     for i in 0..n {
-        let scale = T::from_f64(1.0 / response(real(i) - real(n / 2), len, width));
+        let scale = T::from_f64(1.0 / response(real(i) - real(n / 2), len, &nodes));
         if let Some(to) = grid.get_mut(frequency_index(i, n / 2, len)) {
             *to = value(i) * Complex::new(scale, T::ZERO);
         }
@@ -522,8 +554,9 @@ pub fn nufft1_u<T: Float>(
         width,
     );
     let middle = out.len() / 2;
+    let nodes = Nodes::new(width);
     for (i, to) in variance.iter_mut().enumerate() {
-        let q = coefficient(grid, 2 * i, 2 * middle, width);
+        let q = coefficient(grid, 2 * i, 2 * middle, &nodes);
         *to = ComplexVariance {
             re: half * (total + q.re),
             im: half * (total - q.re),
@@ -547,7 +580,7 @@ pub fn nufft1_u<T: Float>(
         width,
     );
     for (i, to) in variance.iter_mut().enumerate() {
-        let q = coefficient(grid, 2 * i, 2 * middle, width);
+        let q = coefficient(grid, 2 * i, 2 * middle, &nodes);
         let k = T::from_f64(real(i) - real(middle));
         let factor = half * k * k;
         to.re = to.re + factor * (moved_total - q.re);
