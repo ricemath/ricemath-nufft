@@ -2,13 +2,20 @@
 
 Use --check to compare the files on disk with the output (no write).
 """
+import importlib.util
 import pathlib
 import re
 import sys
+from itertools import starmap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi/include/ricemath_nufft.h"
 OUT = ROOT / "csharp/src"
+
+_spec = importlib.util.spec_from_file_location("gen_java", pathlib.Path(__file__).resolve().parents[2] / "java/tools/gen_java.py")
+_gen_java = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_gen_java)
+camel = _gen_java.camel
 
 PD = {
     "points": "point rows, in radians", "strengths": "complex strengths, one pair per point",
@@ -18,11 +25,6 @@ PD = {
     "n": "number of modes", "shape": "number of modes on each axis", "sign": "sign of the exponent",
     "eps": "tolerance", "count": "number of vectors", "modeOrder": "order of the modes",
 }
-
-
-def camel(name):
-    parts = name.split("_")
-    return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
 
 
 def pascal(name):
@@ -40,6 +42,7 @@ def parse():
         params = []
         for p in m.group(2).split(","):
             mm = re.match(r"(.*?)(\w+)$", " ".join(p.split()))
+            assert mm is not None
             params.append((mm.group(1).strip().replace(" *", "*").replace("* ", "*"), mm.group(2)))
         funcs.append((m.group(1), params))
     return funcs
@@ -119,102 +122,64 @@ def scratch(name, core, scr, T):
 """
 
 
-def gen_method(name, params):
-    short = name[len("rm_nufft_"):]
-    f32 = short.endswith("_f32")
-    base = short[:-4] if f32 else short
-    u = base.endswith("_u")
-    core = base[:-2] if u else base
-    T = "float" if f32 else "double"
-    if core == "polar":
-        return ""
-    scr = re.match(r"(?:nufft3_scratch_len_(\d)d|grid_scratch_len_(\d)d|scratch_len)$", core)
-    if scr:
-        return scratch(name, core, scr, T)
-    dm = re.match(r"(nudft|nufft)(\d)(?:_direct)?(?:_(\d)d|(_batch))?$", core)
-    kind, typ_s, dim_s, batch = dm.groups()
-    typ, dim, isbatch = int(typ_s), int(dim_s or 1), bool(batch)
-    names = [n for _, n in params]
-    grid = "shape" in names
-    t3 = kind == "nufft" and typ == 3
-    need_modes = typ == 1 and not grid and not t3
-    # signature
+def _sig(params, T, need_modes):
     sig = []
+    simple = {"shape": "ReadOnlySpan<long> shape", "sign_flag": "Sign sign", "mode_order": "ModeOrder modeOrder",
+              "count": "long count", "eps": f"{T} eps"}
     for ctype, pn in params:
         if pn in ("error", "out", "variance", "scratch", "order_buf") or pn.startswith("n_"):
             continue
         if pn in ("sign_flag", "count") and need_modes and "long nModes" not in sig:
             sig.append("long nModes")
-        if pn == "shape":
-            sig.append("ReadOnlySpan<long> shape")
-        elif pn == "sign_flag":
-            sig.append("Sign sign")
-        elif pn == "mode_order":
-            sig.append("ModeOrder modeOrder")
-        elif pn == "count":
-            sig.append("long count")
-        elif pn == "eps":
-            sig.append(f"{T} eps")
+        if pn in simple:
+            sig.append(simple[pn])
         elif "*" in ctype:
             sig.append(f"ReadOnlySpan<{T}> {camel(pn)}")
         else:
             raise ValueError(pn)
+    return sig
+
+
+def _input_pre(ins, dim):
     pre = []
-    ins = [(t, n) for t, n in params if t.startswith("const ") and not n.startswith("n_") and n != "shape"]
     for t, n in ins:
         loc = "n" + up(camel(n))
         if t.startswith("const rm_nufft_complex"):
             pre.append(f'        long {loc} = Native.Pairs({camel(n)}, "{n}");')
         else:
             pre.append(f'        long {loc} = Native.Rows({camel(n)}, {dim}, "{n}");')
-    if need_modes:
-        pre.append('        Native.NonNegative(nModes, "nModes");')
-    if grid:
-        pre.append(f'        nuint[] shapeArray = Native.Shape(shape, {dim}, "shape");')
-        pre.append("        long cells = Native.Product(shape);")
-    if isbatch:
-        pre.append('        Native.RequirePositive(count, "count");')
+    return pre
+
+
+def _sizes(typ, grid, t3, isbatch, pre):
     if t3:
-        outn = varn = "nTargets"
-        m = None
-    elif typ == 1:
-        outn, varn, m = ("cells", "cells", "cells") if grid else (
-            ("checked(nModes * count)", "nModes", "nModes") if isbatch else ("nModes", "nModes", "nModes"))
+        return "nTargets", "nTargets", None
+    if typ == 1:
+        if grid:
+            return "cells", "cells", "cells"
+        return ("checked(nModes * count)" if isbatch else "nModes"), "nModes", "nModes"
+    if grid:
+        return "nPoints", "nPoints", "cells"
+    if isbatch:
+        pre.append('        Native.RequireDivisible(nModes, count, "modes");')
+        pre.append("        long modesPerVector = nModes / count;")
+        return "checked(nPoints * count)", "nPoints", "modesPerVector"
+    return "nPoints", "nPoints", "nModes"
+
+
+def _scratch_pre(grid, t3, dim, u, m):
+    if grid:
+        sl = f"GridScratchLen{dim}D(shape, eps)"
+    elif t3:
+        sl = f"Nufft3ScratchLen{dim}D(points, targets, eps)"
     else:
-        if grid:
-            outn, varn, m = "nPoints", "nPoints", "cells"
-        elif isbatch:
-            pre.append('        Native.RequireDivisible(nModes, count, "modes");')
-            pre.append("        long modesPerVector = nModes / count;")
-            outn, varn, m = "checked(nPoints * count)", "nPoints", "modesPerVector"
-        else:
-            outn, varn, m = "nPoints", "nPoints", "nModes"
-    pre.append(f"        {T}[] result = new {T}[checked(2 * {outn})];")
-    if u:
-        pre.append(f"        {T}[] variances = new {T}[checked(3 * {varn})];")
-    if "scratch" in names:
-        f32s = "_f32" if f32 else ""
-        if grid:
-            sl = f"Native.{pascal('grid_scratch_len_' + str(dim) + 'd')}Fn" and f"GridScratchLen{dim}D(shape, eps)"
-        elif t3:
-            sl = f"Nufft3ScratchLen{dim}D(points, targets, eps)"
-        else:
-            sl = f"ScratchLen({'checked(2 * ' + m + ' + 1)' if u else m}, eps)"
-        pre.append(f"        long nScratch = {sl};")
-        pre.append(f"        {T}[] scratch = new {T}[checked(2 * nScratch)];")
-    if "order_buf" in names:
-        pre.append("        nuint[] orderBuf = new nuint[nPoints];")
-    pre.append("        NativeError err = default;")
-    # call
-    fixed_map = {}
-    for t, n in ins:
-        fixed_map[n] = "s" + up(camel(n))
-    fixed_decl = [f"{T}* {fixed_map[n]} = {camel(n)}" for _, n in ins]
-    fixed_decl.append(f"{T}* pResult = result")
-    if u:
-        fixed_decl.append(f"{T}* pVariances = variances")
-    if "scratch" in names:
-        fixed_decl.append(f"{T}* pScratch = scratch")
+        sl = f"ScratchLen({f'checked(2 * {m} + 1)' if u else m}, eps)"
+    return [f"        long nScratch = {sl};"]
+
+
+def _call_args(params, ins, names, sizes):
+    outn, varn = sizes
+    fixed_map = {n: "s" + up(camel(n)) for _, n in ins}
     fixed_fixed = {"error": "&err", "sign_flag": "(int)sign", "mode_order": "(int)modeOrder",
                    "count": "(nuint)count", "eps": "eps", "shape": "pShape", "out": "pResult",
                    "variance": "pVariances", "scratch": "pScratch", "order_buf": "pOrder",
@@ -230,20 +195,68 @@ def gen_method(name, params):
             args.append("(nuint)n" + up(camel(pn[2:])))
         else:
             raise ValueError(pn)
-    nested = []
-    if grid:
-        nested.append("fixed (nuint* pShape = shapeArray)")
-    if "order_buf" in names:
-        nested.append("fixed (nuint* pOrder = orderBuf)")
-    call = f"Native.Check(Native.{name}({', '.join(args)}), &err);"
+    return args
+
+
+def _fixed_lines(T, ins, names, u, grid, call):
+    decls = [f"{'s' + up(camel(n))} = {camel(n)}" for _, n in ins]
+    decls.append("pResult = result")
+    if u:
+        decls.append("pVariances = variances")
+    if "scratch" in names:
+        decls.append("pScratch = scratch")
     ind = "        "
-    lines = [f"{ind}fixed ({'; '.join(fixed_decl) if False else ', '.join(fixed_decl).replace(f'{T}* ', '', 0)})"]
-    # one fixed statement per pointer type: use a single list of declarators
-    decls = [d.split(" ", 1)[1] for d in fixed_decl]
     lines = [f"{ind}fixed ({T}* {', '.join(decls)})"]
-    for nst in nested:
-        lines.append(f"{ind}{nst}")
-    lines += [f"{ind}{{", f"{ind}    {call}", f"{ind}}}"]
+    if grid:
+        lines.append(f"{ind}fixed (nuint* pShape = shapeArray)")
+    if "order_buf" in names:
+        lines.append(f"{ind}fixed (nuint* pOrder = orderBuf)")
+    return lines + [f"{ind}{{", f"{ind}    {call}", f"{ind}}}"]
+
+
+def gen_method(name, params):
+    short = name[len("rm_nufft_"):]
+    f32 = short.endswith("_f32")
+    base = short[:-4] if f32 else short
+    u = base.endswith("_u")
+    core = base[:-2] if u else base
+    T = "float" if f32 else "double"
+    if core == "polar":
+        return ""
+    scr = re.match(r"(?:nufft3_scratch_len_(\d)d|grid_scratch_len_(\d)d|scratch_len)$", core)
+    if scr:
+        return scratch(name, core, scr, T)
+    dm = re.match(r"(nudft|nufft)(\d)(?:_direct)?(?:_(\d)d|(_batch))?$", core)
+    if dm is None:
+        raise ValueError(core)
+    kind, typ_s, dim_s, batch = dm.groups()
+    typ, dim, isbatch = int(typ_s), int(dim_s or 1), bool(batch)
+    names = [n for _, n in params]
+    grid = "shape" in names
+    t3 = kind == "nufft" and typ == 3
+    sig = _sig(params, T, typ == 1 and not grid and not t3)
+    ins = [(t, n) for t, n in params if t.startswith("const ") and not n.startswith("n_") and n != "shape"]
+    pre = _input_pre(ins, dim)
+    if typ == 1 and not grid and not t3:
+        pre.append('        Native.NonNegative(nModes, "nModes");')
+    if grid:
+        pre.append(f'        nuint[] shapeArray = Native.Shape(shape, {dim}, "shape");')
+        pre.append("        long cells = Native.Product(shape);")
+    if isbatch:
+        pre.append('        Native.RequirePositive(count, "count");')
+    outn, varn, m = _sizes(typ, grid, t3, isbatch, pre)
+    pre.append(f"        {T}[] result = new {T}[checked(2 * {outn})];")
+    if u:
+        pre.append(f"        {T}[] variances = new {T}[checked(3 * {varn})];")
+    if "scratch" in names:
+        pre += _scratch_pre(grid, t3, dim, u, m)
+        pre.append(f"        {T}[] scratch = new {T}[checked(2 * nScratch)];")
+    if "order_buf" in names:
+        pre.append("        nuint[] orderBuf = new nuint[nPoints];")
+    pre.append("        NativeError err = default;")
+    args = _call_args(params, ins, names, (outn, varn))
+    call = f"Native.Check(Native.{name}({', '.join(args)}), &err);"
+    lines = _fixed_lines(T, ins, names, u, grid, call)
     ret = ("WithVarianceF32" if f32 else "WithVariance") if u else f"{T}[]"
     ret_expr = f"new {ret}(result, variances)" if u else "result"
     pdoc = "".join(f"    /// <param name=\"{x.split()[-1]}\">{PD[x.split()[-1]]}</param>\n" for x in sig)
@@ -274,7 +287,7 @@ namespace RiceMath.Nufft;
 /// </summary>
 public static unsafe partial class Transform
 {"""
-    body = "".join(gen_method(n, p) for n, p in funcs)
+    body = "".join(starmap(gen_method, funcs))
     return head + body.rstrip("\n") + "\n}\n"
 
 
