@@ -114,7 +114,7 @@ static int read_numbers(XLOPER12 *arg, double **out, size_t *count)
     XLOPER12 coerced;
     XLOPER12 want;
     XLOPER12 *src = arg;
-    XLOPER12 one;
+    XLOPER12 one[1];
     const XLOPER12 *cells = NULL;
     size_t n = 0;
     bool owned = false;
@@ -139,8 +139,8 @@ static int read_numbers(XLOPER12 *arg, double **out, size_t *count)
         type = coerced.xltype & xltypeMask;
     }
     if (type == xltypeNum) {
-        one = *src;
-        cells = &one;
+        one[0] = *src;
+        cells = one;
         n = 1;
     } else if (type == xltypeMulti && src->val.array.rows > 0 && src->val.array.columns > 0 &&
                src->val.array.lparray != NULL) {
@@ -485,12 +485,9 @@ static const udf_row udf_rows[] = {
 /* Write a counted string. A string of more than 255 characters is refused. */
 static bool put_counted(XCHAR *dst, size_t capacity, const char *text)
 {
-    size_t len = 0;
-    while (text[len] != '\0') {
-        if (len >= XLL_STR_MAX) {
-            return false;
-        }
-        len++;
+    size_t len = strlen(text);
+    if (len > XLL_STR_MAX) {
+        return false;
     }
     if (len + 1U > capacity) {
         return false;
