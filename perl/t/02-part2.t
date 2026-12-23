@@ -196,7 +196,7 @@ sub digest {
 my $generate = grep { $_ eq 'generate' } @ARGV;
 for my $name ( sort keys %CASE ) {
     for my $f32 ( 0, 1 ) {
-        for my $i ( 0 .. $#SETS ) {
+        for my $i ( 0 .. $#INPUTS ) {
             my $key = join q{:}, $name, $f32 ? 'f32' : 'f64', $i;
             my @got = $CASE{$name}->( $INPUTS[$i], $f32 );
             my $sum = $name eq 'nufft_scratch_len' ? md5_hex("@got") : digest( $f32, @got );
