@@ -1,4 +1,4 @@
-"""Find and load the C library. The wheel holds it next to this file."""
+"""Find and load the C library. The wheel holds it in the _lib folder next to this file."""
 
 from __future__ import annotations
 
@@ -17,9 +17,9 @@ def _names() -> list[str]:
 
 
 def load() -> ctypes.CDLL:
-    """Load the library: RICEMATH_NUFFT_LIB, then the package folder, then the build folders."""
+    """Load the library: the _lib folder, then RICEMATH_NUFFT_LIB, then the package folder, then the build folders."""
     here = Path(__file__).resolve().parent
-    found: list[Path] = []
+    found: list[Path] = [here / "_lib" / name for name in _names()]
     env = os.environ.get("RICEMATH_NUFFT_LIB")
     if env:
         found.append(Path(env))
