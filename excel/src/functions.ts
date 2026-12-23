@@ -108,13 +108,16 @@ export function nufftScratchLen(n: number, eps: number): number | string {
   return length <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(length) : length.toString();
 }
 
-function opts(sign_: number, eps: number, stdDev?: Range): Options {
+function opts(sign_: number, eps: number, stdDev?: Range, pointStdDev?: Range): Options {
   const base: Options = { sign: sign(sign_), eps };
   if (stdDev === undefined) {
     return base;
   }
   const sd = flat(stdDev);
-  return { ...base, stdDev: sd.length === 1 ? (sd[0] ?? Number.NaN) : sd };
+  const std = sd.length === 1 ? (sd[0] ?? Number.NaN) : sd;
+  return pointStdDev === undefined
+    ? { ...base, stdDev: std }
+    : { ...base, stdDev: std, pointStdDev: flat(pointStdDev) };
 }
 
 function table(result: Values | UncertainResult): number[][] {
@@ -191,6 +194,7 @@ export function nudft2Direct(points: Range, modes: Range, sign_: number): number
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
  * @param out The number of modes, a whole number from 0 through 4294967295.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per result: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft1U(
@@ -200,6 +204,7 @@ export function nufft1U(
   sign_: number,
   eps: number,
   out: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
     call(() =>
@@ -207,7 +212,7 @@ export function nufft1U(
         flat(points),
         flat(strengths),
         whole("out", out, 4294967295),
-        opts(sign_, eps, stdDev),
+        opts(sign_, eps, stdDev, pointStdDev),
       ),
     ),
   );
@@ -221,6 +226,7 @@ export function nufft1U(
  * @param std_dev The standard deviation of the strengths or modes: one cell, or real and imaginary parts.
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per result: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft2U(
@@ -229,9 +235,12 @@ export function nufft2U(
   stdDev: Range,
   sign_: number,
   eps: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
-    call(() => engine().f64.nufft2(flat(points), flat(modes), opts(sign_, eps, stdDev))),
+    call(() =>
+      engine().f64.nufft2(flat(points), flat(modes), opts(sign_, eps, stdDev, pointStdDev)),
+    ),
   );
 }
 
@@ -278,6 +287,7 @@ export function nufft12d(
  * @param std_dev The standard deviation of the strengths or modes: one cell, or real and imaginary parts.
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per result: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft12dU(
@@ -287,10 +297,16 @@ export function nufft12dU(
   stdDev: Range,
   sign_: number,
   eps: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
     call(() =>
-      engine().f64.nufft12d(flat(points), flat(strengths), flat(shape), opts(sign_, eps, stdDev)),
+      engine().f64.nufft12d(
+        flat(points),
+        flat(strengths),
+        flat(shape),
+        opts(sign_, eps, stdDev, pointStdDev),
+      ),
     ),
   );
 }
@@ -326,6 +342,7 @@ export function nufft22d(
  * @param std_dev The standard deviation of the strengths or modes: one cell, or real and imaginary parts.
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per result: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft22dU(
@@ -335,10 +352,16 @@ export function nufft22dU(
   stdDev: Range,
   sign_: number,
   eps: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
     call(() =>
-      engine().f64.nufft22d(flat(points), flat(modes), flat(shape), opts(sign_, eps, stdDev)),
+      engine().f64.nufft22d(
+        flat(points),
+        flat(modes),
+        flat(shape),
+        opts(sign_, eps, stdDev, pointStdDev),
+      ),
     ),
   );
 }
@@ -374,6 +397,7 @@ export function nufft13d(
  * @param std_dev The standard deviation of the strengths or modes: one cell, or real and imaginary parts.
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per result: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft13dU(
@@ -383,10 +407,16 @@ export function nufft13dU(
   stdDev: Range,
   sign_: number,
   eps: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
     call(() =>
-      engine().f64.nufft13d(flat(points), flat(strengths), flat(shape), opts(sign_, eps, stdDev)),
+      engine().f64.nufft13d(
+        flat(points),
+        flat(strengths),
+        flat(shape),
+        opts(sign_, eps, stdDev, pointStdDev),
+      ),
     ),
   );
 }
@@ -422,6 +452,7 @@ export function nufft23d(
  * @param std_dev The standard deviation of the strengths or modes: one cell, or real and imaginary parts.
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per result: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft23dU(
@@ -431,10 +462,16 @@ export function nufft23dU(
   stdDev: Range,
   sign_: number,
   eps: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
     call(() =>
-      engine().f64.nufft23d(flat(points), flat(modes), flat(shape), opts(sign_, eps, stdDev)),
+      engine().f64.nufft23d(
+        flat(points),
+        flat(modes),
+        flat(shape),
+        opts(sign_, eps, stdDev, pointStdDev),
+      ),
     ),
   );
 }
@@ -624,6 +661,7 @@ export function nufft3(
  * @param dimension The number of dimensions: 1, 2 or 3.
  * @param sign The sign of the exponent: -1 or 1.
  * @param eps The relative tolerance, a number above 0.
+ * @param point_std_dev Optional. The standard deviation of the point positions, one value per coordinate of each point.
  * @returns One row per target: real, imaginary, variance of real, variance of imaginary, covariance.
  */
 export function nufft3U(
@@ -634,6 +672,7 @@ export function nufft3U(
   dimension: number,
   sign_: number,
   eps: number,
+  pointStdDev?: Range,
 ): number[][] {
   return table(
     call(() =>
@@ -642,7 +681,7 @@ export function nufft3U(
         flat(strengths),
         flat(targets),
         whole("dimension", dimension, 3),
-        opts(sign_, eps, stdDev),
+        opts(sign_, eps, stdDev, pointStdDev),
       ),
     ),
   );

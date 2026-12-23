@@ -72,9 +72,10 @@ function run(r: Row): { custom: number[]; direct: number[]; want: number[] } {
     const points = list(r.args[1] ?? "");
     const strengths = list(r.args[2] ?? "");
     const sd = list(r.args[3] ?? "");
-    const opts: Options = { sign: 1, eps: EPS, stdDev: sd };
+    const psd = list(r.args[4] ?? "");
+    const opts: Options = { sign: 1, eps: EPS, stdDev: sd, pointStdDev: psd };
     const direct = wrapper.nufft1(points, strengths, n, opts);
-    const custom = fn.nufft1U(column(points), pairRows(strengths), row1(sd), 1, EPS, n);
+    const custom = fn.nufft1U(column(points), pairRows(strengths), row1(sd), 1, EPS, n, row1(psd));
     return {
       custom: custom.flatMap((x) => x.slice(2)),
       direct: Array.from(direct.variance),
