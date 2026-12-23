@@ -14,7 +14,7 @@ rows <- function(name) {
                                  scale = as.numeric(p[5])))
 }
 nums <- function(text) as.numeric(strsplit(text, ",", fixed = TRUE)[[1]])
-cplx <- function(text) { v <- nums(text); v[c(TRUE, FALSE)] + 1i * v[c(FALSE, TRUE)] }
+cplx <- function(text) { v <- nums(text); v[seq_along(v) %% 2 == 1] + 1i * v[seq_along(v) %% 2 == 0] }
 flat <- function(z) as.vector(rbind(Re(z), Im(z)))
 sgn <- function(a) if (a == "1") 1 else -1
 
