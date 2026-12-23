@@ -763,7 +763,7 @@ mod tests {
         ];
         v[..15].copy_from_slice(&edges);
         let mut seed = 987_654_u64;
-        for slot in v[15..].iter_mut() {
+        for slot in &mut v[15..] {
             seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
             *slot =
                 f64::from(u32::try_from(seed >> 32).unwrap_or(0)) / 4_294_967_296.0 * 12.0 - 6.0;
@@ -777,9 +777,9 @@ mod tests {
             for &width in &[2_usize, 7, 13, 16] {
                 for &x in &sample_points() {
                     assert_eq!(new_stencil(x, len, width), old_stencil(x, len, width));
-                    let y = f64::from(x as f32);
+                    let y = f64::from(<f32 as Float>::from_f64(x));
                     assert_eq!(new_stencil(y, len, width), old_stencil(y, len, width));
-                    let z = x as f32;
+                    let z = <f32 as Float>::from_f64(x);
                     assert_eq!(new_stencil(z, len, width), old_stencil(z, len, width));
                 }
             }
