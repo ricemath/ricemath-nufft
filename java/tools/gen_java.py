@@ -10,20 +10,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi/include/ricemath_nufft.h"
 OUT = ROOT / "java/src/main/java/com/ricemath/nufft"
 
-
 PD = {
-    "points": "point rows, in radians",
-    "strengths": "complex strengths, one pair per point",
-    "modes": "complex modes, one pair per mode",
+    "points": "point rows, in radians", "strengths": "complex strengths, one pair per point",
+    "modes": "complex modes, one pair per mode", "targets": "target frequency rows",
     "stdStrengths": "standard deviations of the complex values, as pairs",
-    "stdPoints": "standard deviations of the point coordinates",
-    "targets": "target frequency rows",
-    "nModes": "number of modes",
-    "shape": "number of modes on each axis",
-    "sign": "sign of the exponent",
-    "eps": "tolerance",
-    "count": "number of vectors",
-    "modeOrder": "order of the modes",
+    "stdPoints": "standard deviations of the point coordinates", "nModes": "number of modes",
+    "shape": "number of modes on each axis", "sign": "sign of the exponent", "eps": "tolerance",
+    "count": "number of vectors", "modeOrder": "order of the modes",
 }
 
 
@@ -77,8 +70,7 @@ def descriptors(funcs):
     for name, params in funcs:
         args = ", ".join("Layouts." + layout(t) for t, _ in params)
         lines.append(f'        m.put("{name}", FunctionDescriptor.of(Layouts.INT, {args}));')
-    lines += ["        return m;", "    }", "}", ""]
-    return "\n".join(lines)
+    return "\n".join(lines + ["        return m;", "    }", "}", ""])
 
 
 def _need(match):
@@ -163,23 +155,17 @@ def _scratch(name, core, scr, T, L):
 """
 
 
-JAVA_PARAM = {
-    "shape": "long[] shape",
-    "sign_flag": "Sign sign",
-    "mode_order": "ModeOrder modeOrder",
-    "count": "long count",
-}
+JAVA_PARAM = {"shape": "long[] shape", "sign_flag": "Sign sign",
+              "mode_order": "ModeOrder modeOrder", "count": "long count"}
 
 
 def _signature(params, T, need_modes):
     sig = []
-    inserted = False
     for ctype, pn in params:
         if pn in ("error", "out", "variance", "scratch", "order_buf") or pn.startswith("n_"):
             continue
-        if pn in ("sign_flag", "count") and need_modes and not inserted:
+        if pn in ("sign_flag", "count") and need_modes and "long nModes" not in sig:
             sig.append("long nModes")
-            inserted = True
         if pn in JAVA_PARAM:
             sig.append(JAVA_PARAM[pn])
         elif pn == "eps":
@@ -198,15 +184,14 @@ def _checks(params, dim, grid, isbatch):
     pre += [f'            long n{n[0].upper() + camel(n)[1:]} = Native.rows({camel(n)}, {dim}, "{n}");'
             for t, n in ins if t.rstrip("*") in ("const double", "const float")]
     if grid:
-        pre.append(f'            Native.requireLength(shape, {dim}, "shape");')
-        pre.append("            long cells = Native.product(shape);")
+        pre += [f'            Native.requireLength(shape, {dim}, "shape");',
+                "            long cells = Native.product(shape);"]
     if isbatch:
         pre.append('            Native.requirePositive(count, "count");')
     return pre
 
 
 def _sizes(typ, t3, grid, isbatch, pre):
-    """Returns the names of the output size, the variance size and the mode count."""
     if t3:
         return "nTargets", "nTargets", None
     if typ == 1:
@@ -218,15 +203,14 @@ def _sizes(typ, t3, grid, isbatch, pre):
     if grid:
         return "nPoints", "nPoints", "cells"
     if isbatch:
-        pre.append('            Native.requireDivisible(nModes, count, "modes");')
-        pre.append("            long mPer = nModes / count;")
+        pre += ['            Native.requireDivisible(nModes, count, "modes");',
+                "            long mPer = nModes / count;"]
         return "nPoints * count", "nPoints", "mPer"
     return "nPoints", "nPoints", "nModes"
 
 
 def _scratch_seg(ctx, m):
-    f32s = "_f32" if ctx["f32"] else ""
-    dim = ctx["dim"]
+    f32s, dim = "_f32" if ctx["f32"] else "", ctx["dim"]
     if ctx["grid"]:
         return f'            long nScratch = Native.scratchLen(a, "rm_nufft_grid_scratch_len_{dim}d{f32s}", sShape, eps);'
     if ctx["t3"]:
@@ -237,8 +221,7 @@ def _scratch_seg(ctx, m):
 
 
 def _segments(ctx, params, outn, varn, m):
-    L = ctx["L"]
-    es = ctx["es"]
+    L, es = ctx["L"], ctx["es"]
     seg = []
     for ctype, pn in params:
         if ctype.startswith("const ") and "*" in ctype and pn != "shape":
@@ -248,11 +231,10 @@ def _segments(ctx, params, outn, varn, m):
     seg.append(f"            MemorySegment out = a.allocate(Native.bytes({outn}, {2 * es}), 8);")
     if ctx["u"]:
         seg.append(f"            MemorySegment variance = a.allocate(Native.bytes({varn}, {3 * es}), 8);")
-    names = [n for _, n in params]
-    if "scratch" in names:
+    if "scratch" in [n for _, n in params]:
         seg.append(_scratch_seg(ctx, m))
         seg.append(f"            MemorySegment scratch = a.allocate(Native.bytes(nScratch, {2 * es}), 8);")
-    if "order_buf" in names:
+    if "order_buf" in [n for _, n in params]:
         seg.append("            MemorySegment orderBuf = a.allocate(Native.bytes(nPoints, 8), 8);")
     seg.append("            MemorySegment err = Native.errorSegment(a);")
     return seg
@@ -261,8 +243,7 @@ def _segments(ctx, params, outn, varn, m):
 FIXED_ARG = {
     "error": "err", "sign_flag": "sign.code", "mode_order": "modeOrder.code", "count": "count",
     "eps": "eps", "shape": "sShape", "out": "out", "variance": "variance", "scratch": "scratch",
-    "order_buf": "orderBuf", "n_scratch": "nScratch", "n_order": "nPoints",
-}
+    "order_buf": "orderBuf", "n_scratch": "nScratch", "n_order": "nPoints"}
 
 
 def _call_args(params, outn, varn):
@@ -284,9 +265,7 @@ def gen_method(name, params):
     base = short[:-4] if f32 else short
     u = base.endswith("_u")
     core = base[:-2] if u else base
-    T = "float" if f32 else "double"
-    L = "FLOAT" if f32 else "DOUBLE"
-    es = 4 if f32 else 8
+    T, L, es = ("float", "FLOAT", 4) if f32 else ("double", "DOUBLE", 8)
     if core == "polar":
         return _polar(name, f32, T, L, es)
     scr = re.match(r"(?:nufft3_scratch_len_(\d)d|grid_scratch_len_(\d)d|scratch_len)$", core)
@@ -294,9 +273,7 @@ def gen_method(name, params):
         return _scratch(name, core, scr, T, L)
     dm = _need(re.match(r"(nudft|nufft)(\d)(?:_direct)?(?:_(\d)d|(_batch))?$", core))
     kind, typ_s, dim_s, batch = dm.groups()
-    typ = int(typ_s)
-    dim = int(dim_s) if dim_s else 1
-    isbatch = bool(batch)
+    typ, dim, isbatch = int(typ_s), int(dim_s or 1), bool(batch)
     grid = "shape" in [n for _, n in params]
     t3 = kind == "nufft" and typ == 3
     sig = _signature(params, T, typ == 1 and not grid and not t3)
@@ -356,16 +333,15 @@ public final class Nufft {
 def main():
     funcs = parse()
     files = {"Descriptors.java": descriptors(funcs), "Nufft.java": nufft(funcs)}
-    bad = False
+    check = "--check" in sys.argv
+    stale = [OUT / fn for fn, text in files.items()
+             if check and (not (OUT / fn).exists() or (OUT / fn).read_text(encoding="utf-8") != text)]
+    for path in stale:
+        print(f"{path} differs from the generator output")
     for fn, text in files.items():
-        path = OUT / fn
-        if "--check" in sys.argv:
-            if not path.exists() or path.read_text(encoding="utf-8") != text:
-                print(f"{path} differs from the generator output")
-                bad = True
-        else:
-            path.write_text(text, encoding="utf-8")
-    sys.exit(1 if bad else 0)
+        if not check:
+            (OUT / fn).write_text(text, encoding="utf-8")
+    sys.exit(1 if stale else 0)
 
 
 main()
