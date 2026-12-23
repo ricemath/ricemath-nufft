@@ -404,7 +404,7 @@ func Nufft1U[T Float](
 	var moved T
 	for j, c := range strengths {
 		p := deviation(stdDev.Points, j)
-		moved += T(T(p*p)*T(T(c.Re*c.Re)+T(c.Im*c.Im)))
+		moved += T(T(p*p) * T(T(c.Re*c.Re)+T(c.Im*c.Im)))
 	}
 	spread(points, func(j int) Complex[T] {
 		p, c := deviation(stdDev.Points, j), strengths[j]
@@ -421,9 +421,9 @@ func positionVariance[T Float](variance []ComplexVariance[T], grid []Complex[T],
 		q := coefficient(grid, 2*i, 2*middle, n)
 		k := fromF64[T](asFloat(i) - asFloat(middle))
 		factor := T(T(half*k) * k)
-		variance[i].Re += T(factor*T(moved-q.Re))
-		variance[i].Im += T(factor*T(moved+q.Re))
-		variance[i].Covariance -= T(factor*q.Im)
+		variance[i].Re += T(factor * T(moved-q.Re))
+		variance[i].Im += T(factor * T(moved+q.Re))
+		variance[i].Covariance -= T(factor * q.Im)
 	}
 }
 
@@ -471,9 +471,9 @@ func Nufft2U[T Float](
 	for j, x := range points {
 		p := deviation(stdDev.Points, j)
 		d := interpolate(x, grid, width).Mul(NewComplex(p, 0))
-		variance[j].Re += T(d.Re*d.Re)
-		variance[j].Im += T(d.Im*d.Im)
-		variance[j].Covariance += T(d.Re*d.Im)
+		variance[j].Re += T(d.Re * d.Re)
+		variance[j].Im += T(d.Im * d.Im)
+		variance[j].Covariance += T(d.Re * d.Im)
 	}
 	return nil
 }
