@@ -130,7 +130,8 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
             lines.extend(
                 (
                     f"    size_t n_{name} = 0;",
-                    f'    const {ctype} *{name} = rm_real_in({p}, {d}, {flag}, &n_{name}, "{name}");',
+                    f"    const {ctype} *{name} = rm_real_in("
+                    f'{p}, {d}, {flag}, &n_{name}, "{name}");',
                 )
             )
         elif name in ("strengths", "modes", "std_strengths"):
@@ -228,7 +229,12 @@ def table_text(bound: list, version: str) -> tuple:
             (f"static void {fn}(int nrhs, mxArray *plhs[], const mxArray *prhs[])", "{")
         )
         if base == "polar":
-            out.extend(("    rm_expect_args(nrhs, 2);", f"    rm_polar_call(prhs, plhs, {1 if f32 else 0});"))
+            out.extend(
+                (
+                    "    rm_expect_args(nrhs, 2);",
+                    f"    rm_polar_call(prhs, plhs, {1 if f32 else 0});",
+                )
+            )
         else:
             out.extend(glue(cname, base, args, f32=f32))
         out.extend(("}", ""))
