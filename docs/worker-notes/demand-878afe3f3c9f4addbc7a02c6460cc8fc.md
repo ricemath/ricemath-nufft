@@ -13,3 +13,4 @@ Edited call helper (2-output form). Next: test_errors.m, test_replay.m, run octa
 - 2026-12-23T22:43:33Z launcher: no commit for 60 s; 905 s elapsed. Files changed so far: docs/worker-notes/demand-878afe3f3c9f4addbc7a02c6460cc8fc.md, matlab/src/ricemath_nufft_call.m, matlab/tests/test_errors.m, matlab/tests/test_replay.m.
 - 2026-12-23T22:44:33Z launcher: no commit for 60 s; 965 s elapsed. Files changed so far: docs/worker-notes/demand-878afe3f3c9f4addbc7a02c6460cc8fc.md, matlab/src/ricemath_nufft_call.m, matlab/tests/test_errors.m, matlab/tests/test_replay.m.
 - 2026-12-23T22:45:33Z launcher: no commit for 60 s; 1026 s elapsed. Files changed so far: docs/worker-notes/demand-878afe3f3c9f4addbc7a02c6460cc8fc.md, matlab/src/ricemath_nufft_call.m, matlab/tests/test_errors.m, matlab/tests/test_replay.m.
+Gate green; replay 128 lines, 0 differences, 8.2 s Octave replay.
