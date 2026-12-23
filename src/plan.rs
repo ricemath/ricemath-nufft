@@ -1,9 +1,8 @@
 //! Plans: the points are sorted into grid cells one time, then used for many vectors.
 
 use crate::line::{
-    cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid, nufft1_u,
-    Nodes,
-    nufft2_u, output_len, stencil, work,
+    Nodes, cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid,
+    nufft1_u, nufft2_u, output_len, stencil, work,
 };
 use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
 

@@ -974,9 +974,9 @@ pub fn nufft2_3d_u<T: Float>(
 
 /// Tensor kernel operations and strided Fourier sums.
 mod kernel {
-    use crate::{Complex, Float, Sign, fft};
     /// The quadrature nodes of the Fourier integral, shared with the one-dimensional code.
     pub(super) use crate::line::{Nodes, response};
+    use crate::{Complex, Float, Sign, fft};
     /// An index as a real number. Length validation bounds all indices to 32 bits.
     pub(super) fn real(i: usize) -> f64 {
         f64::from(u32::try_from(i).unwrap_or(u32::MAX))

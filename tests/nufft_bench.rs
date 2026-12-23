@@ -1,7 +1,7 @@
 //! Timing of the type 1 transform. Run by hand with
 //! `cargo test --release --test nufft_bench -- --ignored --nocapture`.
 //! It asserts nothing about time.
-use ricemath_nufft::{Complex, Sign, nufft1, nufft_scratch_len};
+use ricemath_nufft::{Complex, Sign, nufft_scratch_len, nufft1};
 use std::time::Instant;
 
 #[test]
@@ -25,7 +25,15 @@ fn nufft1_time() {
         let runs = 5;
         let start = Instant::now();
         for _ in 0..runs {
-            nufft1(&points, &strengths, Sign::Plus, 1e-6, &mut out, &mut scratch).expect("nufft1");
+            nufft1(
+                &points,
+                &strengths,
+                Sign::Plus,
+                1e-6,
+                &mut out,
+                &mut scratch,
+            )
+            .expect("nufft1");
         }
         let per_call = start.elapsed().as_secs_f64() / f64::from(runs);
         println!("nufft1 points={points_n} modes={modes} seconds_per_call={per_call:.6}");
