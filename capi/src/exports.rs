@@ -467,16 +467,7 @@ macro_rules! grid_exports {
                 let variance = wr!(variance, n_variance, "variance");
                 let scratch = wr!(scratch, n_scratch, "scratch");
                 let s = sign(sign_flag)?;
-                ricemath_nufft::$f2_u(
-                    points,
-                    modes,
-                    shape,
-                    sd,
-                    s,
-                    eps,
-                    (out, variance),
-                    scratch,
-                )?;
+                ricemath_nufft::$f2_u(points, modes, shape, sd, s, eps, (out, variance), scratch)?;
                 Ok(())
             })();
             done!(r, error)
@@ -769,9 +760,7 @@ macro_rules! batch_exports {
                     order: wr!(order_buf, n_order, "order"),
                     scratch: wr!(scratch, n_scratch, "scratch"),
                 };
-                ricemath_nufft::nufft2_batch_u(
-                    points, modes, sd, setup, out, variance, memory,
-                )?;
+                ricemath_nufft::nufft2_batch_u(points, modes, sd, setup, out, variance, memory)?;
                 Ok(())
             })();
             done!(r, error)
@@ -779,17 +768,139 @@ macro_rules! batch_exports {
     };
 }
 
-line_exports!(f64, 1, rm_nufft_nudft1_direct, rm_nufft_nudft1_direct_u, rm_nufft_nudft2_direct, rm_nufft_scratch_len, rm_nufft_nufft1, rm_nufft_nufft2, rm_nufft_nufft1_u, rm_nufft_nufft2_u, rm_nufft_polar);
-line_exports!(f32, 1, rm_nufft_nudft1_direct_f32, rm_nufft_nudft1_direct_u_f32, rm_nufft_nudft2_direct_f32, rm_nufft_scratch_len_f32, rm_nufft_nufft1_f32, rm_nufft_nufft2_f32, rm_nufft_nufft1_u_f32, rm_nufft_nufft2_u_f32, rm_nufft_polar_f32);
-grid_exports!(f64, 2, rm_nufft_grid_scratch_len_2d, rm_nufft_nufft1_2d, rm_nufft_nufft2_2d, rm_nufft_nufft1_2d_u, rm_nufft_nufft2_2d_u, nufft1_2d, nufft2_2d, nufft1_2d_u, nufft2_2d_u);
-grid_exports!(f32, 2, rm_nufft_grid_scratch_len_2d_f32, rm_nufft_nufft1_2d_f32, rm_nufft_nufft2_2d_f32, rm_nufft_nufft1_2d_u_f32, rm_nufft_nufft2_2d_u_f32, nufft1_2d, nufft2_2d, nufft1_2d_u, nufft2_2d_u);
-grid_exports!(f64, 3, rm_nufft_grid_scratch_len_3d, rm_nufft_nufft1_3d, rm_nufft_nufft2_3d, rm_nufft_nufft1_3d_u, rm_nufft_nufft2_3d_u, nufft1_3d, nufft2_3d, nufft1_3d_u, nufft2_3d_u);
-grid_exports!(f32, 3, rm_nufft_grid_scratch_len_3d_f32, rm_nufft_nufft1_3d_f32, rm_nufft_nufft2_3d_f32, rm_nufft_nufft1_3d_u_f32, rm_nufft_nufft2_3d_u_f32, nufft1_3d, nufft2_3d, nufft1_3d_u, nufft2_3d_u);
-targets_exports!(f64, 1, rm_nufft_nufft3_scratch_len_1d, rm_nufft_nufft3_1d, rm_nufft_nufft3_1d_u);
-targets_exports!(f32, 1, rm_nufft_nufft3_scratch_len_1d_f32, rm_nufft_nufft3_1d_f32, rm_nufft_nufft3_1d_u_f32);
-targets_exports!(f64, 2, rm_nufft_nufft3_scratch_len_2d, rm_nufft_nufft3_2d, rm_nufft_nufft3_2d_u);
-targets_exports!(f32, 2, rm_nufft_nufft3_scratch_len_2d_f32, rm_nufft_nufft3_2d_f32, rm_nufft_nufft3_2d_u_f32);
-targets_exports!(f64, 3, rm_nufft_nufft3_scratch_len_3d, rm_nufft_nufft3_3d, rm_nufft_nufft3_3d_u);
-targets_exports!(f32, 3, rm_nufft_nufft3_scratch_len_3d_f32, rm_nufft_nufft3_3d_f32, rm_nufft_nufft3_3d_u_f32);
-batch_exports!(f64, 1, rm_nufft_nufft1_batch, rm_nufft_nufft2_batch, rm_nufft_nufft1_batch_u, rm_nufft_nufft2_batch_u);
-batch_exports!(f32, 1, rm_nufft_nufft1_batch_f32, rm_nufft_nufft2_batch_f32, rm_nufft_nufft1_batch_u_f32, rm_nufft_nufft2_batch_u_f32);
+line_exports!(
+    f64,
+    1,
+    rm_nufft_nudft1_direct,
+    rm_nufft_nudft1_direct_u,
+    rm_nufft_nudft2_direct,
+    rm_nufft_scratch_len,
+    rm_nufft_nufft1,
+    rm_nufft_nufft2,
+    rm_nufft_nufft1_u,
+    rm_nufft_nufft2_u,
+    rm_nufft_polar
+);
+line_exports!(
+    f32,
+    1,
+    rm_nufft_nudft1_direct_f32,
+    rm_nufft_nudft1_direct_u_f32,
+    rm_nufft_nudft2_direct_f32,
+    rm_nufft_scratch_len_f32,
+    rm_nufft_nufft1_f32,
+    rm_nufft_nufft2_f32,
+    rm_nufft_nufft1_u_f32,
+    rm_nufft_nufft2_u_f32,
+    rm_nufft_polar_f32
+);
+grid_exports!(
+    f64,
+    2,
+    rm_nufft_grid_scratch_len_2d,
+    rm_nufft_nufft1_2d,
+    rm_nufft_nufft2_2d,
+    rm_nufft_nufft1_2d_u,
+    rm_nufft_nufft2_2d_u,
+    nufft1_2d,
+    nufft2_2d,
+    nufft1_2d_u,
+    nufft2_2d_u
+);
+grid_exports!(
+    f32,
+    2,
+    rm_nufft_grid_scratch_len_2d_f32,
+    rm_nufft_nufft1_2d_f32,
+    rm_nufft_nufft2_2d_f32,
+    rm_nufft_nufft1_2d_u_f32,
+    rm_nufft_nufft2_2d_u_f32,
+    nufft1_2d,
+    nufft2_2d,
+    nufft1_2d_u,
+    nufft2_2d_u
+);
+grid_exports!(
+    f64,
+    3,
+    rm_nufft_grid_scratch_len_3d,
+    rm_nufft_nufft1_3d,
+    rm_nufft_nufft2_3d,
+    rm_nufft_nufft1_3d_u,
+    rm_nufft_nufft2_3d_u,
+    nufft1_3d,
+    nufft2_3d,
+    nufft1_3d_u,
+    nufft2_3d_u
+);
+grid_exports!(
+    f32,
+    3,
+    rm_nufft_grid_scratch_len_3d_f32,
+    rm_nufft_nufft1_3d_f32,
+    rm_nufft_nufft2_3d_f32,
+    rm_nufft_nufft1_3d_u_f32,
+    rm_nufft_nufft2_3d_u_f32,
+    nufft1_3d,
+    nufft2_3d,
+    nufft1_3d_u,
+    nufft2_3d_u
+);
+targets_exports!(
+    f64,
+    1,
+    rm_nufft_nufft3_scratch_len_1d,
+    rm_nufft_nufft3_1d,
+    rm_nufft_nufft3_1d_u
+);
+targets_exports!(
+    f32,
+    1,
+    rm_nufft_nufft3_scratch_len_1d_f32,
+    rm_nufft_nufft3_1d_f32,
+    rm_nufft_nufft3_1d_u_f32
+);
+targets_exports!(
+    f64,
+    2,
+    rm_nufft_nufft3_scratch_len_2d,
+    rm_nufft_nufft3_2d,
+    rm_nufft_nufft3_2d_u
+);
+targets_exports!(
+    f32,
+    2,
+    rm_nufft_nufft3_scratch_len_2d_f32,
+    rm_nufft_nufft3_2d_f32,
+    rm_nufft_nufft3_2d_u_f32
+);
+targets_exports!(
+    f64,
+    3,
+    rm_nufft_nufft3_scratch_len_3d,
+    rm_nufft_nufft3_3d,
+    rm_nufft_nufft3_3d_u
+);
+targets_exports!(
+    f32,
+    3,
+    rm_nufft_nufft3_scratch_len_3d_f32,
+    rm_nufft_nufft3_3d_f32,
+    rm_nufft_nufft3_3d_u_f32
+);
+batch_exports!(
+    f64,
+    1,
+    rm_nufft_nufft1_batch,
+    rm_nufft_nufft2_batch,
+    rm_nufft_nufft1_batch_u,
+    rm_nufft_nufft2_batch_u
+);
+batch_exports!(
+    f32,
+    1,
+    rm_nufft_nufft1_batch_f32,
+    rm_nufft_nufft2_batch_f32,
+    rm_nufft_nufft1_batch_u_f32,
+    rm_nufft_nufft2_batch_u_f32
+);

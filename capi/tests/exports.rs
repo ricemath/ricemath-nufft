@@ -55,17 +55,44 @@ fn fixtures_replay_with_the_same_bits() {
             let points = common::list::<f64>(r.args[2]);
             let values = complex(r.args[3]);
             let len = if name == "type1_1d" { n } else { points.len() };
-            let mut scratch = vec![Complex::ZERO; ricemath_nufft::nufft_scratch_len(n, eps).unwrap()];
+            let mut scratch =
+                vec![Complex::ZERO; ricemath_nufft::nufft_scratch_len(n, eps).unwrap()];
             let mut want = vec![Complex::ZERO; len];
             let mut got = vec![Complex::ZERO; len];
             let mut e = blank();
             let status = unsafe {
                 if name == "type1_1d" {
-                    ricemath_nufft::nufft1(&points, &values, sign, eps, &mut want, &mut scratch).unwrap();
-                    rm_nufft_nufft1(points.as_ptr(), points.len(), values.as_ptr(), values.len(), flag, eps, got.as_mut_ptr(), got.len(), scratch.as_mut_ptr(), scratch.len(), &mut e)
+                    ricemath_nufft::nufft1(&points, &values, sign, eps, &mut want, &mut scratch)
+                        .unwrap();
+                    rm_nufft_nufft1(
+                        points.as_ptr(),
+                        points.len(),
+                        values.as_ptr(),
+                        values.len(),
+                        flag,
+                        eps,
+                        got.as_mut_ptr(),
+                        got.len(),
+                        scratch.as_mut_ptr(),
+                        scratch.len(),
+                        &mut e,
+                    )
                 } else {
-                    ricemath_nufft::nufft2(&points, &values, sign, eps, &mut want, &mut scratch).unwrap();
-                    rm_nufft_nufft2(points.as_ptr(), points.len(), values.as_ptr(), values.len(), flag, eps, got.as_mut_ptr(), got.len(), scratch.as_mut_ptr(), scratch.len(), &mut e)
+                    ricemath_nufft::nufft2(&points, &values, sign, eps, &mut want, &mut scratch)
+                        .unwrap();
+                    rm_nufft_nufft2(
+                        points.as_ptr(),
+                        points.len(),
+                        values.as_ptr(),
+                        values.len(),
+                        flag,
+                        eps,
+                        got.as_mut_ptr(),
+                        got.len(),
+                        scratch.as_mut_ptr(),
+                        scratch.len(),
+                        &mut e,
+                    )
                 }
             };
             assert_eq!(status, 0);
@@ -85,15 +112,49 @@ fn f32_and_uncertainty_functions_match_rust() {
     let mut wv = [ComplexVariance::ZERO; 9];
     let mut gv = wv;
     let mut scratch = vec![Complex::ZERO; ricemath_nufft::nufft_scratch_len(19, 1e-5_f32).unwrap()];
-    let s = InputStdDev { strengths: &std, points: &[0.0] };
-    ricemath_nufft::nufft1_u(&points, &strengths, s, Sign::Plus, 1e-5, &mut want, &mut wv, &mut scratch).unwrap();
+    let s = InputStdDev {
+        strengths: &std,
+        points: &[0.0],
+    };
+    ricemath_nufft::nufft1_u(
+        &points,
+        &strengths,
+        s,
+        Sign::Plus,
+        1e-5,
+        &mut want,
+        &mut wv,
+        &mut scratch,
+    )
+    .unwrap();
     let zero = 0.0_f32;
     let status = unsafe {
-        rm_nufft_nufft1_u_f32(points.as_ptr(), 3, strengths.as_ptr(), 3, std.as_ptr(), 1, &zero, 1, 1, 1e-5, got.as_mut_ptr(), 9, gv.as_mut_ptr(), 9, scratch.as_mut_ptr(), scratch.len(), null_mut())
+        rm_nufft_nufft1_u_f32(
+            points.as_ptr(),
+            3,
+            strengths.as_ptr(),
+            3,
+            std.as_ptr(),
+            1,
+            &zero,
+            1,
+            1,
+            1e-5,
+            got.as_mut_ptr(),
+            9,
+            gv.as_mut_ptr(),
+            9,
+            scratch.as_mut_ptr(),
+            scratch.len(),
+            null_mut(),
+        )
     };
     assert_eq!(status, 0);
     for (a, b) in got.iter().zip(want) {
-        assert_eq!((a.re.to_bits(), a.im.to_bits()), (b.re.to_bits(), b.im.to_bits()));
+        assert_eq!(
+            (a.re.to_bits(), a.im.to_bits()),
+            (b.re.to_bits(), b.im.to_bits())
+        );
     }
     for (a, b) in gv.iter().zip(wv) {
         assert_eq!(a.re.to_bits(), b.re.to_bits());
@@ -107,9 +168,7 @@ fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
     let strengths = [Complex::new(1.0, 0.0)];
     let mut out = [Complex::new(7.0, 7.0); 3];
     let mut e = blank();
-    let status = unsafe {
-        rm_nudft_null(&mut out, points.as_ptr(), strengths.as_ptr(), &mut e)
-    };
+    let status = unsafe { rm_nudft_null(&mut out, points.as_ptr(), strengths.as_ptr(), &mut e) };
     assert_eq!(status, 4);
     assert_eq!((e.kind, text(&e.name)), (4, "strengths".to_string()));
     assert_eq!(out, [Complex::new(7.0, 7.0); 3]);
@@ -117,23 +176,61 @@ fn null_pointer_and_bad_std_dev_give_status_and_leave_outputs() {
     let bad = [Complex::new(-1.0, 0.0)];
     let mut var = [ComplexVariance::ZERO; 3];
     let status = unsafe {
-        rm_nufft_nudft1_direct_u(points.as_ptr(), 1, strengths.as_ptr(), 1, bad.as_ptr(), 1, null(), 0, 1, out.as_mut_ptr(), 3, var.as_mut_ptr(), 3, &mut e)
+        rm_nufft_nudft1_direct_u(
+            points.as_ptr(),
+            1,
+            strengths.as_ptr(),
+            1,
+            bad.as_ptr(),
+            1,
+            null(),
+            0,
+            1,
+            out.as_mut_ptr(),
+            3,
+            var.as_mut_ptr(),
+            3,
+            &mut e,
+        )
     };
     assert_eq!(status, 1);
     assert_eq!(text(&e.name), "std_dev");
     assert_eq!(out, [Complex::new(7.0, 7.0); 3]);
 
     let status = unsafe {
-        rm_nufft_nudft1_direct(points.as_ptr(), 1, strengths.as_ptr(), 2, 1, out.as_mut_ptr(), 3, &mut e)
+        rm_nufft_nudft1_direct(
+            points.as_ptr(),
+            1,
+            strengths.as_ptr(),
+            2,
+            1,
+            out.as_mut_ptr(),
+            3,
+            &mut e,
+        )
     };
     assert_eq!((status, e.expected, e.found), (2, 1, 2));
     let status = unsafe {
-        rm_nufft_nudft1_direct(points.as_ptr(), 1, strengths.as_ptr(), 1, 9, out.as_mut_ptr(), 3, null_mut())
+        rm_nufft_nudft1_direct(
+            points.as_ptr(),
+            1,
+            strengths.as_ptr(),
+            1,
+            9,
+            out.as_mut_ptr(),
+            3,
+            null_mut(),
+        )
     };
     assert_eq!(status, 1);
 }
 
-unsafe fn rm_nudft_null(out: &mut [Complex<f64>; 3], points: *const f64, _s: *const Complex<f64>, e: &mut RmNufftError) -> i32 {
+unsafe fn rm_nudft_null(
+    out: &mut [Complex<f64>; 3],
+    points: *const f64,
+    _s: *const Complex<f64>,
+    e: &mut RmNufftError,
+) -> i32 {
     unsafe { rm_nufft_nudft1_direct(points, 1, null(), 1, 1, out.as_mut_ptr(), 3, e) }
 }
 
@@ -149,7 +246,16 @@ fn four_threads_give_the_same_bits() {
                 for _ in 0..200 {
                     let mut got = [Complex::ZERO; 5];
                     let status = unsafe {
-                        rm_nufft_nudft1_direct(points.as_ptr(), 3, strengths.as_ptr(), 3, 1, got.as_mut_ptr(), 5, null_mut())
+                        rm_nufft_nudft1_direct(
+                            points.as_ptr(),
+                            3,
+                            strengths.as_ptr(),
+                            3,
+                            1,
+                            got.as_mut_ptr(),
+                            5,
+                            null_mut(),
+                        )
                     };
                     assert_eq!(status, 0);
                     assert_eq!(bits(&got), bits(&want));
@@ -163,16 +269,31 @@ fn four_threads_give_the_same_bits() {
 fn each_public_function_has_a_c_export() {
     let header = std::fs::read_to_string("include/ricemath_nufft.h").unwrap();
     let map = [
-        ("nudft1_direct", "nudft1_direct"), ("nudft1_direct_u", "nudft1_direct_u"),
-        ("nudft2_direct", "nudft2_direct"), ("nufft_scratch_len", "scratch_len"),
-        ("nufft1", "nufft1"), ("nufft2", "nufft2"), ("nufft1_u", "nufft1_u"), ("nufft2_u", "nufft2_u"),
-        ("polar", "polar"), ("nufft_grid_scratch_len", "grid_scratch_len_2d"),
-        ("nufft1_2d", "nufft1_2d"), ("nufft2_2d", "nufft2_2d"), ("nufft1_2d_u", "nufft1_2d_u"),
-        ("nufft2_2d_u", "nufft2_2d_u"), ("nufft1_3d", "nufft1_3d"), ("nufft2_3d", "nufft2_3d"),
-        ("nufft1_3d_u", "nufft1_3d_u"), ("nufft2_3d_u", "nufft2_3d_u"),
-        ("nufft3", "nufft3_1d"), ("nufft3_u", "nufft3_1d_u"), ("nufft3_scratch_len", "nufft3_scratch_len_1d"),
-        ("nufft1_batch", "nufft1_batch"), ("nufft2_batch", "nufft2_batch"),
-        ("nufft1_batch_u", "nufft1_batch_u"), ("nufft2_batch_u", "nufft2_batch_u"),
+        ("nudft1_direct", "nudft1_direct"),
+        ("nudft1_direct_u", "nudft1_direct_u"),
+        ("nudft2_direct", "nudft2_direct"),
+        ("nufft_scratch_len", "scratch_len"),
+        ("nufft1", "nufft1"),
+        ("nufft2", "nufft2"),
+        ("nufft1_u", "nufft1_u"),
+        ("nufft2_u", "nufft2_u"),
+        ("polar", "polar"),
+        ("nufft_grid_scratch_len", "grid_scratch_len_2d"),
+        ("nufft1_2d", "nufft1_2d"),
+        ("nufft2_2d", "nufft2_2d"),
+        ("nufft1_2d_u", "nufft1_2d_u"),
+        ("nufft2_2d_u", "nufft2_2d_u"),
+        ("nufft1_3d", "nufft1_3d"),
+        ("nufft2_3d", "nufft2_3d"),
+        ("nufft1_3d_u", "nufft1_3d_u"),
+        ("nufft2_3d_u", "nufft2_3d_u"),
+        ("nufft3", "nufft3_1d"),
+        ("nufft3_u", "nufft3_1d_u"),
+        ("nufft3_scratch_len", "nufft3_scratch_len_1d"),
+        ("nufft1_batch", "nufft1_batch"),
+        ("nufft2_batch", "nufft2_batch"),
+        ("nufft1_batch_u", "nufft1_batch_u"),
+        ("nufft2_batch_u", "nufft2_batch_u"),
     ];
     let mut found = Vec::new();
     for file in std::fs::read_dir("../src").unwrap() {
@@ -183,7 +304,10 @@ fn each_public_function_has_a_c_export() {
         }
     }
     for name in &found {
-        let (_, export) = map.iter().find(|(r, _)| r == name).unwrap_or_else(|| panic!("no export for {name}"));
+        let (_, export) = map
+            .iter()
+            .find(|(r, _)| r == name)
+            .unwrap_or_else(|| panic!("no export for {name}"));
         for suffix in ["", "_f32"] {
             let decl = format!(" rm_nufft_{export}{suffix}(");
             assert!(header.contains(&decl), "missing {decl}");
