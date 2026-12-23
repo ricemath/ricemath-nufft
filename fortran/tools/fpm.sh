@@ -5,6 +5,6 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 lib="${RM_NUFFT_LIBDIR:-$root/target/release}"
 export RM_NUFFT_FIXTURES="${RM_NUFFT_FIXTURES:-$root/tests/fixtures/values.tsv}"
-export FPM_LDFLAGS="-L$lib -lricemath_nufft_capi -ldl -lpthread -lm"
+export FPM_LDFLAGS="-Wl,--no-as-needed -L$lib -lricemath_nufft_capi -Wl,-rpath,$lib -ldl -lpthread -lm"
 cd "$root/fortran"
 exec fpm "$@"

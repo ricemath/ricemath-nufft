@@ -98,6 +98,14 @@ if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testth
   RM_NUFFT_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$R_WORK/lib" Rscript -e 'library(testthat); library(ricemathnufft); test_dir("r/tests/testthat", package = "ricemathnufft", load_package = "installed", stop_on_failure = TRUE)'
 fi
 
+step "Fortran binding: generated sources, fpm build, fixture replay"
+command -v gfortran >/dev/null 2>&1 || { echo "FAILED: gfortran is not installed; the Fortran step cannot run"; exit 1; }
+command -v fpm >/dev/null 2>&1 || { echo "FAILED: fpm is not installed; the Fortran step cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I fortran/tools/gen_fortran.py
+git diff --exit-code -- fortran/src
+bash fortran/tools/fpm.sh test
+
 step "Java binding: generated sources, javac -Werror, tests, javadoc"
 command -v javac >/dev/null 2>&1 || { echo "FAILED: javac is not installed; the Java steps cannot run"; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "FAILED: java is not installed; the Java steps cannot run"; exit 1; }
