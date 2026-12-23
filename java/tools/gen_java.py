@@ -5,6 +5,7 @@ Use --check to compare the files on disk with the output (no write).
 import pathlib
 import re
 import sys
+from itertools import starmap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HEADER = ROOT / "capi/include/ricemath_nufft.h"
@@ -222,10 +223,10 @@ def _scratch_seg(ctx, m):
 
 def _segments(ctx, params, outn, varn, m):
     L, es = ctx["L"], ctx["es"]
-    seg = []
-    for ctype, pn in params:
-        if ctype.startswith("const ") and "*" in ctype and pn != "shape":
-            seg.append(f"            MemorySegment s{camel(pn)[0].upper() + camel(pn)[1:]} = a.allocateFrom(ValueLayout.JAVA_{L}, {camel(pn)});")
+    seg = [
+        f"            MemorySegment s{camel(pn)[0].upper() + camel(pn)[1:]} = a.allocateFrom(ValueLayout.JAVA_{L}, {camel(pn)});"
+        for ctype, pn in params
+        if ctype.startswith("const ") and "*" in ctype and pn != "shape"]
     if ctx["grid"]:
         seg.append("            MemorySegment sShape = a.allocateFrom(ValueLayout.JAVA_LONG, shape);")
     seg.append(f"            MemorySegment out = a.allocate(Native.bytes({outn}, {2 * es}), 8);")
@@ -247,7 +248,7 @@ FIXED_ARG = {
 
 
 def _call_args(params, outn, varn):
-    fixed = dict(FIXED_ARG, n_out=outn, n_variance=varn)
+    fixed = FIXED_ARG | {"n_out": outn, "n_variance": varn}
     args = []
     for _, pn in params:
         if pn in fixed:
@@ -326,7 +327,7 @@ public final class Nufft {
     private Nufft() {
     }
 """
-    body = "".join(gen_method(n, p) for n, p in funcs)
+    body = "".join(starmap(gen_method, funcs))
     return head + body + "}\n"
 
 
