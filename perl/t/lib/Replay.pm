@@ -76,7 +76,7 @@ sub parse_args {
     my @items = $text eq q{-} ? () : split /,/xms, $text;
     my ( @args, $list );
     for my $item (@items) {
-        if ( $item =~ /\A n (\d+) \z/xms ) { $list = [] ; push @args, $list; next }
+        if ( $item =~ /\A n (\d+) \z/xms ) { $list = []; push @args, $list; next }
         if ( $item =~ /\A i (-?\d+) \z/xms ) { push @args, $1; $list = undef; next }
         if ( defined $list ) { push @{$list}, number_of( $type, $item ) }
         else                 { push @args, number_of( $type, $item ) }
@@ -136,14 +136,14 @@ sub _call {
             $points, _pairs($strengths), { strengths => _pairs($sd_s), points => $sd_p },
             1, $eps, $out, $var, $scratch
         );
-        return map {@{$_}} @{$out}, @{$var};
+        return map { @{$_} } @{$out}, @{$var};
     }
     my ( $sign, $extra, $first, $second ) = @{$args};
     if ( $name eq 'type3_1d' ) {
         my $len = _fn( 'nufft3_scratch_len', $type )->( $first, $extra, $eps );
         my ( $out, $scratch ) = ( _zeros( scalar @{$extra}, 2 ), _zeros( $len, 2 ) );
         $call->( $first, _pairs($second), $extra, $sign, $eps, $out, $scratch );
-        return map {@{$_}} @{$out};
+        return map { @{$_} } @{$out};
     }
     my $kind  = $name =~ /\Atype(\d)/xms ? $1 : 0;
     my $count = @{$first} / $dim;
@@ -161,7 +161,7 @@ sub _call {
     my $out = _zeros( $kind == 1 ? $mode_count : $count, 2 );
     my @pre = ( $points, $values, ( $dim == 1 ? () : $shape ), $sign, $eps );
     $call->( @pre, $out, _zeros( $len, 2 ) );
-    return map {@{$_}} @{$out};
+    return map { @{$_} } @{$out};
 }
 
 # Replays one row. Gives { status, detail, results } as text, like the results file.

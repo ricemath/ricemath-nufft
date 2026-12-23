@@ -30,11 +30,11 @@ is( scalar @rows, $file->{end}, 'the count of R lines equals END' );
 my %by_name;
 $by_name{ $_->{name} }++ for @rows;
 my @bound = Replay::names_bound();
-for my $name ( sort ( @bound, @Replay::MISSING ) ) {
+for my $name ( sort( @bound, @Replay::MISSING ) ) {
     ok( $by_name{$name}, "the function $name has a line" );
 }
 is( [ sort keys %by_name ],
-    [ sort ( @bound, @Replay::MISSING ) ],
+    [ sort( @bound, @Replay::MISSING ) ],
     'the file has no function outside the table and the missing list' );
 
 # The functions of the C library that the dist does not bind; the test fails when this changes.
