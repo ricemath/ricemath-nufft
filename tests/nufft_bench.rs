@@ -4,6 +4,8 @@
 use ricemath_nufft::{Complex, Sign, nufft_scratch_len, nufft1};
 use std::time::Instant;
 
+// The random generator maps 53 bits to [0, 1); the cast is exact there.
+#[allow(clippy::cast_precision_loss)]
 #[test]
 #[ignore = "timing by hand only"]
 fn nufft1_time() {
