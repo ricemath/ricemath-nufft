@@ -7,3 +7,4 @@ Makefile.PL
 MANIFEST
 t/00-dist.t
 t/02-part2.t
+t/03-part3.t
