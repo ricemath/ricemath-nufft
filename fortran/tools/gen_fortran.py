@@ -82,7 +82,7 @@ def raw():
                 o.append(f"      {ft}, value :: {nm}")
             elif ty == "rm_nufft_error":
                 o.append(f"      {ft}, intent(inout) :: {nm}")
-            elif nm == "out_len":
+            elif nm == "out_len" or ty.startswith("rm_nufft_polar_value"):
                 o.append(f"      {ft}, intent(out) :: {nm}")
             else:
                 o.append(f"      {ft}, intent({'in' if const else 'inout'}) :: {nm}(*)")
@@ -191,6 +191,7 @@ def wrapper(prec, kind, t, d):
               "    deallocate(shp); allocate(shp(size(shape))); shp = int(shape, c_size_t)"]
     L.append("    unc = present(std_strengths) .or. present(std_points) .or. present(variance)"
              if unc_ok else "    unc = .false.")
+    blk = len(L)
     L += ["    if (unc) then",
           "      deallocate(zs, zp, var)",
           f"      allocate(zs(max(size({valname}), 1)), zp(max(size(points), 1)))",
@@ -213,6 +214,8 @@ def wrapper(prec, kind, t, d):
     L += [f"      allocate(var(3, max({nv}, 1)))",
           "      var = 0",
           "    end if"]
+    if not unc_ok:
+        del L[blk:]
     if kind == "line":
         modes = "size(out)" if t == 1 else "size(modes)"
         L += [f"    block",

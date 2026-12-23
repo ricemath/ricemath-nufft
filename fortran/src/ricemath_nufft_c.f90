@@ -247,7 +247,7 @@ module ricemath_nufft_c
       integer(c_int32_t) :: status
       type(rm_nufft_complex), value :: val
       type(rm_nufft_complex_variance), value :: variance
-      type(rm_nufft_polar_value), intent(inout) :: out(*)
+      type(rm_nufft_polar_value), intent(out) :: out
       type(rm_nufft_error), intent(inout) :: error
     end function rm_nufft_polar
 
@@ -395,7 +395,7 @@ module ricemath_nufft_c
       integer(c_int32_t) :: status
       type(rm_nufft_complex_f32), value :: val
       type(rm_nufft_complex_variance_f32), value :: variance
-      type(rm_nufft_polar_value_f32), intent(inout) :: out(*)
+      type(rm_nufft_polar_value_f32), intent(out) :: out
       type(rm_nufft_error), intent(inout) :: error
     end function rm_nufft_polar_f32
 

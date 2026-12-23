@@ -295,25 +295,6 @@ contains
     npt = int(size(points), c_size_t)
     nval = int(size(modes), c_size_t)
     unc = .false.
-    if (unc) then
-      deallocate(zs, zp, var)
-      allocate(zs(max(size(modes), 1)), zp(max(size(points), 1)))
-      zs = 0; zp = 0
-      if (present(std_strengths)) then
-        if (size(std_strengths) /= size(modes)) then
-          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(modes), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
-        end if
-        zs(1:size(std_strengths)) = std_strengths
-      end if
-      if (present(std_points)) then
-        if (size(std_points) /= size(points)) then
-          call fail(err, RM_NUFFT_LENGTH, 'point_std_dev', 'length must fit the points', int(size(points), c_int64_t), int(size(std_points), c_int64_t)); go to 900
-        end if
-        zp(1:size(std_points)) = reshape(std_points, [size(std_points)])
-      end if
-      allocate(var(3, max(size(out), 1)))
-      var = 0
-    end if
     if (nscr > 0) then
       deallocate(scratch); allocate(scratch(nscr))
     end if
@@ -353,25 +334,6 @@ contains
     npt = int(size(points), c_size_t)
     nval = int(size(modes), c_size_t)
     unc = .false.
-    if (unc) then
-      deallocate(zs, zp, var)
-      allocate(zs(max(size(modes), 1)), zp(max(size(points), 1)))
-      zs = 0; zp = 0
-      if (present(std_strengths)) then
-        if (size(std_strengths) /= size(modes)) then
-          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', int(size(modes), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900
-        end if
-        zs(1:size(std_strengths)) = std_strengths
-      end if
-      if (present(std_points)) then
-        if (size(std_points) /= size(points)) then
-          call fail(err, RM_NUFFT_LENGTH, 'point_std_dev', 'length must fit the points', int(size(points), c_int64_t), int(size(std_points), c_int64_t)); go to 900
-        end if
-        zp(1:size(std_points)) = reshape(std_points, [size(std_points)])
-      end if
-      allocate(var(3, max(size(out), 1)))
-      var = 0
-    end if
     if (nscr > 0) then
       deallocate(scratch); allocate(scratch(nscr))
     end if
