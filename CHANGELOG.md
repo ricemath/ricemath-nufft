@@ -14,3 +14,7 @@
 - Add a private radix-two FFT, kernel quadrature and `nudft2_direct`.
 
 - Seed: `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`, the error type, the fixtures and the gate.
+
+- Add the WebAssembly crate and `@ricemath/nufft` ES module with TypeScript types.
+- Bind the transforms, scratch lengths, plans, batches and polar uncertainty helper.
+- Check Node fixtures, native Rust value bits, input errors and buffer release in the gate.
