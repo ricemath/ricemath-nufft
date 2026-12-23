@@ -1,2 +1,3 @@
 Copy pinned c-release.yml with nufft names, add test, c-api.md section, changelog. Windows aarch64 absent from template; ci-template.md needs fetch (NEEDS_INPUT.json).
 - 2026-12-23T10:10:21Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/sources/ci-template/c-release.yml, docs/worker-notes/demand-c506fafad3ae473e9bfc62a0ca22fb26.md, tests/c_release.rs.
+- 2026-12-23T10:11:22Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/sources/ci-template/c-release.yml, docs/worker-notes/demand-c506fafad3ae473e9bfc62a0ca22fb26.md, tests/c_release.rs.
