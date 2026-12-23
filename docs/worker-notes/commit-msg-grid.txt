@@ -1,3 +1,0 @@
-NUFFT-GO-4-GRID: Go grid transforms with fixture replays and Rust test ports
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
