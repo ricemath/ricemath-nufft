@@ -25,7 +25,7 @@ check_close <- function(got, row, eps) {
 }
 
 for (prec in c(64L, 32L)) {
-  eps <- if (prec == 64L) 1e-6 else 1e-3
+  eps <- if (prec == 64L) 1e-12 else 1e-5
   label <- paste0("(f", prec, ")")
 
   test_that(paste("1D types 1 and 2 replay the fixtures", label), {
@@ -97,13 +97,13 @@ test_that("polar replays the fixtures", {
 test_that("type 1 with uncertainty replays the fixture values", {
   for (r in rows("type1_1d_u")) {
     n <- as.integer(r$args[1])
-    res <- nufft1(nums(r$args[2]), cplx(r$args[3]), n, eps = 1e-6, std_dev = cplx(r$args[4]),
+    res <- nufft1(nums(r$args[2]), cplx(r$args[3]), n, sign = 1, eps = 1e-12, std_dev = cplx(r$args[4]),
                   point_std_dev = nums(r$args[5]))
     expect_equal(length(res$values), n)
     expect_equal(dim(res$variance), c(n, 3L))
     expected <- nums(r$value)
-    got <- c(flat(res$values), as.vector(t(res$variance)))
+    got <- as.vector(t(res$variance))
     expect_equal(length(got), length(expected))
-    expect_lte(max(abs(got - expected)), 10 * 1e-6 * r$scale)
+    expect_lte(max(abs(got - expected)), 10 * 1e-12 * r$scale)
   }
 })
