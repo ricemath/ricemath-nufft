@@ -70,7 +70,7 @@ def descriptors(funcs):
     for name, params in funcs:
         args = ", ".join("Layouts." + layout(t) for t, _ in params)
         lines.append(f'        m.put("{name}", FunctionDescriptor.of(Layouts.INT, {args}));')
-    return "\n".join(lines + ["        return m;", "    }", "}", ""])
+    return "\n".join([*lines, "        return m;", "    }", "}", ""])
 
 
 def _need(match):
