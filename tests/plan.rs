@@ -1,0 +1,536 @@
+//! Tests for plans, batches and the order of the modes.
+#[cfg(test)]
+mod common;
+
+use ricemath_nufft::{
+    BatchSetup, Complex, ComplexVariance, Error, Float, InputStdDev, Memory, ModeOrder, Plan1,
+    Sign, nudft1_direct, nudft1_direct_u, nufft_scratch_len, nufft1_batch, nufft1_batch_u,
+    nufft1_u, nufft2_batch, nufft2_batch_u,
+};
+
+#[cfg(test)]
+fn real<T: Float>(text: &str) -> Vec<T> {
+    common::list::<f64>(text)
+        .into_iter()
+        .map(T::from_f64)
+        .collect()
+}
+
+#[cfg(test)]
+fn complex<T: Float>(text: &str) -> Vec<Complex<T>> {
+    real::<T>(text)
+        .chunks_exact(2)
+        .map(|p| Complex::new(p[0], p[1]))
+        .collect()
+}
+
+/// A fixed pseudo-random number in [-1, 1).
+#[cfg(test)]
+fn next(state: &mut u64) -> f64 {
+    *state = state
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
+    f64::from(u32::try_from(*state >> 33).unwrap()) / 1_073_741_824.0 - 1.0
+}
+
+#[cfg(test)]
+fn fft_of<T: Float>(rising: &[Complex<T>]) -> Vec<Complex<T>> {
+    let n = rising.len();
+    (0..n).map(|i| rising[(i + n / 2) % n]).collect()
+}
+
+#[cfg(test)]
+fn replay<T: Float>(eps: T) {
+    for r in common::rows("type1_1d") {
+        let sign = if r.args[0] == "1" {
+            Sign::Plus
+        } else {
+            Sign::Minus
+        };
+        let n: usize = r.args[1].parse().unwrap();
+        let points = real::<T>(r.args[2]);
+        let values = complex::<T>(r.args[3]);
+        let expected = common::list::<f64>(r.value);
+        let limit = 10.0 * eps.to_f64() * r.scale.parse::<f64>().unwrap();
+        let mut rising = vec![Complex::ZERO; n];
+        for mode_order in [ModeOrder::Rising, ModeOrder::Fft] {
+            let mut order = vec![0; points.len()];
+            let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+            let mut plan = Plan1::new(n, eps, sign, mode_order, &mut order, &mut scratch).unwrap();
+            plan.set_points(&points).unwrap();
+            let mut out = vec![Complex::ZERO; n];
+            plan.execute1(&values, &mut out).unwrap();
+            if mode_order == ModeOrder::Rising {
+                rising.clone_from(&out);
+            } else {
+                assert_eq!(out, fft_of(&rising));
+            }
+            let got: Vec<f64> = out
+                .iter()
+                .flat_map(|v| [v.re.to_f64(), v.im.to_f64()])
+                .collect();
+            let got = if mode_order == ModeOrder::Fft {
+                let c: Vec<f64> = got
+                    .chunks(2)
+                    .map(<[f64]>::to_vec)
+                    .collect::<Vec<_>>()
+                    .concat();
+                let m = n / 2;
+                let mut rot = c.clone();
+                rot.rotate_right(2 * m);
+                rot
+            } else {
+                got
+            };
+            assert_eq!(got.len(), expected.len());
+            for (a, b) in got.iter().zip(&expected) {
+                assert!((a - b).abs() <= limit, "{a} {b} limit {limit}");
+            }
+        }
+    }
+}
+
+#[test]
+fn fixtures_f64_and_f32() {
+    replay(1e-12_f64);
+    replay(1e-5_f32);
+}
+
+#[cfg(test)]
+fn kf(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
+
+#[cfg(test)]
+fn setup(count: usize, sign: Sign, mode_order: ModeOrder) -> BatchSetup<f64> {
+    BatchSetup {
+        count,
+        sign,
+        eps: 1e-10,
+        mode_order,
+    }
+}
+
+/// Type 1 batch of `count` vectors; `n` modes.
+#[cfg(test)]
+fn run1(
+    points: &[f64],
+    strengths: &[Complex<f64>],
+    count: usize,
+    n: usize,
+    mode_order: ModeOrder,
+) -> Vec<Complex<f64>> {
+    let mut out = vec![Complex::ZERO; n * count];
+    let memory = Memory {
+        order: &mut vec![0; points.len()],
+        scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+    };
+    let s = setup(count, Sign::Minus, mode_order);
+    nufft1_batch(points, strengths, s, &mut out, memory).unwrap();
+    out
+}
+
+/// The wave number of item `i` of `n` modes in `mode_order`.
+#[cfg(test)]
+fn wave(i: usize, n: usize, mode_order: ModeOrder) -> f64 {
+    match mode_order {
+        ModeOrder::Rising => kf(i) - kf(n / 2),
+        ModeOrder::Fft if i < n - n / 2 => kf(i),
+        ModeOrder::Fft => kf(i) - kf(n),
+    }
+}
+
+#[cfg(test)]
+fn check_type1(points: &[f64], strengths: &[Complex<f64>], n: usize, mode_order: ModeOrder) {
+    let (m, count) = (points.len(), 3);
+    let out = run1(points, strengths, count, n, mode_order);
+    for k in 0..count {
+        let part = &strengths[k * m..(k + 1) * m];
+        let single = run1(points, part, 1, n, mode_order);
+        assert_eq!(&out[k * n..(k + 1) * n], &single[..]);
+        let mut direct = vec![Complex::ZERO; n];
+        nudft1_direct(points, part, Sign::Minus, &mut direct).unwrap();
+        let direct = if mode_order == ModeOrder::Fft {
+            fft_of(&direct)
+        } else {
+            direct
+        };
+        for (a, b) in single.iter().zip(&direct) {
+            assert!((a.re - b.re).abs() < 1e-8 && (a.im - b.im).abs() < 1e-8);
+        }
+    }
+}
+
+#[cfg(test)]
+fn check_type2(points: &[f64], modes: &[Complex<f64>], n: usize, mode_order: ModeOrder) {
+    let (m, count) = (points.len(), 3);
+    let mut got = vec![Complex::ZERO; m * count];
+    let memory = Memory {
+        order: &mut vec![0; m],
+        scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-10).unwrap()],
+    };
+    let s = setup(count, Sign::Plus, mode_order);
+    nufft2_batch(points, modes, s, &mut got, memory).unwrap();
+    for k in 0..count {
+        for (j, x) in points.iter().enumerate() {
+            let mut sum = Complex::ZERO;
+            for i in 0..n {
+                let (s, co) = (wave(i, n, mode_order) * x).sin_cos();
+                sum = sum + modes[k * n + i] * Complex::new(co, s);
+            }
+            let g = got[k * m + j];
+            assert!(
+                (g.re - sum.re).abs() < 1e-8 && (g.im - sum.im).abs() < 1e-8,
+                "n {n} m {m} {mode_order:?} {g:?} {sum:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn property_sizes_batches_and_type2() {
+    let mut state = 7_u64;
+    for n in [1_usize, 2, 3, 7, 8, 15, 16, 33] {
+        for m in [0_usize, 1, 5, 40] {
+            let points: Vec<f64> = (0..m).map(|_| next(&mut state) * 9.0).collect();
+            let strengths: Vec<Complex<f64>> = (0..m * 3)
+                .map(|_| Complex::new(next(&mut state), next(&mut state)))
+                .collect();
+            let modes: Vec<Complex<f64>> = (0..n * 3)
+                .map(|_| Complex::new(next(&mut state), next(&mut state)))
+                .collect();
+            for mode_order in [ModeOrder::Rising, ModeOrder::Fft] {
+                check_type1(&points, &strengths, n, mode_order);
+                check_type2(&points, &modes, n, mode_order);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+fn name(e: Error) -> &'static str {
+    match e {
+        Error::InvalidInput { name, .. } | Error::Length { name, .. } => name,
+        _ => "other",
+    }
+}
+
+#[test]
+fn plan_errors_name_the_argument() {
+    let mut order = [0_usize; 2];
+    let mut scratch = [Complex::ZERO; 64];
+    let ok = [Complex::new(1.0_f64, 0.0); 2];
+    let modes = Plan1::new(
+        0,
+        1e-6,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut order,
+        &mut scratch,
+    );
+    assert_eq!(name(modes.unwrap_err()), "modes");
+    let eps = Plan1::new(
+        4,
+        2.0,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut order,
+        &mut scratch,
+    );
+    assert_eq!(name(eps.unwrap_err()), "eps");
+    let mut tiny = [Complex::ZERO; 2];
+    let short = Plan1::new(
+        4,
+        1e-6,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut order,
+        &mut tiny,
+    );
+    assert_eq!(name(short.unwrap_err()), "scratch");
+    let mut few = [0_usize; 1];
+    let mut plan = Plan1::new(
+        4,
+        1e-6,
+        Sign::Plus,
+        ModeOrder::Rising,
+        &mut few,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_eq!(name(plan.set_points(&[0.0, 1.0]).unwrap_err()), "order");
+    assert_eq!(name(plan.set_points(&[f64::NAN]).unwrap_err()), "points");
+    plan.set_points(&[0.5]).unwrap();
+    let mut out = [Complex::ZERO; 4];
+    assert_eq!(name(plan.execute1(&ok, &mut out).unwrap_err()), "strengths");
+    assert_eq!(
+        name(plan.execute1(&ok[..1], &mut out[..3]).unwrap_err()),
+        "out"
+    );
+    assert_eq!(name(plan.execute2(&ok, &mut out).unwrap_err()), "modes");
+    let bad = [Complex::new(f64::INFINITY, 0.0)];
+    assert_eq!(
+        name(plan.execute1(&bad, &mut out).unwrap_err()),
+        "strengths"
+    );
+    assert_eq!(out, [Complex::ZERO; 4]);
+}
+
+#[test]
+fn batch_errors_name_the_argument() {
+    let ok = [Complex::new(1.0_f64, 0.0); 2];
+    let mut o = [Complex::ZERO; 4];
+    let memory = || Memory {
+        order: Vec::leak(vec![0; 1]),
+        scratch: Vec::leak(vec![Complex::ZERO; 64]),
+    };
+    let zero = setup(0, Sign::Plus, ModeOrder::Rising);
+    let e = nufft1_batch(&[0.0], &ok[..1], zero, &mut o, memory());
+    assert_eq!(name(e.unwrap_err()), "count");
+    let two = setup(2, Sign::Plus, ModeOrder::Rising);
+    let e = nufft2_batch(&[0.0], &ok, two, &mut o, memory());
+    assert_eq!(name(e.unwrap_err()), "out");
+}
+
+#[cfg(test)]
+type Both = (Vec<Complex<f64>>, Vec<ComplexVariance<f64>>);
+
+/// A batch of one vector of type 1 with uncertainties.
+#[cfg(test)]
+fn run1_u(
+    points: &[f64],
+    c: &[Complex<f64>],
+    std_dev: InputStdDev<'_, f64>,
+    mode_order: ModeOrder,
+) -> Result<Both, Error> {
+    let n = 9;
+    let mut out = vec![Complex::ZERO; n];
+    let mut variance = vec![ComplexVariance::ZERO; n];
+    let memory = Memory {
+        order: &mut vec![0; points.len()],
+        scratch: &mut vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, 1e-12).unwrap()],
+    };
+    let s = BatchSetup {
+        eps: 1e-12,
+        ..setup(1, Sign::Plus, mode_order)
+    };
+    nufft1_batch_u(points, c, std_dev, s, &mut out, &mut variance, memory)?;
+    Ok((out, variance))
+}
+
+#[test]
+fn std_dev_errors_name_std_dev() {
+    let points = [0.1_f64, 0.7, 1.3];
+    let c = [Complex::new(1.0, 0.5); 3];
+    let one = [Complex::new(1.0, 0.0)];
+    let list = [
+        InputStdDev {
+            strengths: &[Complex::new(-1.0, 0.0)],
+            points: &[0.0],
+        },
+        InputStdDev {
+            strengths: &[Complex::new(f64::NAN, 0.0)],
+            points: &[0.0],
+        },
+        InputStdDev {
+            strengths: &[Complex::new(1.0, 0.0); 2],
+            points: &[0.0],
+        },
+        InputStdDev {
+            strengths: &one,
+            points: &[0.0, 0.0],
+        },
+        InputStdDev {
+            strengths: &one,
+            points: &[0.5],
+        },
+        InputStdDev {
+            strengths: &one,
+            points: &[-0.5],
+        },
+        InputStdDev {
+            strengths: &one,
+            points: &[f64::INFINITY],
+        },
+    ];
+    for bad in list {
+        let e = run1_u(&points, &c, bad, ModeOrder::Rising).unwrap_err();
+        assert_eq!(name(e), "std_dev", "{e:?}");
+        let mut o2 = [Complex::ZERO; 3];
+        let mut v2 = [ComplexVariance::ZERO; 3];
+        let memory = Memory {
+            order: &mut [0; 3],
+            scratch: &mut vec![Complex::ZERO; 256],
+        };
+        let s = setup(1, Sign::Plus, ModeOrder::Rising);
+        let e = nufft2_batch_u(&points, &c, bad, s, &mut o2, &mut v2, memory);
+        assert_eq!(name(e.unwrap_err()), "std_dev");
+    }
+}
+
+#[test]
+fn type1_uncertainty_agrees_with_direct_sum_and_has_same_bits() {
+    let mut state = 11_u64;
+    let (n, m, count) = (9_usize, 6_usize, 3_usize);
+    let points: Vec<f64> = (0..m).map(|_| next(&mut state) * 3.0).collect();
+    let strengths: Vec<Complex<f64>> = (0..m * count)
+        .map(|_| Complex::new(next(&mut state), next(&mut state)))
+        .collect();
+    let s: Vec<Complex<f64>> = (0..m)
+        .map(|_| Complex::new(next(&mut state).abs(), next(&mut state).abs()))
+        .collect();
+    let std_dev = InputStdDev {
+        strengths: &s,
+        points: &[0.0],
+    };
+    for mode_order in [ModeOrder::Rising, ModeOrder::Fft] {
+        let mut out = vec![Complex::ZERO; n * count];
+        let mut variance = vec![ComplexVariance::ZERO; n];
+        let memory = Memory {
+            order: &mut vec![0; m],
+            scratch: &mut vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, 1e-12).unwrap()],
+        };
+        let setup = BatchSetup {
+            eps: 1e-12,
+            ..setup(count, Sign::Plus, mode_order)
+        };
+        nufft1_batch_u(
+            &points,
+            &strengths,
+            std_dev,
+            setup,
+            &mut out,
+            &mut variance,
+            memory,
+        )
+        .unwrap();
+        let memory = Memory {
+            order: &mut vec![0; m],
+            scratch: &mut vec![Complex::ZERO; nufft_scratch_len(n, 1e-12).unwrap()],
+        };
+        let mut plain = vec![Complex::ZERO; n * count];
+        nufft1_batch(&points, &strengths, setup, &mut plain, memory).unwrap();
+        assert_eq!(out, plain);
+        let mut direct = vec![Complex::ZERO; n];
+        let mut dv = vec![ComplexVariance::ZERO; n];
+        nudft1_direct_u(
+            &points,
+            &strengths[..m],
+            std_dev,
+            Sign::Plus,
+            &mut direct,
+            &mut dv,
+        )
+        .unwrap();
+        if mode_order == ModeOrder::Fft {
+            dv = (0..n).map(|i| dv[(i + n / 2) % n]).collect();
+        }
+        for (a, b) in variance.iter().zip(&dv) {
+            assert!((a.re - b.re).abs() < 1e-9 && (a.im - b.im).abs() < 1e-9);
+            assert!((a.covariance - b.covariance).abs() < 1e-9);
+        }
+    }
+}
+
+#[test]
+fn type2_uncertainty_agrees_with_direct_sum_and_has_same_bits() {
+    let mut state = 12_u64;
+    let (n, m) = (9_usize, 6_usize);
+    let points: Vec<f64> = (0..m).map(|_| next(&mut state) * 3.0).collect();
+    let modes: Vec<Complex<f64>> = (0..n)
+        .map(|_| Complex::new(next(&mut state), next(&mut state)))
+        .collect();
+    let sm = vec![Complex::new(0.1, 0.2); n];
+    let sd = InputStdDev {
+        strengths: &sm,
+        points: &[0.0],
+    };
+    let (mut out, mut var) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
+    let memory = Memory {
+        order: &mut vec![0; m],
+        scratch: &mut vec![Complex::ZERO; 256],
+    };
+    let setup = BatchSetup {
+        eps: 1e-12,
+        ..setup(1, Sign::Plus, ModeOrder::Rising)
+    };
+    nufft2_batch_u(&points, &modes, sd, setup, &mut out, &mut var, memory).unwrap();
+    let mut plain = vec![Complex::ZERO; m];
+    let memory = Memory {
+        order: &mut vec![0; m],
+        scratch: &mut vec![Complex::ZERO; 256],
+    };
+    nufft2_batch(&points, &modes, setup, &mut plain, memory).unwrap();
+    assert_eq!(out, plain);
+    for (j, x) in points.iter().enumerate() {
+        let (mut re, mut im, mut cov) = (0.0, 0.0, 0.0);
+        for i in 0..n {
+            let (si, co) = (wave(i, n, ModeOrder::Rising) * x).sin_cos();
+            re += (co * 0.1).powi(2) + (si * 0.2).powi(2);
+            im += (si * 0.1).powi(2) + (co * 0.2).powi(2);
+            cov += co * si * (0.01 - 0.04);
+        }
+        assert!((var[j].re - re).abs() < 1e-9 && (var[j].im - im).abs() < 1e-9);
+        assert!((var[j].covariance - cov).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn position_variance_matches_monte_carlo() {
+    let points = [0.3_f64, -1.1, 2.0];
+    let c = [
+        Complex::new(1.0, 0.5),
+        Complex::new(-0.4, 0.9),
+        Complex::new(0.7, -0.2),
+    ];
+    let p = [0.01_f64, 0.02, 0.015];
+    let n = 5;
+    let std_dev = InputStdDev {
+        strengths: &[Complex::ZERO],
+        points: &p,
+    };
+    let mut order = [0_usize; 3];
+    let mut scratch = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, 1e-10).unwrap()];
+    let mut plan = Plan1::new(
+        n,
+        1e-10,
+        Sign::Plus,
+        ModeOrder::Fft,
+        &mut order,
+        &mut scratch,
+    )
+    .unwrap();
+    plan.set_points(&points).unwrap();
+    let (mut out, mut var) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    plan.execute1_u(&c, std_dev, &mut out, &mut var).unwrap();
+    let mut state = 99_u64;
+    let trials = 20_000;
+    let mut sum = vec![0.0; n];
+    for _ in 0..trials {
+        let moved: Vec<f64> = (0..3)
+            .map(|j| {
+                points[j]
+                    + p[j]
+                        * (0..12)
+                            .map(|_| next(&mut state) * 3.0_f64.sqrt())
+                            .sum::<f64>()
+                        / 12.0_f64.sqrt()
+            })
+            .collect();
+        let mut d = vec![Complex::ZERO; n];
+        nudft1_direct(&moved, &c, Sign::Plus, &mut d).unwrap();
+        for (i, v) in fft_of(&d).iter().enumerate() {
+            let mean = out[i];
+            sum[i] += (v.re - mean.re).powi(2) + (v.im - mean.im).powi(2);
+        }
+    }
+    for i in 0..n {
+        let expected = var[i].re + var[i].im;
+        let got = sum[i] / f64::from(trials);
+        assert!(
+            (got - expected).abs() <= 0.1 * expected + 1e-9,
+            "{i}: {got} vs {expected}"
+        );
+    }
+    let _ = nufft1_u::<f64>;
+}

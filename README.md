@@ -18,6 +18,7 @@ assert_eq!(out[1].re, 2.0);
 ## Functions
 
 - `nufft3_scratch_len`, `nufft3`, `nufft3_u` for arbitrary targets in one to three dimensions.
+- `ModeOrder`, `Plan1`, `nufft1_batch`, `nufft2_batch` and their `_u` forms: points sorted one time, many vectors, modes in rising or FFT order.
   The uncertainty form takes `GridStdDev` and `(out, variance)`.
 
 - `nufft_grid_scratch_len`, `GridStdDev`
