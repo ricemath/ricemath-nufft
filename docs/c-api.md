@@ -11,6 +11,31 @@ gcc -std=c99 -I capi/include prog.c target/release/libricemath_nufft_capi.a -ldl
 
 The build gives `libricemath_nufft_capi.a` (static) and `libricemath_nufft_capi.so` (shared) in `target/release/`. The header is `capi/include/ricemath_nufft.h`. `tools/gen_capi.py` writes it from `capi/src/exports.rs`. The gate fails when the committed header differs.
 
+## Download a prebuilt archive
+
+You do not need a Rust toolchain. A tag that starts with `v` or `c-v` makes a release. It has one archive for each platform and the file `SHA256SUMS.txt`.
+
+1. Download the archive of your platform and `SHA256SUMS.txt` from the release.
+2. Check it: `sha256sum -c --ignore-missing SHA256SUMS.txt`.
+3. Unpack it. The folder `include/` has `ricemath_nufft.h`. The folder `lib/` has the shared and the static library. The licences are in the top folder.
+4. Compile and link (Linux):
+
+```
+cc -std=c99 -I ricemath-nufft-capi-VERSION-TARGET/include prog.c ricemath-nufft-capi-VERSION-TARGET/lib/libricemath_nufft_capi.a -ldl -lpthread -lm
+```
+
+On Windows use the `.zip` archive. Link `ricemath_nufft_capi.dll.lib` and put the `.dll` next to the program.
+
+| Platform | Target | Archive |
+|---|---|---|
+| Linux x86_64 | `x86_64-unknown-linux-gnu` | `.tar.gz` |
+| Linux aarch64 | `aarch64-unknown-linux-gnu` | `.tar.gz` |
+| macOS x86_64 | `x86_64-apple-darwin` | `.tar.gz` |
+| macOS aarch64 | `aarch64-apple-darwin` | `.tar.gz` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
+
+A manual start of the workflow builds and tests the archives. It does not publish them.
+
 ## Names and types
 
 - Each function is `rm_nufft_<name>` for `double` and `rm_nufft_<name>_f32` for `float`. The types are `rm_nufft_complex` (`re`, `im`), `rm_nufft_complex_variance` (`re`, `im`, `covariance`) and `rm_nufft_polar_value`. The `float` types end in `_f32`.
