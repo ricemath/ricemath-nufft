@@ -57,7 +57,7 @@ for (const precision of [32, 64]) {
 }
 for (const row of rows.filter(r => r.name === 'type1_1d_u')) {
   const [n, p, v, sd, psd] = row.args;
-  const o = { stdDev: list(sd), pointStdDev: list(psd), eps: 1e-12 };
+  const o = { sign: 1, stdDev: list(sd), pointStdDev: list(psd), eps: 1e-12 };
   const result = api.nudft1Direct(list(p), list(v), Number(n), o);
   close(result.variance, row.value, 1e-11 * row.scale, row.name);
   record(0, 1, list(p), list(v), [], Number(n), o, result);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createNufft } from '../js/index.js';
 export const bytes = readFileSync(new URL('../../target/wasm32-unknown-unknown/release/ricemath_nufft_wasm.wasm', import.meta.url));
@@ -19,7 +20,7 @@ export function record(op, dim, points, values, extra, n, options, result) {
   outputs.push(typeof result === 'bigint' ? bits([Number(result)]) : bits(result.values && !ArrayBuffer.isView(result) ? [...result.values, ...result.variance] : result));
 }
 export function compareNative(label) {
-  const result = spawnSync(new URL('../../target/debug/reference', import.meta.url), [], { input: packets.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync(fileURLToPath(new URL('../../target/debug/reference', import.meta.url)), [], { input: packets.join('\n') + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   assert.equal(result.status, 0, result.stderr);
   const native = result.stdout.trimEnd().split('\n');
   assert.equal(native.length, outputs.length);

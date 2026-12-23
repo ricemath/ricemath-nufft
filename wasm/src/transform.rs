@@ -219,41 +219,54 @@ fn fast<T: Float>(l: &mut Line<T>, op: u32, u: bool, o: &Options<T>) -> Result<(
             &mut l.variance,
             &mut scratch,
         )?,
-        _ => {
-            let mut order = buffer(l.points.len(), 0_usize)?;
-            let setup = BatchSetup {
-                count: o.count,
-                sign: o.sign,
-                eps: o.eps,
-                mode_order: o.order,
-            };
-            let memory = Memory {
-                order: &mut order,
-                scratch: &mut scratch,
-            };
-            match (op, u) {
-                (7, false) => math::nufft1_batch(&l.points, &l.values, setup, &mut l.out, memory)?,
-                (8, false) => math::nufft2_batch(&l.points, &l.values, setup, &mut l.out, memory)?,
-                (7, true) => math::nufft1_batch_u(
-                    &l.points,
-                    &l.values,
-                    sd,
-                    setup,
-                    &mut l.out,
-                    &mut l.variance,
-                    memory,
-                )?,
-                _ => math::nufft2_batch_u(
-                    &l.points,
-                    &l.values,
-                    sd,
-                    setup,
-                    &mut l.out,
-                    &mut l.variance,
-                    memory,
-                )?,
-            }
-        }
+        _ => batch(l, op, u, o, &mut scratch)?,
+    }
+    Ok(())
+}
+
+fn batch<T: Float>(
+    l: &mut Line<T>,
+    op: u32,
+    u: bool,
+    o: &Options<T>,
+    scratch: &mut [Complex<T>],
+) -> Result<(), Error> {
+    let sd = InputStdDev {
+        strengths: &l.std_values,
+        points: &l.std_points,
+    };
+    let mut order = buffer(l.points.len(), 0_usize)?;
+    let setup = BatchSetup {
+        count: o.count,
+        sign: o.sign,
+        eps: o.eps,
+        mode_order: o.order,
+    };
+    let memory = Memory {
+        order: &mut order,
+        scratch,
+    };
+    match (op, u) {
+        (7, false) => math::nufft1_batch(&l.points, &l.values, setup, &mut l.out, memory)?,
+        (8, false) => math::nufft2_batch(&l.points, &l.values, setup, &mut l.out, memory)?,
+        (7, true) => math::nufft1_batch_u(
+            &l.points,
+            &l.values,
+            sd,
+            setup,
+            &mut l.out,
+            &mut l.variance,
+            memory,
+        )?,
+        _ => math::nufft2_batch_u(
+            &l.points,
+            &l.values,
+            sd,
+            setup,
+            &mut l.out,
+            &mut l.variance,
+            memory,
+        )?,
     }
     Ok(())
 }
