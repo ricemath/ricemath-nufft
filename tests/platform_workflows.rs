@@ -52,16 +52,37 @@ fn maven_workflow_publishes_only_for_a_tag_and_pins_actions() {
     assert!(text.contains("environment: maven-central"));
     let publish = text.split("\n  publish:").nth(1).expect("publish job");
     assert!(publish.contains("startsWith(github.ref, 'refs/tags/v')"));
-    assert!(!text.split("\n  publish:").next().unwrap_or("").contains("deploy"));
+    assert!(
+        !text
+            .split("\n  publish:")
+            .next()
+            .unwrap_or("")
+            .contains("deploy")
+    );
     assert_eq!(text.matches("mvn ").count(), 2, "one build, one deploy");
-    for line in text.lines().filter(|l| l.trim_start().starts_with("- uses:") || l.trim_start().starts_with("uses:")) {
+    for line in text
+        .lines()
+        .filter(|l| l.trim_start().starts_with("- uses:") || l.trim_start().starts_with("uses:"))
+    {
         let spec = line.split("uses:").nth(1).unwrap_or("").trim();
         let (name, rest) = spec.split_once('@').unwrap_or((spec, ""));
         let id = rest.split_whitespace().next().unwrap_or("");
-        assert!(id.len() == 40 && id.chars().all(|c| c.is_ascii_hexdigit()), "{line}");
-        assert!(!name.starts_with("ricemath/") && !name.starts_with("./"), "{line}");
+        assert!(
+            id.len() == 40 && id.chars().all(|c| c.is_ascii_hexdigit()),
+            "{line}"
+        );
+        assert!(
+            !name.starts_with("ricemath/") && !name.starts_with("./"),
+            "{line}"
+        );
     }
-    for platform in ["linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-aarch64", "windows-x86_64"] {
+    for platform in [
+        "linux-x86_64",
+        "linux-aarch64",
+        "macos-x86_64",
+        "macos-aarch64",
+        "windows-x86_64",
+    ] {
         assert!(text.contains(platform), "{platform}");
     }
 }
