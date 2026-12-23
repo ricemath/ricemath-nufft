@@ -1,0 +1,1091 @@
+{
+  "functions": [
+    {
+      "id": "POLAR",
+      "name": "POLAR",
+      "description": "Amplitude and phase of a complex value, with their standard uncertainties.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "The complex value as one row: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "variance",
+          "description": "One row: variance of the real part, variance of the imaginary part, covariance.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row: amplitude, amplitude std dev, phase in radians, phase std dev in radians."
+      }
+    },
+    {
+      "id": "NUDFT1_DIRECT",
+      "name": "NUDFT1_DIRECT",
+      "description": "Direct non-uniform sum over complex strengths, one result per mode.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "The number of modes, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per mode: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUDFT1_DIRECT_U",
+      "name": "NUDFT1_DIRECT_U",
+      "description": "Direct non-uniform sum with the propagated variance of each mode.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "The number of modes, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per mode: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT_SCRATCH_LEN",
+      "name": "NUFFT_SCRATCH_LEN",
+      "description": "The scratch length of a transform of n modes, in complex values.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "The number of modes, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar",
+        "description": "The length; digit text when it is above 2^53."
+      }
+    },
+    {
+      "id": "NUFFT1",
+      "name": "NUFFT1",
+      "description": "Fast type 1 non-uniform transform: one result per mode.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "The number of modes, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT2",
+      "name": "NUFFT2",
+      "description": "Fast type 2 non-uniform transform: one result per point.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUDFT2_DIRECT",
+      "name": "NUDFT2_DIRECT",
+      "description": "Direct type 2 sum by its definition: one result per point.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT1_u",
+      "name": "NUFFT1_u",
+      "description": "Fast type 1 non-uniform transform: one result per mode. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "The number of modes, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT2_u",
+      "name": "NUFFT2_u",
+      "description": "Fast type 2 non-uniform transform: one result per point. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT_GRID_SCRATCH_LEN",
+      "name": "NUFFT_GRID_SCRATCH_LEN",
+      "description": "The scratch length of a 2 or 3 dimensional transform, in complex values.",
+      "parameters": [
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar",
+        "description": "The length; digit text when it is above 2^53."
+      }
+    },
+    {
+      "id": "NUFFT1_2D",
+      "name": "NUFFT1_2D",
+      "description": "Fast type 1 non-uniform transform on a 2 dimensional grid.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per grid value or point: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT1_2D_u",
+      "name": "NUFFT1_2D_u",
+      "description": "Fast type 1 non-uniform transform on a 2 dimensional grid. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT2_2D",
+      "name": "NUFFT2_2D",
+      "description": "Fast type 2 non-uniform transform on a 2 dimensional grid.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per grid value or point: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT2_2D_u",
+      "name": "NUFFT2_2D_u",
+      "description": "Fast type 2 non-uniform transform on a 2 dimensional grid. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT1_3D",
+      "name": "NUFFT1_3D",
+      "description": "Fast type 1 non-uniform transform on a 3 dimensional grid.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per grid value or point: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT1_3D_u",
+      "name": "NUFFT1_3D_u",
+      "description": "Fast type 1 non-uniform transform on a 3 dimensional grid. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT2_3D",
+      "name": "NUFFT2_3D",
+      "description": "Fast type 2 non-uniform transform on a 3 dimensional grid.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per grid value or point: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT2_3D_u",
+      "name": "NUFFT2_3D_u",
+      "description": "Fast type 2 non-uniform transform on a 3 dimensional grid. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "shape",
+          "description": "The number of modes on each axis, as a row.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    },
+    {
+      "id": "NUFFT1_BATCH",
+      "name": "NUFFT1_BATCH",
+      "description": "Batch of type 1 transforms with consecutive input vectors.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes_n",
+          "description": "The number of modes of each vector, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "count",
+          "description": "The number of input vectors in the batch, a whole number from 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT1_BATCH_u",
+      "name": "NUFFT1_BATCH_u",
+      "description": "Batch of type 1 transforms with consecutive input vectors. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes_n",
+          "description": "The number of modes of each vector, a whole number from 0 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "count",
+          "description": "The number of input vectors in the batch, a whole number from 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part, then three variance columns."
+      }
+    },
+    {
+      "id": "NUFFT2_BATCH",
+      "name": "NUFFT2_BATCH",
+      "description": "Batch of type 2 transforms with consecutive input vectors.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "count",
+          "description": "The number of input vectors in the batch, a whole number from 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT2_BATCH_u",
+      "name": "NUFFT2_BATCH_u",
+      "description": "Batch of type 2 transforms with consecutive input vectors. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "modes",
+          "description": "The mode values, one row per mode: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "count",
+          "description": "The number of input vectors in the batch, a whole number from 1 through 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per result: real part, imaginary part, then three variance columns."
+      }
+    },
+    {
+      "id": "NUFFT3_SCRATCH_LEN",
+      "name": "NUFFT3_SCRATCH_LEN",
+      "description": "The scratch length of a type 3 transform, in complex values.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "targets",
+          "description": "The target frequencies, as a column (one row per target for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dimension",
+          "description": "The number of dimensions: 1, 2 or 3.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar",
+        "description": "The length; digit text when it is above 2^53."
+      }
+    },
+    {
+      "id": "NUFFT3",
+      "name": "NUFFT3",
+      "description": "Fast type 3 transform from points to targets.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "targets",
+          "description": "The target frequencies, as a column (one row per target for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dimension",
+          "description": "The number of dimensions: 1, 2 or 3.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per target: real part, imaginary part."
+      }
+    },
+    {
+      "id": "NUFFT3_u",
+      "name": "NUFFT3_u",
+      "description": "Fast type 3 transform from points to targets. Includes the propagated variance.",
+      "parameters": [
+        {
+          "name": "points",
+          "description": "The point positions, in radians, as a column (one row per point for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "strengths",
+          "description": "The strengths, one row per point: real part, imaginary part.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "targets",
+          "description": "The target frequencies, as a column (one row per target for 2 or 3 dimensions).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "std_dev",
+          "description": "The standard deviation of the strengths or modes: one cell, or real and imaginary parts.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "dimension",
+          "description": "The number of dimensions: 1, 2 or 3.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sign",
+          "description": "The sign of the exponent: -1 or 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The relative tolerance, a number above 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "point_std_dev",
+          "description": "Optional. The standard deviation of the point positions, one value per coordinate of each point.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix",
+        "description": "One row per target: real, imaginary, variance of real, variance of imaginary, covariance."
+      }
+    }
+  ]
+}
