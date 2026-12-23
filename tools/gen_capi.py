@@ -58,7 +58,11 @@ def macros(text: str) -> dict[str, list[str]]:
 def calls(text: str) -> list[tuple[str, str, list[str]]]:
     return [
         (m.group(1), m.group(2), [x.strip() for x in m.group(3).split(",")])
-        for m in re.finditer(r"^(\w+_exports)!\((f64|f32), \d+, (.*?)\);$", text, re.M)
+        for m in re.finditer(
+            r"^(\w+_exports)!\(\s*(f64|f32),\s*\d+,\s*(.*?)\s*\);$",
+            text,
+            re.M | re.S,
+        )
     ]
 
 
