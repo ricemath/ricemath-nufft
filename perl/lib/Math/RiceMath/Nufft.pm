@@ -72,10 +72,140 @@ my @TABLE = (
         variance => 'variances_out',
         scratch  => 'complexes_out'
     ],
+    [ 'nufft_grid_scratch_len', 'grid_scratch_len_%D', 'size', shape => 'shape', eps => 'eps' ],
+    [ 'nufft3_scratch_len', 'nufft3_scratch_len_1d', 'size',
+        points => 'reals', targets => 'reals', eps => 'eps' ],
+    [   'nufft3', 'nufft3_1d', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        targets   => 'reals',
+        sign      => 'sign',
+        eps       => 'eps',
+        out       => 'complexes_out',
+        scratch   => 'complexes_out'
+    ],
+    [   'nufft3_u', 'nufft3_1d_u', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        targets   => 'reals',
+        std_dev   => 'std_dev',
+        sign      => 'sign',
+        eps       => 'eps',
+        buffers   => 'buffers',
+        scratch   => 'complexes_out'
+    ],
+    [   'nufft1_batch', 'nufft1_batch', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        setup     => 'setup',
+        out       => 'complexes_out',
+        memory    => 'memory'
+    ],
+    [   'nufft2_batch', 'nufft2_batch', 'ok',
+        points => 'reals',
+        modes  => 'complexes',
+        setup  => 'setup',
+        out    => 'complexes_out',
+        memory => 'memory'
+    ],
+    [   'nufft1_batch_u', 'nufft1_batch_u', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        std_dev   => 'std_dev',
+        setup     => 'setup',
+        out       => 'complexes_out',
+        variance  => 'variances_out',
+        memory    => 'memory'
+    ],
+    [   'nufft2_batch_u', 'nufft2_batch_u', 'ok',
+        points   => 'reals',
+        modes    => 'complexes',
+        std_dev  => 'std_dev',
+        setup    => 'setup',
+        out      => 'complexes_out',
+        variance => 'variances_out',
+        memory   => 'memory'
+    ],
+    [   'nufft1_2d', 'nufft1_2d', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        shape     => 'shape',
+        sign      => 'sign',
+        eps       => 'eps',
+        out       => 'complexes_out',
+        scratch   => 'complexes_out'
+    ],
+    [   'nufft2_2d', 'nufft2_2d', 'ok',
+        points  => 'reals',
+        modes   => 'complexes',
+        shape   => 'shape',
+        sign    => 'sign',
+        eps     => 'eps',
+        out     => 'complexes_out',
+        scratch => 'complexes_out'
+    ],
+    [   'nufft1_2d_u', 'nufft1_2d_u', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        shape     => 'shape',
+        std_dev   => 'std_dev',
+        sign      => 'sign',
+        eps       => 'eps',
+        buffers   => 'buffers',
+        scratch   => 'complexes_out'
+    ],
+    [   'nufft2_2d_u', 'nufft2_2d_u', 'ok',
+        points  => 'reals',
+        modes   => 'complexes',
+        shape   => 'shape',
+        std_dev => 'std_dev',
+        sign    => 'sign',
+        eps     => 'eps',
+        buffers => 'buffers',
+        scratch => 'complexes_out'
+    ],
+    [   'nufft1_3d', 'nufft1_3d', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        shape     => 'shape',
+        sign      => 'sign',
+        eps       => 'eps',
+        out       => 'complexes_out',
+        scratch   => 'complexes_out'
+    ],
+    [   'nufft2_3d', 'nufft2_3d', 'ok',
+        points  => 'reals',
+        modes   => 'complexes',
+        shape   => 'shape',
+        sign    => 'sign',
+        eps     => 'eps',
+        out     => 'complexes_out',
+        scratch => 'complexes_out'
+    ],
+    [   'nufft1_3d_u', 'nufft1_3d_u', 'ok',
+        points    => 'reals',
+        strengths => 'complexes',
+        shape     => 'shape',
+        std_dev   => 'std_dev',
+        sign      => 'sign',
+        eps       => 'eps',
+        buffers   => 'buffers',
+        scratch   => 'complexes_out'
+    ],
+    [   'nufft2_3d_u', 'nufft2_3d_u', 'ok',
+        points  => 'reals',
+        modes   => 'complexes',
+        shape   => 'shape',
+        std_dev => 'std_dev',
+        sign    => 'sign',
+        eps     => 'eps',
+        buffers => 'buffers',
+        scratch => 'complexes_out'
+    ],
 );
 
 # Numbers of reals in one item of each list kind.
-my %STRIDE = ( reals => 1, complexes => 2, complexes_out => 2, variances_out => 3 );
+my %STRIDE = ( reals => 1, complexes => 2, complexes_out => 2, variances_out => 3, order_out => 1 );
 
 # The C types of the arguments that one kind gives.
 my %C_TYPES = (
@@ -83,6 +213,10 @@ my %C_TYPES = (
     complexes     => [ 'opaque', 'size_t' ],
     complexes_out => [ 'opaque', 'size_t' ],
     variances_out => [ 'opaque', 'size_t' ],
+    order_out     => [ 'opaque', 'size_t' ],
+    shape         => ['opaque'],
+    buffers       => [ 'opaque', 'size_t', 'opaque', 'size_t' ],
+    memory        => [ 'opaque', 'size_t', 'opaque', 'size_t' ],
     std_dev       => [ 'opaque', 'size_t', 'opaque', 'size_t' ],
     sign          => ['sint32'],
     size          => ['size_t'],
@@ -111,6 +245,20 @@ sub _c_args {
             _pack_list( $call, $value->{points}    // [], 1, $state->{keep} )
         );
     }
+    if ( $kind eq 'shape' )   { return _shape_args( $value, $state ) }
+    if ( $kind eq 'setup' )   { return _setup_args($value) }
+    if ( $kind eq 'buffers' ) {
+        return (
+            _c_args( $call, 'complexes_out', $value->{out},      $state ),
+            _c_args( $call, 'variances_out', $value->{variance}, $state )
+        );
+    }
+    if ( $kind eq 'memory' ) {
+        return (
+            _c_args( $call, 'order_out',     $value->{order},   $state ),
+            _c_args( $call, 'complexes_out', $value->{scratch}, $state )
+        );
+    }
     if ( $kind eq 'sign' )                   { return ( _sign_code($value) ) }
     if ( $kind eq 'eps' || $kind eq 'size' ) { return ($value) }
     if ( $kind eq 'complex' ) { return ( _record( $call, 'Complex', [ 're', 'im' ], $value ) ) }
@@ -118,14 +266,31 @@ sub _c_args {
         return ( _record( $call, 'ComplexVariance', [ 're', 'im', 'covariance' ], $value ) );
     }
     if ( $kind =~ /_out\z/xms ) {
-        my $n   = scalar @{$value};
-        my $buf = "\0" x ( $n * $STRIDE{$kind} * $call->{size} );
+        my $n    = scalar @{$value};
+        my $unit = $kind eq 'order_out' ? 8 : $call->{size};
+        my $buf  = "\0" x ( $n * $STRIDE{$kind} * $unit );
         push @{ $state->{keep} }, \$buf;
-        push @{ $state->{outs} }, [ $value, \$buf, $STRIDE{$kind} ];
+        push @{ $state->{outs} }, [ $value, \$buf, $STRIDE{$kind}, $kind eq 'order_out' ];
         my $ptr = $n ? ( FFI::Platypus::Buffer::scalar_to_buffer($buf) )[0] : 0;
         return ( $ptr, $n );
     }
     return _pack_list( $call, $value, $STRIDE{$kind}, $state->{keep} );
+}
+
+sub _shape_args {
+    my ( $shape, $state ) = @_;
+    my $buf = pack 'Q*', @{$shape};
+    push @{ $state->{keep} }, \$buf;
+    return ( ( FFI::Platypus::Buffer::scalar_to_buffer($buf) )[0] );
+}
+
+my %ORDER = ( rising => 0, fft => 1 );
+
+sub _setup_args {
+    my ($setup) = @_;
+    my $order = $setup->{mode_order} // 'rising';
+    $order = $ORDER{$order} // $order;
+    return ( $setup->{count}, _sign_code( $setup->{sign} ), $setup->{eps}, $order );
 }
 
 sub _record {
@@ -142,6 +307,10 @@ sub _c_types {
     my $f32 = $call->{pack} eq 'f';
     my @types;
     for my $kind ( @{$kinds} ) {
+        if ( $kind eq 'setup' ) {
+            push @types, 'size_t', 'sint32', $f32 ? 'float' : 'double', 'sint32';
+            next;
+        }
         if ( $kind eq 'eps' )     { push @types, $f32 ? 'float' : 'double';                   next }
         if ( $kind eq 'complex' ) { push @types, 'record(' . _class( 'Complex', $f32 ) . ')'; next }
         if ( $kind eq 'variance_value' ) {
@@ -161,8 +330,8 @@ sub _class {
 sub _unpack_outs {
     my ( $state, $call ) = @_;
     for my $out ( @{ $state->{outs} } ) {
-        my ( $target, $buf, $stride ) = @{$out};
-        my @flat = unpack $call->{pack} . q{*}, ${$buf};
+        my ( $target, $buf, $stride, $is_order ) = @{$out};
+        my @flat = unpack( ( $is_order ? 'Q' : $call->{pack} ) . q{*}, ${$buf} );
         my @items;
         while (@flat) { push @items, [ splice @flat, 0, $stride ] }
         @{$target} = @items;
