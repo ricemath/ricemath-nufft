@@ -141,7 +141,8 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
         elif name == "sign_flag":
             lines.append(f'    const int32_t sign_flag = rm_flag_in({p}, "sign_flag");')
         elif name == "eps":
-            lines.append(f'    const {ctype} eps = ({ctype})rm_scalar_in({p}, "eps");')
+            cast = "" if ctype == "double" else f"({ctype})"
+            lines.append(f'    const {ctype} eps = {cast}rm_scalar_in({p}, "eps");')
         elif name == "n":
             lines.append(f'    const size_t n = rm_count_in({p}, "n");')
         idx += 1

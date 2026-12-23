@@ -66,7 +66,7 @@ static void glue_scratch_len(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     rm_nufft_error error;
     (void)memset(&error, 0, sizeof error);
     const size_t n = rm_count_in(prhs[1], "n");
-    const double eps = (double)rm_scalar_in(prhs[2], "eps");
+    const double eps = rm_scalar_in(prhs[2], "eps");
     size_t out_len = 0;
     rm_check(rm_nufft_scratch_len(n, eps, &out_len, &error), &error);
     plhs[0] = mxCreateDoubleScalar((double)out_len);
@@ -82,7 +82,7 @@ static void glue_nufft1(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_strengths = 0;
     const rm_nufft_complex *strengths = rm_complex_in(prhs[2], 0, &n_strengths, "strengths");
     const int32_t sign_flag = rm_flag_in(prhs[3], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[4], "eps");
+    const double eps = rm_scalar_in(prhs[4], "eps");
     const size_t n_modes = rm_count_in(prhs[5], "n_modes");
     const size_t n_out = n_modes;
     size_t n_scratch = 0;
@@ -103,7 +103,7 @@ static void glue_nufft2(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_modes = 0;
     const rm_nufft_complex *modes = rm_complex_in(prhs[2], 0, &n_modes, "modes");
     const int32_t sign_flag = rm_flag_in(prhs[3], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[4], "eps");
+    const double eps = rm_scalar_in(prhs[4], "eps");
     const size_t n_out = n_points;
     size_t n_scratch = 0;
     rm_check(rm_nufft_scratch_len(n_modes, eps, &n_scratch, &error), &error);
@@ -127,7 +127,7 @@ static void glue_nufft1_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_std_points = 0;
     const double *std_points = rm_real_in(prhs[4], 1, 0, &n_std_points, "std_points");
     const int32_t sign_flag = rm_flag_in(prhs[5], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[6], "eps");
+    const double eps = rm_scalar_in(prhs[6], "eps");
     const size_t n_modes = rm_count_in(prhs[7], "n_modes");
     const size_t n_out = n_modes;
     size_t n_scratch = 0;
@@ -154,7 +154,7 @@ static void glue_nufft2_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_std_points = 0;
     const double *std_points = rm_real_in(prhs[4], 1, 0, &n_std_points, "std_points");
     const int32_t sign_flag = rm_flag_in(prhs[5], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[6], "eps");
+    const double eps = rm_scalar_in(prhs[6], "eps");
     const size_t n_out = n_points;
     size_t n_scratch = 0;
     rm_check(rm_nufft_scratch_len(n_modes, eps, &n_scratch, &error), &error);
@@ -346,7 +346,7 @@ static void glue_grid_scratch_len_2d(int nrhs, mxArray *plhs[], const mxArray *p
     rm_nufft_error error;
     (void)memset(&error, 0, sizeof error);
     const size_t *shape = rm_shape_in(prhs[1], 2, "shape");
-    const double eps = (double)rm_scalar_in(prhs[2], "eps");
+    const double eps = rm_scalar_in(prhs[2], "eps");
     size_t out_len = 0;
     rm_check(rm_nufft_grid_scratch_len_2d(shape, eps, &out_len, &error), &error);
     plhs[0] = mxCreateDoubleScalar((double)out_len);
@@ -363,7 +363,7 @@ static void glue_nufft1_2d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const rm_nufft_complex *strengths = rm_complex_in(prhs[2], 0, &n_strengths, "strengths");
     const size_t *shape = rm_shape_in(prhs[3], 2, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = rm_prod(shape, 2);
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_2d(shape, eps, &n_scratch, &error), &error);
@@ -384,7 +384,7 @@ static void glue_nufft2_2d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const rm_nufft_complex *modes = rm_complex_in(prhs[2], 0, &n_modes, "modes");
     const size_t *shape = rm_shape_in(prhs[3], 2, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = n_points;
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_2d(shape, eps, &n_scratch, &error), &error);
@@ -409,7 +409,7 @@ static void glue_nufft1_2d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const double *std_points = rm_real_in(prhs[4], 2, 0, &n_std_points, "std_points");
     const size_t *shape = rm_shape_in(prhs[5], 2, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = rm_prod(shape, 2);
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_2d(shape, eps, &n_scratch, &error), &error);
@@ -436,7 +436,7 @@ static void glue_nufft2_2d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const double *std_points = rm_real_in(prhs[4], 2, 0, &n_std_points, "std_points");
     const size_t *shape = rm_shape_in(prhs[5], 2, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = n_points;
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_2d(shape, eps, &n_scratch, &error), &error);
@@ -562,7 +562,7 @@ static void glue_grid_scratch_len_3d(int nrhs, mxArray *plhs[], const mxArray *p
     rm_nufft_error error;
     (void)memset(&error, 0, sizeof error);
     const size_t *shape = rm_shape_in(prhs[1], 3, "shape");
-    const double eps = (double)rm_scalar_in(prhs[2], "eps");
+    const double eps = rm_scalar_in(prhs[2], "eps");
     size_t out_len = 0;
     rm_check(rm_nufft_grid_scratch_len_3d(shape, eps, &out_len, &error), &error);
     plhs[0] = mxCreateDoubleScalar((double)out_len);
@@ -579,7 +579,7 @@ static void glue_nufft1_3d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const rm_nufft_complex *strengths = rm_complex_in(prhs[2], 0, &n_strengths, "strengths");
     const size_t *shape = rm_shape_in(prhs[3], 3, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = rm_prod(shape, 3);
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_3d(shape, eps, &n_scratch, &error), &error);
@@ -600,7 +600,7 @@ static void glue_nufft2_3d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const rm_nufft_complex *modes = rm_complex_in(prhs[2], 0, &n_modes, "modes");
     const size_t *shape = rm_shape_in(prhs[3], 3, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = n_points;
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_3d(shape, eps, &n_scratch, &error), &error);
@@ -625,7 +625,7 @@ static void glue_nufft1_3d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const double *std_points = rm_real_in(prhs[4], 3, 0, &n_std_points, "std_points");
     const size_t *shape = rm_shape_in(prhs[5], 3, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = rm_prod(shape, 3);
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_3d(shape, eps, &n_scratch, &error), &error);
@@ -652,7 +652,7 @@ static void glue_nufft2_3d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     const double *std_points = rm_real_in(prhs[4], 3, 0, &n_std_points, "std_points");
     const size_t *shape = rm_shape_in(prhs[5], 3, "shape");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = n_points;
     size_t n_scratch = 0;
     rm_check(rm_nufft_grid_scratch_len_3d(shape, eps, &n_scratch, &error), &error);
@@ -781,7 +781,7 @@ static void glue_nufft3_scratch_len_1d(int nrhs, mxArray *plhs[], const mxArray 
     const double *points = rm_real_in(prhs[1], 1, 0, &n_points, "points");
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[2], 1, 0, &n_targets, "targets");
-    const double eps = (double)rm_scalar_in(prhs[3], "eps");
+    const double eps = rm_scalar_in(prhs[3], "eps");
     size_t out_len = 0;
     rm_check(rm_nufft_nufft3_scratch_len_1d(points, n_points, targets, n_targets, eps, &out_len, &error), &error);
     plhs[0] = mxCreateDoubleScalar((double)out_len);
@@ -799,7 +799,7 @@ static void glue_nufft3_1d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[3], 1, 0, &n_targets, "targets");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = n_targets;
     size_t n_scratch = 0;
     rm_check(rm_nufft_nufft3_scratch_len_1d(points, n_points, targets, n_targets, eps, &n_scratch, &error), &error);
@@ -825,7 +825,7 @@ static void glue_nufft3_1d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[5], 1, 0, &n_targets, "targets");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = n_targets;
     size_t n_scratch = 0;
     rm_check(rm_nufft_nufft3_scratch_len_1d(points, n_points, targets, n_targets, eps, &n_scratch, &error), &error);
@@ -911,7 +911,7 @@ static void glue_nufft3_scratch_len_2d(int nrhs, mxArray *plhs[], const mxArray 
     const double *points = rm_real_in(prhs[1], 2, 0, &n_points, "points");
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[2], 2, 0, &n_targets, "targets");
-    const double eps = (double)rm_scalar_in(prhs[3], "eps");
+    const double eps = rm_scalar_in(prhs[3], "eps");
     size_t out_len = 0;
     rm_check(rm_nufft_nufft3_scratch_len_2d(points, n_points, targets, n_targets, eps, &out_len, &error), &error);
     plhs[0] = mxCreateDoubleScalar((double)out_len);
@@ -929,7 +929,7 @@ static void glue_nufft3_2d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[3], 2, 0, &n_targets, "targets");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = n_targets;
     size_t n_scratch = 0;
     rm_check(rm_nufft_nufft3_scratch_len_2d(points, n_points, targets, n_targets, eps, &n_scratch, &error), &error);
@@ -955,7 +955,7 @@ static void glue_nufft3_2d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[5], 2, 0, &n_targets, "targets");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = n_targets;
     size_t n_scratch = 0;
     rm_check(rm_nufft_nufft3_scratch_len_2d(points, n_points, targets, n_targets, eps, &n_scratch, &error), &error);
@@ -1041,7 +1041,7 @@ static void glue_nufft3_scratch_len_3d(int nrhs, mxArray *plhs[], const mxArray 
     const double *points = rm_real_in(prhs[1], 3, 0, &n_points, "points");
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[2], 3, 0, &n_targets, "targets");
-    const double eps = (double)rm_scalar_in(prhs[3], "eps");
+    const double eps = rm_scalar_in(prhs[3], "eps");
     size_t out_len = 0;
     rm_check(rm_nufft_nufft3_scratch_len_3d(points, n_points, targets, n_targets, eps, &out_len, &error), &error);
     plhs[0] = mxCreateDoubleScalar((double)out_len);
@@ -1059,7 +1059,7 @@ static void glue_nufft3_3d(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[3], 3, 0, &n_targets, "targets");
     const int32_t sign_flag = rm_flag_in(prhs[4], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[5], "eps");
+    const double eps = rm_scalar_in(prhs[5], "eps");
     const size_t n_out = n_targets;
     size_t n_scratch = 0;
     rm_check(rm_nufft_nufft3_scratch_len_3d(points, n_points, targets, n_targets, eps, &n_scratch, &error), &error);
@@ -1085,7 +1085,7 @@ static void glue_nufft3_3d_u(int nrhs, mxArray *plhs[], const mxArray *prhs[])
     size_t n_targets = 0;
     const double *targets = rm_real_in(prhs[5], 3, 0, &n_targets, "targets");
     const int32_t sign_flag = rm_flag_in(prhs[6], "sign_flag");
-    const double eps = (double)rm_scalar_in(prhs[7], "eps");
+    const double eps = rm_scalar_in(prhs[7], "eps");
     const size_t n_out = n_targets;
     size_t n_scratch = 0;
     rm_check(rm_nufft_nufft3_scratch_len_3d(points, n_points, targets, n_targets, eps, &n_scratch, &error), &error);
