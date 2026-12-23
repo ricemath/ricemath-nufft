@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.Nufft.Tests</AssemblyName>
+    <RootNamespace>RiceMath.Nufft.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/RiceMath.Nufft.csproj" />
+  </ItemGroup>
+</Project>
