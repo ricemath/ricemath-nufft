@@ -43,9 +43,6 @@ end
 %! o = ricemath.nufft.nudft1_direct(single([0.5; 1.0]), single([1+2i; 3-1i]), 1, 3);
 %! assert(class(o), 'single');
 
-%!error <ricemath:nufft:invalid_input> ...
-%! error('ricemath:nufft:invalid_input', 'x');
-
 %!test
 %! % An invalid eps throws its identifier.
 %! id = '';
@@ -58,15 +55,14 @@ end
 
 %!test
 %! % version equals the version of Cargo.toml.
-%! here = fileparts(mfilename('fullpath'));
-%! text = fileread(fullfile(here, '..', '..', 'Cargo.toml'));
+%! % The gate runs from the repository root.
+%! text = fileread(fullfile(pwd(), 'Cargo.toml'));
 %! tok = regexp(text, 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.nufft.version(), tok{1});
 
 %!test
 %! % every name of gen_mex.py --list has a wrapper.
-%! here = fileparts(mfilename('fullpath'));
-%! root = fullfile(here, '..', '..');
+%! root = pwd();
 %! gen = fullfile(root, 'tools', 'matlab', 'gen_mex.py');
 %! [status, out] = system(['python3 -I ' gen ' --list']);
 %! assert(status, 0);
