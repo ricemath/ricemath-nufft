@@ -13,10 +13,9 @@ HEADER = ROOT / "capi" / "include" / "ricemath_nufft.h"
 OUT = ROOT / "matlab" / "generated"
 TABLE = OUT / "ricemath_nufft_mex_table.h"
 PKG = OUT / "+ricemath" / "+nufft"
-SKIP_ARGS = {"order_buf", "n_order", "count", "mode_order"}
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 DIM_RE = re.compile(r"_([123])d(?=_|$)")
-HIDDEN = {"out", "out_len", "variance", "scratch", "error", "n_out", "n_scratch", "n_variance"}
+HIDDEN = {"order_buf", "out", "out_len", "variance", "scratch", "error", "n_out", "n_scratch", "n_variance"}
 KINDS = (
     "nudft1_direct",
     "nudft2_direct",
@@ -42,6 +41,8 @@ DOCS = {
     "n": "n: number of modes, real scalar",
     "n_modes": "n_modes: number of output modes, real scalar",
     "value": "value: complex array",
+    "count": "count: number of vectors, real scalar (1 or more)",
+    "mode_order": "mode_order: 0 for rising order, 1 for FFT order",
     "variance": "variance: struct with the real fields re, im and covariance",
 }
 
@@ -90,7 +91,7 @@ def classify(funcs: list) -> tuple:
         base, f32 = split_name(cname)
         names = {a[1] for a in args}
         item = (cname, base, f32, args)
-        if names & SKIP_ARGS or kind_of(base) in ("batch", "unknown"):
+        if kind_of(base) == "unknown":
             skipped.append(item)
         else:
             bound.append(item)
@@ -150,6 +151,10 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
         elif name == "eps":
             cast = "" if ctype == "double" else f"({ctype})"
             lines.append(f'    const {ctype} eps = {cast}rm_scalar_in({p}, "eps");')
+        elif name == "count":
+            lines.append(f'    const size_t count = rm_count_in({p}, "count");')
+        elif name == "mode_order":
+            lines.append(f'    const int32_t mode_order = rm_flag_in({p}, "mode_order");')
         elif name == "n":
             lines.append(f'    const size_t n = rm_count_in({p}, "n");')
         idx += 1
@@ -162,7 +167,11 @@ def call_args(names: list) -> list:
     for name in names:
         if name in ("n_out", "n_variance", "n_scratch"):
             continue
-        if name == "out_len":
+        if name == "order_buf":
+            call.extend([name, "n_points"])
+        elif name == "n_order":
+            continue
+        elif name == "out_len":
             call.append("&out_len")
         elif name == "error":
             call.append("&error")
@@ -185,6 +194,9 @@ def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
     if kind in ("nudft1_direct", "nufft1") and d == 1:
         lines.append(f'    const size_t n_modes = rm_count_in(prhs[{idx}], "n_modes");')
         idx += 1
+    if kind == "batch" and base.startswith("nufft1"):
+        lines.append(f'    const size_t n_modes = rm_count_in(prhs[{idx}], "n_modes");')
+        idx += 1
     head = [f"    rm_expect_args(nrhs, {idx - 1});"]
     head += ["    rm_nufft_error error;", "    (void)memset(&error, 0, sizeof error);"]
     lines = head + lines
@@ -194,11 +206,17 @@ def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
         lines.append("    rm_check({}({}), &error);".format(cname, ", ".join(call)))
         lines.append("    plhs[0] = mxCreateDoubleScalar((double)out_len);")
         return lines
-    lines.append(f"    const size_t n_out = {n_out_expr(kind, d)};")
+    if kind == "batch":
+        lines.extend(batch_sizes(base, ftag))
+    else:
+        lines.append(f"    const size_t n_out = {n_out_expr(kind, d)};")
     if "scratch" in names:
-        lines.append("    size_t n_scratch = 0;")
-        lines.append(f"    rm_check({scratch_call(kind, d, ftag)}, &error);")
+        if kind != "batch":
+            lines.append("    size_t n_scratch = 0;")
+            lines.append(f"    rm_check({scratch_call(kind, d, ftag)}, &error);")
         lines.append(f"    {cx} *scratch = rm_alloc(n_scratch, sizeof({cx}));")
+    if kind == "batch":
+        lines.append("    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));")
     lines.append(f"    {cx} *out = rm_alloc(n_out, sizeof({cx}));")
     if "variance" in names:
         cv = "rm_nufft_complex_variance" + ftag
