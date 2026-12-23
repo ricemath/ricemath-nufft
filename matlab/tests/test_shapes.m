@@ -320,4 +320,3 @@ end
 %! assert(bits(a(5:8)), bits(ricemath.nufft.nufft1(p, sb(4:6), 1, 1e-9, 4)));
 %! b = ricemath.nufft.nufft2_batch(p, mb, 2, 1, 1e-9, 0);
 %! assert(bits(b(4:6)), bits(ricemath.nufft.nufft2(p, mb(5:8), 1, 1e-9)));
-
