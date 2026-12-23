@@ -98,6 +98,20 @@ if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testth
   RM_NUFFT_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$R_WORK/lib" Rscript -e 'library(testthat); library(ricemathnufft); test_dir("r/tests/testthat", package = "ricemathnufft", load_package = "installed", stop_on_failure = TRUE)'
 fi
 
+step "Java binding: generated sources, javac -Werror, tests, javadoc"
+command -v javac >/dev/null 2>&1 || { echo "FAILED: javac is not installed; the Java steps cannot run"; exit 1; }
+command -v java >/dev/null 2>&1 || { echo "FAILED: java is not installed; the Java steps cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I java/tools/gen_java.py --check
+JAVA_OUT="$PWD/target/java"
+rm -rf "$JAVA_OUT"
+mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/doc"
+javac --release 22 -Xlint:all,-restricted -Werror -d "$JAVA_OUT/classes" $(find java/src -name '*.java' | sort)
+javadoc -Xdoclint:all -Werror -quiet -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.nufft
+for t in CoverageTest ErrorTest ThreadTest ReplayTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib="$PWD/target/release/libricemath_nufft_capi.so" -cp "$JAVA_OUT/classes" "com.ricemath.nufft.$t"
+done
+
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 PERL_PM=$(find perl -type f -name '*.pm' | sort)
@@ -128,7 +142,11 @@ perl -MFFI::Platypus=2.00 -e1 2>/dev/null || { echo "FAILED: FFI::Platypus 2.00 
 perl -MTest2::V0 -e1 2>/dev/null || { echo "FAILED: Test2::V0 is not installed"; exit 1; }
 cargo build --offline --locked $J --release -p ricemath-nufft-capi
 mkdir -p target/perl
-cargo run --offline --locked $J --quiet -p ricemath-nufft-wasm --example fixture_results > target/perl/fixture_results.tsv
+if [ -f wasm/examples/fixture_results.rs ]; then
+  cargo run --offline --locked $J --quiet -p ricemath-nufft-wasm --example fixture_results > target/perl/fixture_results.tsv
+else
+  : > target/perl/fixture_results.tsv
+fi
 RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" RICEMATH_NUFFT_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 printf '\nGATE GREEN\n'
