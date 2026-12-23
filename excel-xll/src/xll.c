@@ -456,7 +456,7 @@ typedef struct {
     size_t count;
     size_t shape[3];
     rm_nufft_complex std_strengths;
-    double std_points;
+    double std_points[3];
     rm_nufft_complex *out;
     rm_nufft_complex_variance *variance;
     rm_nufft_complex *work;
@@ -606,10 +606,20 @@ static XLOPER12 *xll_run_line_u(line_u_fn fn, XLOPER12 *points, XLOPER12 *streng
     }
     if (code == 0) {
         code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
-                              &c.std_points, 1U, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
+                              c.std_points, 1U, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
                               c.n_scratch, NULL));
     }
     return call_finish(&c, code, true);
+}
+
+/* A grid point has dims coordinates: the cells hold n_points * dims numbers. */
+static int grid_points(call_state *c, size_t dims)
+{
+    if (c->s.n_points % dims != 0U) {
+        return xlerrValue;
+    }
+    c->s.n_points /= dims;
+    return 0;
 }
 
 typedef int32_t (*grid_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const size_t *, int32_t, double,
@@ -627,6 +637,9 @@ static XLOPER12 *xll_run_grid(grid_fn fn, size_t dims, XLOPER12 *points, XLOPER1
     }
     if (code == 0) {
         code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = grid_points(&c, dims);
     }
     if (code == 0) {
         code = call_alloc(&c, false);
@@ -659,11 +672,14 @@ static XLOPER12 *xll_run_grid_u(grid_u_fn fn, size_t dims, XLOPER12 *points, XLO
         code = samples_read(&c.s, points, strengths);
     }
     if (code == 0) {
+        code = grid_points(&c, dims);
+    }
+    if (code == 0) {
         code = call_alloc(&c, true);
     }
     if (code == 0) {
         code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
-                              &c.std_points, 1U, c.shape, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
+                              c.std_points, dims, c.shape, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
                               c.n_scratch, NULL));
     }
     return call_finish(&c, code, true);
@@ -725,7 +741,7 @@ static XLOPER12 *xll_run_batch_u(batch_u_fn fn, XLOPER12 *points, XLOPER12 *stre
     }
     if (code == 0) {
         code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
-                              &c.std_points, 1U, c.count, c.flag, c.eps, c.order, c.out, c.n_out, c.variance, c.n_var,
+                              c.std_points, 1U, c.count, c.flag, c.eps, c.order, c.out, c.n_out, c.variance, c.n_var,
                               c.order_buf, c.s.n_points, c.work, c.n_scratch, NULL));
     }
     return call_finish(&c, code, true);
