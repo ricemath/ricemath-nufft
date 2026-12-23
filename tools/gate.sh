@@ -104,7 +104,7 @@ command -v fpm >/dev/null 2>&1 || { echo "FAILED: fpm is not installed; the Fort
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 python3 -I fortran/tools/gen_fortran.py
 git diff --exit-code -- fortran/src
-fortran/tools/fpm.sh test
+bash fortran/tools/fpm.sh test
 
 step "Java binding: generated sources, javac -Werror, tests, javadoc"
 command -v javac >/dev/null 2>&1 || { echo "FAILED: javac is not installed; the Java steps cannot run"; exit 1; }
