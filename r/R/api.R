@@ -28,7 +28,7 @@
   if (!(is.numeric(sign) && length(sign) == 1L && sign %in% c(-1, 1))) {
     .fail("invalid_input", "sign", "must be -1 or 1")
   }
-  as.integer(sign)
+  if (sign == 1) 1L else 0L
 }
 
 .eps <- function(eps) {
