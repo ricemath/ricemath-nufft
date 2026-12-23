@@ -98,4 +98,18 @@ if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testth
   RM_NUFFT_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$R_WORK/lib" Rscript -e 'library(testthat); library(ricemathnufft); test_dir("r/tests/testthat", package = "ricemathnufft", load_package = "installed", stop_on_failure = TRUE)'
 fi
 
+step "Java binding: generated sources, javac -Werror, tests, javadoc"
+command -v javac >/dev/null 2>&1 || { echo "FAILED: javac is not installed; the Java steps cannot run"; exit 1; }
+command -v java >/dev/null 2>&1 || { echo "FAILED: java is not installed; the Java steps cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I java/tools/gen_java.py --check
+JAVA_OUT="$PWD/target/java"
+rm -rf "$JAVA_OUT"
+mkdir -p "$JAVA_OUT/classes" "$JAVA_OUT/doc"
+javac --release 22 -Xlint:all,-restricted -Werror -d "$JAVA_OUT/classes" $(find java/src -name '*.java' | sort)
+javadoc -Xdoclint:all -Werror -quiet -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.nufft
+for t in CoverageTest ErrorTest ThreadTest ReplayTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib="$PWD/target/release/libricemath_nufft_capi.so" -cp "$JAVA_OUT/classes" "com.ricemath.nufft.$t"
+done
+
 printf '\nGATE GREEN\n'

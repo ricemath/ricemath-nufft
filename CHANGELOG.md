@@ -16,6 +16,8 @@
 
 - Seed: `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`, the error type, the fixtures and the gate.
 
+- Add the Java binding in `java/` (Foreign Function and Memory API) with replay tests, a coverage test and the user page `java/README.md`.
+
 - Add the WebAssembly crate and `@ricemath/nufft` ES module with TypeScript types.
 - Bind the transforms, scratch lengths, plans, batches and polar uncertainty helper.
 - Check Node fixtures, native Rust value bits, input errors and buffer release in the gate.
