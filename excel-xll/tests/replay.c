@@ -301,13 +301,16 @@ static void run_replay(HMODULE xll, const char *path)
 {
     replay_counts rc = {0, 0, 0, 0, 0, 0};
     FILE *file = fopen(path, "r");
-    char *line = malloc(REPLAY_LINE_MAX);
-    char **tok = malloc(REPLAY_TOKENS * sizeof *tok);
+    static char line[REPLAY_LINE_MAX];
+    static char *tok[REPLAY_TOKENS];
     bool end_seen = false;
     check(file != NULL, "replay: the results file can be read");
-    if (file != NULL && line != NULL && tok != NULL) {
+    if (file != NULL) {
         while (fgets(line, (int)REPLAY_LINE_MAX, file) != NULL) {
-            line[strcspn(line, "\r\n")] = '\0';
+            const size_t len = strcspn(line, "\r\n");
+            if (len < REPLAY_LINE_MAX) {
+                line[len] = '\0';
+            }
             end_seen = end_seen || strncmp(line, "END", 3U) == 0;
             replay_line(xll, line, tok, &rc);
         }
@@ -323,6 +326,4 @@ static void run_replay(HMODULE xll, const char *path)
     if (file != NULL) {
         (void)fclose(file);
     }
-    free(line);
-    free(tok);
 }
