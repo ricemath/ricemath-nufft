@@ -7,7 +7,7 @@ use std::time::Instant;
 #[test]
 #[ignore = "timing by hand only"]
 fn nufft1_time() {
-    for &(points_n, modes) in &[(100_000_usize, 1024_usize), (1_000_000, 4096)] {
+    for &(points_n, modes) in &[(1_000_usize, 4096_usize), (100_000, 1024)] {
         let mut seed = 12345_u64;
         let mut next = || {
             seed = seed
