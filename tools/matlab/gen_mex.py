@@ -13,10 +13,19 @@ HEADER = ROOT / "capi" / "include" / "ricemath_nufft.h"
 OUT = ROOT / "matlab" / "generated"
 TABLE = OUT / "ricemath_nufft_mex_table.h"
 PKG = OUT / "+ricemath" / "+nufft"
-SKIP_ARGS = {"order_buf", "n_order", "count", "mode_order"}
 COPYRIGHT = "Copyright (c) 2026 Kevin J. Rice"
 DIM_RE = re.compile(r"_([123])d(?=_|$)")
-HIDDEN = {"out", "out_len", "variance", "scratch", "error", "n_out", "n_scratch", "n_variance"}
+HIDDEN = {
+    "order_buf",
+    "out",
+    "out_len",
+    "variance",
+    "scratch",
+    "error",
+    "n_out",
+    "n_scratch",
+    "n_variance",
+}
 KINDS = (
     "nudft1_direct",
     "nudft2_direct",
@@ -42,6 +51,8 @@ DOCS = {
     "n": "n: number of modes, real scalar",
     "n_modes": "n_modes: number of output modes, real scalar",
     "value": "value: complex array",
+    "count": "count: number of vectors, real scalar (1 or more)",
+    "mode_order": "mode_order: 0 for rising order, 1 for FFT order",
     "variance": "variance: struct with the real fields re, im and covariance",
 }
 
@@ -88,9 +99,8 @@ def classify(funcs: list) -> tuple:
     bound, skipped = [], []
     for cname, args in funcs:
         base, f32 = split_name(cname)
-        names = {a[1] for a in args}
         item = (cname, base, f32, args)
-        if names & SKIP_ARGS or kind_of(base) in ("batch", "unknown"):
+        if kind_of(base) == "unknown":
             skipped.append(item)
         else:
             bound.append(item)
@@ -145,32 +155,62 @@ def input_lines(args: list, d: int, flag: str, ctype: str, cx: str) -> tuple:
             )
         elif name == "shape":
             lines.append(f'    const size_t *shape = rm_shape_in({p}, {d}, "shape");')
-        elif name == "sign_flag":
-            lines.append(f'    const int32_t sign_flag = rm_flag_in({p}, "sign_flag");')
+        elif name in ("sign_flag", "mode_order"):
+            lines.append(f'    const int32_t {name} = rm_flag_in({p}, "{name}");')
         elif name == "eps":
             cast = "" if ctype == "double" else f"({ctype})"
             lines.append(f'    const {ctype} eps = {cast}rm_scalar_in({p}, "eps");')
-        elif name == "n":
-            lines.append(f'    const size_t n = rm_count_in({p}, "n");')
+        elif name in ("n", "count"):
+            lines.append(f'    const size_t {name} = rm_count_in({p}, "{name}");')
         idx += 1
     return lines, idx
 
 
-def call_args(names: list) -> list:
+def call_args(names: list, var_len: str = "n_out") -> list:
     """Return the argument list of the C export call."""
     call = []
     for name in names:
         if name in ("n_out", "n_variance", "n_scratch"):
             continue
-        if name == "out_len":
+        if name == "order_buf":
+            call.extend([name, "n_points"])
+        elif name == "n_order":
+            continue
+        elif name == "out_len":
             call.append("&out_len")
         elif name == "error":
             call.append("&error")
         elif name in ("out", "variance", "scratch"):
-            call.extend([name, "n_scratch" if name == "scratch" else "n_out"])
+            length = {"scratch": "n_scratch", "variance": var_len}.get(name, "n_out")
+            call.extend([name, length])
         else:
             call.append(name)
     return call
+
+
+def batch_sizes(base: str, ftag: str, *, with_var: bool) -> list:
+    """Return the lines that size the output and the scratch of a batch function.
+
+    A batch with uncertainties gives one variance result of one vector, and its scratch
+    must fit 2 * n + 1 modes.
+    """
+    if base.startswith("nufft1"):
+        each = "n_modes"
+        lines = ["    const size_t n_out = rm_mul(count, n_modes);"]
+    else:
+        each = "n_each"
+        lines = [
+            "    const size_t n_each = count == 0 ? 0 : n_modes / count;",
+            "    const size_t n_out = rm_mul(count, n_points);",
+        ]
+    need = each
+    if with_var:
+        lines.append(f"    const size_t n_var = {each if each == 'n_modes' else 'n_points'};")
+        need = f"rm_mul({each}, 2) + 1"
+    lines.append("    size_t n_scratch = 0;")
+    call = f"rm_nufft_scratch_len{ftag}({need}, eps, &n_scratch, &error)"
+    lines.append(f"    rm_check({call}, &error);")
+    return lines
 
 
 def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
@@ -185,28 +225,38 @@ def glue(cname: str, base: str, args: list, *, f32: bool) -> list:
     if kind in ("nudft1_direct", "nufft1") and d == 1:
         lines.append(f'    const size_t n_modes = rm_count_in(prhs[{idx}], "n_modes");')
         idx += 1
+    if kind == "batch" and base.startswith("nufft1"):
+        lines.append(f'    const size_t n_modes = rm_count_in(prhs[{idx}], "n_modes");')
+        idx += 1
     head = [f"    rm_expect_args(nrhs, {idx - 1});"]
     head += ["    rm_nufft_error error;", "    (void)memset(&error, 0, sizeof error);"]
     lines = head + lines
-    call = call_args(names)
+    nv = "n_var" if kind == "batch" else "n_out"
+    call = call_args(names, nv)
     if kind.endswith("scratch_len"):
         lines.append("    size_t out_len = 0;")
         lines.append("    rm_check({}({}), &error);".format(cname, ", ".join(call)))
         lines.append("    plhs[0] = mxCreateDoubleScalar((double)out_len);")
         return lines
-    lines.append(f"    const size_t n_out = {n_out_expr(kind, d)};")
+    if kind == "batch":
+        lines.extend(batch_sizes(base, ftag, with_var="variance" in names))
+    else:
+        lines.append(f"    const size_t n_out = {n_out_expr(kind, d)};")
     if "scratch" in names:
-        lines.append("    size_t n_scratch = 0;")
-        lines.append(f"    rm_check({scratch_call(kind, d, ftag)}, &error);")
+        if kind != "batch":
+            lines.append("    size_t n_scratch = 0;")
+            lines.append(f"    rm_check({scratch_call(kind, d, ftag)}, &error);")
         lines.append(f"    {cx} *scratch = rm_alloc(n_scratch, sizeof({cx}));")
+    if kind == "batch":
+        lines.append("    size_t *order_buf = rm_alloc(n_points, sizeof(size_t));")
     lines.append(f"    {cx} *out = rm_alloc(n_out, sizeof({cx}));")
     if "variance" in names:
         cv = "rm_nufft_complex_variance" + ftag
-        lines.append(f"    {cv} *variance = rm_alloc(n_out, sizeof({cv}));")
+        lines.append(f"    {cv} *variance = rm_alloc({nv}, sizeof({cv}));")
     lines.append("    rm_check({}({}), &error);".format(cname, ", ".join(call)))
     lines.append(f"    plhs[0] = rm_complex_out(out, n_out, {flag});")
     if "variance" in names:
-        lines.append(f"    plhs[1] = rm_variance_out(variance, n_out, {flag});")
+        lines.append(f"    plhs[1] = rm_variance_out(variance, {nv}, {flag});")
     return lines
 
 
@@ -259,6 +309,8 @@ def wrapper_inputs(base: str, args: list) -> list:
     names = [a[1] for a in args]
     ins = [n for n in names if n not in HIDDEN and not n.startswith("n_")]
     if kind_of(base) in ("nudft1_direct", "nufft1") and dim_of(base) == 1:
+        ins.append("n_modes")
+    if kind_of(base) == "batch" and base.startswith("nufft1"):
         ins.append("n_modes")
     return ins
 
