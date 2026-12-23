@@ -29,6 +29,20 @@ if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
 elif have gcc; then
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  if [ -f tools/gen_capi.py ]; then python3 -I tools/gen_capi.py --check; fi
+  if [ -f capi/tests/example.c ]; then
+    gcc -std=c99 -Wall -Wextra -Werror $C_INC capi/tests/example.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/c-example
+    target/release/c-example > target/release/c-example.out
+    cmp capi/tests/example.out target/release/c-example.out
+    python3 -I - <<'PY'
+import re, pathlib
+doc = pathlib.Path("docs/c-api.md").read_text(encoding="utf-8")
+code = re.search(r"```c\n(.*?)```", doc, re.S).group(1)
+text = re.search(r"```text\n(.*?)```", doc, re.S).group(1)
+assert code == pathlib.Path("capi/tests/example.c").read_text(encoding="utf-8"), "docs/c-api.md example differs"
+assert text == pathlib.Path("capi/tests/example.out").read_text(encoding="utf-8"), "docs/c-api.md output differs"
+PY
+  fi
   for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
   for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
   if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi

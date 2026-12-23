@@ -1,0 +1,85 @@
+# C library
+
+The C library is the crate `capi/` (`ricemath-nufft-capi`). It has no state, no allocation and no thread-local data. No panic goes through the C boundary. All functions are safe to call from many threads, if the buffers are not shared.
+
+## Build and link
+
+```
+cargo build --release --manifest-path capi/Cargo.toml
+gcc -std=c99 -I capi/include prog.c target/release/libricemath_nufft_capi.a -ldl -lpthread -lm
+```
+
+The build gives `libricemath_nufft_capi.a` (static) and `libricemath_nufft_capi.so` (shared) in `target/release/`. The header is `capi/include/ricemath_nufft.h`. `tools/gen_capi.py` writes it from `capi/src/exports.rs`. The gate fails when the committed header differs.
+
+## Names and types
+
+- Each function is `rm_nufft_<name>` for `double` and `rm_nufft_<name>_f32` for `float`. The types are `rm_nufft_complex` (`re`, `im`), `rm_nufft_complex_variance` (`re`, `im`, `covariance`) and `rm_nufft_polar_value`. The `float` types end in `_f32`.
+- A slice is a pointer and a length (the number of items). A null pointer with length 0 is an empty slice. Points of `D` axes are `n` rows of `D` values, one after the other; the length is `n`.
+- Rust `usize` is `size_t`. The library has no 128-bit integer in its interface.
+- A Rust function that is generic over the number of axes has one C function for each count: `nufft3` is `nufft3_1d`, `nufft3_2d` and `nufft3_3d`; `nufft_grid_scratch_len` is `grid_scratch_len_2d` and `grid_scratch_len_3d`; `nufft_scratch_len` is `scratch_len`. `shape` is a pointer to `D` values of `size_t`.
+- `sign_flag` is `RM_NUFFT_SIGN_MINUS` (0) or `RM_NUFFT_SIGN_PLUS` (1). `mode_order` is `RM_NUFFT_ORDER_RISING` (0) or `RM_NUFFT_ORDER_FFT` (1).
+- Angles and positions are in radians. Results of a transform are in the unit of the strengths.
+- A function that needs a scratch buffer has a `..._scratch_len` function that returns the needed length (in complex items) through `out_len`.
+- `Plan1` is a Rust object that borrows memory. It has no C object. Use `nufft1_batch` and `nufft2_batch`: they reuse the points for many vectors.
+
+## Functions
+
+| Function | Inputs | Result |
+|---|---|---|
+| `nudft1_direct`, `nudft2_direct` | points, strengths or modes, sign | the exact sum in `out` |
+| `nufft1`, `nufft2` | points, strengths or modes, sign, `eps`, scratch | the fast transform in `out` |
+| `nufft1_2d`, `nufft2_2d`, `nufft1_3d`, `nufft2_3d` | points, values, `shape`, sign, `eps`, scratch | the grid transform; the last axis varies fastest |
+| `nufft3_1d`, `nufft3_2d`, `nufft3_3d` | points, strengths, targets, sign, `eps`, scratch | type 3 values at the targets |
+| `nufft1_batch`, `nufft2_batch` | points, `count` vectors, sign, `eps`, `mode_order`, `order_buf`, scratch | `count` results, one after the other |
+| `polar` | a value and its variance | amplitude, phase and their standard uncertainties |
+
+Each function that takes measured samples has a second function with the suffix `_u`. It takes `std_strengths` and `std_points` (pointer and length each) and a `variance` output. Values have the same bits as the function without `_u`.
+
+## Uncertainties
+
+- `std_strengths` has one standard uncertainty for each sample, in the unit of the sample, or one item for all samples. For complex samples it has `re` and `im`. The errors of two samples are independent.
+- `std_points` has one standard uncertainty for each point (one row of `D` values), or one row for all points. It is in radians. Position uncertainties use the first derivative. A batch needs zeros.
+- Each value is finite and not negative; if not, the status is invalid input and the detail names `std_dev` or `point_std_dev`.
+- The variance of a complex output is `re`, `im` and `covariance`. A `std_dev` of zeros gives zero.
+- `polar` gives an error at a value that is zero within its uncertainty.
+
+## Errors
+
+Each function returns an `int32_t`. 0 is success. The other values are `RM_NUFFT_INVALID_INPUT` (1), `RM_NUFFT_LENGTH` (2), `RM_NUFFT_OVERFLOW` (3), `RM_NUFFT_NULL_POINTER` (4) and `RM_NUFFT_INTERNAL` (5). The last argument is `rm_nufft_error *`, or NULL. It gets `kind`, `name` (the argument), `reason`, and for a length error `expected` and `found`. On an error the output buffers are unchanged.
+
+## Example
+
+The gate builds and runs this program and compares its output with the block below.
+
+```c
+#include <stdio.h>
+
+#include "ricemath_nufft.h"
+
+int main(void)
+{
+    const double points[2] = {0.0, 1.5707963267948966};
+    const rm_nufft_complex strengths[2] = {{1.0, 0.0}, {0.0, 1.0}};
+    rm_nufft_complex out[3];
+    rm_nufft_error error;
+    size_t k;
+    int32_t status = rm_nufft_nudft1_direct(points, 2, strengths, 2, RM_NUFFT_SIGN_PLUS, out, 3,
+                                            &error);
+    if (status != RM_NUFFT_OK) {
+        (void)printf("error %d: %s: %s\n", (int)status, error.name, error.reason);
+        return 1;
+    }
+    for (k = 0; k < 3; k++) {
+        (void)printf("mode %d: %.6f %.6f\n", (int)k - 1, out[k].re, out[k].im);
+    }
+    return 0;
+}
+```
+
+Output:
+
+```text
+mode -1: 2.000000 0.000000
+mode 0: 1.000000 1.000000
+mode 1: 0.000000 0.000000
+```

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the C library `capi/` with a generated header, a C smoke test and `docs/c-api.md`.
 - Add `Plan1`, `ModeOrder`, and batch transforms of types 1 and 2 with shared uncertainties.
 - Add type 3 transforms in one, two and three dimensions.
 - Add range-based scratch sizing and doubled-frequency uncertainty sums.
