@@ -15,7 +15,8 @@ public final class Example {
         double[] strengths = {1.0, 0.0, 0.0, 1.0}; // 1 and i
         double[] modes = Nufft.nufft1(points, strengths, 3, Sign.PLUS, 1e-9);
         for (int k = 0; k < 3; k++) {
-            System.out.printf("mode %d: %.6f %.6f%n", k - 1, modes[2 * k], modes[2 * k + 1]);
+            System.out.printf("mode %d: %.6f %.6f%n", k - 1, Math.round(modes[2 * k] * 1e6) / 1e6,
+                Math.round(modes[2 * k + 1] * 1e6) / 1e6);
         }
         try {
             Nufft.nufft1(points, strengths, 3, Sign.PLUS, 5.0);
