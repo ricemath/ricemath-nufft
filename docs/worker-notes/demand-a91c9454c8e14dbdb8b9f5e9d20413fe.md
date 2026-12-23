@@ -21,3 +21,4 @@ read plan.rs/targets.rs/go helpers; writing go/plan.go, go/targets.go next, then
 - 2026-12-23T23:28:42Z launcher: no commit for 60 s; 1449 s elapsed. Files changed so far: docs/worker-notes/demand-a91c9454c8e14dbdb8b9f5e9d20413fe.md, go/plan.go, go/plan_test.go, go/targets.go, go/targets_test.go.
 - 2026-12-23T23:29:42Z launcher: no commit for 60 s; 1510 s elapsed. Files changed so far: docs/worker-notes/demand-a91c9454c8e14dbdb8b9f5e9d20413fe.md, go/plan.go, go/plan_test.go, go/targets.go, go/targets_test.go.
 - 2026-12-23T23:30:42Z launcher: no commit for 60 s; 1570 s elapsed. Files changed so far: docs/worker-notes/demand-a91c9454c8e14dbdb8b9f5e9d20413fe.md, go/plan.go, go/plan_test.go, go/targets.go, go/targets_test.go.
+- 2026-12-23T23:32:13Z launcher: no commit for 60 s; 1661 s elapsed. Files changed so far: docs/worker-notes/demand-a91c9454c8e14dbdb8b9f5e9d20413fe.md, go/plan.go, go/plan_test.go, go/targets.go, go/targets_test.go.
