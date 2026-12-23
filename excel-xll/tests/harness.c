@@ -642,14 +642,13 @@ static void check_batch_u(HMODULE xll, const char *name, c_batch_u_fn cfn, bool 
         free(work);
         return;
     }
-    rm_nufft_error dbg;
-    memset(&dbg, 0, sizeof dbg);
+    /* The uncertainty functions need the rising mode order: setup column 4 is 0. */
+    c->setup[3] = 0.0;
+    make_block(&c->set, c->cset, c->setup, 1, 4);
     check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, 1, 2, RM_NUFFT_SIGN_PLUS,
-              g_case_eps, RM_NUFFT_ORDER_FFT, c->out_buf, c->n_out, c->var_buf, half, order, 8, work, c->scratch,
-              &dbg) == RM_NUFFT_OK,
+              g_case_eps, RM_NUFFT_ORDER_RISING, c->out_buf, c->n_out, c->var_buf, half, order, 8, work, c->scratch,
+              NULL) == RM_NUFFT_OK,
           "batch_u: C call");
-    printf("DBG %s %s %llu %llu\n", dbg.name, dbg.reason, (unsigned long long)dbg.expected,
-           (unsigned long long)dbg.found);
     case_expect(c, true, expected);
     for (size_t i = 0; i < c->n_out; i++) {
         expected[(5U * i) + 2U] = c->var_buf[i % half].re;
