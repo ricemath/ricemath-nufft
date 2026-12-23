@@ -315,9 +315,11 @@ static void run_replay(HMODULE xll, const char *path)
         check(rc.replayed > 0U, "replay: at least one row was replayed");
         check(rc.differences == 0U, "replay: every replayed row gives the same bits or the mapped error");
     }
-    (void)printf("replay: %zu R lines, %zu replayed, %zu of functions not registered, %zu with an empty slice, %zu "
+    (void)printf("replay: %llu R lines, %llu replayed, %llu of functions not registered, %llu with an empty slice, %llu "
                  "differences\n",
-                 rc.lines, rc.replayed, rc.not_registered, rc.empty_slice, rc.differences);
+                 (unsigned long long)rc.lines, (unsigned long long)rc.replayed,
+                 (unsigned long long)rc.not_registered, (unsigned long long)rc.empty_slice,
+                 (unsigned long long)rc.differences);
     if (file != NULL) {
         (void)fclose(file);
     }
