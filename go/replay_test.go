@@ -234,10 +234,6 @@ func (r *recorder) Fatalf(format string, args ...any) {
 func TestReplayFailsOnAWrongValue(t *testing.T) {
 	rec := &recorder{}
 	replayFloats(rec, "polar", absoluteTolerance, func(r row) ([]float64, error) {
-		v := reals[float64](t, r.Args[0]+","+r.Args[1])
-		variance := ComplexVariance[float64]{Re: fromF64[float64](list(t, r.Args[2])[0])}
-		_ = v
-		_ = variance
 		exp := list(t, r.Value)
 		for i := range exp {
 			exp[i] *= 1 + 1e-6
