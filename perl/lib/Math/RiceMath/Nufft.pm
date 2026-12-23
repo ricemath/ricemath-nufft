@@ -72,7 +72,7 @@ my @TABLE = (
         variance => 'variances_out',
         scratch  => 'complexes_out'
     ],
-    [ 'nufft_grid_scratch_len', 'grid_scratch_len_%D', 'size', shape => 'shape', eps => 'eps' ],
+    [ 'nufft_grid_scratch_len', 'grid_scratch_len_%Dd', 'size', shape => 'shape', eps => 'eps' ],
     [ 'nufft3_scratch_len', 'nufft3_scratch_len_1d', 'size',
         points => 'reals', targets => 'reals', eps => 'eps' ],
     [   'nufft3', 'nufft3_1d', 'ok',

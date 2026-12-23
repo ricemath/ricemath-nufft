@@ -10,7 +10,6 @@ use Math::RiceMath::Nufft qw();
 # The expected digests are the MD5 of the packed result bits (big endian). They were written from
 # one run of the Rust core through the C library; f32 results are packed with the 'f' format.
 my %EXPECT = (
-@@EXPECT@@
 );
 
 my $NS = 'Math::RiceMath::Nufft::';
@@ -100,9 +99,7 @@ sub grid_case {
         my @pre   = ( $in->{points}, $vals, $in->{shape} );
         my ( $out, $var, $scratch ) = ( zeros($out_n), zeros( $out_n, 3 ), zeros($len) );
         if ($unc) {
-            my $sd = std_dev_for( { strengths => $type == 1 ? $vals : [ (0) x $n ] }, $dim );
-            $sd = std_dev_for( { strengths => $vals }, $dim ) if $type == 1;
-            $sd = _sd2( $n, $m, $dim ) if $type == 2;
+            my $sd = _sd2( scalar @{$vals}, $n, $dim );
             fn( $name, $f32 )->( @pre, $sd, $in->{sign}, $eps, { out => $out, variance => $var }, $scratch );
             return flat( @{$out}, @{$var} );
         }
@@ -112,7 +109,7 @@ sub grid_case {
 }
 
 sub _sd2 {
-    my ( $n, $m, $dim ) = @_;
+    my ( $m, $n, $dim ) = @_;
     return {
         strengths => [ map { [ 0.1 + 0.01 * $_, 0.1 ] } 1 .. $m ],
         points    => [ map { 0.01 * ( 1 + $_ % 3 ) } 1 .. $n * $dim ],
@@ -208,7 +205,7 @@ for my $name ( sort keys %CASE ) {
     for my $f32 ( 0, 1 ) {
         for my $i ( 0, 1 ) {
             my $key = join q{:}, $name, $f32 ? 'f32' : 'f64', $i;
-            my @got = $code->( $SET{$dim}[$i], $f32 );
+            diag $name; my @got = $code->( $SET{$dim}[$i], $f32 );
             my $sum = $name =~ /scratch_len/xms ? md5_hex("@got") : digest( $f32, @got );
             if ($generate) { print "    '$key' => '$sum',\n"; next }
             is( $sum, $EXPECT{$key}, "$key bits" );
