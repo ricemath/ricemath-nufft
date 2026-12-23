@@ -160,11 +160,11 @@ typedef XLOPER12 *(*fn_nudft)(XLOPER12 *, XLOPER12 *, double, double);
 typedef XLOPER12 *(*fn_nudft_u)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double);
 typedef XLOPER12 *(*fn_line)(XLOPER12 *, XLOPER12 *, double, double, double, double);
 
-static void *load_proc(HMODULE xll, const char *name)
+static void (*load_proc(HMODULE xll, const char *name))(void)
 {
     void (*proc)(void) = (void (*)(void))GetProcAddress(xll, name);
     check(proc != NULL, name);
-    return (void *)proc;
+    return proc;
 }
 
 /* ---- Checks ---- */
@@ -189,7 +189,7 @@ static void check_registration(void)
 
 static void check_polar(HMODULE xll)
 {
-    fn_uncertainty fn = (fn_uncertainty)load_proc(xll, "xll_polar");
+    fn_uncertainty fn = (fn_uncertainty)(void (*)(void))load_proc(xll, "xll_polar");
     XLOPER12 cv[2];
     XLOPER12 cvar[3];
     XLOPER12 value;
@@ -238,8 +238,8 @@ static void check_polar(HMODULE xll)
 
 static void check_nudft(HMODULE xll)
 {
-    fn_nudft fn = (fn_nudft)load_proc(xll, "xll_nudft1_direct");
-    fn_nudft_u fn_u = (fn_nudft_u)load_proc(xll, "xll_nudft1_direct_u");
+    fn_nudft fn = (fn_nudft)(void (*)(void))load_proc(xll, "xll_nudft1_direct");
+    fn_nudft_u fn_u = (fn_nudft_u)(void (*)(void))load_proc(xll, "xll_nudft1_direct_u");
     const double points[3] = {0.1, 0.5, -0.9};
     const double strengths[6] = {1.0, 0.5, -0.25, 2.0, 0.75, -1.5};
     const double sd[2] = {0.1, 0.2};
@@ -294,7 +294,7 @@ static void check_nudft(HMODULE xll)
 
 static void check_line(HMODULE xll)
 {
-    fn_line fn = (fn_line)load_proc(xll, "xll_nufft1");
+    fn_line fn = (fn_line)(void (*)(void))load_proc(xll, "xll_nufft1");
     const double points[3] = {0.1, 0.5, -0.9};
     const double strengths[6] = {1.0, 0.5, -0.25, 2.0, 0.75, -1.5};
     XLOPER12 cp[3];
@@ -339,7 +339,7 @@ static void check_line(HMODULE xll)
 
 static void check_manager_info(HMODULE xll)
 {
-    XLOPER12 *(*info)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *)) load_proc(xll, "xlAddInManagerInfo12");
+    XLOPER12 *(*info)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *))load_proc(xll, "xlAddInManagerInfo12");
     XLOPER12 ask;
     char name[TEXT_MAX];
     XLOPER12 *r;
