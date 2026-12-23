@@ -55,6 +55,7 @@ struct Geometry<const D: usize> {
     width: usize,
     cells: usize,
     line: usize,
+    nodes: kernel::Nodes,
 }
 
 /// Select a kernel width and oversampled tensor sizes.
@@ -88,6 +89,7 @@ fn geometry<T: Float, const D: usize>(shape: [usize; D], eps: T) -> Result<Geome
         width,
         cells,
         line,
+        nodes: kernel::Nodes::new(width),
     })
 }
 
@@ -182,7 +184,7 @@ fn coefficient<const D: usize>(k: [f64; D], g: Geometry<D>, factor: f64) -> (usi
         let absolute = kernel::float_index(v.abs());
         let wrapped = if v < 0.0 { n - absolute } else { absolute };
         index = index * n + wrapped;
-        response *= kernel::response(v, n, g.width);
+        response *= kernel::response(v, n, &g.nodes);
     }
     (index, 1.0 / response)
 }
@@ -973,6 +975,8 @@ pub fn nufft2_3d_u<T: Float>(
 /// Tensor kernel operations and strided Fourier sums.
 mod kernel {
     use crate::{Complex, Float, Sign, fft};
+    /// The quadrature nodes of the Fourier integral, shared with the one-dimensional code.
+    pub(super) use crate::line::{Nodes, response};
     /// An index as a real number. Length validation bounds all indices to 32 bits.
     pub(super) fn real(i: usize) -> f64 {
         f64::from(u32::try_from(i).unwrap_or(u32::MAX))
@@ -992,24 +996,6 @@ mod kernel {
         libm::exp(2.3 * real(width) * (libm::sqrt(1.0 - t * t) - 1.0))
     }
 
-    /// Fourier integral of the kernel. The sine substitution removes the endpoint root.
-    pub(super) fn response(k: f64, len: usize, width: usize) -> f64 {
-        let half = real(width) / 2.0;
-        let step = core::f64::consts::FRAC_PI_2 / 256.0;
-        let mut sum = 0.0;
-        for j in 0..=256 {
-            let theta = real(j) * step;
-            let (s, c) = libm::sincos(theta);
-            let weight = if j == 0 || j == 256 { 0.5 } else { 1.0 };
-            sum += weight
-                * libm::exp(2.3 * real(width) * (c - 1.0))
-                * c
-                * libm::cos(core::f64::consts::TAU * k * half * s / real(len));
-        }
-        2.0 * half * step * sum
-    }
-
-    /// Visit the compact support around one periodic point.
     pub(super) fn stencil<T: Float>(
         x: T,
         len: usize,
