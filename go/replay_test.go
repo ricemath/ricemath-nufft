@@ -193,14 +193,15 @@ func replayFloats[T Float](
 	for n, r := range all {
 		got, err := run(r)
 		problem := ""
-		if r.Err != "" {
+		switch {
+		case r.Err != "":
 			rep.ErrorRows++
 			if !errorMatches(err, r.Err) {
 				problem = fmt.Sprintf("error %v, expected %s", err, r.Err)
 			}
-		} else if err != nil {
+		case err != nil:
 			problem = fmt.Sprintf("unexpected error: %v", err)
-		} else {
+		default:
 			f := make([]float64, len(got))
 			for i, g := range got {
 				f[i] = float64(g)

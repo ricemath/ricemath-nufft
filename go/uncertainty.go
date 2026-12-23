@@ -36,10 +36,10 @@ type Polar[T Float] struct {
 // phase has no meaning.
 func NewPolar[T Float](value Complex[T], variance ComplexVariance[T]) (Polar[T], error) {
 	re, im, cov := variance.Re, variance.Im, variance.Covariance
-	if !(isFinite(value.Re) && isFinite(value.Im)) {
+	if !isFinite(value.Re) || !isFinite(value.Im) {
 		return Polar[T]{}, &InvalidInputError{Name: "value", Reason: "must be finite"}
 	}
-	if !(isFinite(re) && re >= 0 && isFinite(im) && im >= 0 && isFinite(cov)) {
+	if !isFinite(re) || re < 0 || !isFinite(im) || im < 0 || !isFinite(cov) {
 		return Polar[T]{}, &InvalidInputError{Name: "variance", Reason: "must be finite and not negative"}
 	}
 	half := fromF64[T](0.5)
