@@ -246,7 +246,7 @@ def wrapper(prec, kind, t, d):
     def call(u):
         c = ["points", "npt", valname, "nval"]
         if u:
-            c += ["zs", "nval", "zp", "int(size(points), c_size_t)"]
+            c += ["zs", "nval", "zp", "npt"]
         if kind == "grid":
             c.append("shp")
         if kind == "t3":
