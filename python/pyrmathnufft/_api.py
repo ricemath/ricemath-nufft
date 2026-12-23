@@ -196,7 +196,7 @@ def _scratch(kit: _Kit, symbol: str, *args: Any) -> int:
 
 def _line_scratch(kit: _Kit, modes: int, eps: float, uncertain: bool) -> Any:
     work = 2 * modes + 1 if uncertain else modes
-    n = _scratch(kit, "scratch_len", ctypes.c_size_t(work), ctypes.c_double(eps))
+    n = _scratch(kit, "scratch_len", ctypes.c_size_t(work), kit.real(eps))
     return (kit.cx * n)()
 
 
@@ -211,10 +211,10 @@ def _result(out: Any, var: Any, uncertain: bool) -> Any:
     return values, [(v.re, v.im, v.covariance) for v in var]
 
 
-def _eps(eps: float) -> ctypes.c_double:
+def _eps(kit: _Kit, eps: float) -> Any:
     if isinstance(eps, bool) or not isinstance(eps, (int, float)):
         raise NufftError("invalid_input", "eps", "must be a real number")
-    return ctypes.c_double(eps)
+    return kit.real(eps)
 
 
 def nudft1_direct(points: Sequence[float], strengths: Sequence[complex], modes: int, *, sign: int = -1,
@@ -264,7 +264,7 @@ def nufft_scratch_len(n: int, eps: float = 1e-6, *, precision: int = 64) -> int:
     Example: `nufft_scratch_len(16, 1e-6) > 0`.
     """
     kit = _kit(precision)
-    return _scratch(kit, "scratch_len", ctypes.c_size_t(_size(n, "n")), _eps(eps))
+    return _scratch(kit, "scratch_len", ctypes.c_size_t(_size(n, "n")), _eps(kit, eps))
 
 
 def nufft_grid_scratch_len(shape: Sequence[int], eps: float = 1e-6, *, precision: int = 64) -> int:
@@ -277,7 +277,7 @@ def nufft_grid_scratch_len(shape: Sequence[int], eps: float = 1e-6, *, precision
     if len(dims) not in (2, 3):
         raise NufftError("invalid_input", "shape", "axis count must fit the dimension")
     arr = (ctypes.c_size_t * len(dims))(*dims)
-    return _scratch(kit, f"grid_scratch_len_{len(dims)}d", arr, _eps(eps))
+    return _scratch(kit, f"grid_scratch_len_{len(dims)}d", arr, _eps(kit, eps))
 
 
 def nufft3_scratch_len(points: Sequence[float], targets: Sequence[float], eps: float = 1e-6, *,
@@ -291,7 +291,7 @@ def nufft3_scratch_len(points: Sequence[float], targets: Sequence[float], eps: f
     p = _reals(kit, _rows(points, d, "points"), "points")
     t = _reals(kit, _rows(targets, d, "targets"), "targets")
     return _scratch(kit, f"nufft3_scratch_len_{d}d", p, ctypes.c_size_t(len(p) // d), t,
-                    ctypes.c_size_t(len(t) // d), _eps(eps))
+                    ctypes.c_size_t(len(t) // d), _eps(kit, eps))
 
 
 def _dim(dimension: int) -> int:
@@ -316,7 +316,7 @@ def nufft1(points: Sequence[float], strengths: Sequence[complex], modes: int, *,
     c = _complexes(kit, strengths, "strengths")
     s = _std(kit, std_dev, point_std_dev, 1)
     m = _size(modes, "size")
-    e = _eps(eps)
+    e = _eps(kit, eps)
     out, var = _out(kit, m, s is not None)
     scratch = _line_scratch(kit, m, e.value, s is not None)
     if s is None:
@@ -340,7 +340,7 @@ def nufft2(points: Sequence[float], modes: Sequence[complex], *, sign: int = -1,
     p = _reals(kit, points, "points")
     c = _complexes(kit, modes, "modes")
     s = _std(kit, std_dev, point_std_dev, 1)
-    e = _eps(eps)
+    e = _eps(kit, eps)
     out, var = _out(kit, len(p), s is not None)
     scratch = _line_scratch(kit, len(c), e.value, s is not None)
     if s is None:
@@ -361,7 +361,7 @@ def _grid(kind: int, dim: int, points: Any, values: Any, shape: Sequence[int], s
     p = _reals(kit, _rows(points, dim, "points"), "points")
     c = _complexes(kit, values, "strengths" if kind == 1 else "modes")
     s = _std(kit, std_dev, point_std_dev, dim)
-    e = _eps(eps)
+    e = _eps(kit, eps)
     count = 1
     for v in dims:
         count *= v
@@ -435,7 +435,7 @@ def nufft3(points: Sequence[Any], strengths: Sequence[complex], targets: Sequenc
     t = _reals(kit, _rows(targets, d, "targets"), "targets")
     c = _complexes(kit, strengths, "strengths")
     s = _std(kit, std_dev, point_std_dev, d)
-    e = _eps(eps)
+    e = _eps(kit, eps)
     npts, ntg = ctypes.c_size_t(len(p) // d), ctypes.c_size_t(len(t) // d)
     out, var = _out(kit, len(t) // d, s is not None)
     scratch = (kit.cx * _scratch(kit, f"nufft3_scratch_len_{d}d", p, npts, t, ntg, e))()
@@ -467,7 +467,7 @@ def _batch(kind: int, points: Any, values: Any, modes: int | None, count: int, s
         modes = len(c) // k
     m = _size(modes, "size")
     s = _std(kit, std_dev, point_std_dev, 1)
-    e = _eps(eps)
+    e = _eps(kit, eps)
     n = m if kind == 1 else len(p)
     out, var = _out(kit, n * k, s is not None)
     scratch = _line_scratch(kit, m, e.value, s is not None)
