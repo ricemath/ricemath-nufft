@@ -1,8 +1,8 @@
 //! Plans: the points are sorted into grid cells one time, then used for many vectors.
 
 use crate::line::{
-    cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid, nufft1_u,
-    nufft2_u, output_len, stencil, work,
+    Nodes, cell_of, coefficient, deviations, geometry, inputs, interpolate, invalid, mode_grid,
+    nufft1_u, nufft2_u, output_len, stencil, work,
 };
 use crate::{Complex, ComplexVariance, Error, Float, InputStdDev, Sign, fft};
 
@@ -156,9 +156,10 @@ impl<'a, T: Float> Plan1<'a, T> {
         }
         fft::transform(grid, self.sign);
         let middle = self.n / 2;
+        let nodes = Nodes::new(width);
         for i in 0..self.n {
             if let Some(to) = out.get_mut(target(self.mode_order, i, self.n)) {
-                *to = coefficient(grid, i, middle, width);
+                *to = coefficient(grid, i, middle, &nodes);
             }
         }
         Ok(())
