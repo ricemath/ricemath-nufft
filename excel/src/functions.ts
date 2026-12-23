@@ -118,7 +118,7 @@ function opts(sign_: number, eps: number, stdDev?: Range): Options {
 }
 
 function table(result: Values | UncertainResult): number[][] {
-  if (!("values" in result)) {
+  if (result instanceof Float64Array || result instanceof Float32Array) {
     return pairs(result, 2);
   }
   const values = pairs(result.values, 2);
