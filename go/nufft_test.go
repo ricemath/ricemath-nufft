@@ -45,7 +45,7 @@ func TestErrors(t *testing.T) {
 	for _, c := range cases {
 		wrapped := fmt.Errorf("context: %w", c.err)
 		for _, s := range sentinels {
-			if got := errors.Is(wrapped, s); got != (s == c.self) {
+			if got := errors.Is(wrapped, s); got != errors.Is(c.self, s) {
 				t.Errorf("%T Is %v = %v", c.err, s, got)
 			}
 		}
