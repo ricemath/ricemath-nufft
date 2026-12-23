@@ -168,7 +168,7 @@ func t3ReferenceVariance[T Float](
 			re := float64(c.Re)*cs - float64(c.Im)*sn
 			im := float64(c.Re)*sn + float64(c.Im)*cs
 			for a, frequency := range s {
-				scale := sq(float64(frequency)*float64(t3Deviation(stdDev.Points, j)[a]))
+				scale := sq(float64(frequency) * float64(t3Deviation(stdDev.Points, j)[a]))
 				v.Re += im * im * scale
 				v.Im += re * re * scale
 				v.Covariance -= re * im * scale
