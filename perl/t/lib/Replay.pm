@@ -59,14 +59,14 @@ sub read_results {
     my ( @rows, $end );
     for my $line (@lines) {
         chomp $line;
-        my @f = split /\t/xms, $line, -1;
+        my @f = split m{\t}xms, $line, -1;
         if ( $f[0] eq 'R' ) {
             my %row;
             @row{qw(type number id args results status detail)} = @f[ 1 .. 7 ];
-            ( $row{name} ) = split /:/xms, $row{id};
+            ( $row{name} ) = split m{:}xms, $row{id};
             push @rows, \%row;
         }
-        elsif ( $f[0] eq 'END' ) { $end = $f[1] }
+        elsif ( $f[0] eq 'END' ) { $end = $f[1]; }
     }
     return { rows => \@rows, end => $end };
 }
@@ -74,7 +74,7 @@ sub read_results {
 # One argument of a line as a Perl value: a number, an integer, or a list of numbers.
 sub parse_args {
     my ( $type, $text ) = @_;
-    my @items = $text eq q{-} ? () : split /,/xms, $text;
+    my @items = $text eq q{-} ? () : split m{,}xms, $text;
     my ( @args, $list );
     for my $item (@items) {
         if ( $item =~ /\A n (\d+) \z/xms ) { $list = []; push @args, $list; next }
