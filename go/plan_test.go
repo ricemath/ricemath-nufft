@@ -161,14 +161,17 @@ func planCheckType2(t *testing.T, points []float64, modes []Complex[float64], n 
 	}
 }
 
-func planComplexes(state *uint64, count int, scale float64) []Complex[float64] {
+func planComplexes(state *uint64, count int) []Complex[float64] {
 	out := make([]Complex[float64], count)
 	for i := range out {
 		re := planNext(state)
-		out[i] = NewComplex(re*scale, planNext(state)*scale)
+		out[i] = NewComplex(re, planNext(state))
 	}
 	return out
 }
+
+// sq is the square of x.
+func sq(x float64) float64 { return x * x }
 
 func TestNufft2BatchPropertySizesBatchesAndType2(t *testing.T) {
 	state := uint64(7)
@@ -178,8 +181,8 @@ func TestNufft2BatchPropertySizesBatchesAndType2(t *testing.T) {
 			for i := range points {
 				points[i] = planNext(&state) * 9.0
 			}
-			strengths := planComplexes(&state, m*3, 1)
-			modes := planComplexes(&state, n*3, 1)
+			strengths := planComplexes(&state, m*3)
+			modes := planComplexes(&state, n*3)
 			for _, order := range []ModeOrder{ModeOrderRising, ModeOrderFft} {
 				planCheckType1(t, points, strengths, n, order)
 				planCheckType2(t, points, modes, n, order)
@@ -284,7 +287,7 @@ func TestNufft1BatchUUncertaintyAgreesWithDirectSumAndHasSameBits(t *testing.T) 
 	for i := range points {
 		points[i] = planNext(&state) * 3.0
 	}
-	strengths := planComplexes(&state, m*count, 1)
+	strengths := planComplexes(&state, m*count)
 	s := make([]Complex[float64], m)
 	for i := range s {
 		re := math.Abs(planNext(&state))
@@ -326,7 +329,7 @@ func TestNufft2BatchUUncertaintyAgreesWithDirectSumAndHasSameBits(t *testing.T) 
 	for i := range points {
 		points[i] = planNext(&state) * 3.0
 	}
-	modes := planComplexes(&state, n, 1)
+	modes := planComplexes(&state, n)
 	sm := make([]Complex[float64], n)
 	for i := range sm {
 		sm[i] = NewComplex(0.1, 0.2)
@@ -343,8 +346,8 @@ func TestNufft2BatchUUncertaintyAgreesWithDirectSumAndHasSameBits(t *testing.T) 
 		var re, im, cov float64
 		for i := 0; i < n; i++ {
 			si, co := math.Sincos(planWave(i, n, ModeOrderRising) * x)
-			re += math.Pow(co*0.1, 2) + math.Pow(si*0.2, 2)
-			im += math.Pow(si*0.1, 2) + math.Pow(co*0.2, 2)
+			re += sq(co*0.1) + sq(si*0.2)
+			im += sq(si*0.1) + sq(co*0.2)
 			cov += co * si * (0.01 - 0.04)
 		}
 		v := variance[j]
@@ -385,7 +388,7 @@ func TestModeOrderPositionVarianceMonteCarlo(t *testing.T) {
 		d := make([]Complex[float64], n)
 		must(t, Nudft1Direct(moved, c, SignPlus, d))
 		for i, v := range planFft(d) {
-			sum[i] += math.Pow(v.Re-out[i].Re, 2) + math.Pow(v.Im-out[i].Im, 2)
+			sum[i] += sq(v.Re-out[i].Re) + sq(v.Im-out[i].Im)
 		}
 	}
 	for i := range sum {

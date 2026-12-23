@@ -118,8 +118,8 @@ func t3Property[T Float](t *testing.T, dim int, eps T, count, targetCount int, o
 		var errSum, norm float64
 		for i, a := range out {
 			b := expected[i]
-			errSum += math.Pow(float64(a.Re)-float64(b.Re), 2) + math.Pow(float64(a.Im)-float64(b.Im), 2)
-			norm += math.Pow(float64(b.Re), 2) + math.Pow(float64(b.Im), 2)
+			errSum += sq(float64(a.Re)-float64(b.Re)) + sq(float64(a.Im)-float64(b.Im))
+			norm += sq(float64(b.Re)) + sq(float64(b.Im))
 		}
 		if math.Sqrt(errSum) > 10*float64(eps)*math.Sqrt(norm) {
 			t.Errorf("D=%d eps=%v relative=%v", dim, eps, math.Sqrt(errSum/norm))
@@ -160,7 +160,7 @@ func t3ReferenceVariance[T Float](
 				sn = -sn
 			}
 			sigma := t3Deviation(stdDev.Strengths, j)
-			a, b := math.Pow(float64(sigma.Re), 2), math.Pow(float64(sigma.Im), 2)
+			a, b := sq(float64(sigma.Re)), sq(float64(sigma.Im))
 			v.Re += cs*cs*a + sn*sn*b
 			v.Im += sn*sn*a + cs*cs*b
 			v.Covariance += cs * sn * (a - b)
@@ -168,7 +168,7 @@ func t3ReferenceVariance[T Float](
 			re := float64(c.Re)*cs - float64(c.Im)*sn
 			im := float64(c.Re)*sn + float64(c.Im)*cs
 			for a, frequency := range s {
-				scale := math.Pow(float64(frequency)*float64(t3Deviation(stdDev.Points, j)[a]), 2)
+				scale := sq(float64(frequency)*float64(t3Deviation(stdDev.Points, j)[a]))
 				v.Re += im * im * scale
 				v.Im += re * re * scale
 				v.Covariance -= re * im * scale
@@ -419,8 +419,8 @@ func TestNufft3UPositionUncertaintyMonteCarloFixedSeed(t *testing.T) {
 		observed.Covariance += delta.Re * delta.Im
 	}
 	n := float64(samples)
-	observed.Re = observed.Re/n - math.Pow(mean.Re/n, 2)
-	observed.Im = observed.Im/n - math.Pow(mean.Im/n, 2)
+	observed.Re = observed.Re/n - sq(mean.Re/n)
+	observed.Im = observed.Im/n - sq(mean.Im/n)
 	observed.Covariance = observed.Covariance/n - mean.Re*mean.Im/(n*n)
 	for _, p := range [][2]float64{{observed.Re, variance[0].Re}, {observed.Im, variance[0].Im}, {observed.Covariance, variance[0].Covariance}} {
 		if !(math.Abs(p[0]-p[1]) <= 0.04*math.Abs(p[1])) {
@@ -487,7 +487,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		}
 	}
 	rust := publicRustFunctions(t)
-	var want []string
+	want := make([]string, 0, len(goFunctions))
 	for name := range goFunctions {
 		want = append(want, name)
 	}
