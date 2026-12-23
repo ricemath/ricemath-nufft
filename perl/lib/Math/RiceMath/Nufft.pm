@@ -224,7 +224,8 @@ my %C_TYPES = (
 
 sub _pack_list {
     my ( $call, $values, $stride, $keep ) = @_;
-    my @flat = $stride == 1 ? @{$values}                          : map { @{$_} } @{$values};
+    my $rows = @{$values} && ref $values->[0];    # rows of D values (grid points)
+    my @flat = $stride == 1 && !$rows ? @{$values} : map { ref $_ ? @{$_} : $_ } @{$values};
     my $buf  = @flat        ? pack( $call->{pack} . q{*}, @flat ) : q{};
     push @{$keep}, \$buf;
     my ( $ptr, $len ) = @flat ? FFI::Platypus::Buffer::scalar_to_buffer($buf) : ( 0, 0 );
