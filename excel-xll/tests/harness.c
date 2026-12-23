@@ -389,7 +389,7 @@ typedef struct {
     rm_nufft_complex_variance var_buf[64];
     rm_nufft_complex out_buf[64];
     rm_nufft_complex std_s;
-    double std_p;
+    double std_p[3];
     XLOPER12 cp[9];
     XLOPER12 cv[128];
     XLOPER12 csh[3];
@@ -464,6 +464,12 @@ static void case_expect(const udf_case *c, bool with_var, double *expected)
     }
 }
 
+/* The variance functions sum over doubled frequencies: scratch for 2 * modes + 1. */
+static void case_double_scratch(udf_case *c)
+{
+    (void)rm_nufft_scratch_len((2U * c->n_modes) + 1U, g_case_eps, &c->scratch, NULL);
+}
+
 static rm_nufft_complex *case_scratch(const udf_case *c)
 {
     return calloc(c->scratch + 1U, sizeof(rm_nufft_complex));
@@ -526,16 +532,14 @@ static void check_line_u(HMODULE xll, const char *name, c_line_u_fn cfn, bool ty
     rm_nufft_complex *work;
     fn_line_u fn = (fn_line_u)load_proc(xll, name);
     case_fill(c, 1, type2, 1);
+    case_double_scratch(c);
     work = case_scratch(c);
     if (fn == NULL || work == NULL) {
         free(work);
         return;
     }
-    rm_nufft_error dbg;
-    int32_t dbg_st = cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, RM_NUFFT_SIGN_PLUS, g_case_eps,
-              c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, &dbg);
-    printf("DBG %d %s %s %llu %llu\n", dbg_st, dbg.name, dbg.reason, (unsigned long long)dbg.expected, (unsigned long long)dbg.found);
-    check(dbg_st == RM_NUFFT_OK,
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, 1, RM_NUFFT_SIGN_PLUS, g_case_eps,
+              c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
           "line_u: C call");
     case_expect(c, true, expected);
     check(block_equals(fn(&c->p, &c->v, &c->d, 1.0, g_case_eps, (double)c->n_out, (double)c->n_out,
@@ -584,7 +588,7 @@ static void check_grid_u(HMODULE xll, const char *name, c_grid_u_fn cfn, size_t 
         free(work);
         return;
     }
-    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, c->shape, RM_NUFFT_SIGN_MINUS,
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, dims, c->shape, RM_NUFFT_SIGN_MINUS,
               g_case_eps, c->out_buf, c->n_out, c->var_buf, c->n_out, work, c->scratch, NULL) == RM_NUFFT_OK,
           "grid_u: C call");
     case_expect(c, true, expected);
@@ -630,12 +634,13 @@ static void check_batch_u(HMODULE xll, const char *name, c_batch_u_fn cfn, bool 
     size_t order[8];
     fn_batch_u fn = (fn_batch_u)load_proc(xll, name);
     case_fill(c, 1, type2, 2);
+    case_double_scratch(c);
     work = case_scratch(c);
     if (fn == NULL || work == NULL) {
         free(work);
         return;
     }
-    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, &c->std_p, 1, 2, RM_NUFFT_SIGN_PLUS,
+    check(cfn(c->points, c->n_points, c->in, c->n_vals, &c->std_s, 1, c->std_p, 1, 2, RM_NUFFT_SIGN_PLUS,
               g_case_eps, RM_NUFFT_ORDER_FFT, c->out_buf, c->n_out, c->var_buf, c->n_out, order, 8, work, c->scratch,
               NULL) == RM_NUFFT_OK,
           "batch_u: C call");
