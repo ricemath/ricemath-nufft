@@ -3,7 +3,7 @@ package Math::RiceMath::Nufft::Error;
 use strict;
 use warnings;
 use overload
-    q{""}    => sub { return $_[0]->message },
+    q{""}    => sub { my ($self) = @_; return $self->message },
     fallback => 1;
 
 our $VERSION = '0.0.0';
@@ -28,14 +28,14 @@ sub class_for_status {
     return "Math::RiceMath::Nufft::Error::$name";
 }
 
-sub status    { return $_[0]{status} }
-sub kind      { return $_[0]{kind} }
-sub kind_name { return $_[0]{kind_name} }
-sub field     { return $_[0]{field} }
-sub reason    { return $_[0]{reason} }
-sub position  { return $_[0]{position} }
-sub expected  { return $_[0]{expected} }
-sub found     { return $_[0]{found} }
+sub status    { my ($self) = @_; return $self->{status} }
+sub kind      { my ($self) = @_; return $self->{kind} }
+sub kind_name { my ($self) = @_; return $self->{kind_name} }
+sub field     { my ($self) = @_; return $self->{field} }
+sub reason    { my ($self) = @_; return $self->{reason} }
+sub position  { my ($self) = @_; return $self->{position} }
+sub expected  { my ($self) = @_; return $self->{expected} }
+sub found     { my ($self) = @_; return $self->{found} }
 
 sub message {
     my ($self) = @_;

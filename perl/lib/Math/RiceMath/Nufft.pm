@@ -66,7 +66,6 @@ sub _sign_code {
 sub _c_args {
     my ( $call, $kind, $value, $state ) = @_;
     if ( $kind eq 'std_dev' ) {
-        my @sd = ( $state->{keep} );
         return (
             _pack_list( $call, $value->{strengths} // [], 2, $state->{keep} ),
             _pack_list( $call, $value->{points}    // [], 1, $state->{keep} )

@@ -66,7 +66,7 @@ sub _define_records {
     for my $name ( sort keys %LAYOUTS ) {
         my $class  = record_class($name);
         my @pairs  = @{ $LAYOUTS{$name} };
-        my @layout = map { $pairs[ $_ + 1 ], $pairs[$_] } grep { !( $_ % 2 ) } 0 .. $#pairs;
+        my @layout = map { ( $pairs[ $_ + 1 ], $pairs[$_] ) } grep { !( $_ % 2 ) } 0 .. $#pairs;
         my $code = "package $class; use FFI::Platypus::Record; record_layout_1(\@layout); 1;";
         ## no critic (BuiltinFunctions::ProhibitStringyEval) -- record_layout_1 reads its caller package
         eval $code or croak "record $class: $@";
