@@ -2,3 +2,4 @@
 - Plan: check branch vs. criteria (bit-equality test vs old code, 2x speed of nufft1, benchmarks.md before/after, gate green).
 - Previous runs left docs saying no speedup; need to find hot loops in src/line.rs and src/grid.rs.
 - Keep changes small; run focused tests; commit after each part.
+- 09:01 checked fft/line: nodes already once per call; fmt diff likely the gate failure; running fmt check + baseline bench
