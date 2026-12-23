@@ -125,6 +125,8 @@ The error is the L2 difference norm divided by the direct result norm.
 | 2 | 5.950825e-15 |
 | 3 | 1.415667e-14 |
 
+C# and .NET: the assembly `RiceMath.Nufft` is in `csharp/`. See [the C# page](csharp/README.md).
+
 JavaScript and TypeScript: the WebAssembly package is in `wasm/`.
 See [the package page](wasm/js/README.md) for each function and the build steps.
 The package name is `@ricemath/nufft`. It is not published.

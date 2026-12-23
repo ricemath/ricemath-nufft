@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>RiceMath.Nufft</AssemblyName>
+    <RootNamespace>RiceMath.Nufft</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Fast Fourier transforms for points that are not evenly spaced.</Description>
+  </PropertyGroup>
+</Project>
