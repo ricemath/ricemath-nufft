@@ -97,18 +97,18 @@ def classify(funcs):
 
 def n_out_expr(kind, d) -> str:
     if kind in ("nudft1_direct", "nufft1"):
-        return "rm_prod(shape, %d)" % d if d > 1 else "n_modes"
+        return f"rm_prod(shape, {d})" if d > 1 else "n_modes"
     return "n_targets" if kind == "nufft3" else "n_points"
 
 
 def scratch_call(kind, d, ftag) -> str:
     if kind == "nufft3":
         return (
-            "rm_nufft_nufft3_scratch_len_%dd%s(points, n_points, targets, n_targets, eps, "
-            "&n_scratch, &error)" % (d, ftag)
+            f"rm_nufft_nufft3_scratch_len_{d}d{ftag}(points, n_points, targets, n_targets, eps, "
+            "&n_scratch, &error)"
         )
     if d > 1:
-        return "rm_nufft_grid_scratch_len_%dd%s(shape, eps, &n_scratch, &error)" % (d, ftag)
+        return f"rm_nufft_grid_scratch_len_{d}d{ftag}(shape, eps, &n_scratch, &error)"
     return "rm_nufft_scratch_len{}({}, eps, &n_scratch, &error)".format(
         ftag,
         "n_out" if kind == "nufft1" else "n_modes",
@@ -121,12 +121,11 @@ def input_lines(args, d, flag, ctype, cx):
     for _ctyp, name in args:
         if name in HIDDEN or name.startswith("n_"):
             continue
-        p = "prhs[%d]" % idx
+        p = f"prhs[{idx}]"
         if name in ("points", "targets", "std_points"):
             lines.append(f"    size_t n_{name} = 0;")
             lines.append(
-                '    const %s *%s = rm_real_in(%s, %d, %s, &n_%s, "%s");'
-                % (ctype, name, p, d, flag, name, name)
+                f'    const {ctype} *{name} = rm_real_in({p}, {d}, {flag}, &n_{name}, "{name}");'
             )
         elif name in ("strengths", "modes", "std_strengths"):
             lines.append(f"    size_t n_{name} = 0;")
@@ -134,7 +133,7 @@ def input_lines(args, d, flag, ctype, cx):
                 f'    const {cx} *{name} = rm_complex_in({p}, {flag}, &n_{name}, "{name}");'
             )
         elif name == "shape":
-            lines.append('    const size_t *shape = rm_shape_in(%s, %d, "shape");' % (p, d))
+            lines.append(f'    const size_t *shape = rm_shape_in({p}, {d}, "shape");')
         elif name == "sign_flag":
             lines.append(f'    const int32_t sign_flag = rm_flag_in({p}, "sign_flag");')
         elif name == "eps":
@@ -143,6 +142,23 @@ def input_lines(args, d, flag, ctype, cx):
             lines.append(f'    const size_t n = rm_count_in({p}, "n");')
         idx += 1
     return lines, idx
+
+
+def call_args(names):
+    """Return the argument list of the C export call."""
+    call = []
+    for name in names:
+        if name in ("n_out", "n_variance", "n_scratch"):
+            continue
+        if name == "out_len":
+            call.append("&out_len")
+        elif name == "error":
+            call.append("&error")
+        elif name in ("out", "variance", "scratch"):
+            call.extend([name, "n_scratch" if name == "scratch" else "n_out"])
+        else:
+            call.append(name)
+    return call
 
 
 def glue(cname, base, f32, args):
@@ -155,25 +171,12 @@ def glue(cname, base, f32, args):
     names = [a[1] for a in args]
     lines, idx = input_lines(args, d, flag, ctype, cx)
     if kind in ("nudft1_direct", "nufft1") and d == 1:
-        lines.append('    const size_t n_modes = rm_count_in(prhs[%d], "n_modes");' % idx)
+        lines.append(f'    const size_t n_modes = rm_count_in(prhs[{idx}], "n_modes");')
         idx += 1
-    head = ["    rm_expect_args(nrhs, %d);" % (idx - 1)]
+    head = [f"    rm_expect_args(nrhs, {idx - 1});"]
     head += ["    rm_nufft_error error;", "    (void)memset(&error, 0, sizeof error);"]
     lines = head + lines
-    call = []
-    for name in names:
-        if name in ("n_out", "n_variance", "n_scratch"):
-            continue
-        if name == "out_len":
-            call.append("&out_len")
-        elif name == "error":
-            call.append("&error")
-        elif name in ("out", "variance", "scratch"):
-            call.extend([name, "n_scratch" if name == "scratch" else "n_out"])
-        elif name == "n_modes" and kind == "nufft2":
-            call.append("n_modes")
-        else:
-            call.append(name)
+    call = call_args(names)
     if kind.endswith("scratch_len"):
         lines.append("    size_t out_len = 0;")
         lines.append("    rm_check({}({}), &error);".format(cname, ", ".join(call)))
@@ -213,7 +216,7 @@ def table_text(bound, version):
         out.append("{")
         if base == "polar":
             out.append("    rm_expect_args(nrhs, 2);")
-            out.append("    rm_polar_call(prhs, plhs, %d);" % (1 if f32 else 0))
+            out.append(f"    rm_polar_call(prhs, plhs, {1 if f32 else 0});")
         else:
             out.extend(glue(cname, base, f32, args))
         out.append("}")
@@ -320,7 +323,8 @@ def build():
     funcs = parse_header(HEADER.read_text(encoding="utf-8"))
     bound, skipped = classify(funcs)
     cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
-    version = re.search(r'^version = "([^"]+)"', cargo, re.MULTILINE).group(1)
+    found = re.search(r'^version = "([^"]+)"', cargo, re.MULTILINE)
+    version = found.group(1) if found else ""
     table, names = table_text(bound, version)
     files = {TABLE: table}
     for _cname, base, f32, args in bound:
