@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { api, rows, list, record, compareNative, close, bits } from './common.mjs';
+import { api, rows, list, record, compareNative, close, bits, outputs } from './common.mjs';
 for (const precision of [32, 64]) {
   const options = { precision, eps: precision === 32 ? 1e-5 : 1e-12 };
   const p = [0.1, -0.3], v = [1, 0.5, -0.25, 0.75], targets = [-1.5, 0, 2.5];
@@ -31,7 +31,13 @@ for (const precision of [32, 64]) {
       record(op, dim, points, values, extra, n, o, result);
     }
     for (const stdDev of [-1, NaN, Infinity, [0, -1], [1, 2, 3]]) {
-      assert.throws(() => call({ ...options, stdDev }), e => e.argument === 'std_dev' && e.reason.length > 0);
+      const bad = { ...options, stdDev, ...(op === 7 || op === 8 ? { count: 2 } : {}) };
+      let error;
+      try { call(bad); } catch (e) { error = e; }
+      assert.equal(error.argument, 'std_dev');
+      assert.ok(error.reason.length > 0);
+      record(op, dim, points, values, extra, n, bad, []);
+      outputs[outputs.length - 1] = `${error.kind}\t${error.argument}\t${error.reason}`;
     }
   }
   const plan = api.plan1(3, options);
