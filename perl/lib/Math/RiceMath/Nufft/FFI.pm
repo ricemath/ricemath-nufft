@@ -2,10 +2,10 @@ package Math::RiceMath::Nufft::FFI;
 
 use strict;
 use warnings;
-use Carp qw(croak);
-use Cwd ();
+use Carp           qw(croak);
+use Cwd            ();
 use File::Basename ();
-use File::Spec ();
+use File::Spec     ();
 use FFI::Platypus 2.00;
 use Math::RiceMath::Nufft::Error ();
 
@@ -25,14 +25,18 @@ my %LAYOUTS = (
     Complex         => [ re => 'double', im => 'double' ],
     ComplexVariance => [ re => 'double', im => 'double', covariance => 'double' ],
     Polar           => [
-        amplitude => 'double', amplitude_std_dev => 'double',
-        phase     => 'double', phase_std_dev     => 'double',
+        amplitude         => 'double',
+        amplitude_std_dev => 'double',
+        phase             => 'double',
+        phase_std_dev     => 'double',
     ],
     Complex32         => [ re => 'float', im => 'float' ],
     ComplexVariance32 => [ re => 'float', im => 'float', covariance => 'float' ],
     Polar32           => [
-        amplitude => 'float', amplitude_std_dev => 'float',
-        phase     => 'float', phase_std_dev     => 'float',
+        amplitude         => 'float',
+        amplitude_std_dev => 'float',
+        phase             => 'float',
+        phase_std_dev     => 'float',
     ],
 );
 
@@ -46,7 +50,7 @@ sub _default_path {
 sub find_library {
     my $env     = $ENV{RICEMATH_NUFFT_LIB};
     my $default = _default_path();
-    return $env if defined $env && length $env && -f $env;
+    return $env     if defined $env && length $env && -f $env;
     return $default if -f $default;
     my $given = defined $env ? $env : q{};
     return Math::RiceMath::Nufft::Error::LibraryNotFound->throw(
@@ -67,7 +71,7 @@ sub _define_records {
         my $class  = record_class($name);
         my @pairs  = @{ $LAYOUTS{$name} };
         my @layout = map { ( $pairs[ $_ + 1 ], $pairs[$_] ) } grep { !( $_ % 2 ) } 0 .. $#pairs;
-        my $code = "package $class; use FFI::Platypus::Record; record_layout_1(\@layout); 1;";
+        my $code   = "package $class; use FFI::Platypus::Record; record_layout_1(\@layout); 1;";
         ## no critic (BuiltinFunctions::ProhibitStringyEval) -- record_layout_1 reads its caller package
         eval $code or croak "record $class: $@";
     }
