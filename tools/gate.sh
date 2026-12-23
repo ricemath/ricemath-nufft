@@ -226,4 +226,43 @@ dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
 dotnet format csharp/src/RiceMath.Nufft.csproj --verify-no-changes --no-restore
 RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" dotnet target/csharp/bin/Tests/release/RiceMath.Nufft.Tests.dll
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+if have mh_style; then mh_style matlab; fi
+if have mh_lint; then mh_lint matlab; fi
+if have mh_metric; then mh_metric --ci matlab; fi
+if grep -rnE 'mh:ignore_style' matlab --include='*.m' | grep -vE 'mh:ignore_style -- .+'; then
+  echo "FAILED: mh:ignore_style needs a reason after --"; exit 1
+fi
+if grep -rnE 'pragma Justify' matlab --include='*.m' | grep -vE 'pragma Justify\([a-z_]+, "[^"]+", "[^"]+"\)'; then
+  echo "FAILED: pragma Justify needs a reason"; exit 1
+fi
+
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"
+  M_SYS="-isystem $(mkoctfile -p OCTINCLUDEDIR)"
+  # shellcheck disable=SC2086
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla $M_INC $M_SYS -c matlab/src/mex_core.c -o /dev/null
+  # shellcheck disable=SC2086
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC $M_SYS; fi
+  # shellcheck disable=SC2086
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $M_INC $M_SYS matlab/src/mex_core.c; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-nufft-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nufft_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_nufft_mex.mex
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-nufft-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  else
+    echo "NOTE: wasm/examples/fixture_results.rs is missing; empty results file"; : > target/matlab/fixture_results.tsv
+  fi
+  RICEMATH_NUFFT_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+
 printf '\nGATE GREEN\n'
