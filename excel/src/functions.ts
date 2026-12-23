@@ -143,7 +143,16 @@ export function nufft1(
   eps: number,
   out: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft1(flat(points), flat(strengths), whole("out", out, 4294967295), opts(sign_, eps))));
+  return table(
+    call(() =>
+      engine().f64.nufft1(
+        flat(points),
+        flat(strengths),
+        whole("out", out, 4294967295),
+        opts(sign_, eps),
+      ),
+    ),
+  );
 }
 
 /**
@@ -155,12 +164,7 @@ export function nufft1(
  * @param eps The relative tolerance, a number above 0.
  * @returns One row per result: real part, imaginary part.
  */
-export function nufft2(
-  points: Range,
-  modes: Range,
-  sign_: number,
-  eps: number,
-): number[][] {
+export function nufft2(points: Range, modes: Range, sign_: number, eps: number): number[][] {
   return table(call(() => engine().f64.nufft2(flat(points), flat(modes), opts(sign_, eps))));
 }
 
@@ -172,12 +176,10 @@ export function nufft2(
  * @param sign The sign of the exponent: -1 or 1.
  * @returns One row per result: real part, imaginary part.
  */
-export function nudft2Direct(
-  points: Range,
-  modes: Range,
-  sign_: number,
-): number[][] {
-  return table(call(() => engine().f64.nudft2Direct(flat(points), flat(modes), { sign: sign(sign_) })));
+export function nudft2Direct(points: Range, modes: Range, sign_: number): number[][] {
+  return table(
+    call(() => engine().f64.nudft2Direct(flat(points), flat(modes), { sign: sign(sign_) })),
+  );
 }
 
 /**
@@ -199,7 +201,16 @@ export function nufft1U(
   eps: number,
   out: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft1(flat(points), flat(strengths), whole("out", out, 4294967295), opts(sign_, eps, stdDev))));
+  return table(
+    call(() =>
+      engine().f64.nufft1(
+        flat(points),
+        flat(strengths),
+        whole("out", out, 4294967295),
+        opts(sign_, eps, stdDev),
+      ),
+    ),
+  );
 }
 
 /**
@@ -219,7 +230,9 @@ export function nufft2U(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft2(flat(points), flat(modes), opts(sign_, eps, stdDev))));
+  return table(
+    call(() => engine().f64.nufft2(flat(points), flat(modes), opts(sign_, eps, stdDev))),
+  );
 }
 
 /**
@@ -229,10 +242,7 @@ export function nufft2U(
  * @param eps The relative tolerance, a number above 0.
  * @returns The length; digit text when it is above 2^53.
  */
-export function nufftGridScratchLen(
-  shape: Range,
-  eps: number,
-): number | string {
+export function nufftGridScratchLen(shape: Range, eps: number): number | string {
   const length = call(() => engine().f64.nufftGridScratchLen(flat(shape), { eps }));
   return length <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(length) : length.toString();
 }
@@ -254,7 +264,9 @@ export function nufft12d(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft12d(flat(points), flat(strengths), flat(shape), opts(sign_, eps))));
+  return table(
+    call(() => engine().f64.nufft12d(flat(points), flat(strengths), flat(shape), opts(sign_, eps))),
+  );
 }
 
 /**
@@ -276,7 +288,11 @@ export function nufft12dU(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft12d(flat(points), flat(strengths), flat(shape), opts(sign_, eps, stdDev))));
+  return table(
+    call(() =>
+      engine().f64.nufft12d(flat(points), flat(strengths), flat(shape), opts(sign_, eps, stdDev)),
+    ),
+  );
 }
 
 /**
@@ -296,7 +312,9 @@ export function nufft22d(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft22d(flat(points), flat(modes), flat(shape), opts(sign_, eps))));
+  return table(
+    call(() => engine().f64.nufft22d(flat(points), flat(modes), flat(shape), opts(sign_, eps))),
+  );
 }
 
 /**
@@ -318,7 +336,11 @@ export function nufft22dU(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft22d(flat(points), flat(modes), flat(shape), opts(sign_, eps, stdDev))));
+  return table(
+    call(() =>
+      engine().f64.nufft22d(flat(points), flat(modes), flat(shape), opts(sign_, eps, stdDev)),
+    ),
+  );
 }
 
 /**
@@ -338,7 +360,9 @@ export function nufft13d(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft13d(flat(points), flat(strengths), flat(shape), opts(sign_, eps))));
+  return table(
+    call(() => engine().f64.nufft13d(flat(points), flat(strengths), flat(shape), opts(sign_, eps))),
+  );
 }
 
 /**
@@ -360,7 +384,11 @@ export function nufft13dU(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft13d(flat(points), flat(strengths), flat(shape), opts(sign_, eps, stdDev))));
+  return table(
+    call(() =>
+      engine().f64.nufft13d(flat(points), flat(strengths), flat(shape), opts(sign_, eps, stdDev)),
+    ),
+  );
 }
 
 /**
@@ -380,7 +408,9 @@ export function nufft23d(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft23d(flat(points), flat(modes), flat(shape), opts(sign_, eps))));
+  return table(
+    call(() => engine().f64.nufft23d(flat(points), flat(modes), flat(shape), opts(sign_, eps))),
+  );
 }
 
 /**
@@ -402,7 +432,11 @@ export function nufft23dU(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft23d(flat(points), flat(modes), flat(shape), opts(sign_, eps, stdDev))));
+  return table(
+    call(() =>
+      engine().f64.nufft23d(flat(points), flat(modes), flat(shape), opts(sign_, eps, stdDev)),
+    ),
+  );
 }
 
 /**
@@ -424,7 +458,16 @@ export function nufft1Batch(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft1Batch(flat(points), flat(strengths), whole("modes_n", modesN, 4294967295), { ...opts(sign_, eps), count: whole("count", count, 4294967295) })));
+  return table(
+    call(() =>
+      engine().f64.nufft1Batch(
+        flat(points),
+        flat(strengths),
+        whole("modes_n", modesN, 4294967295),
+        { ...opts(sign_, eps), count: whole("count", count, 4294967295) },
+      ),
+    ),
+  );
 }
 
 /**
@@ -448,7 +491,16 @@ export function nufft1BatchU(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft1Batch(flat(points), flat(strengths), whole("modes_n", modesN, 4294967295), { ...opts(sign_, eps, stdDev), count: whole("count", count, 4294967295) })));
+  return table(
+    call(() =>
+      engine().f64.nufft1Batch(
+        flat(points),
+        flat(strengths),
+        whole("modes_n", modesN, 4294967295),
+        { ...opts(sign_, eps, stdDev), count: whole("count", count, 4294967295) },
+      ),
+    ),
+  );
 }
 
 /**
@@ -468,7 +520,14 @@ export function nufft2Batch(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft2Batch(flat(points), flat(modes), { ...opts(sign_, eps), count: whole("count", count, 4294967295) })));
+  return table(
+    call(() =>
+      engine().f64.nufft2Batch(flat(points), flat(modes), {
+        ...opts(sign_, eps),
+        count: whole("count", count, 4294967295),
+      }),
+    ),
+  );
 }
 
 /**
@@ -490,7 +549,14 @@ export function nufft2BatchU(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft2Batch(flat(points), flat(modes), { ...opts(sign_, eps, stdDev), count: whole("count", count, 4294967295) })));
+  return table(
+    call(() =>
+      engine().f64.nufft2Batch(flat(points), flat(modes), {
+        ...opts(sign_, eps, stdDev),
+        count: whole("count", count, 4294967295),
+      }),
+    ),
+  );
 }
 
 /**
@@ -508,7 +574,11 @@ export function nufft3ScratchLen(
   dimension: number,
   eps: number,
 ): number | string {
-  const length = call(() => engine().f64.nufft3ScratchLen(flat(points), flat(targets), whole("dimension", dimension, 3), { eps }));
+  const length = call(() =>
+    engine().f64.nufft3ScratchLen(flat(points), flat(targets), whole("dimension", dimension, 3), {
+      eps,
+    }),
+  );
   return length <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(length) : length.toString();
 }
 
@@ -531,7 +601,17 @@ export function nufft3(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft3(flat(points), flat(strengths), flat(targets), whole("dimension", dimension, 3), opts(sign_, eps))));
+  return table(
+    call(() =>
+      engine().f64.nufft3(
+        flat(points),
+        flat(strengths),
+        flat(targets),
+        whole("dimension", dimension, 3),
+        opts(sign_, eps),
+      ),
+    ),
+  );
 }
 
 /**
@@ -555,6 +635,15 @@ export function nufft3U(
   sign_: number,
   eps: number,
 ): number[][] {
-  return table(call(() => engine().f64.nufft3(flat(points), flat(strengths), flat(targets), whole("dimension", dimension, 3), opts(sign_, eps, stdDev))));
+  return table(
+    call(() =>
+      engine().f64.nufft3(
+        flat(points),
+        flat(strengths),
+        flat(targets),
+        whole("dimension", dimension, 3),
+        opts(sign_, eps, stdDev),
+      ),
+    ),
+  );
 }
-
