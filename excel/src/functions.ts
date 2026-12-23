@@ -1,4 +1,4 @@
-import { call, engine, excelError } from './engine.ts';
+import { call, engine, excelError } from "./engine.ts";
 
 /** A range as Excel gives it: rows of cells. */
 export type Range = number[][];
@@ -9,14 +9,14 @@ function flat(range: Range): number[] {
 
 function whole(name: string, value: number, max: number): number {
   if (!Number.isInteger(value) || value < 0 || value > max) {
-    throw excelError('#NUM!', `${name}: must be a whole number from 0 through ${String(max)}`);
+    throw excelError("#NUM!", `${name}: must be a whole number from 0 through ${String(max)}`);
   }
   return value;
 }
 
 function sign(value: number): -1 | 1 {
   if (value !== 1 && value !== -1) {
-    throw excelError('#NUM!', 'sign: must be -1 or 1');
+    throw excelError("#NUM!", "sign: must be -1 or 1");
   }
   return value;
 }
@@ -49,10 +49,18 @@ export function polar(value: Range, variance: Range): number[][] {
  * @param out The number of modes, a whole number from 0 through 4294967295.
  * @returns One row per mode: real part, imaginary part.
  */
-export function nudft1Direct(points: Range, strengths: Range, sign_: number, out: number): number[][] {
-  const n = whole('out', out, 4294967295);
+export function nudft1Direct(
+  points: Range,
+  strengths: Range,
+  sign_: number,
+  out: number,
+): number[][] {
+  const n = whole("out", out, 4294967295);
   const s = sign(sign_);
-  return pairs(call(() => engine().f64.nudft1Direct(flat(points), flat(strengths), n, { sign: s })), 2);
+  return pairs(
+    call(() => engine().f64.nudft1Direct(flat(points), flat(strengths), n, { sign: s })),
+    2,
+  );
 }
 
 /**
@@ -72,7 +80,7 @@ export function nudft1DirectU(
   sign_: number,
   out: number,
 ): number[][] {
-  const n = whole('out', out, 4294967295);
+  const n = whole("out", out, 4294967295);
   const s = sign(sign_);
   const sd = flat(stdDev);
   const result = call(() =>
@@ -94,7 +102,7 @@ export function nudft1DirectU(
  * @returns The length; digit text when it is above 2^53.
  */
 export function nufftScratchLen(n: number, eps: number): number | string {
-  const modes = whole('n', n, 4294967295);
+  const modes = whole("n", n, 4294967295);
   const length = call(() => engine().f64.nufftScratchLen(modes, { eps }));
   return length <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(length) : length.toString();
 }

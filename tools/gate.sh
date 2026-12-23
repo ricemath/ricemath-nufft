@@ -112,4 +112,39 @@ for t in CoverageTest ErrorTest ThreadTest ReplayTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib="$PWD/target/release/libricemath_nufft_capi.so" -cp "$JAVA_OUT/classes" "com.ricemath.nufft.$t"
 done
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+need() { command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is not installed; the Excel steps need it"; exit 1; }; }
+
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then need node; node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+
+step "Excel: tsc --strict --noEmit"
+need tsc
+tsc -p excel/tsconfig.json --noEmit
+if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+  tsc --strict --noEmit --target es2022 --module nodenext --erasableSyntaxOnly --rewriteRelativeImportExtensions \
+    --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.ts
+else
+  echo "FAILED: @types/node is not under $JS_TOOLS/node_modules/@types"; exit 1
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+need eslint
+need prettier
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || { echo "FAILED: typescript-eslint is not installed under $JS_TOOLS"; exit 1; }
+RICEMATH_JS_TOOLS="$JS_TOOLS" eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+BAD_DISABLE=$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+' || true)
+if [ -n "$BAD_DISABLE" ]; then echo "FAILED: eslint-disable needs a rule and ' -- <reason>':"; echo "$BAD_DISABLE"; exit 1; fi
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then need node; node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
+
+step "Excel: custom functions under Node over the wasm module"
+need node
+RICEMATH_NUFFT_WASM="$PWD/wasm/js/nufft.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then need tsc; node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+
 printf '\nGATE GREEN\n'

@@ -1,14 +1,14 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { before, describe, it } from 'node:test';
-import { createNufft } from '../../wasm/js/index.js';
-import type { Nufft } from '../../wasm/js/index.js';
-import { engine, setEngine } from '../src/engine.ts';
-import { nudft1Direct, nudft1DirectU, nufftScratchLen, polar } from '../src/functions.ts';
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { before, describe, it } from "node:test";
+import { createNufft } from "../../wasm/js/index.js";
+import type { Nufft } from "../../wasm/js/index.js";
+import { engine, setEngine } from "../src/engine.ts";
+import { nudft1Direct, nudft1DirectU, nufftScratchLen, polar } from "../src/functions.ts";
 
 /** Wrapper functions that the Rust names of this row need and the wrapper does not give. */
 const MISSING_FROM_WRAPPER: readonly string[] = [];
-const WRAPPER_MEMBERS = ['polar', 'nudft1Direct', 'nufftScratchLen'] as const;
+const WRAPPER_MEMBERS = ["polar", "nudft1Direct", "nufftScratchLen"] as const;
 
 /** Compare two number lists by bit pattern. */
 function bits(values: ArrayLike<number>): string[] {
@@ -26,30 +26,30 @@ function thrown(fn: () => unknown): Error {
     assert.ok(error instanceof Error);
     return error;
   }
-  return assert.fail('the call did not throw');
+  return assert.fail("the call did not throw");
 }
 
-describe('dispatch over the wasm module', () => {
+describe("dispatch over the wasm module", () => {
   let wrapper: Nufft;
 
   before(async (): Promise<void> => {
-    const path = process.env['RICEMATH_NUFFT_WASM'];
-    assert.ok(path !== undefined && path !== '', 'RICEMATH_NUFFT_WASM is not set');
+    const path = process.env["RICEMATH_NUFFT_WASM"];
+    assert.ok(path !== undefined && path !== "", "RICEMATH_NUFFT_WASM is not set");
     wrapper = await createNufft(await readFile(path));
   });
 
-  it('engine() throws before setEngine', (): void => {
+  it("engine() throws before setEngine", (): void => {
     assert.throws(() => engine(), /setEngine/);
   });
 
-  it('lists the names that the wrapper does not give', (): void => {
+  it("lists the names that the wrapper does not give", (): void => {
     assert.deepEqual(MISSING_FROM_WRAPPER, []);
     for (const member of WRAPPER_MEMBERS) {
-      assert.equal(typeof wrapper[member], 'function', member);
+      assert.equal(typeof wrapper[member], "function", member);
     }
   });
 
-  it('POLAR equals the wrapper bit for bit', (): void => {
+  it("POLAR equals the wrapper bit for bit", (): void => {
     setEngine({ f64: wrapper });
     const value = [[3, 4]];
     const variance = [[0.01, 0.01, 0]];
@@ -59,18 +59,35 @@ describe('dispatch over the wasm module', () => {
     assert.deepEqual(bits(actual[0] ?? []), bits(expected));
   });
 
-  it('NUDFT1_DIRECT equals the wrapper bit for bit', (): void => {
+  it("NUDFT1_DIRECT equals the wrapper bit for bit", (): void => {
     setEngine({ f64: wrapper });
     const expected = wrapper.nudft1Direct([0, 0.5], [1, 0, 1, 0], 3, { sign: 1 });
-    const actual = nudft1Direct([[0], [0.5]], [[1, 0], [1, 0]], 1, 3);
+    const actual = nudft1Direct(
+      [[0], [0.5]],
+      [
+        [1, 0],
+        [1, 0],
+      ],
+      1,
+      3,
+    );
     assert.equal(actual.length, 3);
     assert.deepEqual(bits(actual.flat()), bits(expected));
   });
 
-  it('NUDFT1_DIRECT_U equals the wrapper bit for bit', (): void => {
+  it("NUDFT1_DIRECT_U equals the wrapper bit for bit", (): void => {
     setEngine({ f64: wrapper });
     const expected = wrapper.nudft1Direct([0, 0.5], [1, 0, 1, 0], 3, { sign: 1, stdDev: 0.1 });
-    const actual = nudft1DirectU([[0], [0.5]], [[1, 0], [1, 0]], [[0.1]], 1, 3);
+    const actual = nudft1DirectU(
+      [[0], [0.5]],
+      [
+        [1, 0],
+        [1, 0],
+      ],
+      [[0.1]],
+      1,
+      3,
+    );
     const flatExpected: number[] = [];
     for (let i = 0; i < 3; i++) {
       flatExpected.push(
@@ -81,13 +98,13 @@ describe('dispatch over the wasm module', () => {
     assert.deepEqual(bits(actual.flat()), bits(flatExpected));
   });
 
-  it('NUFFT_SCRATCH_LEN equals the wrapper', (): void => {
+  it("NUFFT_SCRATCH_LEN equals the wrapper", (): void => {
     setEngine({ f64: wrapper });
     const expected = wrapper.nufftScratchLen(16, { eps: 1e-9 });
     assert.equal(nufftScratchLen(16, 1e-9), Number(expected));
   });
 
-  it('an invalid input throws #NUM! naming the input', (): void => {
+  it("an invalid input throws #NUM! naming the input", (): void => {
     setEngine({ f64: wrapper });
     const error = thrown(() => polar([[0.01, 0]], [[0.01, 0.01, 0]]));
     assert.match(error.message, /#NUM!/);

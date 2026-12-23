@@ -1,4 +1,4 @@
-import type { Nufft } from '../../wasm/js/index.js';
+import type { Nufft } from "../../wasm/js/index.js";
 
 /** The engine: `f64` holds the double-precision functions of the wasm wrapper. */
 export interface Engine {
@@ -6,7 +6,7 @@ export interface Engine {
 }
 
 /** The Excel error codes that the custom functions raise. */
-export type ExcelErrorCode = '#NUM!' | '#N/A' | '#VALUE!';
+export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 
 type ErrorFactory = (code: ExcelErrorCode, message: string) => Error;
 
@@ -21,7 +21,7 @@ export function setEngine(next: Engine): void {
 /** The installed engine. Throws before `setEngine`. */
 export function engine(): Engine {
   if (current === undefined) {
-    throw new Error('the engine is not loaded: call setEngine first');
+    throw new Error("the engine is not loaded: call setEngine first");
   }
   return current;
 }
@@ -46,13 +46,13 @@ interface WrapperError {
 function isWrapperError(error: unknown): error is WrapperError {
   return (
     error instanceof Error &&
-    error.name === 'NufftError' &&
-    'kind' in error &&
-    typeof error.kind === 'string' &&
-    'argument' in error &&
-    typeof error.argument === 'string' &&
-    'reason' in error &&
-    typeof error.reason === 'string'
+    error.name === "NufftError" &&
+    "kind" in error &&
+    typeof error.kind === "string" &&
+    "argument" in error &&
+    typeof error.argument === "string" &&
+    "reason" in error &&
+    typeof error.reason === "string"
   );
 }
 
@@ -65,7 +65,7 @@ export function call<T>(fn: () => T): T {
       throw error;
     }
     const message = `${error.argument}: ${error.reason}`;
-    const numeric = error.kind === 'InvalidInput' || error.kind === 'NoValue';
-    throw excelError(numeric ? '#NUM!' : '#VALUE!', message);
+    const numeric = error.kind === "InvalidInput" || error.kind === "NoValue";
+    throw excelError(numeric ? "#NUM!" : "#VALUE!", message);
   }
 }
