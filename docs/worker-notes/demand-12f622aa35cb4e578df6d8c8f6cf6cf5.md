@@ -1,5 +1,0 @@
-- 15:12 Plan: fix plan.rs scope finding, gate failure (rustfmt/clippy in tests/nufft_bench.rs), then bit-equality test, bench, docs.
-- 15:12 bench setup done
-- 15:13 Results: case1 0.99x (PARTIAL), case2 1.24x. speed_bits.rs NOT written (no time). Gate not run in full. Committing bench + docs.
-- 2026-12-23T15:14:59Z launcher: no commit for 60 s; 185 s elapsed. Files changed so far: docs/benchmarks.md, docs/worker-notes/demand-12f622aa35cb4e578df6d8c8f6cf6cf5-20261223-091150.md, docs/worker-notes/demand-12f622aa35cb4e578df6d8c8f6cf6cf5.md, src/line.rs, tests/nufft_bench.rs.
-- 15:15 clippy fixed in line.rs test; committed. Stopping: speed_bits.rs not written, gate not run in full.
