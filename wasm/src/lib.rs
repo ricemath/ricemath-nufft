@@ -2,7 +2,7 @@
 //! Slots hold points, values, shape or targets, sample deviations, position deviations,
 //! and options. `release` drops all call storage, including error text.
 use core::cell::RefCell;
-use ricemath_nufft::{Complex, ComplexVariance, Error, Float, GridStdDev, InputStdDev, Sign};
+use ricemath_nufft::{Complex, ComplexVariance, Error, Float};
 
 mod transform;
 

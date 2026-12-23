@@ -117,7 +117,7 @@ fn targets<T: Float, const D: usize>(a: &[Vec<f64>; 6], op: u32, u: bool, o: &Op
     if u {
         let strengths = complex(a.get(3).map_or(&[], Vec::as_slice), "std_dev")?;
         let deviations = rows::<T, D>(a.get(4).map_or(&[], Vec::as_slice), "point_std_dev")?;
-        math::nufft3_u(&points, &values, &targets, GridStdDev { strengths: &strengths, points: &deviations }, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?;
+        math::nufft3_u(&points, &values, &targets, GridStdDev { strengths: &strengths, points: &deviations }, o.sign, o.eps, (&mut out, &mut variance), &mut scratch)?;
     } else {
         math::nufft3(&points, &values, &targets, o.sign, o.eps, &mut out, &mut scratch)?;
     }
@@ -143,8 +143,8 @@ fn grid2<T: Float>(a: &[Vec<f64>; 6], op: u32, u: bool, o: &Options<T>) -> Resul
     match (op, u) {
         (4, false) => math::nufft1_2d(&points, &values, shape, o.sign, o.eps, &mut out, &mut scratch)?,
         (5, false) => math::nufft2_2d(&points, &values, shape, o.sign, o.eps, &mut out, &mut scratch)?,
-        (4, true) => math::nufft1_2d_u(&points, &values, sd, shape, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
-        _ => math::nufft2_2d_u(&points, &values, sd, shape, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
+        (4, true) => math::nufft1_2d_u(&points, &values, shape, sd, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
+        _ => math::nufft2_2d_u(&points, &values, shape, sd, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
     }
     Ok(flatten(&out, &variance))
 }
@@ -168,8 +168,8 @@ fn grid3<T: Float>(a: &[Vec<f64>; 6], op: u32, u: bool, o: &Options<T>) -> Resul
     match (op, u) {
         (4, false) => math::nufft1_3d(&points, &values, shape, o.sign, o.eps, &mut out, &mut scratch)?,
         (5, false) => math::nufft2_3d(&points, &values, shape, o.sign, o.eps, &mut out, &mut scratch)?,
-        (4, true) => math::nufft1_3d_u(&points, &values, sd, shape, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
-        _ => math::nufft2_3d_u(&points, &values, sd, shape, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
+        (4, true) => math::nufft1_3d_u(&points, &values, shape, sd, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
+        _ => math::nufft2_3d_u(&points, &values, shape, sd, o.sign, o.eps, &mut out, &mut variance, &mut scratch)?,
     }
     Ok(flatten(&out, &variance))
 }
