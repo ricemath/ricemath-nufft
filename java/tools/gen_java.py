@@ -12,6 +12,23 @@ HEADER = ROOT / "capi/include/ricemath_nufft.h"
 OUT = ROOT / "java/src/main/java/com/ricemath/nufft"
 
 
+PD = {
+    "points": "point rows, in radians",
+    "strengths": "complex strengths, one pair per point",
+    "n": "number of modes",
+    "modes": "complex modes, one pair per mode",
+    "stdStrengths": "standard deviations of the complex values, as pairs",
+    "stdPoints": "standard deviations of the point coordinates",
+    "targets": "target frequency rows",
+    "nModes": "number of modes",
+    "shape": "number of modes on each axis",
+    "sign": "sign of the exponent",
+    "eps": "tolerance",
+    "count": "number of vectors",
+    "modeOrder": "order of the modes",
+}
+
+
 def camel(name):
     parts = name.split("_")
     return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
@@ -154,7 +171,7 @@ def gen_method(name, params):
     /**
      * {body_doc} Calls {name}.
      *
-     * @return the number of complex cells
+{"".join(f"     * @param {x.split()[-1]} {PD.get(x.split()[-1], 'number of modes')}" + chr(10) for x in sig.split(", "))}     * @return the number of complex cells
      */
     public static long {jn}({sig}) {{
         try (Arena a = Arena.ofConfined()) {{
@@ -304,6 +321,7 @@ def gen_method(name, params):
         ret = f"{T}[]"
         ret_expr = f"out.toArray(ValueLayout.JAVA_{L})"
     sig_s = ", ".join(sig)
+    pdoc = "".join(f"     * @param {x.split()[-1]} {PD[x.split()[-1]]}\n" for x in sig)
     segs = "\n".join(seg)
     return f"""
     /**
@@ -312,7 +330,7 @@ def gen_method(name, params):
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * {dim} value(s).
      *
-     * @return {"the result and its variances" if u else "the result"}
+{pdoc}     * @return {"the result and its variances" if u else "the result"}
      * @throws NufftException when the C library rejects an input
      */
     public static {ret} {jname}({sig_s}) {{

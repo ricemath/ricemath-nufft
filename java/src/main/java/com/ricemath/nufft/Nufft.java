@@ -19,6 +19,10 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param nModes number of modes
+     * @param sign sign of the exponent
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -41,6 +45,12 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param nModes number of modes
+     * @param sign sign of the exponent
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -68,6 +78,9 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param sign sign of the exponent
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -87,6 +100,8 @@ public final class Nufft {
     /**
      * Number of complex scratch cells that a transform with n modes needs. Calls rm_nufft_scratch_len.
      *
+     * @param n number of modes
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long scratchLen(long n, double eps) {
@@ -104,6 +119,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param nModes number of modes
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -128,6 +148,10 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -152,6 +176,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param nModes number of modes
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -181,6 +212,12 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -237,6 +274,10 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param nModes number of modes
+     * @param sign sign of the exponent
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -259,6 +300,12 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param nModes number of modes
+     * @param sign sign of the exponent
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -286,6 +333,9 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param sign sign of the exponent
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -305,6 +355,8 @@ public final class Nufft {
     /**
      * Number of complex scratch cells that a transform with n modes needs. Calls rm_nufft_scratch_len_f32.
      *
+     * @param n number of modes
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long scratchLen(long n, float eps) {
@@ -322,6 +374,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param nModes number of modes
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -346,6 +403,10 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -370,6 +431,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param nModes number of modes
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -399,6 +467,12 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -452,6 +526,8 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a grid transform of this shape. Calls rm_nufft_grid_scratch_len_2d.
      *
+     * @param shape number of modes on each axis
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long gridScratchLen2d(long[] shape, double eps) {
@@ -471,6 +547,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -498,6 +579,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -525,6 +611,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -557,6 +650,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -586,6 +686,8 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a grid transform of this shape. Calls rm_nufft_grid_scratch_len_2d_f32.
      *
+     * @param shape number of modes on each axis
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long gridScratchLen2d(long[] shape, float eps) {
@@ -605,6 +707,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -632,6 +739,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -659,6 +771,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -691,6 +810,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -720,6 +846,8 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a grid transform of this shape. Calls rm_nufft_grid_scratch_len_3d.
      *
+     * @param shape number of modes on each axis
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long gridScratchLen3d(long[] shape, double eps) {
@@ -739,6 +867,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -766,6 +899,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -793,6 +931,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -825,6 +970,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -854,6 +1006,8 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a grid transform of this shape. Calls rm_nufft_grid_scratch_len_3d_f32.
      *
+     * @param shape number of modes on each axis
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long gridScratchLen3d(long[] shape, float eps) {
@@ -873,6 +1027,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -900,6 +1059,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -927,6 +1091,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -959,6 +1130,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param shape number of modes on each axis
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -988,6 +1166,9 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a type 3 transform. Calls rm_nufft_nufft3_scratch_len_1d.
      *
+     * @param points point rows, in radians
+     * @param targets target frequency rows
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long nufft3ScratchLen1d(double[] points, double[] targets, double eps) {
@@ -1009,6 +1190,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1035,6 +1221,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1063,6 +1256,9 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a type 3 transform. Calls rm_nufft_nufft3_scratch_len_1d_f32.
      *
+     * @param points point rows, in radians
+     * @param targets target frequency rows
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long nufft3ScratchLen1d(float[] points, float[] targets, float eps) {
@@ -1084,6 +1280,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1110,6 +1311,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1138,6 +1346,9 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a type 3 transform. Calls rm_nufft_nufft3_scratch_len_2d.
      *
+     * @param points point rows, in radians
+     * @param targets target frequency rows
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long nufft3ScratchLen2d(double[] points, double[] targets, double eps) {
@@ -1159,6 +1370,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1185,6 +1401,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1213,6 +1436,9 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a type 3 transform. Calls rm_nufft_nufft3_scratch_len_2d_f32.
      *
+     * @param points point rows, in radians
+     * @param targets target frequency rows
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long nufft3ScratchLen2d(float[] points, float[] targets, float eps) {
@@ -1234,6 +1460,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1260,6 +1491,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 2 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1288,6 +1526,9 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a type 3 transform. Calls rm_nufft_nufft3_scratch_len_3d.
      *
+     * @param points point rows, in radians
+     * @param targets target frequency rows
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long nufft3ScratchLen3d(double[] points, double[] targets, double eps) {
@@ -1309,6 +1550,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1335,6 +1581,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1363,6 +1616,9 @@ public final class Nufft {
     /**
      * Number of complex scratch cells for a type 3 transform. Calls rm_nufft_nufft3_scratch_len_3d_f32.
      *
+     * @param points point rows, in radians
+     * @param targets target frequency rows
+     * @param eps tolerance
      * @return the number of complex cells
      */
     public static long nufft3ScratchLen3d(float[] points, float[] targets, float eps) {
@@ -1384,6 +1640,11 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1410,6 +1671,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 3 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param targets target frequency rows
+     * @param sign sign of the exponent
+     * @param eps tolerance
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1441,6 +1709,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param nModes number of modes
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1467,6 +1742,12 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1495,6 +1776,15 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param nModes number of modes
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1526,6 +1816,14 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1559,6 +1857,13 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param nModes number of modes
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1585,6 +1890,12 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result
      * @throws NufftException when the C library rejects an input
      */
@@ -1613,6 +1924,15 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param strengths complex strengths, one pair per point
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param nModes number of modes
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
@@ -1644,6 +1964,14 @@ public final class Nufft {
      * (variance of the real part, variance of the imaginary part, covariance). Points are rows of
      * 1 value(s).
      *
+     * @param points point rows, in radians
+     * @param modes complex modes, one pair per mode
+     * @param stdStrengths standard deviations of the complex values, as pairs
+     * @param stdPoints standard deviations of the point coordinates
+     * @param count number of vectors
+     * @param sign sign of the exponent
+     * @param eps tolerance
+     * @param modeOrder order of the modes
      * @return the result and its variances
      * @throws NufftException when the C library rejects an input
      */
