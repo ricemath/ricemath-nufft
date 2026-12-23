@@ -192,14 +192,15 @@ def wrapper(prec, kind, t, d):
     L.append("    unc = present(std_strengths) .or. present(std_points) .or. present(variance)"
              if unc_ok else "    unc = .false.")
     blk = len(L)
+    sn = f"size({valname}) / n_vectors" if kind == "batch" else f"size({valname})"
     L += ["    if (unc) then",
           "      deallocate(zs, zp, var)",
-          f"      allocate(zs(max(size({valname}), 1)), zp(max(size(points), 1)))",
+          f"      allocate(zs(max({sn}, 1)), zp(max(size(points), 1)))",
           "      zs = 0; zp = 0",
           "      if (present(std_strengths)) then",
-          f"        if (size(std_strengths) /= size({valname})) then",
+          f"        if (size(std_strengths) /= {sn}) then",
           "          call fail(err, RM_NUFFT_LENGTH, 'std_dev', 'length must fit the values', "
-          f"int(size({valname}), c_int64_t), int(size(std_strengths), c_int64_t)); go to 900",
+          f"int({sn}, c_int64_t), int(size(std_strengths), c_int64_t)); go to 900",
           "        end if",
           "        zs(1:size(std_strengths)) = std_strengths",
           "      end if",
