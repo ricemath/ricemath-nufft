@@ -75,7 +75,7 @@ func gridOutLen(shape []int, points int, typeOne bool) int {
 
 func gridScratch[T Float](t *testing.T, shape []int, eps T) []Complex[T] {
 	t.Helper()
-	n, err := NufftGridScratchLen(shape, eps)
+	n, err := GridScratchLen(shape, eps)
 	must(t, err)
 	return make([]Complex[T], n)
 }
@@ -468,8 +468,10 @@ func (s *gridRejectSetup) run(
 
 func gridRejects(t *testing.T, dim int, typeOne, uncertain bool) {
 	t.Helper()
-	s := &gridRejectSetup{dim: dim, typeOne: typeOne, uncertain: uncertain,
-		variance: []ComplexVariance[float64]{{Re: 19, Im: 20, Covariance: 21}}}
+	s := &gridRejectSetup{
+		dim: dim, typeOne: typeOne, uncertain: uncertain,
+		variance: []ComplexVariance[float64]{{Re: 19, Im: 20, Covariance: 21}},
+	}
 	shape, ones := make([]int, dim), make([]float64, dim)
 	for a := range shape {
 		shape[a], ones[a] = 1, 0.1
@@ -578,7 +580,7 @@ func TestNufft13dUEmptyPointsAndLargeFinitePositions(t *testing.T) {
 	}
 }
 
-func TestNufft12dNufftGridScratchLenErrorsMatchRust(t *testing.T) {
+func TestNufft12dGridScratchLenErrorsMatchRust(t *testing.T) {
 	big := math.MaxInt
 	for _, c := range []struct {
 		shape []int
@@ -595,7 +597,7 @@ func TestNufft12dNufftGridScratchLenErrorsMatchRust(t *testing.T) {
 		{[]int{3, 4}, 1e-15, "invalid", "eps"},
 		{[]int{3, 4}, 0.5, "invalid", "eps"},
 	} {
-		_, err := NufftGridScratchLen(c.shape, c.eps)
+		_, err := GridScratchLen(c.shape, c.eps)
 		var ii *InvalidInputError
 		var ov *OverflowError
 		switch {
@@ -611,7 +613,7 @@ func TestNufft12dNufftGridScratchLenErrorsMatchRust(t *testing.T) {
 			t.Errorf("%v eps %v: error %v, expected %s %s", c.shape, c.eps, err, c.kind, c.name)
 		}
 	}
-	n, err := NufftGridScratchLen([]int{3, 4}, 1e-9)
+	n, err := GridScratchLen([]int{3, 4}, 1e-9)
 	if err != nil || n <= 12 {
 		t.Errorf("scratch %d %v", n, err)
 	}

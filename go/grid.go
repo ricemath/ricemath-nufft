@@ -82,7 +82,7 @@ func gridGeometry[T Float](shape []int, eps T) (gridGeom, error) {
 	return g, nil
 }
 
-// NufftGridScratchLen gives the number of complex scratch cells that the
+// GridScratchLen gives the number of complex scratch cells that the
 // two- and three-dimensional fast functions need (the Rust function
 // nufft_grid_scratch_len). Call it before any grid function. All grid
 // functions, including the uncertainty forms, use this size. The unit is one
@@ -92,7 +92,7 @@ func gridGeometry[T Float](shape []int, eps T) (gridGeom, error) {
 // number of axes other than two or three, an *InvalidInputError that names eps
 // when eps is not finite or is outside [1e-12, 0.1] (float64) or [1e-5, 0.1]
 // (float32), and an *OverflowError when a size does not fit.
-func NufftGridScratchLen[T Float](shape []int, eps T) (int, error) {
+func GridScratchLen[T Float](shape []int, eps T) (int, error) {
 	g, err := gridGeometry(shape, eps)
 	if err != nil {
 		return 0, err
@@ -140,7 +140,7 @@ func gridValidate[T Float](
 			return gridGeom{}, invalid(name, "must be finite")
 		}
 	}
-	needed, err := NufftGridScratchLen(shape, eps)
+	needed, err := GridScratchLen(shape, eps)
 	if err != nil {
 		return gridGeom{}, err
 	}
@@ -496,7 +496,7 @@ func gridRunU[T Float](
 // e^(sign i (kx x_j + ky y_j)), where k rises from -shape[axis]/2 on each axis
 // and the last axis varies fastest. Points are angles in radians, reduced
 // modulo 2 pi. The tensor kernel uses an oversampled grid and a Fourier sum
-// along each axis. Get scratch from NufftGridScratchLen.
+// along each axis. Get scratch from GridScratchLen.
 //
 // It returns an *InvalidInputError that names points, strengths, shape or eps,
 // a *LengthError that names strengths, out or scratch, and an *OverflowError for
@@ -530,7 +530,7 @@ func Nufft12dU[T Float](
 // nufft2_2d): it finds the wave sum at scattered points (x, y) from a
 // two-dimensional block of modes. out[j] = sum over modes of modes[i]
 // e^(sign i (kx x_j + ky y_j)), with k as in Nufft12d. Points are angles in
-// radians, reduced modulo 2 pi. Get scratch from NufftGridScratchLen.
+// radians, reduced modulo 2 pi. Get scratch from GridScratchLen.
 //
 // It returns an *InvalidInputError that names points, modes, shape or eps, a
 // *LengthError that names modes, out or scratch, and an *OverflowError for sizes
