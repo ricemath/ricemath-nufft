@@ -1,0 +1,4 @@
+# Worker notes demand-84af328e24cf450daa520fac28d9f59e
+- Plan: check branch vs. criteria (bit-equality test vs old code, 2x speed of nufft1, benchmarks.md before/after, gate green).
+- Previous runs left docs saying no speedup; need to find hot loops in src/line.rs and src/grid.rs.
+- Keep changes small; run focused tests; commit after each part.
