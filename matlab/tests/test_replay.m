@@ -9,53 +9,6 @@ function test_replay()
 
 end
 
-%!test
-%! % RICEMATH_NUFFT_RESULTS unset: the replay fails with a message naming it.
-%! old = getenv('RICEMATH_NUFFT_RESULTS');
-%! unwind_protect
-%!   setenv('RICEMATH_NUFFT_RESULTS', '');
-%!   try
-%!     replay_load();
-%!     error('no error thrown');
-%!   catch e
-%!     assert(~isempty(strfind(e.message, 'RICEMATH_NUFFT_RESULTS')));
-%!   end_try_catch
-%! unwind_protect_cleanup
-%!   setenv('RICEMATH_NUFFT_RESULTS', old);
-%! end_unwind_protect
-
-%!test
-%! % Every R line has the same status, bits and detail as the Rust core.
-%! lines = replay_load();
-%! t0 = tic();
-%! diffs = {};
-%! count = 0;
-%! seen = {};
-%! for k = 1:numel(lines)
-%!   f = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
-%!   if ~strcmp(f{1}, 'R')
-%!     continue
-%!   end
-%!   count = count + 1;
-%!   fname = strtok(f{4}, ':');
-%!   seen{end + 1} = fname; %#ok<AGROW>
-%!   [bits, status, detail] = replay_run(fname, f{5});
-%!   if status ~= str2double(f{7}) || ~strcmp(detail, f{8}) || ~strcmp(bits, f{6})
-%!     diffs{end + 1} = sprintf('line %d, %s', k, f{4}); %#ok<AGROW>
-%!   end
-%! end
-%! last = strsplit(lines{end}, "\t");
-%! printf('replayed %d lines, %d differences, %.1f s\n', count, numel(diffs), toc(t0));
-%! for k = 1:min(10, numel(diffs))
-%!   printf('difference: %s\n', diffs{k});
-%! end
-%! assert(strcmp(last{1}, 'END'));
-%! assert(count, str2double(last{2}));
-%! assert(numel(diffs), 0);
-%! wanted = {'polar', 'type1_1d', 'type1_1d_u', 'type1_2d', 'type1_3d', 'type2_1d', ...
-%!           'type2_2d', 'type2_3d', 'type3_1d', 'type3_2d', 'type3_3d'};
-%! assert(all(ismember(wanted, seen)));
-
 %!function lines = replay_load()
 %! % REPLAY_LOAD Read the results file named by RICEMATH_NUFFT_RESULTS.
 %! path = getenv('RICEMATH_NUFFT_RESULTS');
@@ -181,3 +134,50 @@ end
 %!   v = typecast(hi * uint64(4294967296) + lo, 'double');
 %! end
 %!endfunction
+
+%!test
+%! % RICEMATH_NUFFT_RESULTS unset: the replay fails with a message naming it.
+%! old = getenv('RICEMATH_NUFFT_RESULTS');
+%! unwind_protect
+%!   setenv('RICEMATH_NUFFT_RESULTS', '');
+%!   try
+%!     replay_load();
+%!     error('no error thrown');
+%!   catch e
+%!     assert(~isempty(strfind(e.message, 'RICEMATH_NUFFT_RESULTS')));
+%!   end_try_catch
+%! unwind_protect_cleanup
+%!   setenv('RICEMATH_NUFFT_RESULTS', old);
+%! end_unwind_protect
+
+%!test
+%! % Every R line has the same status, bits and detail as the Rust core.
+%! lines = replay_load();
+%! t0 = tic();
+%! diffs = {};
+%! count = 0;
+%! seen = {};
+%! for k = 1:numel(lines)
+%!   f = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
+%!   if ~strcmp(f{1}, 'R')
+%!     continue
+%!   end
+%!   count = count + 1;
+%!   fname = strtok(f{4}, ':');
+%!   seen{end + 1} = fname; %#ok<AGROW>
+%!   [bits, status, detail] = replay_run(fname, f{5});
+%!   if status ~= str2double(f{7}) || ~strcmp(detail, f{8}) || ~strcmp(bits, f{6})
+%!     diffs{end + 1} = sprintf('line %d, %s', k, f{4}); %#ok<AGROW>
+%!   end
+%! end
+%! last = strsplit(lines{end}, "\t");
+%! printf('replayed %d lines, %d differences, %.1f s\n', count, numel(diffs), toc(t0));
+%! for k = 1:min(10, numel(diffs))
+%!   printf('difference: %s\n', diffs{k});
+%! end
+%! assert(strcmp(last{1}, 'END'));
+%! assert(count, str2double(last{2}));
+%! assert(numel(diffs), 0);
+%! wanted = {'polar', 'type1_1d', 'type1_1d_u', 'type1_2d', 'type1_3d', 'type2_1d', ...
+%!           'type2_2d', 'type2_3d', 'type3_1d', 'type3_2d', 'type3_3d'};
+%! assert(all(ismember(wanted, seen)));
