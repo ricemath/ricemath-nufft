@@ -52,7 +52,7 @@ my %SET = (
             sign      => 1,
             shape     => [ 2, 3, 4 ],
         },
-        {   points    => [ 1.0, -2.0, 0.3, 0.4, -1.1, 0.6, 0.2, 0.1, -0.5 ],
+        {   points    => [ [ 1.0, -2.0, 0.3 ], [ 0.4, -1.1, 0.6 ], [ 0.2, 0.1, -0.5 ] ],
             strengths => [ [ 2, 1 ], [ -1, 0.5 ], [ 0.25, 0.75 ] ],
             sign      => -1,
             shape     => [ 4, 2, 2 ],
@@ -112,7 +112,7 @@ sub _sd2 {
     my ( $m, $n, $dim ) = @_;
     return {
         strengths => [ map { [ 0.1 + 0.01 * $_, 0.1 ] } 1 .. $m ],
-        points    => [ map { 0.01 * ( 1 + $_ % 3 ) } 1 .. $n * $dim ],
+        points    => [ map { my $r = $_; [ map { 0.01 * ( 1 + ( $r + $_ ) % 3 ) } 1 .. $dim ] } 1 .. $n ],
     };
 }
 
@@ -124,19 +124,19 @@ sub batch_case {
         my $count = 2;
         my $modes = 4;
         my $n     = scalar @{ $in->{points} };
-        my $setup = { count => $count, sign => $in->{sign}, eps => $eps, mode_order => 'fft' };
+        my $setup = { count => $count, sign => $in->{sign}, eps => $eps, mode_order => $unc ? 'rising' : 'fft' };
         my $len   = fn( 'nufft_scratch_len', $f32 )->( $modes, $eps );
         my $mem   = { order => [ (0) x $n ], scratch => zeros($len) };
         my $vals  = $type == 1
             ? [ @{ $in->{strengths} }, map { [ $_->[1], $_->[0] ] } @{ $in->{strengths} } ]
             : [ map { [ 0.1 * $_, 1 - 0.1 * $_ ] } 1 .. $count * $modes ];
         my $out_n = $count * ( $type == 1 ? $modes : $n );
-        my ( $out, $var ) = ( zeros($out_n), zeros( $out_n, 3 ) );
+        my ( $out, $var ) = ( zeros($out_n), zeros( $out_n / $count, 3 ) );
         my $name = "nufft${type}_batch" . ( $unc ? '_u' : q{} );
         if ($unc) {
             my $sd = {
-                strengths => [ map { [ 0.1 + 0.01 * $_, 0.1 ] } 1 .. scalar @{$vals} ],
-                points    => [ map { 0.01 * ( 1 + $_ % 3 ) } 1 .. $n ],
+                strengths => [ map { [ 0.1 + 0.01 * $_, 0.1 ] } 1 .. ($type == 1 ? $n : $modes) ],
+                points    => [ (0) x $n ],    # a batch needs zero position errors
             };
             fn( $name, $f32 )->( $in->{points}, $vals, $sd, $setup, $out, $var, $mem );
             return flat( @{$out}, @{$var}, @{ $mem->{order} } );
@@ -205,7 +205,7 @@ for my $name ( sort keys %CASE ) {
     for my $f32 ( 0, 1 ) {
         for my $i ( 0, 1 ) {
             my $key = join q{:}, $name, $f32 ? 'f32' : 'f64', $i;
-            diag $name; my @got = $code->( $SET{$dim}[$i], $f32 );
+            my @got = $code->( $SET{$dim}[$i], $f32 );
             my $sum = $name =~ /scratch_len/xms ? md5_hex("@got") : digest( $f32, @got );
             if ($generate) { print "    '$key' => '$sum',\n"; next }
             is( $sum, $EXPECT{$key}, "$key bits" );
