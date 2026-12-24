@@ -1,5 +1,6 @@
 --  The replay helper: the Ada form of tests/common/mod.rs and of the compare
---  step of go/replay_test.go. A later row adds one replay call for each function.
+--  step of go/replay_test.go. A later row adds one replay call for each
+--  function.
 
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
@@ -67,7 +68,7 @@ package Ricemath_Nufft_Replay is
 
    function Error_Matches
      (Spec : String; Kind, Name : String) return Boolean;
-   --  True when Kind is the kind of Spec ("kind" or "kind:name") and, when Spec
-   --  has a name, the names are equal.
+   --  True when Kind is the kind of Spec ("kind" or "kind:name") and,
+   --  when Spec has a name, the names are equal.
 
 end Ricemath_Nufft_Replay;

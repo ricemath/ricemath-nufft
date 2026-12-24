@@ -95,7 +95,7 @@ package body Ricemath_Nufft_Replay is
       Worst := 0.0;
       if not List (To_String (R.Value), Expected) then
          return "value " & To_String (R.Value) & " is no list of numbers";
-      elsif Expected.Length /= Got.Length then
+      elsif Natural (Expected.Length) /= Natural (Got.Length) then
          return
            "length"
            & Got.Length'Image
