@@ -1,6 +1,7 @@
 package nufft
 
 import (
+	"io/fs"
 	"os"
 	"strings"
 	"testing"
@@ -10,7 +11,7 @@ const docsMarker = "<!-- expected output of go/example_test.go -->"
 
 func readText(t *testing.T, path string) string {
 	t.Helper()
-	b, err := os.ReadFile(path)
+	b, err := fs.ReadFile(os.DirFS("."), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,12 +22,12 @@ func readText(t *testing.T, path string) string {
 // the indentation removed.
 func markedCode(src string) []string {
 	var parts []string
-	var cur []string
+	cur := make([]string, 0, 16)
 	in := false
 	for _, line := range strings.Split(src, "\n") {
 		switch trimmed := strings.TrimSpace(line); {
 		case trimmed == "// docs:start":
-			in, cur = true, nil
+			in, cur = true, cur[:0]
 		case trimmed == "// docs:end":
 			in = false
 			parts = append(parts, strings.Join(cur, "\n"))
@@ -81,8 +82,9 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if len(parts) != 2 {
 		t.Fatalf("example_test.go has %d marked parts, expected 2", len(parts))
 	}
-	var blocks []string
-	for _, rest := range strings.Split(doc, "```go\n")[1:] {
+	chunks := strings.Split(doc, "```go\n")[1:]
+	blocks := make([]string, 0, len(chunks))
+	for _, rest := range chunks {
 		block, _, _ := strings.Cut(rest, "\n```")
 		blocks = append(blocks, block)
 	}
