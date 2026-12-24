@@ -289,7 +289,8 @@ func lineRows[T nufft.Float](t *testing.T, eps T) {
 				outLen = len(points)
 			}
 			out := make([]cx[T], outLen)
-			return flatC(out), sel(useC, fast, fastC)(points, values, sign, eps, out, scratch)
+			err = sel(useC, fast, fastC)(points, values, sign, eps, out, scratch)
+			return flatC(out), err
 		})
 	}
 	directTol := scaled(8, math.Pow(2, -52))
@@ -504,11 +505,13 @@ func type3Rows[T nufft.Float](t *testing.T, eps T) {
 				scratch, sign := make([]cx[T], size), signOf(r.Args[0])
 				if !u {
 					fn := sel(useC, nufft.Nufft3[T], pick[t3Fn[T], T](Nufft3, Nufft3F32))
-					return flatC(out), fn(points, values, targets, sign, eps, out, scratch)
+					err = fn(points, values, targets, sign, eps, out, scratch)
+					return flatC(out), err
 				}
 				zero := nufft.GridStdDev[T]{Strengths: []cx[T]{{}}, Points: [][]T{make([]T, dim)}}
 				fn := sel(useC, nufft.Nufft3U[T], pick[t3UFn[T], T](Nufft3U, Nufft3UF32))
-				return flatC(out), fn(points, values, targets, zero, sign, eps, out, variance, scratch)
+				err = fn(points, values, targets, zero, sign, eps, out, variance, scratch)
+				return flatC(out), err
 			})
 		}
 	}
