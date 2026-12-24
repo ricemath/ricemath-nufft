@@ -72,7 +72,13 @@ fn nuget_workflow_publishes_only_for_a_tag_and_pins_actions() {
             "{line}"
         );
     }
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(text.contains(rid), "{rid}");
     }
 }
