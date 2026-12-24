@@ -14,15 +14,15 @@ our @MISSING = qw(type3_2d type3_3d);
 # One line for each fixture function: the public sub and the positions (from 0) of the integer
 # arguments in the line of the results file.
 my %TABLE = (
-    polar      => { sub => 'polar',     ints => [] },
-    type1_1d   => { sub => 'nufft1',    ints => [ 0, 1 ] },
-    type2_1d   => { sub => 'nufft2',    ints => [ 0, 1 ] },
-    type1_2d   => { sub => 'nufft1_2d', ints => [ 0, 1 ] },
-    type2_2d   => { sub => 'nufft2_2d', ints => [ 0, 1 ] },
-    type1_3d   => { sub => 'nufft1_3d', ints => [ 0, 1 ] },
-    type2_3d   => { sub => 'nufft2_3d', ints => [ 0, 1 ] },
-    type3_1d   => { sub => 'nufft3',    ints => [0] },
-    type1_1d_u => { sub => 'nufft1_u',  ints => [0] },
+    polar      => { sub => 'polar',           ints => [] },
+    type1_1d   => { sub => 'nufft1',          ints => [ 0, 1 ] },
+    type2_1d   => { sub => 'nufft2',          ints => [ 0, 1 ] },
+    type1_2d   => { sub => 'nufft1_2d',       ints => [ 0, 1 ] },
+    type2_2d   => { sub => 'nufft2_2d',       ints => [ 0, 1 ] },
+    type1_3d   => { sub => 'nufft1_3d',       ints => [ 0, 1 ] },
+    type2_3d   => { sub => 'nufft2_3d',       ints => [ 0, 1 ] },
+    type3_1d   => { sub => 'nufft3',          ints => [0] },
+    type1_1d_u => { sub => 'nudft1_direct_u', ints => [0] },
 );
 
 # The path of the results file; dies with a message that names the variable when it is unset.
@@ -146,11 +146,10 @@ sub _call {
     my $dim = _dim($name);
     if ( $name eq 'type1_1d_u' ) {
         my ( $n, $points, $strengths, $sd_s, $sd_p ) = @{$args};
-        my $len = _fn( 'nufft_scratch_len', $type )->( $n, $eps );
-        my ( $out, $var, $scratch ) = ( _zeros( $n, 2 ), _zeros( $n, 3 ), _zeros( $len, 2 ) );
+        my ( $out, $var ) = ( _zeros( $n, 2 ), _zeros( $n, 3 ) );
         $call->(
             $points, _pairs($strengths), { strengths => _pairs($sd_s), points => $sd_p },
-            1, $eps, $out, $var, $scratch
+            1, $out, $var
         );
         return map { @{$_} } @{$out}, @{$var};
     }
