@@ -2,9 +2,9 @@
 Run from the repository root: python3 -I cobol/tools/gen_cobol.py
 """
 import re
+from pathlib import Path
 
-with open("capi/include/ricemath_nufft.h", encoding="utf-8") as _h:
-    hdr = _h.read()
+hdr = Path("capi/include/ricemath_nufft.h").read_text(encoding="utf-8")
 funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.DOTALL)
 defines = re.findall(r"#define (RM_NUFFT_\w+) (\d+)", hdr)
 
@@ -16,8 +16,7 @@ def cobname(c):
 
 
 def write(path, text):
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    Path(path).write_bytes(text.encode("utf-8"))
 
 
 def consts():
