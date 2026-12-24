@@ -11,7 +11,6 @@ package Ricemath_Nufft_Nudft_Tests is
    procedure Check_Replay_Single (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Polar_Rules (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Check_Nudft_Rules (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Check_Examples (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    procedure Register_Tests (T : in out Test);

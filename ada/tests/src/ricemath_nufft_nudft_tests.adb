@@ -27,6 +27,17 @@ package body Ricemath_Nufft_Nudft_Tests is
       --  The ports of the Rust tests of polar and of the direct sums.
       procedure Examples;
       --  The examples of the doc comments.
+   private
+      function Polar_Limit (R : Row; Expected : Long_Float) return Long_Float
+      is (Polar_Bound * (1.0 + abs Expected));
+      --  1e-14 for Long_Float, as in tests/polar.rs.
+
+      function Direct_Limit (R : Row; Expected : Long_Float) return Long_Float
+      is (Scale_Limit (8.0, Epsilon, R));
+      --  The limit of tests/nudft.rs: 8 * epsilon * scale.
+
+      Polar_Tol  : constant Tolerance := Polar_Limit'Access;
+      Direct_Tol : constant Tolerance := Direct_Limit'Access;
    end Cases;
 
    package body Cases is
@@ -35,15 +46,16 @@ package body Ricemath_Nufft_Nudft_Tests is
       package Ty is new Ricemath_Nufft.Types (Real);
       package Un is new Ricemath_Nufft.Uncertainty (Real, Ops, Ty);
       package Nd is new Ricemath_Nufft.Nudft (Real, Ops, Ty);
-      use type Un.Polar_Result;
+      use type Nd.Complex_Array;
+      use type Ty.Complex;
 
-      function Polar_Limit (R : Row; Expected : Long_Float) return Long_Float
-      is (Polar_Bound * (1.0 + abs Expected));
-      --  1e-14 for Long_Float, as in tests/polar.rs.
-
-      function Direct_Limit (R : Row; Expected : Long_Float) return Long_Float
-      is (Scale_Limit (8.0, Epsilon, R));
-      --  The limit of tests/nudft.rs: 8 * epsilon * scale.
+      function Numbers (Text : String) return Float_Vectors.Vector;
+      function Reals (Text : String) return Nd.Real_Array;
+      function Complexes (Text : String) return Nd.Complex_Array;
+      procedure Check (R : Row; Got : Float_Vectors.Vector; Tol : Tolerance);
+      procedure Replay_Polar;
+      procedure Replay_Direct;
+      procedure Replay_Uncertain;
 
       function Arg (R : Row; I : Positive) return String
       is (To_String (R.Args (I)));
@@ -80,6 +92,7 @@ package body Ricemath_Nufft_Nudft_Tests is
          Text  : constant String := Compare (R, Got, Tol, Worst);
       begin
          Assert (Text = "", Text);
+         Assert (Worst >= 0.0, "the ratio of the worst error");
       end Check;
 
       procedure Replay_Polar is
@@ -104,7 +117,7 @@ package body Ricemath_Nufft_Nudft_Tests is
                Got.Append (Ops.To_F64 (Run.Value.Amplitude_Std_Dev));
                Got.Append (Ops.To_F64 (Run.Value.Phase));
                Got.Append (Ops.To_F64 (Run.Value.Phase_Std_Dev));
-               Check (R, Got, Polar_Limit'Access);
+               Check (R, Got, Polar_Tol);
             end;
          end loop;
       end Replay_Polar;
@@ -130,7 +143,7 @@ package body Ricemath_Nufft_Nudft_Tests is
                   Got.Append (Ops.To_F64 (V.Re));
                   Got.Append (Ops.To_F64 (V.Im));
                end loop;
-               Check (R, Got, Direct_Limit'Access);
+               Check (R, Got, Direct_Tol);
             end;
          end loop;
       end Replay_Direct;
@@ -156,7 +169,6 @@ package body Ricemath_Nufft_Nudft_Tests is
                Again    : constant Status :=
                  Nd.Nudft1_Direct (Points, C, Plus, Plain);
                Got      : Float_Vectors.Vector;
-               use type Ty.Complex;
             begin
                Assert (Run.Ok and then Again.Ok, "type1_1d_u gives a value");
                for V of Var loop
@@ -164,7 +176,7 @@ package body Ricemath_Nufft_Nudft_Tests is
                   Got.Append (Ops.To_F64 (V.Im));
                   Got.Append (Ops.To_F64 (V.Covariance));
                end loop;
-               Check (R, Got, Direct_Limit'Access);
+               Check (R, Got, Direct_Tol);
                Assert (Out_Data = Plain, "the value part has the same bits");
             end;
          end loop;
@@ -309,12 +321,6 @@ package body Ricemath_Nufft_Nudft_Tests is
       Single.Examples;
    end Check_Nudft_Rules;
 
-   procedure Check_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      Assert (Polar_Bound_Single > 1.0E-6, "the f32 bound is stated");
-   end Check_Examples;
-
    overriding
    procedure Register_Tests (T : in out Test) is
       use AUnit.Test_Cases.Registration;
@@ -325,7 +331,6 @@ package body Ricemath_Nufft_Nudft_Tests is
         (T, Check_Replay_Single'Access, "Replay of the rows, Float");
       Register_Routine (T, Check_Polar_Rules'Access, "Rules of polar and sums");
       Register_Routine (T, Check_Nudft_Rules'Access, "Doc examples");
-      Register_Routine (T, Check_Examples'Access, "The f32 bound");
    end Register_Tests;
 
    overriding

@@ -23,9 +23,8 @@ is
    --  Checks the lists of standard uncertainties.
 
    function Term_Variance
-     (K, X, P : Real;
-      C, S    : Ty.Complex;
-      Exponent : Sign) return Ty.Complex_Variance;
+     (K, X, P : Real; C, S : Ty.Complex; Exponent : Sign)
+      return Ty.Complex_Variance;
    --  The variance of one input at one mode.
 
    function Unit (K, X : Real; Exponent : Sign) return Ty.Complex is
@@ -83,16 +82,14 @@ is
       return (Ok => True);
    end Nudft1_Direct;
 
-   function Check_Std_Dev
-     (N : Natural; Std_Dev : Input_Std_Dev) return Status
+   function Check_Std_Dev (N : Natural; Std_Dev : Input_Std_Dev) return Status
    is
       function Good (V : Real) return Boolean
       is (Ops.Is_Finite (V) and then V >= 0.0);
    begin
       if Std_Dev.Strengths_Length /= N and then Std_Dev.Strengths_Length /= 1
       then
-         return
-           Fail (Length_Error ("std_dev", N, Std_Dev.Strengths_Length));
+         return Fail (Length_Error ("std_dev", N, Std_Dev.Strengths_Length));
       end if;
       for S of Std_Dev.Strengths loop
          if not (Good (S.Re) and then Good (S.Im)) then
@@ -118,19 +115,17 @@ is
    end Check_Std_Dev;
 
    function Term_Variance
-     (K, X, P : Real;
-      C       : Ty.Complex;
-      S       : Ty.Complex;
-      Exponent : Sign) return Ty.Complex_Variance
+     (K, X, P : Real; C : Ty.Complex; S : Ty.Complex; Exponent : Sign)
+      return Ty.Complex_Variance
    is
-      W      : constant Ty.Complex := Unit (K, X, Exponent);
-      A      : constant Real := S.Re * S.Re;
-      B      : constant Real := S.Im * S.Im;
+      W    : constant Ty.Complex := Unit (K, X, Exponent);
+      A    : constant Real := S.Re * S.Re;
+      B    : constant Real := S.Im * S.Im;
       --  The derivative with the position is i k times the term; the sign
       --  has no effect.
-      Term   : constant Ty.Complex := C * W;
-      D      : constant Real := -(K * P * Term.Im);
-      E      : constant Real := K * P * Term.Re;
+      Term : constant Ty.Complex := C * W;
+      D    : constant Real := -(K * P * Term.Im);
+      E    : constant Real := K * P * Term.Re;
    begin
       return
         (Re         => A * (W.Re * W.Re) + B * (W.Im * W.Im) + D * D,
@@ -175,8 +170,11 @@ is
             Pi := (if Std_Dev.Points_Length = 1 then 1 else J + 1);
             Item :=
               Term_Variance
-                (K, Points (Points'First + J), Std_Dev.Points (Pi),
-                 Strengths (Strengths'First + J), Std_Dev.Strengths (Si),
+                (K,
+                 Points (Points'First + J),
+                 Std_Dev.Points (Pi),
+                 Strengths (Strengths'First + J),
+                 Std_Dev.Strengths (Si),
                  Exponent);
             Sum :=
               (Re         => Sum.Re + Item.Re,

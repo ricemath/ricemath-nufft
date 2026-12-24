@@ -10,11 +10,16 @@ is
    function Polar
      (Value : Ty.Complex; Variance : Ty.Complex_Variance) return Polar_Result
    is
-      Re     : constant Real := Variance.Re;
-      Im     : constant Real := Variance.Im;
-      Cov    : constant Real := Variance.Covariance;
-      Half   : constant Real := Ops.From_F64 (0.5);
-      Two    : constant Real := Ops.From_F64 (2.0);
+      Re                                                 : constant Real :=
+        Variance.Re;
+      Im                                                 : constant Real :=
+        Variance.Im;
+      Cov                                                : constant Real :=
+        Variance.Covariance;
+      Half                                               : constant Real :=
+        Ops.From_F64 (0.5);
+      Two                                                : constant Real :=
+        Ops.From_F64 (2.0);
       Largest, Amplitude, Cos, Sin, Cross, Along, Across : Real;
    begin
       if not (Ops.Is_Finite (Value.Re) and then Ops.Is_Finite (Value.Im)) then
@@ -34,8 +39,7 @@ is
               Invalid_Input_Error
                 ("variance", "must be finite and not negative"));
       end if;
-      Largest :=
-        (Re + Im) * Half + Ops.Hypot ((Re - Im) * Half, Cov);
+      Largest := (Re + Im) * Half + Ops.Hypot ((Re - Im) * Half, Cov);
       Amplitude := Ops.Hypot (Value.Re, Value.Im);
       if Amplitude * Amplitude <= Largest then
          return
