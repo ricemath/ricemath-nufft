@@ -1,6 +1,7 @@
 with Ada.Numerics.Generic_Elementary_Functions;
 
-package body Ricemath_Nufft.Float_Ops with
+package body Ricemath_Nufft.Float_Ops
+  with
     SPARK_Mode => Off
     --  Float arithmetic and math functions: no SPARK proof for them.
 is
