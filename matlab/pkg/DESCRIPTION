@@ -1,0 +1,9 @@
+Name: ricemath-nufft
+Version: 0.0.0
+Date: 2026-12-24
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Title: Non-uniform fast Fourier transform
+Description: Types 1, 2 and 3 in one to three dimensions, with uncertainties, over the ricemath-nufft C library.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
