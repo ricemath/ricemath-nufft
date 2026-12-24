@@ -16,8 +16,8 @@ import (
 	"sync"
 	"testing"
 
-	nufft "github.com/ricemath/ricemath-nufft/go"
-	"github.com/ricemath/ricemath-nufft/go/internal/fixture"
+	nufft "ricemath.com/nufft"
+	"ricemath.com/nufft/internal/fixture"
 )
 
 const valuesPath = "../../tests/fixtures/values.tsv"
