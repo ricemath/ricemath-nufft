@@ -1,6 +1,0 @@
-NUFFT-EXCEL-4: Excel document, checked example and README bullet
-
-Adds docs/excel.md, excel/examples/example.ts, excel/tests/docs.test.ts and one README bullet.
-Missing-from-wrapper names: none.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
