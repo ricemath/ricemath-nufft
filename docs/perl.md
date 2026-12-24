@@ -880,7 +880,7 @@ The fast functions meet the `eps` that you give. The direct functions are exact 
 
 ## Release notes
 
-The module is at version 0.0.0 and is not on CPAN.
+The module is at version 0.1.0.
 
 ## Help
 
