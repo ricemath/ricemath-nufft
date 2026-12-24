@@ -36,6 +36,9 @@ package body Ricemath_Nufft_Fixture is
       Number : Natural := 0;
       Start  : Positive := Content'First;
 
+      procedure Add (Raw : String; Bad : out Boolean);
+      --  Reads one line. Bad is true when a row has a wrong field count.
+
       procedure Add (Raw : String; Bad : out Boolean) is
          Text   : constant String :=
            (if Raw'Length > 0 and then Raw (Raw'Last) = ASCII.CR
@@ -50,7 +53,7 @@ package body Ricemath_Nufft_Fixture is
          Fields := Split (Text, ASCII.HT);
          if Result.Columns.Is_Empty then
             Result.Columns := Fields;
-         elsif Fields.Length /= Result.Columns.Length then
+         elsif Natural (Fields.Length) /= Natural (Result.Columns.Length) then
             Bad := True;
          else
             Result.Rows.Append (Fields);

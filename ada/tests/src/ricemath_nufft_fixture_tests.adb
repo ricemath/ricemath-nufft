@@ -56,6 +56,12 @@ package body Ricemath_Nufft_Fixture_Tests is
       Assert (not Read ("tests/fixtures/none.tsv").Ok, "a missing file");
    end Check_Bad_Row;
 
+   function Num (Text : String) return Long_Float;
+   --  The number of Text, or 0.0 when Text is no number.
+
+   function Parses (Text : String) return Boolean;
+   --  True when Text is a number.
+
    function Num (Text : String) return Long_Float is
       V : Long_Float;
    begin
@@ -144,12 +150,15 @@ package body Ricemath_Nufft_Fixture_Tests is
       S, C : Real;
    begin
       Assert (Near (Sqrt (9.0), 3.0), "sqrt");
-      Assert (Near (Cos (0.0), 1.0) and then Near (Cos (1.0), 0.5403023058681398),
-              "cos");
-      Assert (Near (Ln (1.0), 0.0) and then Near (Ln (10.0), 2.302585092994046),
-              "ln");
-      Assert (Near (Exp (0.0), 1.0) and then Near (Exp (1.0), 2.718281828459045),
-              "exp");
+      Assert
+        (Near (Cos (0.0), 1.0) and then Near (Cos (1.0), 0.5403023058681398),
+         "cos");
+      Assert
+        (Near (Ln (1.0), 0.0) and then Near (Ln (10.0), 2.302585092994046),
+         "ln");
+      Assert
+        (Near (Exp (0.0), 1.0) and then Near (Exp (1.0), 2.718281828459045),
+         "exp");
       Assert (Near (Hypot (3.0, 4.0), 5.0), "hypot");
       Assert (Near (Hypot (0.0, 0.0), 0.0), "hypot of zero");
       Sin_Cos (0.0, S, C);
@@ -179,18 +188,16 @@ package body Ricemath_Nufft_Fixture_Tests is
       pragma Unreferenced (T);
    begin
       Check_Single_Helpers (1.0e-6);
-      Assert (Single_Ops.To_F64 (Single_Ops.Epsilon) = 2.0 ** (-23), "eps f32");
+      Assert
+        (Single_Ops.To_F64 (Single_Ops.Epsilon) = 2.0 ** (-23), "eps f32");
    end Check_Float;
 
    procedure Check_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : Long_Float;
    begin
       Check_Double_Helpers (1.0e-14);
-      Assert (Parse_Float ("nan", V), "nan");
-      Assert (not Double_Ops.Is_Finite (V), "nan is not finite");
-      Assert (Parse_Float ("-inf", V), "-inf");
-      Assert (not Double_Ops.Is_Finite (V), "inf is not finite");
+      Assert (not Double_Ops.Is_Finite (Num ("nan")), "nan is not finite");
+      Assert (not Double_Ops.Is_Finite (Num ("-inf")), "inf is not finite");
       Assert (Double_Ops.Epsilon = 2.0 ** (-52), "eps f64");
       Assert
         (Double_Ops.Hypot (3.0e200, 4.0e200) = 5.0e200,
