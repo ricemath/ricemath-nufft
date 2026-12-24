@@ -132,6 +132,9 @@ static void check_docs(HMODULE xll)
     (void)fclose(file);
     text[got] = '\0';
     count = docs_example(xll, lines);
+    for (size_t i = 0; i < count; i++) {
+        (void)printf("docs example: %s\n", lines[i]);
+    }
     check(count == 4U, "docs: four example lines");
     docs_check_names(text);
     docs_compare(text, lines, count);
