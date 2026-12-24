@@ -107,7 +107,7 @@ static void docs_compare(const char *text, char lines[][DOCS_LINE_MAX], size_t c
         const size_t len = strcspn(at, "\n");
         const bool fence = strncmp(at, "```", 3U) == 0;
         if (fence || len != strlen(lines[i]) || strncmp(at, lines[i], len) != 0) {
-            (void)printf("docs: line %zu differs\n  document: %.*s\n  harness:  %s\n", i + 1U,
+            (void)printf("docs: line %llu differs\n  document: %.*s\n  harness:  %s\n", (unsigned long long)(i + 1U),
                          fence ? 3 : (int)len, at, lines[i]);
             check(false, "docs: the example block equals the harness output");
             return;
