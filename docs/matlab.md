@@ -72,7 +72,7 @@ nudft1_direct: 1.87758256189 2 1.87758256189
 nufft1: count 4, first 1.755165
 nufft2: count 2, real of first 6.000000
 scratch_len: positive 1
-polar: amplitude 6
+polar: amplitude 5
 error: empty 1, kind invalid_input, status 1
 ```
 

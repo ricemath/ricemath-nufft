@@ -19,7 +19,8 @@ end
 %!                    '(.*?)\n```'], 'tokens', 'once');
 %! assert(~isempty(tok), 'marker or text block missing in docs/matlab.md');
 %! want = strsplit(tok{1}, "\n");
-%! got = strsplit(strtrim(evalc(['source(''' fullfile(root, 'matlab', 'examples', 'example.m') ''')'])), "\n");
+%! script = fullfile(root, 'matlab', 'examples', 'example.m');
+%! got = strsplit(strtrim(evalc(['source(''' script ''')'])), "\n");
 %! assert(numel(got), numel(want), 'the example prints another number of lines');
 %! for k = 1:numel(want)
 %!   if ~strcmp(strtrim(got{k}), strtrim(want{k}))
