@@ -1,6 +1,19 @@
 [package]
 name = "ricemath-nufft"
-version = "0.0.0"
+version = "0.1.0"
+include = [
+    "/src/**",
+    "/tests/**",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "/NOTICE",
+    "/PROVENANCE.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/Cargo.toml",
+]
 edition = "2024"
 rust-version = "1.85"
 description = "Non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. no_std, no allocation, bit-identical on every platform through libm."
@@ -10,7 +23,6 @@ keywords = ["nufft", "fft", "non-uniform", "uncertainty", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-nufft"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [lib]
 name = "ricemath_nufft"

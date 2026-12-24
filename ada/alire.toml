@@ -1,6 +1,6 @@
 name = "ricemath_nufft"
 description = "Non-uniform fast Fourier transforms in Ada 2022"
-version = "0.0.0"
+version = "0.1.0"
 licenses = "MIT OR Apache-2.0"
 project-files = ["ricemath_nufft.gpr"]
 maintainers = ["ricemath"]
