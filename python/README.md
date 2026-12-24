@@ -51,3 +51,11 @@ NufftError: size: must not be negative
 ```
 
 `NufftOverflowError` means a size is too large for the library.
+
+## Tests
+
+`tools/gate.sh` builds the C library and runs all tests of `python/tests/` against `target/release`. To run them by hand, from `python/`:
+
+```
+RICEMATH_NUFFT_LIB=../target/release/libricemath_nufft_capi.so python3 -I -m unittest discover -s tests -t .
+```

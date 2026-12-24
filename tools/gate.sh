@@ -402,4 +402,10 @@ python3 -I cobol/tools/gen_cobol.py
 git diff --exit-code -- cobol/copy cobol/tests
 bash cobol/tools/cobol.sh test
 
+step "Python: build the C library, run the tests of python/tests against target/release"
+command -v python3 >/dev/null 2>&1 || { echo "FAILED: python3 is not installed; the Python step cannot run"; exit 1; }
+python3 -c 'import setuptools' 2>/dev/null || { echo "FAILED: python3 setuptools is not installed; the Python step cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+(cd python && RICEMATH_NUFFT_LIB="$PWD/../target/release/libricemath_nufft_capi.so" python3 -I -m unittest discover -s tests -t . -v)
+
 printf '\nGATE GREEN\n'
