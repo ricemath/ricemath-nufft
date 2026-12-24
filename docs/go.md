@@ -16,13 +16,13 @@ The Go package `nufft` is a pure Go port of every public function of the Rust cr
 
 ## Use
 
-- Module path: `github.com/ricemath/ricemath-nufft/go`. Package name: `nufft`.
+- Module path: `ricemath.com/nufft`. Package name: `nufft`.
 - Go 1.24 or newer. Standard library only: the module has no `require` line.
 - The module is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```
-require github.com/ricemath/ricemath-nufft/go v0.0.0
-replace github.com/ricemath/ricemath-nufft/go => ../ricemath-nufft/go
+require ricemath.com/nufft v0.0.0
+replace ricemath.com/nufft => ../ricemath-nufft/go
 ```
 
 ## API
