@@ -21,7 +21,7 @@ The Go package `nufft` is a pure Go port of every public function of the Rust cr
 - The module is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```
-require ricemath.com/nufft v0.0.0
+require ricemath.com/nufft v0.1.0
 replace ricemath.com/nufft => ../ricemath-nufft/go
 ```
 

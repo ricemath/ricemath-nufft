@@ -7,7 +7,7 @@ use FFI::Platypus::Buffer        ();
 use Math::RiceMath::Nufft::Error ();
 use Math::RiceMath::Nufft::FFI   ();
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 our @EXPORT_OK;
 
 # One line for each function: Perl name, C name, result kind, then the arguments (name => kind).
