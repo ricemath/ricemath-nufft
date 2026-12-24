@@ -76,12 +76,12 @@ MAIN-PARA.
     MOVE "rm_nufft_nudft1_direct" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -91,12 +91,12 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -109,18 +109,18 @@ MAIN-PARA.
     MOVE "rm_nufft_nudft1_direct_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -130,18 +130,18 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-BAD
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -150,18 +150,18 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nudft1_direct_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -174,16 +174,17 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(2, K) END-PERFORM
     *> rm_nufft_nudft2_direct
     MOVE "rm_nufft_nudft2_direct" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nudft2_direct" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -193,12 +194,12 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nudft2_direct" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -235,13 +236,13 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -253,13 +254,13 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -274,13 +275,13 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -292,13 +293,13 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -313,19 +314,19 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -337,19 +338,19 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -360,19 +361,19 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -387,23 +388,24 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(7, K) END-PERFORM
     *> rm_nufft_nufft2_u
     MOVE "rm_nufft_nufft2_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -415,19 +417,19 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -438,19 +440,19 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -465,16 +467,17 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(8, K) END-PERFORM
     *> rm_nufft_nudft1_direct_f32
     MOVE "rm_nufft_nudft1_direct_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -484,12 +487,12 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -498,12 +501,12 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nudft1_direct_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -520,18 +523,18 @@ MAIN-PARA.
     MOVE "rm_nufft_nudft1_direct_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -541,18 +544,18 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nudft1_direct_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-BAD
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -561,18 +564,18 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nudft1_direct_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -589,12 +592,12 @@ MAIN-PARA.
     MOVE "rm_nufft_nudft2_direct_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nudft2_direct_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -604,12 +607,12 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nudft2_direct_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -618,12 +621,12 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nudft2_direct_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE ERR
         RETURNING ST
@@ -664,13 +667,13 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -682,13 +685,13 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -699,13 +702,13 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -724,13 +727,13 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -742,13 +745,13 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -759,13 +762,13 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -784,19 +787,19 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -808,19 +811,19 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -831,19 +834,19 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -862,19 +865,19 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -886,19 +889,19 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -909,19 +912,19 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -940,7 +943,7 @@ MAIN-PARA.
     MOVE "rm_nufft_grid_scratch_len_2d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_2d" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-D
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -951,7 +954,7 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_2d" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-BAD-D
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -964,14 +967,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_2d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -983,14 +986,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1005,14 +1008,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_2d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1024,14 +1027,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1046,20 +1049,20 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_2d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1071,20 +1074,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1095,20 +1098,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1123,24 +1126,25 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(20, K) END-PERFORM
     *> rm_nufft_nufft2_2d_u
     MOVE "rm_nufft_nufft2_2d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1152,20 +1156,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1176,20 +1180,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1204,11 +1208,12 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(21, K) END-PERFORM
     *> rm_nufft_grid_scratch_len_2d_f32
     MOVE "rm_nufft_grid_scratch_len_2d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_2d_f32" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-F
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -1219,7 +1224,7 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_2d_f32" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-BAD-F
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -1232,14 +1237,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_2d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1251,14 +1256,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1269,14 +1274,14 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1295,14 +1300,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_2d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1314,14 +1319,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1332,14 +1337,14 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1358,20 +1363,20 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_2d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1383,20 +1388,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1407,20 +1412,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1439,20 +1444,20 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_2d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1464,20 +1469,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1488,20 +1493,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1520,7 +1525,7 @@ MAIN-PARA.
     MOVE "rm_nufft_grid_scratch_len_3d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_3d" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-D
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -1531,7 +1536,7 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_3d" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-BAD-D
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -1544,14 +1549,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_3d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1563,14 +1568,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1585,14 +1590,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_3d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1604,14 +1609,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1626,20 +1631,20 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_3d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1651,20 +1656,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1675,20 +1680,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1703,24 +1708,25 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(30, K) END-PERFORM
     *> rm_nufft_nufft2_3d_u
     MOVE "rm_nufft_nufft2_3d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1732,20 +1738,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1756,20 +1762,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1784,11 +1790,12 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(31, K) END-PERFORM
     *> rm_nufft_grid_scratch_len_3d_f32
     MOVE "rm_nufft_grid_scratch_len_3d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_3d_f32" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-F
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -1799,7 +1806,7 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_grid_scratch_len_3d_f32" USING
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE EPS-BAD-F
         BY REFERENCE OUTLEN
         BY REFERENCE ERR
@@ -1812,14 +1819,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_3d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1831,14 +1838,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1849,14 +1856,14 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1875,14 +1882,14 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_3d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1894,14 +1901,14 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1912,14 +1919,14 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1938,20 +1945,20 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_3d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1963,20 +1970,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -1987,20 +1994,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2019,20 +2026,20 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_3d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2044,20 +2051,20 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2068,20 +2075,20 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE SHP
+        BY REFERENCE SHP(1)
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT4
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT4
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2100,9 +2107,9 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_scratch_len_1d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_1d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE EPS-D
         BY REFERENCE OUTLEN
@@ -2114,9 +2121,9 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_1d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE EPS-BAD-D
         BY REFERENCE OUTLEN
@@ -2130,15 +2137,15 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_1d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2150,15 +2157,15 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2173,21 +2180,21 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_1d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2199,21 +2206,21 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2224,21 +2231,21 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_1d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2253,13 +2260,14 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(39, K) END-PERFORM
     *> rm_nufft_nufft3_scratch_len_1d_f32
     MOVE "rm_nufft_nufft3_scratch_len_1d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_1d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE EPS-F
         BY REFERENCE OUTLEN
@@ -2271,9 +2279,9 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_1d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE EPS-BAD-F
         BY REFERENCE OUTLEN
@@ -2287,15 +2295,15 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_1d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2307,15 +2315,15 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2326,15 +2334,15 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_1d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2353,21 +2361,21 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_1d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2379,21 +2387,21 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_1d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2404,21 +2412,21 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_1d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2437,9 +2445,9 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_scratch_len_2d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE EPS-D
         BY REFERENCE OUTLEN
@@ -2451,9 +2459,9 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE EPS-BAD-D
         BY REFERENCE OUTLEN
@@ -2467,15 +2475,15 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_2d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2487,15 +2495,15 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2510,21 +2518,21 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_2d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2536,21 +2544,21 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2561,21 +2569,21 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_2d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2590,13 +2598,14 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(45, K) END-PERFORM
     *> rm_nufft_nufft3_scratch_len_2d_f32
     MOVE "rm_nufft_nufft3_scratch_len_2d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE EPS-F
         BY REFERENCE OUTLEN
@@ -2608,9 +2617,9 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE EPS-BAD-F
         BY REFERENCE OUTLEN
@@ -2624,15 +2633,15 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_2d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2644,15 +2653,15 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2663,15 +2672,15 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_2d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2690,21 +2699,21 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_2d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2716,21 +2725,21 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2741,21 +2750,21 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_2d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2774,9 +2783,9 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_scratch_len_3d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE EPS-D
         BY REFERENCE OUTLEN
@@ -2788,9 +2797,9 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE EPS-BAD-D
         BY REFERENCE OUTLEN
@@ -2804,15 +2813,15 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_3d" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2824,15 +2833,15 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2847,21 +2856,21 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_3d_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2873,21 +2882,21 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2898,21 +2907,21 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_3d_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN4
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE T-D
+        BY REFERENCE T-D(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2927,13 +2936,14 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(51, K) END-PERFORM
     *> rm_nufft_nufft3_scratch_len_3d_f32
     MOVE "rm_nufft_nufft3_scratch_len_3d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE EPS-F
         BY REFERENCE OUTLEN
@@ -2945,9 +2955,9 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_scratch_len_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE EPS-BAD-F
         BY REFERENCE OUTLEN
@@ -2961,15 +2971,15 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_3d_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -2981,15 +2991,15 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3000,15 +3010,15 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_3d_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3027,21 +3037,21 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft3_3d_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3053,21 +3063,21 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft3_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3078,21 +3088,21 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft3_3d_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN4
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE T-F
+        BY REFERENCE T-F(1)
         BY VALUE NT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT3
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT3
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3111,17 +3121,17 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_batch" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3133,17 +3143,17 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3158,17 +3168,17 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_batch" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3180,17 +3190,17 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3205,23 +3215,23 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_batch_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3233,23 +3243,23 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3260,23 +3270,23 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_batch_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3291,27 +3301,28 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(57, K) END-PERFORM
     *> rm_nufft_nufft2_batch_u
     MOVE "rm_nufft_nufft2_batch_u" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3323,23 +3334,23 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3350,23 +3361,23 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_batch_u" USING
-        BY REFERENCE P-D
+        BY REFERENCE P-D(1)
         BY VALUE NP
-        BY REFERENCE S-D
+        BY REFERENCE S-D(1)
         BY VALUE NIN8
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
-        BY REFERENCE Z-D
+        BY REFERENCE Z-D(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-D
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-D
+        BY REFERENCE OUT-D(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-D
+        BY REFERENCE VAR-D(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3381,21 +3392,22 @@ MAIN-PARA.
             MOVE 17 TO K
         END-IF
     END-PERFORM
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(58, K) END-PERFORM
     *> rm_nufft_nufft1_batch_f32
     MOVE "rm_nufft_nufft1_batch_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3407,17 +3419,17 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3428,17 +3440,17 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_batch_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3457,17 +3469,17 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_batch_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3479,17 +3491,17 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3500,17 +3512,17 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_batch_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3529,23 +3541,23 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft1_batch_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3557,23 +3569,23 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft1_batch_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3584,23 +3596,23 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft1_batch_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3619,23 +3631,23 @@ MAIN-PARA.
     MOVE "rm_nufft_nufft2_batch_u_f32" TO NAME-TXT
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3647,23 +3659,23 @@ MAIN-PARA.
     END-IF
     PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
     CALL "rm_nufft_nufft2_batch_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-BAD
         BY VALUE EPS-BAD-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR
@@ -3674,23 +3686,23 @@ MAIN-PARA.
         ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
     END-IF
     CALL "rm_nufft_nufft2_batch_u_f32" USING
-        BY REFERENCE P-F
+        BY REFERENCE P-F(1)
         BY VALUE NP
-        BY REFERENCE S-F
+        BY REFERENCE S-F(1)
         BY VALUE NIN8
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
-        BY REFERENCE Z-F
+        BY REFERENCE Z-F(1)
         BY VALUE N1
         BY VALUE CNT
         BY VALUE SIGN-OK
         BY VALUE EPS-F
         BY VALUE MODE-ORDER
-        BY REFERENCE OUT-F
+        BY REFERENCE OUT-F(1)
         BY VALUE NOUT8
-        BY REFERENCE VAR-F
+        BY REFERENCE VAR-F(1)
         BY VALUE NOUT8
-        BY REFERENCE ORD
+        BY REFERENCE ORD(1)
         BY VALUE NORD
         BY REFERENCE SCR
         BY VALUE NSCR

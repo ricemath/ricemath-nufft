@@ -118,7 +118,11 @@ def item(nm, f32, kind, dim, bad):
         "eps": "BY VALUE EPS" + ("-BAD" if bad else "") + s, "mode_order": "BY VALUE MODE-ORDER",
         "n": "BY VALUE NP",
     }
-    return table[nm]
+    r = table[nm]
+    if nm in ("points", "targets", "strengths", "modes", "std_strengths", "std_points", "shape",
+              "out", "variance", "order_buf"):
+        r += "(1)"
+    return r
 
 
 def coverage():
@@ -162,8 +166,16 @@ COPY RMNUFFT-TYPES REPLACING ==:P:== BY ==RM==.
 01 MODE-ORDER USAGE BINARY-LONG VALUE 0.
 01 EPS-D COMP-2 VALUE 1.0E-10.
 01 EPS-BAD-D COMP-2 VALUE -1.0.
-01 EPS-F COMP-1 VALUE 1.0E-5.
-01 EPS-BAD-F COMP-1 VALUE -1.0.
+*> A float BY VALUE: cobc passes a COMP-1 as a double. A double whose low 32 bits are the float
+*> gives the C function the right float (little-endian CPU, float and double in one register).
+01 EPS-FB.
+   05 EPS-FL COMP-1 VALUE 1.0E-5.
+   05 FILLER USAGE BINARY-LONG VALUE 0.
+01 EPS-F REDEFINES EPS-FB COMP-2.
+01 EPS-BAD-FB.
+   05 EPS-BAD-FL COMP-1 VALUE -1.0.
+   05 FILLER USAGE BINARY-LONG VALUE 0.
+01 EPS-BAD-F REDEFINES EPS-BAD-FB COMP-2.
 01 SHP USAGE BINARY-DOUBLE UNSIGNED OCCURS 3 TIMES.
 01 ORD USAGE BINARY-DOUBLE UNSIGNED OCCURS 64 TIMES.
 01 P-D COMP-2 OCCURS 64 TIMES.
@@ -211,7 +223,7 @@ MAIN-PARA.
         saved[f] = idx
         o.append(f"    *> {f}\n")
         o.append(f"    MOVE \"{f}\" TO NAME-TXT\n")
-        for bad in (False, True):
+        for bad in (True, False):
             o.append(f"    INITIALIZE OUT{s} VAR{s} ERR\n" if False else "")
             o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT{s}(K) END-PERFORM\n")
             o.append(f"    CALL \"{f}\" USING\n")
@@ -247,11 +259,6 @@ MAIN-PARA.
             if ref is None:
                 raise SystemExit("no sibling for " + f)
             tol = "0" if not f32 else "0.001"
-            # The call above is the bad call; run the good call again for the comparison.
-            o.append(f"    CALL \"{f}\" USING\n")
-            for ty, ptr, nm in a:
-                o.append("        " + item(nm, f32, kind, dim, False) + "\n")
-            o.append("        RETURNING ST\n")
             o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16\n"
                      f"        ADD 1 TO N-CHECK\n"
                      f"        COMPUTE DIFF = FUNCTION ABS(OUT{s}(K) - SV({ref}, K))\n"
