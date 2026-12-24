@@ -63,6 +63,13 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
+step "validation report: the example makes docs/validation-report.json again"
+cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
+cmp docs/validation-report.json target/validation-report.json
+
+step "spec files: every public function has a spec"
+python3 -I tools/check_specs.py
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
