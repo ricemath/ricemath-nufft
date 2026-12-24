@@ -53,6 +53,7 @@ A Perl binding of the C library is in `perl/` (module `Math::RiceMath::Nufft`, F
 The MATLAB and Octave functions (`ricemath.nufft`, one MEX file over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
 
 - [Excel XLL](docs/excel-xll.md)
+- [Excel add-in](docs/excel.md)
 
 ## Limits
 
