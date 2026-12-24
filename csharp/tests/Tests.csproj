@@ -4,7 +4,10 @@
     <AssemblyName>RiceMath.Nufft.Tests</AssemblyName>
     <RootNamespace>RiceMath.Nufft.Tests</RootNamespace>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(PackageVersionToTest)' == ''">
     <ProjectReference Include="../src/RiceMath.Nufft.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PackageVersionToTest)' != ''">
+    <PackageReference Include="RiceMath.Nufft" Version="$(PackageVersionToTest)" />
   </ItemGroup>
 </Project>

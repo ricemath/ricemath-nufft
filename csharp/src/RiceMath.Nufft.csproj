@@ -4,5 +4,21 @@
     <RootNamespace>RiceMath.Nufft</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Fast Fourier transforms for points that are not evenly spaced.</Description>
+    <PackageId>RiceMath.Nufft</PackageId>
+    <Version>0.0.0</Version>
+    <Authors>RiceMath</Authors>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-nufft</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>nufft;fft;non-uniform;uncertainty</PackageTags>
+    <IncludeSymbols>false</IncludeSymbols>
+    <!-- Folder that holds runtimes/&lt;rid&gt;/native/ with the C library files; set by the gate and the workflow. -->
+    <NativeRoot Condition="'$(NativeRoot)' == ''"></NativeRoot>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+    <None Include="$(NativeRoot)/runtimes/**/*" Condition="'$(NativeRoot)' != ''" Pack="true" PackagePath="runtimes" Link="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
