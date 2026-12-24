@@ -1,0 +1,37 @@
+name: nudft1_direct
+module: nudft
+status: implemented
+functions:
+  - nudft1_direct
+  - nudft1_direct_u
+signatures: |
+  pub fn nudft1_direct<T: Float>(
+      points: &[T],
+      strengths: &[Complex<T>],
+      sign: Sign,
+      out: &mut [Complex<T>],
+  ) -> Result<(), Error>;
+  pub fn nudft1_direct_u<T: Float>(
+      points: &[T],
+      strengths: &[Complex<T>],
+      std_dev: InputStdDev<'_, T>,
+      sign: Sign,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+  ) -> Result<(), Error>;
+summary: "The type 1 sum of one dimension by its defining sum, and the same with the uncertainty of each output."
+fixture: "tests/fixtures/values.tsv function=type1_1d"
+formula: "out[i] = sum over j of strengths[j] e^(-+i k points[j]) with k = i - out.len()/2. The _u form adds the variance: exact in the strengths, first derivative in the positions."
+range_note: "Points are angles in radians with period 2 pi. out must not be empty and has at most 2^32 - 1 items; inputs must be finite. With no points the result is 0. The position part of the variance holds when k times the uncertainty is small against 1."
+citations:
+  - source: "https://en.wikipedia.org/wiki/Non-uniform_discrete_Fourier_transform"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Propagation_of_uncertainty"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "reference values of the fixture generator, functions type1_1d and type1_1d_u"
+    test: tests/nudft.rs::the_direct_sums_replay_the_fixtures
+types: "f32, f64"

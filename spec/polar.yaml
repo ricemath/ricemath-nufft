@@ -1,0 +1,26 @@
+name: polar
+module: uncertainty
+status: implemented
+functions:
+  - polar
+signatures: |
+  pub fn polar<T: Float>(value: Complex<T>, variance: ComplexVariance<T>) -> Result<Polar<T>, Error>;
+summary: "Turns a complex value and its variance into amplitude and phase with standard uncertainties by the first derivative."
+fixture: "tests/fixtures/values.tsv function=polar"
+formula: "Amplitude and phase of value, with standard uncertainties by the first derivative; the phase is the atan2 of the imaginary and real parts."
+range_note: "Value and variance must be finite, variances not negative, and value not zero within its uncertainty (squared amplitude above the largest variance in any direction)."
+citations:
+  - source: "https://en.wikipedia.org/wiki/Propagation_of_uncertainty"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Atan2"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "reference values of the fixture generator, function polar"
+    test: tests/polar.rs::polar_replays_the_fixtures
+  - route: P
+    what: "error cases: zero within uncertainty, NaN, negative variance"
+    test: tests/polar.rs::a_value_that_is_zero_within_its_uncertainty_is_an_error
+types: "f32, f64"

@@ -27,3 +27,7 @@
 - Add the WebAssembly crate and `@ricemath/nufft` ES module with TypeScript types.
 - Bind the transforms, scratch lengths, plans, batches and polar uncertainty helper.
 - Check Node fixtures, native Rust value bits, input errors and buffer release in the gate.
+
+## Unreleased
+
+- Added `spec/` (one spec file for each public function), `tools/check_specs.py`, and `docs/validation-report.json` made again by `examples/validation_report.rs` in the gate.

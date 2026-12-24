@@ -1,0 +1,42 @@
+name: nufft1_batch
+module: plan
+status: implemented
+functions:
+  - nufft1_batch
+  - nufft1_batch_u
+signatures: |
+  pub fn nufft1_batch<T: Float>(
+      points: &[T],
+      strengths: &[Complex<T>],
+      setup: BatchSetup<T>,
+      out: &mut [Complex<T>],
+      memory: Memory<'_, T>,
+  ) -> Result<(), Error>;
+  pub fn nufft1_batch_u<T: Float>(
+      points: &[T],
+      strengths: &[Complex<T>],
+      std_dev: InputStdDev<'_, T>,
+      setup: BatchSetup<T>,
+      out: &mut [Complex<T>],
+      variance: &mut [ComplexVariance<T>],
+      memory: Memory<'_, T>,
+  ) -> Result<(), Error>;
+summary: "Type 1 for count vectors of strengths with the same points, with an uncertainty form."
+fixture: "none"
+formula: "Each vector gives the same bits as Plan1::execute1 for it alone."
+range_note: "count must not be 0; out.len() must be count times the mode count; eps as for nufft1."
+citations:
+  - source: "Barnett, Magland and af Klinteberg 2019 (exponential-of-semicircle kernel)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform"
+    locator: "missing"
+    read: none
+validation:
+  - route: P
+    what: "property test of sizes, batches and mode orders against the direct sum"
+    test: tests/plan.rs::property_sizes_batches_and_type2
+  - route: P
+    what: "uncertainty form agrees with the direct sum and has the same bits"
+    test: tests/plan.rs::type1_uncertainty_agrees_with_direct_sum_and_has_same_bits
+types: "f32, f64"
