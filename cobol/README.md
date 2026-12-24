@@ -34,7 +34,7 @@ To test the binding, run `bash cobol/tools/cobol.sh test`.
 - `int32_t` is `USAGE BINARY-LONG`. `size_t` is `USAGE BINARY-DOUBLE UNSIGNED`.
 - A number that the C function takes by value goes `BY VALUE`. An array or a record goes `BY REFERENCE`: pass its first item, for example `POINT(1)`.
 - A table of complex numbers is a table of `COMP-2` (`COMP-1` for the `_f32` functions): real part, imaginary part, real part, and so on. A table of variances has three items for each number: `re`, `im` and `covariance`.
-- Points of `D` axes are `n` rows of `D` values, one after the other. The last argument of each function is the error record, or pass `BY REFERENCE` the record of the copybook.
+- Points of `D` axes are `n` rows of `D` values, one after the other. The last argument of each function is the error record: pass `RM-ERROR` `BY REFERENCE`.
 - A `float` that goes `BY VALUE` (`eps` of the `_f32` functions): `cobc` passes a `COMP-1` as a double, so the C function would read wrong bits. Give a `COMP-2` item whose first four bytes are the `COMP-1` value and whose last four bytes are zero:
 
 ```cobol
