@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-24
 
+- Own copy of the platform test and wheel workflows (`platform-tests.yml`, `platform-wheels.yml`); `release-ci.yml` and `wheels.yml` call them with `uses: ./.github/workflows/...`, and a test checks every `uses:` line.
 - Add the C# binding in `csharp/` (assembly `RiceMath.Nufft`, source-generated P/Invoke) with replay tests, a coverage test and the user page `csharp/README.md`.
 - Add the Maven jar `com.ricemath:ricemath-nufft` (`java/pom.xml`) with the C library for each platform, a loader for it and the workflow `maven.yml`.
 - Add the workflow `c-release.yml`: prebuilt C library archives for Linux, macOS and Windows, published only for a `v*` or `c-v*` tag.
