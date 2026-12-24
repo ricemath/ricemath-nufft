@@ -14,7 +14,9 @@ package Ricemath_Nufft_Fixture is
 
    package Row_Vectors is new
      Ada.Containers.Vectors
-       (Positive, Field_Vectors.Vector, "=" => Field_Vectors."=");
+       (Positive,
+        Field_Vectors.Vector,
+        "=" => Field_Vectors."=");
 
    type Table is record
       Columns : Field_Vectors.Vector;
@@ -33,8 +35,8 @@ package Ricemath_Nufft_Fixture is
    end record;
    --  The failure Message starts with the file name and the line number.
 
-   function Split (Text : String; Separator : Character)
-      return Field_Vectors.Vector;
+   function Split
+     (Text : String; Separator : Character) return Field_Vectors.Vector;
    --  The fields of Text. An empty Text gives one empty field.
 
    function Parse (Name, Content : String) return Read_Result;

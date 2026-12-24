@@ -48,8 +48,8 @@ package body Ricemath_Nufft_Replay is
       return Rows (Read.Data, Name);
    end Rows;
 
-   function List (Text : String; Items : out Float_Vectors.Vector)
-      return Boolean
+   function List
+     (Text : String; Items : out Float_Vectors.Vector) return Boolean
    is
       Value : Long_Float;
    begin
@@ -65,8 +65,8 @@ package body Ricemath_Nufft_Replay is
       return True;
    end List;
 
-   function Absolute_Tolerance (R : Row; Expected : Long_Float)
-      return Long_Float
+   function Absolute_Tolerance
+     (R : Row; Expected : Long_Float) return Long_Float
    is
       pragma Unreferenced (R);
    begin
@@ -97,10 +97,7 @@ package body Ricemath_Nufft_Replay is
          return "value " & To_String (R.Value) & " is no list of numbers";
       elsif Natural (Expected.Length) /= Natural (Got.Length) then
          return
-           "length"
-           & Got.Length'Image
-           & ", expected"
-           & Expected.Length'Image;
+           "length" & Got.Length'Image & ", expected" & Expected.Length'Image;
       end if;
       for I in 1 .. Natural (Got.Length) loop
          declare
@@ -123,15 +120,15 @@ package body Ricemath_Nufft_Replay is
       return "";
    end Compare;
 
-   function Error_Matches
-     (Spec : String; Kind, Name : String) return Boolean
+   function Error_Matches (Spec : String; Kind, Name : String) return Boolean
    is
       Colon : constant Natural := Ada.Strings.Fixed.Index (Spec, ":");
    begin
       if Colon = 0 then
          return Spec = Kind;
       end if;
-      return Spec (Spec'First .. Colon - 1) = Kind
+      return
+        Spec (Spec'First .. Colon - 1) = Kind
         and then Spec (Colon + 1 .. Spec'Last) = Name;
    end Error_Matches;
 

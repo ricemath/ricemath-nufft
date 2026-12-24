@@ -38,8 +38,18 @@ package body Ricemath_Nufft_Fixture_Tests is
       Result : constant Read_Result :=
         Parse
           ("x.tsv",
-           "# note" & ASCII.LF & "a" & Tab & "b" & ASCII.LF
-           & "1" & Tab & "2" & ASCII.LF & "3" & ASCII.LF);
+           "# note"
+           & ASCII.LF
+           & "a"
+           & Tab
+           & "b"
+           & ASCII.LF
+           & "1"
+           & Tab
+           & "2"
+           & ASCII.LF
+           & "3"
+           & ASCII.LF);
       Good   : constant Read_Result :=
         Parse ("x.tsv", "a" & Tab & "b" & ASCII.CR & ASCII.LF & Tab & "2");
    begin
@@ -50,7 +60,8 @@ package body Ricemath_Nufft_Fixture_Tests is
          and then To_String (Result.Message) (1 .. 8) = "x.tsv:4:",
          "the message starts with the file and the line");
       Assert
-        (Good.Ok and then Natural (Good.Data.Rows.Length) = 1
+        (Good.Ok
+         and then Natural (Good.Data.Rows.Length) = 1
          and then Length (Good.Data.Rows (1) (1)) = 0,
          "an empty field and a CR LF line end");
       Assert (not Read ("tests/fixtures/none.tsv").Ok, "a missing file");
@@ -171,16 +182,16 @@ package body Ricemath_Nufft_Fixture_Tests is
       Assert (Round (2.5) = 3.0 and then Round (-2.5) = -3.0, "round, a tie");
       Assert (Round (0.4) = 0.0 and then Round (-1.6) = -2.0, "round");
       Assert (Is_Finite (1.0) and then Is_Finite (Real'Last), "finite");
-      Assert (From_F64 (0.5) = 0.5 and then To_F64 (From_F64 (0.25)) = 0.25,
-              "from_f64 and to_f64");
+      Assert
+        (From_F64 (0.5) = 0.5 and then To_F64 (From_F64 (0.25)) = 0.25,
+         "from_f64 and to_f64");
       Assert (Epsilon = Real'Epsilon and then Epsilon > 0.0, "epsilon");
    end Check_Helpers;
 
    package Single_Ops is new Ricemath_Nufft.Float_Ops (Float);
    package Double_Ops is new Ricemath_Nufft.Float_Ops (Long_Float);
 
-   procedure Check_Single_Helpers is new
-     Check_Helpers (Float, Single_Ops);
+   procedure Check_Single_Helpers is new Check_Helpers (Float, Single_Ops);
    procedure Check_Double_Helpers is new
      Check_Helpers (Long_Float, Double_Ops);
 
@@ -188,8 +199,7 @@ package body Ricemath_Nufft_Fixture_Tests is
       pragma Unreferenced (T);
    begin
       Check_Single_Helpers (1.0e-6);
-      Assert
-        (Single_Ops.To_F64 (Single_Ops.Epsilon) = 2.0 ** (-23), "eps f32");
+      Assert (Single_Ops.To_F64 (Single_Ops.Epsilon) = 2.0**(-23), "eps f32");
    end Check_Float;
 
    procedure Check_Long_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -198,7 +208,7 @@ package body Ricemath_Nufft_Fixture_Tests is
       Check_Double_Helpers (1.0e-14);
       Assert (not Double_Ops.Is_Finite (Num ("nan")), "nan is not finite");
       Assert (not Double_Ops.Is_Finite (Num ("-inf")), "inf is not finite");
-      Assert (Double_Ops.Epsilon = 2.0 ** (-52), "eps f64");
+      Assert (Double_Ops.Epsilon = 2.0**(-52), "eps f64");
       Assert
         (Double_Ops.Hypot (3.0e200, 4.0e200) = 5.0e200,
          "hypot does not overflow");

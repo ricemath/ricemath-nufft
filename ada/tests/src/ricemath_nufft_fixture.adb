@@ -28,8 +28,11 @@ package body Ricemath_Nufft_Fixture is
        Line    => Line,
        Message =>
          To_Unbounded_String
-           (Name & ":" & Ada.Strings.Fixed.Trim (Line'Image, Ada.Strings.Both)
-            & ": " & Text));
+           (Name
+            & ":"
+            & Ada.Strings.Fixed.Trim (Line'Image, Ada.Strings.Both)
+            & ": "
+            & Text));
 
    function Parse (Name, Content : String) return Read_Result is
       Result : Table;
@@ -121,13 +124,12 @@ package body Ricemath_Nufft_Fixture is
    function To_Float is new
      Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Long_Float);
 
-   function Parse_Float
-     (Field : String; Value : out Long_Float) return Boolean
+   function Parse_Float (Field : String; Value : out Long_Float) return Boolean
    is
-      Lower    : constant String := Ada.Characters.Handling.To_Lower (Field);
-      Infinity : constant Long_Float := To_Float (16#7FF0_0000_0000_0000#);
-      Not_A_Number : constant Long_Float :=
-        To_Float (16#7FF8_0000_0000_0000#);
+      Lower        : constant String :=
+        Ada.Characters.Handling.To_Lower (Field);
+      Infinity     : constant Long_Float := To_Float (16#7FF0_0000_0000_0000#);
+      Not_A_Number : constant Long_Float := To_Float (16#7FF8_0000_0000_0000#);
    begin
       Value := 0.0;
       if Lower = "nan" then
@@ -137,7 +139,8 @@ package body Ricemath_Nufft_Fixture is
          Value := Infinity;
       elsif Lower = "-inf" or else Lower = "-infinity" then
          Value := -Infinity;
-      elsif Field'Length = 0 or else Field (Field'First) = ' '
+      elsif Field'Length = 0
+        or else Field (Field'First) = ' '
         or else Field (Field'Last) = ' '
       then
          return False;

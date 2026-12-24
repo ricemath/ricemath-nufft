@@ -42,15 +42,15 @@ package Ricemath_Nufft_Replay is
    function Rows (Name : String) return Rows_Result;
    --  The same, from Values_Path.
 
-   function List (Text : String; Items : out Float_Vectors.Vector)
-      return Boolean;
+   function List
+     (Text : String; Items : out Float_Vectors.Vector) return Boolean;
    --  The numbers of a list with commas. An empty item is skipped.
 
-   type Tolerance is access function (R : Row; Expected : Long_Float)
-      return Long_Float;
+   type Tolerance is
+     access function (R : Row; Expected : Long_Float) return Long_Float;
 
-   function Absolute_Tolerance (R : Row; Expected : Long_Float)
-      return Long_Float;
+   function Absolute_Tolerance
+     (R : Row; Expected : Long_Float) return Long_Float;
    --  The limit of tests/polar.rs: 1e-14 * (1 + |e|).
 
    function Scale_Limit
@@ -66,8 +66,7 @@ package Ricemath_Nufft_Replay is
    --  Checks the numbers of one row. It gives an empty text when they agree.
    --  Worst is the largest ratio of an error to its limit.
 
-   function Error_Matches
-     (Spec : String; Kind, Name : String) return Boolean;
+   function Error_Matches (Spec : String; Kind, Name : String) return Boolean;
    --  True when Kind is the kind of Spec ("kind" or "kind:name") and,
    --  when Spec has a name, the names are equal.
 
