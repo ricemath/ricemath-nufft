@@ -8,6 +8,9 @@ out="$root/target/cobol"
 command -v cobc >/dev/null 2>&1 || { echo "FAILED: cobc (GnuCOBOL 3 or later) is not installed"; exit 1; }
 major=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\.[0-9].*/\1/p')
 [ "${major:-0}" -ge 3 ] || { echo "FAILED: cobc is older than GnuCOBOL 3"; exit 1; }
+# The gate puts other toolchains first on PATH; cobc needs the system C compiler that has gmp.h.
+sys_cc="$(PATH=/usr/bin:/bin:/usr/local/bin command -v gcc || true)"
+if [ -n "$sys_cc" ] && [ -z "${COB_CC:-}" ]; then export COB_CC="$sys_cc"; fi
 mkdir -p "$out"
 python3 -I "$root/cobol/tools/flatten_fixtures.py" "${RM_NUFFT_FIXTURES:-$root/tests/fixtures/values.tsv}" "$out/fixtures.dat"
 for t in COVERAGE FIXTURES; do
