@@ -48,6 +48,8 @@ assert_eq!(out[1].re, 2.0);
 
 A pure Go port of every function is in `go/` (package `nufft`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
+A Perl binding of the C library is in `perl/` (module `Math::RiceMath::Nufft`, FFI::Platypus); see [docs/perl.md](docs/perl.md).
+
 ## Limits
 
 No GPU, no threads, no derivatives with respect to the inputs for optimisers. Each library has its own private FFT: no library of this family depends on another. Lomb-Scargle is in `ricemath-spectral-est`.
