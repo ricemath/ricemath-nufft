@@ -22,7 +22,7 @@ signatures: |
       memory: Memory<'_, T>,
   ) -> Result<(), Error>;
 summary: "Type 1 for count vectors of strengths with the same points, with an uncertainty form."
-fixture: "tests/fixtures/values.tsv function=type1_1d"
+fixture: "none"
 formula: "Each vector gives the same bits as Plan1::execute1 for it alone."
 range_note: "count must not be 0; out.len() must be count times the mode count; eps as for nufft1."
 citations:
@@ -33,7 +33,10 @@ citations:
     locator: "missing"
     read: none
 validation:
-  - route: O
-    what: "reference values of the fixture generator, function type1_1d, through the plan"
-    test: tests/plan.rs::fixtures_f64_and_f32
+  - route: P
+    what: "property test of sizes, batches and mode orders against the direct sum"
+    test: tests/plan.rs::property_sizes_batches_and_type2
+  - route: P
+    what: "uncertainty form agrees with the direct sum and has the same bits"
+    test: tests/plan.rs::type1_uncertainty_agrees_with_direct_sum_and_has_same_bits
 types: "f32, f64"

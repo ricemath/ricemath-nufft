@@ -4,7 +4,7 @@ status: implemented
 functions:
   - new
 signatures: |
-      pub const fn new(re: T, im: T) -> Self;
+  pub const fn new(re: T, im: T) -> Self;
 summary: "Makes the complex number re + i im; the layout is a C struct with the real part first."
 fixture: "none"
 formula: "The number re + i im."
