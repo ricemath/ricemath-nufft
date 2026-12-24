@@ -9,7 +9,7 @@ is
    package Fns is new Ada.Numerics.Generic_Elementary_Functions (Real);
 
    function Epsilon return Real
-   is (Real'Epsilon);
+   is (Real'Scaling (1.0, 1 - Real'Machine_Mantissa));
 
    function From_F64 (V : Long_Float) return Real
    is (Real (V));

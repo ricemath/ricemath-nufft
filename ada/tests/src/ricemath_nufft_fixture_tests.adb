@@ -185,7 +185,10 @@ package body Ricemath_Nufft_Fixture_Tests is
       Assert
         (From_F64 (0.5) = 0.5 and then To_F64 (From_F64 (0.25)) = 0.25,
          "from_f64 and to_f64");
-      Assert (Epsilon = Real'Epsilon and then Epsilon > 0.0, "epsilon");
+      Assert
+        (Epsilon = Real'Scaling (1.0, 1 - Real'Machine_Mantissa)
+         and then Epsilon > 0.0,
+         "epsilon");
    end Check_Helpers;
 
    package Single_Ops is new Ricemath_Nufft.Float_Ops (Float);
