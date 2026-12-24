@@ -4,6 +4,7 @@ with Ricemath_Nufft.Float_Ops;
 with Ricemath_Nufft.Nudft;
 with Ricemath_Nufft.Types;
 with Ricemath_Nufft.Uncertainty;
+with Ricemath_Nufft_Fixture;
 with Ricemath_Nufft_Replay;
 
 package body Ricemath_Nufft_Nudft_Tests is
@@ -28,6 +29,10 @@ package body Ricemath_Nufft_Nudft_Tests is
       procedure Examples;
       --  The examples of the doc comments.
    private
+      pragma Warnings
+        (Off,
+         "formal parameter",
+         Reason => "A Tolerance has a fixed profile; a limit may skip a part");
       function Polar_Limit (R : Row; Expected : Long_Float) return Long_Float
       is (Polar_Bound * (1.0 + abs Expected));
       --  1e-14 for Long_Float, as in tests/polar.rs.
@@ -35,6 +40,8 @@ package body Ricemath_Nufft_Nudft_Tests is
       function Direct_Limit (R : Row; Expected : Long_Float) return Long_Float
       is (Scale_Limit (8.0, Epsilon, R));
       --  The limit of tests/nudft.rs: 8 * epsilon * scale.
+
+      pragma Warnings (On, "formal parameter");
 
       Polar_Tol  : constant Tolerance := Polar_Limit'Access;
       Direct_Tol : constant Tolerance := Direct_Limit'Access;
@@ -49,6 +56,7 @@ package body Ricemath_Nufft_Nudft_Tests is
       use type Nd.Complex_Array;
       use type Ty.Complex;
 
+      function Not_A_Number return Real;
       function Numbers (Text : String) return Float_Vectors.Vector;
       function Reals (Text : String) return Nd.Real_Array;
       function Complexes (Text : String) return Nd.Complex_Array;
@@ -56,6 +64,14 @@ package body Ricemath_Nufft_Nudft_Tests is
       procedure Replay_Polar;
       procedure Replay_Direct;
       procedure Replay_Uncertain;
+
+      function Not_A_Number return Real is
+         Value : Long_Float;
+      begin
+         Assert
+           (Ricemath_Nufft_Fixture.Parse_Float ("nan", Value), "nan parses");
+         return Ops.From_F64 (Value);
+      end Not_A_Number;
 
       function Arg (R : Row; I : Positive) return String
       is (To_String (R.Args (I)));
@@ -102,7 +118,16 @@ package body Ricemath_Nufft_Nudft_Tests is
          Assert (Natural (Found.Found.Length) = 12, "12 rows of polar");
          for R of Found.Found loop
             declare
-               V : constant Float_Vectors.Vector := Numbers (Arg (R, 1) & "," & Arg (R, 2) & "," & Arg (R, 3) & "," & Arg (R, 4) & "," & Arg (R, 5));
+               V : constant Float_Vectors.Vector := Numbers
+                    (Arg (R, 1)
+                     & ","
+                     & Arg (R, 2)
+                     & ","
+                     & Arg (R, 3)
+                     & ","
+                     & Arg (R, 4)
+                     & ","
+                     & Arg (R, 5));
                Run : constant Un.Polar_Result :=
                  Un.Polar
                    ((Re => Ops.From_F64 (V (1)), Im => Ops.From_F64 (V (2))),
@@ -189,7 +214,8 @@ package body Ricemath_Nufft_Nudft_Tests is
          Replay_Uncertain;
       end Replay;
 
-      function Fails_With (Item : Un.Polar_Result; Name : String) return Boolean
+      function Fails_With
+        (Item : Un.Polar_Result; Name : String) return Boolean
       is (not Item.Ok
           and then Item.Failure.Kind = Invalid_Input
           and then Image (Item.Failure.Input_Name) = Name);
@@ -206,7 +232,7 @@ package body Ricemath_Nufft_Nudft_Tests is
       procedure Rules is
          One    : constant Ty.Complex_Variance := (1.0, 1.0, 0.0);
          Bad    : constant Ty.Complex_Variance := (-1.0, 1.0, 0.0);
-         Nan    : constant Real := Real'Last * 2.0;
+         Nan    : constant Real := Not_A_Number;
          Pair   : constant Nd.Complex_Array := [(1.0, 0.0), (1.0, 0.0)];
          X      : constant Nd.Real_Array := [0.0, 0.5];
          Out_2  : Nd.Complex_Array (1 .. 2) := [others => Ty.Complex_Zero];
@@ -238,7 +264,8 @@ package body Ricemath_Nufft_Nudft_Tests is
          Plain := Nd.Nudft1_Direct (X, [(Nan, 0.0), (1.0, 0.0)], Plus, Out_2);
          Assert (Fails_With (Plain, Invalid_Input, "strengths"), "strengths");
          Assert
-           (Out_2 = [others => Ty.Complex_Zero], "out is unchanged on error");
+           (Out_2 (1) = Ty.Complex_Zero and then Out_2 (2) = Ty.Complex_Zero,
+            "out is unchanged on error");
          Plain :=
            Nd.Nudft1_Direct_U
              (X, Pair, (1, 1, [(-1.0, 0.0)], [0.0]), Plus, Out_2, Var_2);
@@ -247,7 +274,8 @@ package body Ricemath_Nufft_Nudft_Tests is
            Nd.Nudft1_Direct_U
              (X, Pair, (1, 1, [(0.0, 0.0)], [Nan]), Plus, Out_2, Var_2);
          Assert
-           (Fails_With (Plain, Invalid_Input, "point_std_dev"), "point_std_dev");
+           (Fails_With (Plain, Invalid_Input, "point_std_dev"),
+            "point_std_dev");
          Plain :=
            Nd.Nudft1_Direct_U
              (X, Pair, (3, 1, [others => (0.0, 0.0)], [0.0]), Plus, Out_2,
@@ -285,7 +313,8 @@ package body Ricemath_Nufft_Nudft_Tests is
            Nd.Nudft1_Direct_U
              ([0.0, 0.5], One, (1, 1, [(0.5, 0.0)], [0.0]), Plus, Out_3,
               Var_3);
-         Assert (Run.Ok and then Var_3 (2).Re = 0.5, "nudft1_direct_u example");
+         Assert
+           (Run.Ok and then Var_3 (2).Re = 0.5, "nudft1_direct_u example");
       end Examples;
 
    end Cases;
@@ -329,7 +358,8 @@ package body Ricemath_Nufft_Nudft_Tests is
         (T, Check_Replay_Double'Access, "Replay of the rows, Long_Float");
       Register_Routine
         (T, Check_Replay_Single'Access, "Replay of the rows, Float");
-      Register_Routine (T, Check_Polar_Rules'Access, "Rules of polar and sums");
+      Register_Routine
+        (T, Check_Polar_Rules'Access, "Rules of polar and sums");
       Register_Routine (T, Check_Nudft_Rules'Access, "Doc examples");
    end Register_Tests;
 
