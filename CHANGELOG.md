@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-24
 
+- Add the COBOL binding in `cobol/` (GnuCOBOL copybooks, CALL by value, coverage test, fixture replay) and the user page `cobol/README.md`.
 - `tools/gate.sh` builds the C library and runs all tests of `python/tests/` against `target/release`; a missing `python3` or `setuptools` is an error.
 - Own copy of the platform test and wheel workflows (`platform-tests.yml`, `platform-wheels.yml`); `release-ci.yml` and `wheels.yml` call them with `uses: ./.github/workflows/...`, and a test checks every `uses:` line.
 - Add the C# binding in `csharp/` (assembly `RiceMath.Nufft`, source-generated P/Invoke) with replay tests, a coverage test and the user page `csharp/README.md`.
