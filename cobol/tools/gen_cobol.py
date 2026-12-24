@@ -261,8 +261,8 @@ MAIN-PARA.
                      f"            MOVE 17 TO K\n"
                      f"        END-IF\n"
                      f"    END-PERFORM\n")
-            if not f32 and "_u" in base:
-                pass
+            if not f32:
+                o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV({idx}, K) END-PERFORM\n")
     o.append("""    DISPLAY "checks: " N-CHECK ", failures: " N-FAIL
     IF N-FAIL > 0
         MOVE 1 TO RETURN-CODE
