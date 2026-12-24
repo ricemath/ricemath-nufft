@@ -2,7 +2,7 @@
 #ifndef RICEMATH_NUFFT_MEX_TABLE_H
 #define RICEMATH_NUFFT_MEX_TABLE_H
 
-#define RICEMATH_NUFFT_MEX_VERSION "0.0.0"
+#define RICEMATH_NUFFT_MEX_VERSION "0.1.0"
 
 static void glue_nudft1_direct(int nrhs, mxArray *plhs[], const mxArray *prhs[])
 {
