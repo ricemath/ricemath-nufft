@@ -23,8 +23,7 @@ package body Ricemath_Nufft_Tests is
          declare
             Line : constant String := Ada.Text_IO.Get_Line (File);
          begin
-            if Line'Length > 11 and then Line (1 .. 11) = "version = """
-            then
+            if Line'Length > 11 and then Line (1 .. 11) = "version = """ then
                Ada.Text_IO.Close (File);
                return
                  Line (12 .. Ada.Strings.Fixed.Index (Line, """", 12) - 1);
@@ -60,8 +59,7 @@ package body Ricemath_Nufft_Tests is
          = "nufft1: the value does not fit",
          "overflow text");
       Assert
-        (Message (Write_Error) = "the writer reported an error",
-         "write text");
+        (Message (Write_Error) = "the writer reported an error", "write text");
    end Check_Texts;
 
    procedure Check_Text_Cut (T : in out AUnit.Test_Cases.Test_Case'Class) is
