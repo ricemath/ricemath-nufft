@@ -60,7 +60,7 @@ def parse(path: Path) -> dict:
 
 
 def public_functions() -> dict[str, set[str]]:
-    """The names of the `pub fn` items of each module."""
+    """Return the names of the `pub fn` items of each module."""
     found: dict[str, set[str]] = {}
     for module in MODULES:
         text = (ROOT / "src" / f"{module}.rs").read_text(encoding="utf-8")
@@ -69,7 +69,7 @@ def public_functions() -> dict[str, set[str]]:
 
 
 def check_one(path: Path, spec: dict, public: dict[str, set[str]]) -> tuple[list[str], set[str]]:
-    """The problems of one spec and the functions it names."""
+    """Return the problems of one spec and the functions it names."""
     problems = [f"{path.name}: key {k} is missing" for k in KEYS if k not in spec]
     module = spec.get("module", "")
     names = {f.rsplit("::", 1)[-1] for f in spec.get("functions", [])}
