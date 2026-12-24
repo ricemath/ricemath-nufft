@@ -1,4 +1,4 @@
-//! NuGet workflow contract check. It reads repository files only.
+//! `NuGet` workflow contract check. It reads repository files only.
 
 use std::fs;
 
