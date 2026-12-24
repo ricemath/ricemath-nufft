@@ -1,0 +1,48 @@
+name: nufft2_3d
+module: grid
+status: implemented
+functions:
+  - nufft2_3d
+  - nufft2_3d_u
+signatures: |
+  pub fn nufft2_3d<T: Float>(
+      points: &[[T; 3]],
+      modes: &[Complex<T>],
+      shape: [usize; 3],
+      sign: Sign,
+      eps: T,
+      out: &mut [Complex<T>],
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>;
+  pub fn nufft2_3d_u<T: Float>(
+      points: &[[T; 3]],
+      modes: &[Complex<T>],
+      shape: [usize; 3],
+      std_dev: GridStdDev<'_, T, 3>,
+      sign: Sign,
+      eps: T,
+      buffers: (&mut [Complex<T>], &mut [ComplexVariance<T>]),
+      scratch: &mut [Complex<T>],
+  ) -> Result<(), Error>;
+summary: "Fast type 2 transform in 3 dimensions to the accuracy eps, with an uncertainty form."
+fixture: "tests/fixtures/values.tsv function=type2_3d"
+formula: "Type 2 sum over the modes of modes[k] exp(sign i dot(k, points[j])) for each point; modes rise from -shape[a]/2 on each axis. Kernel: exponential of semicircle. The _u form propagates input uncertainties."
+range_note: "eps must be finite and in [1e-12, 0.1] for f64 or [1e-5, 0.1] for f32; zero axes and size overflow are errors; points are reduced modulo 2 pi."
+citations:
+  - source: "Barnett, Magland and af Klinteberg 2019 (exponential-of-semicircle kernel)"
+    locator: "missing"
+    read: none
+  - source: "Dutt and Rokhlin 1993"
+    locator: "missing"
+    read: none
+  - source: "Greengard and Lee 2004"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "reference values of the fixture generator, function type2_3d, f64 and f32"
+    test: tests/grid.rs::fixtures_f64_and_f32
+types: "f32, f64"

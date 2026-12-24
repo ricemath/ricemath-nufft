@@ -1,0 +1,25 @@
+name: nudft2_direct
+module: line
+status: implemented
+functions:
+  - nudft2_direct
+signatures: |
+  pub fn nudft2_direct<T: Float>(
+      points: &[T],
+      modes: &[Complex<T>],
+      sign: Sign,
+      out: &mut [Complex<T>],
+  ) -> Result<(), Error>;
+summary: "The type 2 sum of one dimension by its defining sum; the reference of nufft2."
+fixture: "tests/fixtures/values.tsv function=type2_1d"
+formula: "out[j] = sum over k of modes[k] exp(sign i k points[j]), modes k rise from -modes.len()/2."
+range_note: "Points are reduced modulo 2 pi. The mode list must not be empty and has at most 2^32 - 1 items; inputs must be finite. An empty point list gives an empty output."
+citations:
+  - source: "https://en.wikipedia.org/wiki/Fourier_series"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "reference values of the fixture generator, function type2_1d; the replay also checks the direct sum"
+    test: tests/line.rs::fixtures_f64_and_f32
+types: "f32, f64"

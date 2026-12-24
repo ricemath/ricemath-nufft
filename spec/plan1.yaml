@@ -1,0 +1,56 @@
+name: plan1
+module: plan
+status: implemented
+functions:
+  - new
+  - set_points
+  - execute1
+  - execute2
+  - execute1_u
+  - execute2_u
+signatures: |
+      pub fn new(
+          n: usize,
+          eps: T,
+          sign: Sign,
+          mode_order: ModeOrder,
+          order: &'a mut [usize],
+          scratch: &'a mut [Complex<T>],
+      ) -> Result<Self, Error>;
+      pub fn set_points(&mut self, points: &'a [T]) -> Result<(), Error>;
+      pub fn execute1(
+          &mut self,
+          strengths: &[Complex<T>],
+          out: &mut [Complex<T>],
+      ) -> Result<(), Error>;
+      pub fn execute2(&mut self, modes: &[Complex<T>], out: &mut [Complex<T>]) -> Result<(), Error>;
+      pub fn execute1_u(
+          &mut self,
+          strengths: &[Complex<T>],
+          std_dev: InputStdDev<'_, T>,
+          out: &mut [Complex<T>],
+          variance: &mut [ComplexVariance<T>],
+      ) -> Result<(), Error>;
+      pub fn execute2_u(
+          &mut self,
+          modes: &[Complex<T>],
+          std_dev: InputStdDev<'_, T>,
+          out: &mut [Complex<T>],
+          variance: &mut [ComplexVariance<T>],
+      ) -> Result<(), Error>;
+summary: "A plan for one-dimensional transforms of type 1 and 2 with the same points; the points are sorted into grid cells one time."
+fixture: "tests/fixtures/values.tsv function=type1_1d"
+formula: "The same sums as nufft1 and nufft2; the plan can differ from them in the last bits because the sum has another order. Two runs of one plan give the same bits."
+range_note: "eps must be finite and in [1e-12, 0.1] for f64 or [1e-5, 0.1] for f32; points are reduced modulo 2 pi; lengths and counts above 2^32 - 1 are errors."
+citations:
+  - source: "Barnett, Magland and af Klinteberg 2019 (exponential-of-semicircle kernel)"
+    locator: "missing"
+    read: none
+  - source: "https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "reference values of the fixture generator, function type1_1d, f64 and f32"
+    test: tests/plan.rs::fixtures_f64_and_f32
+types: "f32, f64"
