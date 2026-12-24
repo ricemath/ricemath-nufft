@@ -1,1 +1,2 @@
 Copied pinned platform workflows from .skybuild-sources, repointed callers to ./, added uses: test. Gate next.
+- 2026-12-24T19:13:07Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/platform-tests.yml, .github/workflows/platform-wheels.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, CHANGELOG.md, docs/worker-notes/demand-bbd8ff07f7004b209c7faee12ad5af3f.md, tests/platform_workflows.rs.
