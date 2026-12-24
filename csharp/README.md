@@ -21,7 +21,17 @@ Each method has a `double` form and a `float` form (single precision).
 You need .NET 10 or later. The assembly `RiceMath.Nufft` calls the C library `ricemath_nufft_capi` with source-generated P/Invoke.
 It uses no other package.
 
-Add the project or the assembly to your solution:
+Add the package. It holds the C library for each platform, so you install nothing else:
+
+```
+dotnet add package RiceMath.Nufft
+```
+
+The package has the C library in `runtimes/<rid>/native/` for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`.
+The platform `win-arm64` is not built: the release workflows have no Windows Arm build.
+On `win-arm64` build the C library yourself and set `RICEMATH_NUFFT_LIB`.
+
+You can also add the project to your solution:
 
 ```
 dotnet add reference path/to/RiceMath.Nufft.csproj
