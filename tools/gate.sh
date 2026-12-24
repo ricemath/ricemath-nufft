@@ -4,6 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.local/rlang/bin:$PATH"
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; fi
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -363,5 +364,35 @@ if have_go "the Go cross builds cannot run"; then
   done
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
+
+# Ada steps. Every Ada tool is required: a missing tool fails the gate and names the tool (rule R9).
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "FAILED: $tool is not installed; the Ada steps cannot run"; exit 1; }
+done
+ADA_GPR_PATH="${GPR_PROJECT_PATH:-}"
+for d in /usr/share/gpr /usr/local/share/gpr "$HOME/.local/share/gpr"; do
+  if [ -f "$d/aunit.gpr" ]; then ADA_GPR_PATH="$d${ADA_GPR_PATH:+:$ADA_GPR_PATH}"; fi
+done
+export GPR_PROJECT_PATH="$ADA_GPR_PATH"
+command -v gprls >/dev/null 2>&1 && gprls -P ada/tests/tests.gpr >/dev/null 2>&1 || { echo "FAILED: AUnit (aunit.gpr) is not installed; the Ada steps cannot run"; exit 1; }
+ADA_OBJ="$PWD/target/ada"
+
+step "Ada: build with warnings as errors (ada/)"
+gprbuild -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib"
+
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib"
+gnatformat --check -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
+
+step "Ada: gnatcheck rules"
+gnatcheck -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" -rules -from="$PWD/ada/gnatcheck.rules"
+
+step "Ada: gnatprove level 2, silver (SPARK units)"
+gnatprove -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" --level=2 --mode=silver --warnings=error -j2
+
+step "Ada: AUnit tests (Float and Long_Float)"
+gprbuild -q -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
+"$ADA_OBJ/tests/run_tests"
+if [ -n "$(git status --porcelain -- ada)" ]; then echo "FAILED: the Ada build left a file under ada/"; git status --porcelain -- ada; exit 1; fi
 
 printf '\nGATE GREEN\n'
