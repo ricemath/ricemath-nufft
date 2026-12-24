@@ -1,0 +1,3712 @@
+*> Made from capi/include/ricemath_nufft.h by cobol/tools/gen_cobol.py. Do not edit.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. COVERAGE.
+*> Calls each function of the header that COBOL can call, once with good input and once with
+*> input that the C library rejects. The status of the bad call must not be 0, the error detail
+*> must name an argument, and the program must go on. Where a result has a sibling (the _u form
+*> with zero uncertainty, the _f32 form), the two results must agree.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY RMNUFFT-CONST.
+COPY RMNUFFT-TYPES REPLACING ==:P:== BY ==RM==.
+01 ERR.
+   05 ERR-KIND USAGE BINARY-LONG.
+   05 ERR-NAME PIC X(32).
+   05 ERR-REASON PIC X(64).
+   05 ERR-EXPECTED USAGE BINARY-DOUBLE UNSIGNED.
+   05 ERR-FOUND USAGE BINARY-DOUBLE UNSIGNED.
+01 ST USAGE BINARY-LONG.
+01 N-FAIL PIC 9(6) VALUE 0.
+01 N-CHECK PIC 9(6) VALUE 0.
+01 K PIC 9(6).
+01 NP USAGE BINARY-DOUBLE UNSIGNED VALUE 4.
+01 NT USAGE BINARY-DOUBLE UNSIGNED VALUE 3.
+01 N1 USAGE BINARY-DOUBLE UNSIGNED VALUE 1.
+01 NIN2 USAGE BINARY-DOUBLE UNSIGNED VALUE 2.
+01 NIN4 USAGE BINARY-DOUBLE UNSIGNED VALUE 4.
+01 NIN8 USAGE BINARY-DOUBLE UNSIGNED VALUE 8.
+01 NOUT2 USAGE BINARY-DOUBLE UNSIGNED VALUE 2.
+01 NOUT3 USAGE BINARY-DOUBLE UNSIGNED VALUE 3.
+01 NOUT4 USAGE BINARY-DOUBLE UNSIGNED VALUE 4.
+01 NOUT8 USAGE BINARY-DOUBLE UNSIGNED VALUE 8.
+01 NSCR USAGE BINARY-DOUBLE UNSIGNED VALUE 200000.
+01 NORD USAGE BINARY-DOUBLE UNSIGNED VALUE 8.
+01 CNT USAGE BINARY-DOUBLE UNSIGNED VALUE 2.
+01 OUTLEN USAGE BINARY-DOUBLE UNSIGNED VALUE 0.
+01 SIGN-OK USAGE BINARY-LONG VALUE 1.
+01 SIGN-BAD USAGE BINARY-LONG VALUE 7.
+01 MODE-ORDER USAGE BINARY-LONG VALUE 0.
+01 EPS-D COMP-2 VALUE 1.0E-10.
+01 EPS-BAD-D COMP-2 VALUE -1.0.
+01 EPS-F COMP-1 VALUE 1.0E-5.
+01 EPS-BAD-F COMP-1 VALUE -1.0.
+01 SHP USAGE BINARY-DOUBLE UNSIGNED OCCURS 3 TIMES.
+01 ORD USAGE BINARY-DOUBLE UNSIGNED OCCURS 64 TIMES.
+01 P-D COMP-2 OCCURS 64 TIMES.
+01 T-D COMP-2 OCCURS 64 TIMES.
+01 S-D COMP-2 OCCURS 64 TIMES.
+01 Z-D COMP-2 OCCURS 64 TIMES VALUE 0.
+01 OUT-D COMP-2 OCCURS 256 TIMES.
+01 VAR-D COMP-2 OCCURS 768 TIMES.
+01 P-F COMP-1 OCCURS 64 TIMES.
+01 T-F COMP-1 OCCURS 64 TIMES.
+01 S-F COMP-1 OCCURS 64 TIMES.
+01 Z-F COMP-1 OCCURS 64 TIMES VALUE 0.
+01 OUT-F COMP-1 OCCURS 256 TIMES.
+01 VAR-F COMP-1 OCCURS 768 TIMES.
+01 SCR PIC X(4000000).
+01 SAVED.
+   05 SV-ROW OCCURS 120 TIMES.
+      10 SV COMP-2 OCCURS 16 TIMES.
+01 DIFF COMP-2.
+01 LIM COMP-2.
+01 NAME-TXT PIC X(40).
+PROCEDURE DIVISION.
+MAIN-PARA.
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 64
+        COMPUTE P-D(K) = 0.2 * K - 1.3
+        COMPUTE T-D(K) = 0.15 * K
+        COMPUTE S-D(K) = 0.5 + 0.25 * K - 0.0625 * K * K / 4
+        MOVE P-D(K) TO P-F(K)
+        MOVE T-D(K) TO T-F(K)
+        MOVE S-D(K) TO S-F(K)
+    END-PERFORM
+    MOVE 2 TO SHP(1) SHP(2) SHP(3)
+    *> rm_nufft_nudft1_direct
+    MOVE "rm_nufft_nudft1_direct" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(1, K) END-PERFORM
+    *> rm_nufft_nudft1_direct_u
+    MOVE "rm_nufft_nudft1_direct_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-BAD
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nudft1_direct_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(1, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(1, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nudft1_direct: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nudft2_direct
+    MOVE "rm_nufft_nudft2_direct" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nudft2_direct" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nudft2_direct" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(3, K) END-PERFORM
+    *> rm_nufft_scratch_len
+    MOVE "rm_nufft_scratch_len" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_scratch_len" USING
+        BY VALUE NP
+        BY VALUE EPS-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_scratch_len" USING
+        BY VALUE NP
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft1
+    MOVE "rm_nufft_nufft1" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(5, K) END-PERFORM
+    *> rm_nufft_nufft2
+    MOVE "rm_nufft_nufft2" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(6, K) END-PERFORM
+    *> rm_nufft_nufft1_u
+    MOVE "rm_nufft_nufft1_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(5, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(5, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_u
+    MOVE "rm_nufft_nufft2_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(6, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(6, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nudft1_direct_f32
+    MOVE "rm_nufft_nudft1_direct_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nudft1_direct_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(1, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(1, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nudft1_direct: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nudft1_direct_u_f32
+    MOVE "rm_nufft_nudft1_direct_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nudft1_direct_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-BAD
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nudft1_direct_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(2, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(2, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nudft1_direct_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nudft2_direct_f32
+    MOVE "rm_nufft_nudft2_direct_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nudft2_direct_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nudft2_direct_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nudft2_direct_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(3, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(3, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nudft2_direct: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_scratch_len_f32
+    MOVE "rm_nufft_scratch_len_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_scratch_len_f32" USING
+        BY VALUE NP
+        BY VALUE EPS-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_scratch_len_f32" USING
+        BY VALUE NP
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft1_f32
+    MOVE "rm_nufft_nufft1_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(5, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(5, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_f32
+    MOVE "rm_nufft_nufft2_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(6, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(6, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft1_u_f32
+    MOVE "rm_nufft_nufft1_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(7, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(7, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_u_f32
+    MOVE "rm_nufft_nufft2_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(8, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(8, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_grid_scratch_len_2d
+    MOVE "rm_nufft_grid_scratch_len_2d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_2d" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_2d" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft1_2d
+    MOVE "rm_nufft_nufft1_2d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(18, K) END-PERFORM
+    *> rm_nufft_nufft2_2d
+    MOVE "rm_nufft_nufft2_2d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(19, K) END-PERFORM
+    *> rm_nufft_nufft1_2d_u
+    MOVE "rm_nufft_nufft1_2d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(18, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(18, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_2d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_2d_u
+    MOVE "rm_nufft_nufft2_2d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(19, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(19, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_2d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_grid_scratch_len_2d_f32
+    MOVE "rm_nufft_grid_scratch_len_2d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_2d_f32" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_2d_f32" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft1_2d_f32
+    MOVE "rm_nufft_nufft1_2d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(18, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(18, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_2d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_2d_f32
+    MOVE "rm_nufft_nufft2_2d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(19, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(19, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_2d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft1_2d_u_f32
+    MOVE "rm_nufft_nufft1_2d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(20, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(20, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_2d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_2d_u_f32
+    MOVE "rm_nufft_nufft2_2d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(21, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(21, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_2d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_grid_scratch_len_3d
+    MOVE "rm_nufft_grid_scratch_len_3d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_3d" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_3d" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft1_3d
+    MOVE "rm_nufft_nufft1_3d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(28, K) END-PERFORM
+    *> rm_nufft_nufft2_3d
+    MOVE "rm_nufft_nufft2_3d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(29, K) END-PERFORM
+    *> rm_nufft_nufft1_3d_u
+    MOVE "rm_nufft_nufft1_3d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(28, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(28, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_3d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_3d_u
+    MOVE "rm_nufft_nufft2_3d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT4
+        BY REFERENCE VAR-D
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(29, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(29, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_3d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_grid_scratch_len_3d_f32
+    MOVE "rm_nufft_grid_scratch_len_3d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_3d_f32" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_grid_scratch_len_3d_f32" USING
+        BY REFERENCE SHP
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft1_3d_f32
+    MOVE "rm_nufft_nufft1_3d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(28, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(28, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_3d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_3d_f32
+    MOVE "rm_nufft_nufft2_3d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(29, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(29, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_3d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft1_3d_u_f32
+    MOVE "rm_nufft_nufft1_3d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(30, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(30, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_3d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_3d_u_f32
+    MOVE "rm_nufft_nufft2_3d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE SHP
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT4
+        BY REFERENCE VAR-F
+        BY VALUE NOUT4
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(31, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(31, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_3d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_scratch_len_1d
+    MOVE "rm_nufft_nufft3_scratch_len_1d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_1d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE EPS-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_1d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft3_1d
+    MOVE "rm_nufft_nufft3_1d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(38, K) END-PERFORM
+    *> rm_nufft_nufft3_1d_u
+    MOVE "rm_nufft_nufft3_1d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_1d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(38, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(38, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_1d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_scratch_len_1d_f32
+    MOVE "rm_nufft_nufft3_scratch_len_1d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_1d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE EPS-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_1d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft3_1d_f32
+    MOVE "rm_nufft_nufft3_1d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_1d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(38, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(38, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_1d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_1d_u_f32
+    MOVE "rm_nufft_nufft3_1d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_1d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_1d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(39, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(39, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_1d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_scratch_len_2d
+    MOVE "rm_nufft_nufft3_scratch_len_2d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE EPS-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft3_2d
+    MOVE "rm_nufft_nufft3_2d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(44, K) END-PERFORM
+    *> rm_nufft_nufft3_2d_u
+    MOVE "rm_nufft_nufft3_2d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_2d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(44, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(44, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_2d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_scratch_len_2d_f32
+    MOVE "rm_nufft_nufft3_scratch_len_2d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE EPS-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft3_2d_f32
+    MOVE "rm_nufft_nufft3_2d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_2d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(44, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(44, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_2d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_2d_u_f32
+    MOVE "rm_nufft_nufft3_2d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_2d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(45, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(45, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_2d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_scratch_len_3d
+    MOVE "rm_nufft_nufft3_scratch_len_3d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE EPS-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft3_3d
+    MOVE "rm_nufft_nufft3_3d" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(50, K) END-PERFORM
+    *> rm_nufft_nufft3_3d_u
+    MOVE "rm_nufft_nufft3_3d_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_3d_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN4
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE T-D
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY REFERENCE OUT-D
+        BY VALUE NOUT3
+        BY REFERENCE VAR-D
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(50, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(50, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_3d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_scratch_len_3d_f32
+    MOVE "rm_nufft_nufft3_scratch_len_3d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE EPS-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_scratch_len_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUTLEN
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    *> rm_nufft_nufft3_3d_f32
+    MOVE "rm_nufft_nufft3_3d_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_3d_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(50, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(50, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_3d: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft3_3d_u_f32
+    MOVE "rm_nufft_nufft3_3d_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft3_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft3_3d_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN4
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE T-F
+        BY VALUE NT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY REFERENCE OUT-F
+        BY VALUE NOUT3
+        BY REFERENCE VAR-F
+        BY VALUE NOUT3
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(51, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(51, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft3_3d_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft1_batch
+    MOVE "rm_nufft_nufft1_batch" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(55, K) END-PERFORM
+    *> rm_nufft_nufft2_batch
+    MOVE "rm_nufft_nufft2_batch" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV(56, K) END-PERFORM
+    *> rm_nufft_nufft1_batch_u
+    MOVE "rm_nufft_nufft1_batch_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_batch_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(55, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(55, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_batch: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_batch_u
+    MOVE "rm_nufft_nufft2_batch_u" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-D(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_batch_u" USING
+        BY REFERENCE P-D
+        BY VALUE NP
+        BY REFERENCE S-D
+        BY VALUE NIN8
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY REFERENCE Z-D
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-D
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-D
+        BY VALUE NOUT8
+        BY REFERENCE VAR-D
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-D(K) - SV(56, K))
+        COMPUTE LIM = 0 * (1 + FUNCTION ABS(SV(56, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_batch: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft1_batch_f32
+    MOVE "rm_nufft_nufft1_batch_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_batch_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(55, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(55, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_batch: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_batch_f32
+    MOVE "rm_nufft_nufft2_batch_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_batch_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(56, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(56, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_batch: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft1_batch_u_f32
+    MOVE "rm_nufft_nufft1_batch_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft1_batch_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft1_batch_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(57, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(57, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft1_batch_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    *> rm_nufft_nufft2_batch_u_f32
+    MOVE "rm_nufft_nufft2_batch_u_f32" TO NAME-TXT
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST NOT = 0
+        ADD 1 TO N-FAIL DISPLAY "FAIL: " NAME-TXT " status " ST " " ERR-NAME " " ERR-REASON
+    END-IF
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT-F(K) END-PERFORM
+    CALL "rm_nufft_nufft2_batch_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-BAD
+        BY VALUE EPS-BAD-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    ADD 1 TO N-CHECK
+    IF ST = 0 OR ERR-NAME = SPACES OR ERR-NAME(1:1) = LOW-VALUE
+        ADD 1 TO N-FAIL DISPLAY "FAIL: bad input not rejected: " NAME-TXT
+    END-IF
+    CALL "rm_nufft_nufft2_batch_u_f32" USING
+        BY REFERENCE P-F
+        BY VALUE NP
+        BY REFERENCE S-F
+        BY VALUE NIN8
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY REFERENCE Z-F
+        BY VALUE N1
+        BY VALUE CNT
+        BY VALUE SIGN-OK
+        BY VALUE EPS-F
+        BY VALUE MODE-ORDER
+        BY REFERENCE OUT-F
+        BY VALUE NOUT8
+        BY REFERENCE VAR-F
+        BY VALUE NOUT8
+        BY REFERENCE ORD
+        BY VALUE NORD
+        BY REFERENCE SCR
+        BY VALUE NSCR
+        BY REFERENCE ERR
+        RETURNING ST
+    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16
+        ADD 1 TO N-CHECK
+        COMPUTE DIFF = FUNCTION ABS(OUT-F(K) - SV(58, K))
+        COMPUTE LIM = 0.001 * (1 + FUNCTION ABS(SV(58, K)))
+        IF DIFF > LIM
+            ADD 1 TO N-FAIL DISPLAY "FAIL: result differs from rm_nufft_nufft2_batch_u: " NAME-TXT
+            MOVE 17 TO K
+        END-IF
+    END-PERFORM
+    DISPLAY "checks: " N-CHECK ", failures: " N-FAIL
+    IF N-FAIL > 0
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    STOP RUN.
