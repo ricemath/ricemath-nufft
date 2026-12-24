@@ -1,7 +1,7 @@
 Package: ricemathnufft
 Type: Package
 Title: Non-Uniform Fast Fourier Transforms with Uncertainties
-Version: 0.0.0
+Version: 0.1.0
 Authors@R: person("ricemath", role = c("aut", "cre"), email = "noreply@ricemath.com")
 Description: Fast Fourier transforms of types 1, 2 and 3 in one, two and three
     dimensions for points that are not on a regular grid. The functions give the
