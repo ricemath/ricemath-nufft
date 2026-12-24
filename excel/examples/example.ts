@@ -11,7 +11,8 @@ function show(run: () => Range | Cell): string {
   try {
     const result = run();
     const cells = typeof result === "object" ? result.flat() : [result];
-    return cells.map((cell) => (typeof cell === "number" ? cell.toPrecision(12) : cell)).join("  ");
+    const text = cells.map((cell) => (typeof cell === "number" ? cell.toPrecision(12) : cell));
+    return text.join("  ");
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
@@ -31,10 +32,7 @@ const ones: Range = [
 
 const rows: [string, () => Range | Cell][] = [
   ["=NUFFT.POLAR({3,4},{0.01,0.01,0})", () => polar([[3, 4]], [[0.01, 0.01, 0]])],
-  [
-    "=NUFFT.NUDFT1_DIRECT(A1:A2,B1:C2,1,3)",
-    () => nudft1Direct(points, ones, 1, 3),
-  ],
+  ["=NUFFT.NUDFT1_DIRECT(A1:A2,B1:C2,1,3)", () => nudft1Direct(points, ones, 1, 3)],
   ["=NUFFT.NUFFT1(A1:A2,B1:C2,1,1E-9,3)", () => nufft1(points, ones, 1, 1e-9, 3)],
   ["=NUFFT.NUFFT_SCRATCH_LEN(1000,1E-6)", () => nufftScratchLen(1000, 1e-6)],
   ["=NUFFT.NUFFT1(A1:A2,B1:C2,2,1E-9,3)", () => nufft1(points, ones, 2, 1e-9, 3)],
