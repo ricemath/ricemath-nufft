@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-nufft/go/internal/fixture"
+	"ricemath.com/nufft/internal/fixture"
 )
 
 func TestVersionMatchesCargo(t *testing.T) {

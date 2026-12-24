@@ -138,7 +138,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	nufft "github.com/ricemath/ricemath-nufft/go"
+	nufft "ricemath.com/nufft"
 )
 
 // cx is the complex number of package nufft.
