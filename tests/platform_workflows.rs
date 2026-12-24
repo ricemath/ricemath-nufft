@@ -7,18 +7,49 @@ fn read(path: &str) -> String {
 }
 
 #[test]
-fn workflows_call_the_pinned_shared_workflows() {
-    let pin = "@cf8d8115f098bbce09c3b430c688cb653932723a";
+fn workflows_call_the_own_copies() {
     let ci = read(".github/workflows/release-ci.yml");
-    assert!(ci.contains(&format!("platform-tests.yml{pin}")));
+    assert!(ci.contains("uses: ./.github/workflows/platform-tests.yml\n"));
     assert!(ci.contains("wasm-package: ricemath-nufft-wasm"));
     let wheels = read(".github/workflows/wheels.yml");
-    assert!(wheels.contains(&format!("platform-wheels.yml{pin}")));
+    assert!(wheels.contains("uses: ./.github/workflows/platform-wheels.yml\n"));
     assert!(wheels.contains("package-kind: ctypes"));
     assert!(!wheels.contains("environment:"), "no publish job is added");
     for text in [&ci, &wheels] {
         assert!(!text.contains("macos-13") && !text.contains("macos-14"));
     }
+}
+
+#[test]
+fn every_uses_line_is_local_or_pinned_to_a_commit() {
+    let mut count = 0;
+    for entry in fs::read_dir(".github/workflows").expect("workflows folder") {
+        let path = entry.expect("entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yml") {
+            continue;
+        }
+        let text = read(&path.to_string_lossy());
+        for line in text.lines() {
+            let t = line.trim_start().trim_start_matches("- ").trim_start();
+            let Some(spec) = t.strip_prefix("uses:") else {
+                continue;
+            };
+            count += 1;
+            let spec = spec.trim();
+            assert!(!spec.contains("ricemath/"), "{}: {line}", path.display());
+            if spec.starts_with("./") {
+                continue;
+            }
+            let rest = spec.split_once('@').map_or("", |x| x.1);
+            let id = rest.split_whitespace().next().unwrap_or("");
+            assert!(
+                id.len() == 40 && id.chars().all(|c| c.is_ascii_hexdigit()),
+                "{}: {line}",
+                path.display()
+            );
+        }
+    }
+    assert!(count > 0);
 }
 
 #[test]
