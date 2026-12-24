@@ -48,6 +48,11 @@ assert_eq!(out[1].re, 2.0);
 
 A pure Go port of every function is in `go/` (package `nufft`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
+A Perl binding of the C library is in `perl/` (module `Math::RiceMath::Nufft`, FFI::Platypus); see [docs/perl.md](docs/perl.md).
+
+The MATLAB and Octave functions (`ricemath.nufft`, one MEX file over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).
+
+- [Excel XLL](docs/excel-xll.md)
 - [Excel add-in](docs/excel.md)
 
 ## Limits

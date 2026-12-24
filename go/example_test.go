@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	nufft "github.com/ricemath/ricemath-nufft/go"
+	nufft "ricemath.com/nufft"
 )
 
 // ExampleNewPolar turns a complex value and its variance into polar form.

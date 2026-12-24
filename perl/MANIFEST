@@ -1,5 +1,6 @@
 .perlcriticrc
 .perltidyrc
+examples/example.pl
 lib/Math/RiceMath/Nufft.pm
 lib/Math/RiceMath/Nufft/Error.pm
 lib/Math/RiceMath/Nufft/FFI.pm
@@ -10,3 +11,5 @@ t/02-part2.t
 t/03-part3.t
 t/10-replay.t
 t/lib/Replay.pm
+t/20-docs.t
+t/21-dist.t

@@ -12,17 +12,17 @@ The Go package `nufft` is a pure Go port of every public function of the Rust cr
 | 4 | Two- and three-dimensional transforms, plans and batches | done |
 | 5 | Plan and targets (`Nufft3`) | done |
 | 6 | This document, the checked example and the README line | done |
-| 7 | cgo package over the C library | planned |
+| 7 | cgo package over the C library | done |
 
 ## Use
 
-- Module path: `github.com/ricemath/ricemath-nufft/go`. Package name: `nufft`.
+- Module path: `ricemath.com/nufft`. Package name: `nufft`.
 - Go 1.24 or newer. Standard library only: the module has no `require` line.
 - The module is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```
-require github.com/ricemath/ricemath-nufft/go v0.0.0
-replace github.com/ricemath/ricemath-nufft/go => ../ricemath-nufft/go
+require ricemath.com/nufft v0.0.0
+replace ricemath.com/nufft => ../ricemath-nufft/go
 ```
 
 ## API

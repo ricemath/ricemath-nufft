@@ -1,0 +1,20 @@
+with "aunit";
+with "../ricemath_nufft.gpr";
+
+project Tests is
+
+   Obj_Dir := external ("RICEMATH_OBJ_DIR", "../../target/ada/tests");
+
+   for Source_Dirs use ("src");
+   for Object_Dir use Obj_Dir;
+   for Exec_Dir use Obj_Dir;
+   for Create_Missing_Dirs use "True";
+   for Main use ("run_tests.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-gnatyy", "-ffp-contract=off", "-O1");
+   end Compiler;
+
+end Tests;

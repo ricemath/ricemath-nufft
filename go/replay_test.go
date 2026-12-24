@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-nufft/go/internal/fixture"
+	"ricemath.com/nufft/internal/fixture"
 )
 
 const valuesPath = "../tests/fixtures/values.tsv"
