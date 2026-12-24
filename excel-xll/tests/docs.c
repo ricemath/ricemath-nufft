@@ -95,7 +95,7 @@ static void docs_check_names(const char *text)
 }
 
 /* Compares the example block of the document with the lines. Prints the first differing line. */
-static void docs_compare(const char *text, const char lines[][DOCS_LINE_MAX], size_t count)
+static void docs_compare(const char *text, const char *lines, size_t count)
 {
     const char *at = strstr(text, DOCS_MARKER);
     size_t i = 0;
@@ -112,9 +112,9 @@ static void docs_compare(const char *text, const char lines[][DOCS_LINE_MAX], si
     for (; i < count; i++) {
         const size_t len = strcspn(at, "\n");
         const bool fence = strncmp(at, "```", 3U) == 0;
-        if (fence || len != strlen(lines[i]) || strncmp(at, lines[i], len) != 0) {
+        if (fence || len != strlen(&lines[i * DOCS_LINE_MAX]) || strncmp(at, &lines[i * DOCS_LINE_MAX], len) != 0) {
             (void)printf("docs: line %llu differs\n  document: %.*s\n  harness:  %s\n", (unsigned long long)(i + 1U),
-                         fence ? 3 : (int)len, at, lines[i]);
+                         fence ? 3 : (int)len, at, &lines[i * DOCS_LINE_MAX]);
             check(false, "docs: the example block equals the harness output");
             return;
         }
@@ -143,6 +143,6 @@ static void check_docs(HMODULE xll)
     }
     check(count == 4U, "docs: four example lines");
     docs_check_names(text);
-    docs_compare(text, lines, count);
+    docs_compare(text, &lines[0][0], count);
     check(strstr(text, "TODO") == NULL, "docs: no TODO in the document");
 }
