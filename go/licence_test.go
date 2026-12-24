@@ -2,18 +2,20 @@ package nufft
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"testing"
 )
 
 // The Go module is published from go/, so go/ holds its own copy of each licence file.
 func TestLicenceFilesEqualRoot(t *testing.T) {
+	repo := os.DirFS("..")
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		own, err := os.ReadFile(name)
+		own, err := fs.ReadFile(repo, "go/"+name)
 		if err != nil {
 			t.Fatalf("go/%s is missing: %v", name, err)
 		}
-		root, err := os.ReadFile("../" + name)
+		root, err := fs.ReadFile(repo, name)
 		if err != nil {
 			t.Fatalf("root %s is missing: %v", name, err)
 		}
