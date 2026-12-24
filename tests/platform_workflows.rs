@@ -15,7 +15,13 @@ fn workflows_call_the_pinned_shared_workflows() {
     let wheels = read(".github/workflows/wheels.yml");
     assert!(wheels.contains(&format!("platform-wheels.yml{pin}")));
     assert!(wheels.contains("package-kind: ctypes"));
-    assert!(!wheels.contains("environment:"), "no publish job is added");
+    assert!(wheels.contains("tags: [\"py-v*\"]"));
+    assert!(!wheels.contains("\"v*\""));
+    let publish = wheels.split("\n  publish:").nth(1).expect("publish job");
+    assert!(publish.contains("needs: wheels"));
+    assert!(publish.contains("environment: pypi"));
+    assert!(publish.contains("id-token: write"));
+    assert!(publish.contains("startsWith(github.ref, 'refs/tags/py-v')"));
     for text in [&ci, &wheels] {
         assert!(!text.contains("macos-13") && !text.contains("macos-14"));
     }
@@ -84,5 +90,22 @@ fn maven_workflow_publishes_only_for_a_tag_and_pins_actions() {
         "windows-x86_64",
     ] {
         assert!(text.contains(platform), "{platform}");
+    }
+}
+
+#[test]
+fn root_crate_is_publishable_at_0_1_0() {
+    let cargo = read("Cargo.toml");
+    assert!(cargo.contains("version = \"0.1.0\""));
+    assert!(!cargo.contains("publish = false"));
+    assert!(cargo.contains("include = [\"/src/**\""));
+    assert!(read("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
+    for path in [
+        "capi/Cargo.toml",
+        "wasm/Cargo.toml",
+        "python/pyproject.toml",
+        "CITATION.cff",
+    ] {
+        assert!(!read(path).contains("0.0.0"), "{path}");
     }
 }

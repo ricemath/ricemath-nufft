@@ -6,7 +6,7 @@ Before the first tag:
 
 1. Run `tools/gate.sh`. The last line must be `GATE GREEN`.
 2. Choose the version. Set it in `Cargo.toml`, `wasm/js/package.json` and `perl/lib/Math/RiceMath/Nufft.pm`. Add its entry to `CHANGELOG.md`.
-3. The crate has `publish = false` and the npm package has `"private": true`. Remove each one in the same commit as the version, and change the matching assertion in `wasm/tests/package.mjs`.
+3. The npm package has `"private": true`. Remove it in the same commit as the version, and change the matching assertion in `wasm/tests/package.mjs`.
 
 ## crates.io (tag `v<version>`)
 
