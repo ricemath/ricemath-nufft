@@ -55,7 +55,7 @@ package Ricemath_Nufft_Replay is
    function Scale_Limit
      (Factor, Epsilon : Long_Float; R : Row) return Long_Float;
    --  The limit of tests/nudft.rs: Factor * Epsilon * scale of the row.
-   --  A scale that is no number gives NaN: no value passes.
+   --  A scale that is no number gives a negative limit: no value passes.
 
    function Compare
      (R     : Row;
