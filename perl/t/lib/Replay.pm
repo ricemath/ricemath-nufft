@@ -86,12 +86,16 @@ sub read_results {
 sub parse_args {
     my ( $type, $text ) = @_;
     my @items = $text eq q{-} ? () : split m{,}xms, $text;
-    my ( @args, $list );
+    my ( @args, $list, $left );
     for my $item (@items) {
-        if ( $item =~ /\A n (\d+) \z/xms )   { $list = []; push @args, $list; next }
-        if ( $item =~ /\A i (-?\d+) \z/xms ) { push @args, $1; $list = undef; next }
-        if ( defined $list )                 { push @{$list}, number_of( $type, $item ) }
-        else                 { push @args, number_of( $type, $item ) }
+        if ( $item =~ /\A n (\d+) \z/xms ) { $list = []; $left = $1; push @args, $list; next }
+        my $value = $item =~ /\A i (-?\d+) \z/xms ? $1 : number_of( $type, $item );
+        if ( defined $list && $left > 0 ) {
+            push @{$list}, $value;
+            $left--;
+            next;
+        }
+        push @args, $value;
     }
     return \@args;
 }
