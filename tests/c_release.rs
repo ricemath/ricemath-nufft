@@ -39,6 +39,28 @@ fn c_release_workflow_contract() {
     assert!(release.contains("github.event_name == 'push'"));
     assert!(release.contains("refs/tags/v") && release.contains("refs/tags/c-v"));
     assert_eq!(text.matches("gh release create").count(), 1);
+    // Six targets: the build matrix and the publish job both list all of them.
+    const TARGETS: [&str; 6] = [
+        "x86_64-unknown-linux-gnu",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-apple-darwin",
+        "aarch64-apple-darwin",
+        "x86_64-pc-windows-msvc",
+        "aarch64-pc-windows-msvc",
+    ];
+    let build = text.split("\n  build:").nth(1).expect("build job");
+    let build = build.split("\n  release:").next().expect("build job body");
+    assert_eq!(build.matches("- target: ").count(), 6);
+    for target in TARGETS {
+        assert!(build.contains(&format!("- target: {target}")), "{target}");
+        assert!(release.contains(target), "{target}");
+    }
+    // Windows on ARM builds with the arm64 Visual Studio setting, the x64 target with x64.
+    assert!(build.contains("os: windows-11-arm\n            shared: dll\n            static: lib\n            vsarch: arm64"));
+    assert!(build.contains("os: windows-2025\n            shared: dll\n            static: lib\n            vsarch: x64"));
+    assert!(build.contains("-arch=${{ matrix.vsarch }}"));
+    assert_eq!(build.matches("vsarch: ").count(), 2);
+    assert!(release.contains("test \"${#archives[@]}\" -eq 6"));
 }
 
 #[test]
@@ -52,7 +74,9 @@ fn c_api_doc_has_download_steps_and_platforms() {
         "x86_64-apple-darwin",
         "aarch64-apple-darwin",
         "x86_64-pc-windows-msvc",
+        "aarch64-pc-windows-msvc",
     ] {
         assert!(doc.contains(target), "{target}");
     }
+    assert!(doc.contains("Windows aarch64"));
 }
