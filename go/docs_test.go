@@ -11,7 +11,7 @@ const docsMarker = "<!-- expected output of go/example_test.go -->"
 
 func readText(t *testing.T, path string) string {
 	t.Helper()
-	b, err := fs.ReadFile(os.DirFS("."), path)
+	b, err := fs.ReadFile(os.DirFS(".."), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,8 +76,8 @@ func fencedAfter(doc, after, kind string) ([]string, bool) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
-	src := readText(t, "example_test.go")
+	doc := readText(t, "docs/go.md")
+	src := readText(t, "go/example_test.go")
 	parts := markedCode(src)
 	if len(parts) != 2 {
 		t.Fatalf("example_test.go has %d marked parts, expected 2", len(parts))
@@ -122,7 +122,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readText(t, "docs/go.md")
 	names := []string{
 		"NewPolar", "Nudft1Direct", "Nudft1DirectU", "Nudft2Direct", "ScratchLen", "Nufft1",
 		"Nufft1U", "Nufft2", "Nufft2U", "GridScratchLen", "Nufft12d", "Nufft12dU", "Nufft13d",
