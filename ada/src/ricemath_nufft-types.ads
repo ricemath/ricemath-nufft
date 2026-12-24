@@ -1,9 +1,10 @@
 --  The public structs and constants of src/, over one float type.
+
 generic
    type Real is digits <>;
-package Ricemath_Nufft.Types
-with SPARK_Mode => Off
---  Float arithmetic: the generic type has no SPARK proof.
+package Ricemath_Nufft.Types with
+    SPARK_Mode => Off
+    --  Float arithmetic: the generic type has no SPARK proof.
 is
 
    type Complex is record

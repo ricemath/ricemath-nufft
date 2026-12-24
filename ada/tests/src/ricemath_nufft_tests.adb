@@ -10,8 +10,11 @@ package body Ricemath_Nufft_Tests is
 
    package Single is new Ricemath_Nufft.Types (Float);
    package Double is new Ricemath_Nufft.Types (Long_Float);
+   use type Single.Complex;
+   use type Double.Complex;
+   use type Single.Complex_Variance;
+   use type Double.Complex_Variance;
 
-   --  The version line of Cargo.toml.
    function Cargo_Version return String is
       File : Ada.Text_IO.File_Type;
    begin

@@ -1,6 +1,9 @@
 --  Non-uniform fast Fourier transforms. Part 1: errors and shared types.
 --  An error is a value, not an exception.
-package Ricemath_Nufft with SPARK_Mode => On, Pure is
+
+package Ricemath_Nufft
+  with SPARK_Mode => On, Pure
+is
 
    Version : constant String := "0.0.0";
    --  The version of Cargo.toml.
@@ -48,8 +51,8 @@ package Ricemath_Nufft with SPARK_Mode => On, Pure is
    end record;
 
    function Invalid_Input_Error (Name, Reason : String) return Error
-   is (Kind => Invalid_Input,
-       Input_Name => To_Text (Name),
+   is (Kind         => Invalid_Input,
+       Input_Name   => To_Text (Name),
        Input_Reason => To_Text (Reason));
 
    function Length_Error
