@@ -42,6 +42,7 @@ sub bits_of {
 
 sub number_of {
     my ( $type, $hex ) = @_;
+    no warnings 'portable';    ## no critic (TestingAndDebugging::ProhibitNoWarnings) -- 64-bit hex
     return unpack( 'f<', pack 'L<', hex $hex ) if $type eq 'f32';
     return unpack( 'd<', pack 'Q<', hex $hex );
 }
@@ -76,7 +77,7 @@ sub read_results {
                 name    => $name,
                 };
         }
-        elsif ( $f[0] eq 'END' ) { $end = $f[1]; }
+        elsif ( $line =~ /\A END \s+ (\d+) \z/xms ) { $end = $1; }
     }
     return { rows => \@rows, end => $end };
 }
