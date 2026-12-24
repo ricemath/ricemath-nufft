@@ -162,12 +162,12 @@ func ptr[S any](s []S) unsafe.Pointer {
 	if len(s) == 0 {
 		return nil
 	}
-	return unsafe.Pointer(&s[0]) //nolint:gosec // the address of a slice for the C boundary
+	return unsafe.Pointer(&s[0])
 }
 
 // sz is a length as a C size.
 func sz(n int) C.size_t {
-	return C.size_t(n) //nolint:gosec // a length is not negative
+	return C.size_t(n)
 }
 
 // check gives the error of package nufft for a status of the C library.
@@ -180,7 +180,7 @@ func check(status C.int32_t, e *C.rm_nufft_error) error {
 	case C.RM_NUFFT_INVALID_INPUT:
 		return &nufft.InvalidInputError{Name: name, Reason: reason}
 	case C.RM_NUFFT_LENGTH:
-		return &nufft.LengthError{Name: name, Expected: int(e.expected), Found: int(e.found)} //nolint:gosec // a length
+		return &nufft.LengthError{Name: name, Expected: int(e.expected), Found: int(e.found)}
 	case C.RM_NUFFT_OVERFLOW:
 		return &nufft.OverflowError{Function: name}
 	case C.RM_NUFFT_NULL_POINTER:
@@ -257,7 +257,7 @@ func scratchLen[T nufft.Float](n int, eps T) (int, error) {
 	var e C.rm_nufft_error
 	var length C.size_t
 	st := C.s_scratch_len(flag[T](), sz(n), C.double(eps), &length, &e)
-	return int(length), check(st, &e) //nolint:gosec // a length of the library
+	return int(length), check(st, &e)
 }
 
 func direct[T nufft.Float](t int, points []T, values []cx[T], sign nufft.Sign, out []cx[T]) error {
@@ -317,7 +317,7 @@ func gridScratchLen[T nufft.Float](shape []int, eps T) (int, error) {
 	var e C.rm_nufft_error
 	var length C.size_t
 	st := C.s_grid_len(flag[T](), C.int(len(s)), ptr(s), C.double(eps), &length, &e)
-	return int(length), check(st, &e) //nolint:gosec // a length of the library
+	return int(length), check(st, &e)
 }
 
 func grid[T nufft.Float](
@@ -365,7 +365,7 @@ func nufft3ScratchLen[T nufft.Float](points, targets [][]T, eps T) (int, error) 
 	var length C.size_t
 	st := C.s_t3_len(flag[T](), C.int(dim), ptr(p), sz(len(points)), ptr(tg), sz(len(targets)),
 		C.double(eps), &length, &e)
-	return int(length), check(st, &e) //nolint:gosec // a length of the library
+	return int(length), check(st, &e)
 }
 
 func nufft3[T nufft.Float](

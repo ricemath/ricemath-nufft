@@ -12,7 +12,7 @@ The Go package `nufft` is a pure Go port of every public function of the Rust cr
 | 4 | Two- and three-dimensional transforms, plans and batches | done |
 | 5 | Plan and targets (`Nufft3`) | done |
 | 6 | This document, the checked example and the README line | done |
-| 7 | cgo package over the C library | planned |
+| 7 | cgo package over the C library | done |
 
 ## Use
 

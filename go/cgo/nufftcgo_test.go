@@ -249,9 +249,9 @@ func sel[F any](useC bool, g, c F) F {
 func pick[F any, T nufft.Float](f64, f32 any) F {
 	var zero T
 	if _, is64 := any(zero).(float64); is64 {
-		return f64.(F) //nolint:errcheck,forcetypeassert // the types are the same by construction
+		return f64.(F)
 	}
-	return f32.(F) //nolint:errcheck,forcetypeassert // the types are the same by construction
+	return f32.(F)
 }
 
 type (
@@ -372,8 +372,8 @@ func TestCgoAgreesWithGoOnTheUncertaintyFixtures(t *testing.T) {
 }
 
 type (
-	grid2Fn[T nufft.Float] = func([][2]T, []cx[T], [2]int, nufft.Sign, T, []cx[T], []cx[T]) error
-	grid3Fn[T nufft.Float] = func([][3]T, []cx[T], [3]int, nufft.Sign, T, []cx[T], []cx[T]) error
+	grid2Fn[T nufft.Float]  = func([][2]T, []cx[T], [2]int, nufft.Sign, T, []cx[T], []cx[T]) error
+	grid3Fn[T nufft.Float]  = func([][3]T, []cx[T], [3]int, nufft.Sign, T, []cx[T], []cx[T]) error
 	grid2UFn[T nufft.Float] = func(
 		[][2]T, []cx[T], [2]int, nufft.GridStdDev[T], nufft.Sign, T, []cx[T], []cvar[T], []cx[T]) error
 	grid3UFn[T nufft.Float] = func(
@@ -438,7 +438,7 @@ func gridRows[T nufft.Float](t *testing.T, eps T) {
 			for _, u := range []bool{false, true} {
 				name := fmt.Sprintf("type%d_%dd", kind, dim)
 				agreeN(t, name, rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
-					var shape []int
+					shape := make([]int, 0, 3)
 					for _, v := range list(t, r.Args[1]) {
 						shape = append(shape, int(v))
 					}
@@ -478,7 +478,7 @@ func TestCgoAgreesWithGoOnTheGridFixtures(t *testing.T) {
 }
 
 type (
-	t3Fn[T nufft.Float] = func([][]T, []cx[T], [][]T, nufft.Sign, T, []cx[T], []cx[T]) error
+	t3Fn[T nufft.Float]  = func([][]T, []cx[T], [][]T, nufft.Sign, T, []cx[T], []cx[T]) error
 	t3UFn[T nufft.Float] = func(
 		[][]T, []cx[T], [][]T, nufft.GridStdDev[T], nufft.Sign, T, []cx[T], []cvar[T], []cx[T]) error
 	t3LenFn[T nufft.Float] = func([][]T, [][]T, T) (int, error)
@@ -547,7 +547,7 @@ func TestCgoAgreesWithGoOnThePolarFixtures(t *testing.T) {
 }
 
 type (
-	batchFn[T nufft.Float] = func([]T, []cx[T], nufft.BatchSetup[T], []cx[T], nufft.Memory[T]) error
+	batchFn[T nufft.Float]  = func([]T, []cx[T], nufft.BatchSetup[T], []cx[T], nufft.Memory[T]) error
 	batchUFn[T nufft.Float] = func(
 		[]T, []cx[T], nufft.InputStdDev[T], nufft.BatchSetup[T], []cx[T], []cvar[T], nufft.Memory[T]) error
 )
