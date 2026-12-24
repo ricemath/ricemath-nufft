@@ -22,7 +22,8 @@ func ExampleNewPolar() {
 	// docs:end
 
 	// Output:
-	// X
+	// amplitude 5 +- 0.1708800749
+	// phase 0.927295218 +- 0.0288444102
 }
 
 // ExampleScratchLen gives the scratch size of a one-dimensional transform.
@@ -30,7 +31,7 @@ func ExampleScratchLen() {
 	n, err := nufft.ScratchLen(16, 1e-6)
 	fmt.Println(n, err)
 	// Output:
-	// X
+	// 32 <nil>
 }
 
 // ExampleGridScratchLen gives the scratch size of a two-dimensional transform.
@@ -38,7 +39,7 @@ func ExampleGridScratchLen() {
 	n, err := nufft.GridScratchLen([]int{8, 8}, 1e-6)
 	fmt.Println(n, err)
 	// Output:
-	// X
+	// 4160 <nil>
 }
 
 // ExampleNufft1Batch transforms two strength vectors with the same points.
@@ -67,7 +68,14 @@ func ExampleNufft1Batch() {
 		fmt.Printf("out[%d] = %.9f %+.9fi\n", k, v.Re, v.Im)
 	}
 	// Output:
-	// X
+	// out[0] = 1.629721846 +0.772140443i
+	// out[1] = 1.757291687 -0.684492937i
+	// out[2] = 0.500000000 +0.750000000i
+	// out[3] = 1.370469416 +1.016721824i
+	// out[4] = -2.705809526 -1.708273233i
+	// out[5] = 0.639680950 +0.312011437i
+	// out[6] = 3.000000000 +0.500000000i
+	// out[7] = 0.689234600 +1.859300523i
 }
 
 // Example_errors shows the error values of a refused input.
@@ -84,5 +92,7 @@ func Example_errors() {
 	// docs:end
 
 	// Output:
-	// X
+	// is invalid input: true
+	// name "value", reason "is zero within its uncertainty"
+	// eps: must be between the precision limit and 0.1
 }
