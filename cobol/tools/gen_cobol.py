@@ -3,8 +3,9 @@ Run from the repository root: python3 -I cobol/tools/gen_cobol.py
 """
 import re
 
-hdr = open("capi/include/ricemath_nufft.h", encoding="utf-8").read()
-funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.S)
+with open("capi/include/ricemath_nufft.h", encoding="utf-8") as _h:
+    hdr = _h.read()
+funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.DOTALL)
 defines = re.findall(r"#define (RM_NUFFT_\w+) (\d+)", hdr)
 
 GEN = "*> Made from capi/include/ricemath_nufft.h by cobol/tools/gen_cobol.py. Do not edit.\n"
@@ -68,6 +69,8 @@ def parse(args):
     res = []
     for a in (x.strip() for x in args.split(",")):
         m = re.match(r"(const )?(\w+?)\s*(\*?)\s*(\w+)$", a)
+        if m is None:
+            raise SystemExit("cannot parse argument: " + a)
         _, ty, ptr, nm = m.groups()
         res.append((ty, bool(ptr), nm))
     return res
@@ -123,6 +126,28 @@ def item(nm, f32, kind, dim, bad):
               "out", "variance", "order_buf"):
         r += "(1)"
     return r
+
+
+def sibling_check(f, base, f32, s, idx, saved):
+    """COBOL text that saves a plain double result or compares a sibling result with the saved one."""
+    save = f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV({idx}, K) END-PERFORM\n"
+    if not f32 and "_u" not in base:
+        return save
+    sib = base if f32 else re.sub(r"_u(?=_|$)", "", base)
+    ref = saved.get(sib)
+    if ref is None:
+        raise SystemExit("no sibling for " + f)
+    tol = "0.001" if f32 else "0"
+    text = (f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16\n"
+            f"        ADD 1 TO N-CHECK\n"
+            f"        COMPUTE DIFF = FUNCTION ABS(OUT{s}(K) - SV({ref}, K))\n"
+            f"        COMPUTE LIM = {tol} * (1 + FUNCTION ABS(SV({ref}, K)))\n"
+            f"        IF DIFF > LIM\n"
+            f"            ADD 1 TO N-FAIL DISPLAY \"FAIL: result differs from {sib}: \" NAME-TXT\n"
+            f"            MOVE 17 TO K\n"
+            f"        END-IF\n"
+            f"    END-PERFORM\n")
+    return text if f32 else text + save
 
 
 def coverage():
@@ -224,7 +249,6 @@ MAIN-PARA.
         o.append(f"    *> {f}\n")
         o.append(f"    MOVE \"{f}\" TO NAME-TXT\n")
         for bad in (True, False):
-            o.append(f"    INITIALIZE OUT{s} VAR{s} ERR\n" if False else "")
             o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 256 MOVE 0 TO OUT{s}(K) END-PERFORM\n")
             o.append(f"    CALL \"{f}\" USING\n")
             for ty, ptr, nm in a:
@@ -241,35 +265,7 @@ MAIN-PARA.
                          "    END-IF\n")
         if kind in ("scratch", "gscratch", "t3scratch"):
             continue
-        # Save the plain double results; compare a sibling with the saved one.
-        sib = None
-        if "_u" in base and not f32:
-            sib = base.replace("_u", "", 1)
-            sib = sib if sib in saved else None
-            if sib is None:
-                sib = re.sub(r"_u(?=_|$)", "", base)
-        if f32:
-            sib = base
-        if not f32 and "_u" not in base:
-            o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV({idx}, K) END-PERFORM\n")
-        else:
-            ref = saved.get(sib)
-            if ref is None and sib is not None:
-                ref = saved.get(re.sub(r"_u(?=_|$)", "", sib))
-            if ref is None:
-                raise SystemExit("no sibling for " + f)
-            tol = "0" if not f32 else "0.001"
-            o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16\n"
-                     f"        ADD 1 TO N-CHECK\n"
-                     f"        COMPUTE DIFF = FUNCTION ABS(OUT{s}(K) - SV({ref}, K))\n"
-                     f"        COMPUTE LIM = {tol} * (1 + FUNCTION ABS(SV({ref}, K)))\n"
-                     f"        IF DIFF > LIM\n"
-                     f"            ADD 1 TO N-FAIL DISPLAY \"FAIL: result differs from {sib}: \" NAME-TXT\n"
-                     f"            MOVE 17 TO K\n"
-                     f"        END-IF\n"
-                     f"    END-PERFORM\n")
-            if not f32:
-                o.append(f"    PERFORM VARYING K FROM 1 BY 1 UNTIL K > 16 MOVE OUT-D(K) TO SV({idx}, K) END-PERFORM\n")
+        o.append(sibling_check(f, base, f32, s, idx, saved))
     o.append("""    DISPLAY "checks: " N-CHECK ", failures: " N-FAIL
     IF N-FAIL > 0
         MOVE 1 TO RETURN-CODE

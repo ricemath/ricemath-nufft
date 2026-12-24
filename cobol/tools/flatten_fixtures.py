@@ -14,8 +14,10 @@ def nums(text):
 
 
 rows = []
-for line in open(sys.argv[1], encoding="utf-8"):
-    if line.startswith("#") or line.startswith("function"):
+with open(sys.argv[1], encoding="utf-8") as src:
+    lines = src.readlines()
+for line in lines:
+    if line.startswith(("#", "function")):
         continue
     f = line.rstrip("\n").split("\t")
     fn, args, want, scale = f[0], f[1].split(";"), nums(f[3]), f[4]
@@ -41,5 +43,4 @@ with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as o:
     for head, body, scale in rows:
         o.write(" ".join(str(x) for x in head + [len(b) for b in body] + [scale]) + "\n")
         for b in body:
-            for x in b:
-                o.write(x + "\n")
+            o.writelines(x + "\n" for x in b)
