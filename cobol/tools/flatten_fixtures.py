@@ -26,7 +26,7 @@ for line in open(sys.argv[1], encoding="utf-8"):
         head = [4, 1, 1, int(n), 1, 1]
         body = [nums(pts), [], nums(vals), nums(sd), nums(spts), want]
     else:
-        code, dim = CODES[fn[:5]], int(fn[7])
+        code, dim = CODES[fn[:5]], int(fn[6])
         sign = 1 if args[0] == "1" else -1
         if fn == "type1_1d":
             shape = [int(args[1]), 1, 1]
