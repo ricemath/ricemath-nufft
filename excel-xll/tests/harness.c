@@ -690,6 +690,10 @@ static void check_part2(HMODULE xll)
 // NOLINTNEXTLINE(bugprone-suspicious-include): the replay is part of the harness unit
 #include "replay.c"
 
+/* The check of the user document: docs.c is a third source file of this program. */
+// NOLINTNEXTLINE(bugprone-suspicious-include): the document check is part of the harness unit
+#include "docs.c"
+
 static void check_manager_info(HMODULE xll)
 {
     XLOPER12 *(*info)(XLOPER12 *) = (XLOPER12 * (*)(XLOPER12 *))load_proc(xll, "xlAddInManagerInfo12");
@@ -741,6 +745,7 @@ int main(int argc, char **argv)
         check_line(xll);
         check_part2(xll);
         run_replay(xll, argv[2]);
+        check_docs(xll);
         check_manager_info(xll);
     }
     if (close_fn != NULL) {
