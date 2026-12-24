@@ -395,4 +395,10 @@ gprbuild -q -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
 "$ADA_OBJ/tests/run_tests"
 if [ -n "$(git status --porcelain -- ada)" ]; then echo "FAILED: the Ada build left a file under ada/"; git status --porcelain -- ada; exit 1; fi
 
+step "Python: build the C library, run the tests of python/tests against target/release"
+command -v python3 >/dev/null 2>&1 || { echo "FAILED: python3 is not installed; the Python step cannot run"; exit 1; }
+python3 -c 'import setuptools' 2>/dev/null || { echo "FAILED: python3 setuptools is not installed; the Python step cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+(cd python && RICEMATH_NUFFT_LIB="$PWD/../target/release/libricemath_nufft_capi.so" python3 -I -m unittest discover -s tests -t . -v)
+
 printf '\nGATE GREEN\n'
