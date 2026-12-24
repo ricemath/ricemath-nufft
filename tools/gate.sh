@@ -395,4 +395,11 @@ gprbuild -q -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
 "$ADA_OBJ/tests/run_tests"
 if [ -n "$(git status --porcelain -- ada)" ]; then echo "FAILED: the Ada build left a file under ada/"; git status --porcelain -- ada; exit 1; fi
 
+step "COBOL binding: generated sources, cobc (GnuCOBOL 3 or later), coverage test, fixture replay"
+command -v cobc >/dev/null 2>&1 || { echo "FAILED: cobc (GnuCOBOL 3 or later) is not installed; the COBOL step cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I cobol/tools/gen_cobol.py
+git diff --exit-code -- cobol/copy cobol/tests
+bash cobol/tools/cobol.sh test
+
 printf '\nGATE GREEN\n'

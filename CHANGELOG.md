@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the COBOL binding in `cobol/` (GnuCOBOL copybooks, CALL by value, coverage test, fixture replay) and the user page `cobol/README.md`.
 - Add the C# binding in `csharp/` (assembly `RiceMath.Nufft`, source-generated P/Invoke) with replay tests, a coverage test and the user page `csharp/README.md`.
 - Add the Maven jar `com.ricemath:ricemath-nufft` (`java/pom.xml`) with the C library for each platform, a loader for it and the workflow `maven.yml`.
 - Add the workflow `c-release.yml`: prebuilt C library archives for Linux, macOS and Windows, published only for a `v*` or `c-v*` tag.
