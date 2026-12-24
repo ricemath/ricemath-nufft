@@ -4,3 +4,4 @@
 - Publish count check goes from 5 to 6 archives (needed for the new target).
 - Extend tests/c_release.rs to check six targets in matrix and publish job, and the arm64 setting; keep existing checks.
 - Add Windows aarch64 row to docs/c-api.md and a CHANGELOG.md line; run tools/gate.sh.
+- 2026-12-24T02:03:04Z launcher: no commit for 60 s; 92 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, docs/c-api.md, docs/worker-notes/demand-f655792e85fe4cf0bf447ba8b30d3bce.md, tests/c_release.rs.
