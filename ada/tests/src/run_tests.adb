@@ -3,6 +3,7 @@ with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
+with Ricemath_Nufft_Fixture_Tests;
 with Ricemath_Nufft_Tests;
 
 procedure Run_Tests is
@@ -15,6 +16,7 @@ procedure Run_Tests is
         new Ricemath_Nufft_Tests.Test;
    begin
       Result.Add_Test (Item);
+      Result.Add_Test (new Ricemath_Nufft_Fixture_Tests.Test);
       return Result;
    end Suite;
 
