@@ -17,7 +17,8 @@ package body Ricemath_Nufft_Fixture_Tests is
 
    procedure Check_Row_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Result : constant Read_Result := Read (Ricemath_Nufft_Replay.Values_Path);
+      Result : constant Read_Result :=
+        Read (Ricemath_Nufft_Replay.Values_Path);
    begin
       Assert (Result.Ok, "values.tsv is read");
       Assert
@@ -55,17 +56,31 @@ package body Ricemath_Nufft_Fixture_Tests is
       Assert (not Read ("tests/fixtures/none.tsv").Ok, "a missing file");
    end Check_Bad_Row;
 
-   procedure Check_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
+   function Num (Text : String) return Long_Float is
       V : Long_Float;
    begin
-      Assert (Parse_Float ("nan", V) and then V /= V, "nan");
-      Assert (Parse_Float ("Inf", V) and then V > Long_Float'Last, "inf");
-      Assert (Parse_Float ("-inf", V) and then V < -Long_Float'Last, "-inf");
-      Assert (Parse_Float ("-0.5", V) and then V = -0.5, "plain number");
-      Assert (Parse_Float ("2.5e-3", V) and then V = 2.5e-3, "exponent");
-      Assert (not Parse_Float ("abc", V), "text");
-      Assert (not Parse_Float ("", V), "empty field");
+      if not Parse_Float (Text, V) then
+         return 0.0;
+      end if;
+      return V;
+   end Num;
+
+   function Parses (Text : String) return Boolean is
+      V : Long_Float;
+   begin
+      return Parse_Float (Text, V);
+   end Parses;
+
+   procedure Check_Numbers (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Num ("nan") /= Num ("nan"), "nan");
+      Assert (Num ("Inf") > Long_Float'Last, "inf");
+      Assert (Num ("-inf") < -Long_Float'Last, "-inf");
+      Assert (Num ("-0.5") = -0.5, "plain number");
+      Assert (Num ("2.5e-3") = 2.5e-3, "exponent");
+      Assert (not Parses ("abc"), "text");
+      Assert (not Parses (""), "empty field");
    end Check_Numbers;
 
    procedure Check_Replay (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -73,6 +88,7 @@ package body Ricemath_Nufft_Fixture_Tests is
       use Ricemath_Nufft_Replay;
       Found : constant Rows_Result := Rows ("polar");
       Items : Float_Vectors.Vector;
+      More  : Float_Vectors.Vector;
       Worst : Long_Float;
    begin
       Assert (Found.Ok, "rows of polar");
@@ -89,7 +105,8 @@ package body Ricemath_Nufft_Fixture_Tests is
             end loop;
             Assert
               (Ada.Strings.Fixed.Index
-                 (Compare (R, Items, Absolute_Tolerance'Access, Worst), "limit")
+                 (Compare (R, Items, Absolute_Tolerance'Access, Worst),
+                  "limit")
                > 0
                or else Items.Is_Empty,
                "a wrong value fails");
@@ -99,8 +116,10 @@ package body Ricemath_Nufft_Fixture_Tests is
                "a wrong length fails");
          end if;
       end loop;
-      Assert (List ("1.5,,2", Items) and then Items.Length = 2, "list skips");
-      Assert (not List ("1.5,x", Items), "a bad item");
+      Assert
+        (List ("1.5,,2", More) and then Natural (More.Length) = 2,
+         "list skips");
+      Assert (not List ("1.5,x", More), "a bad item");
       Assert
         (Error_Matches ("invalid_input:n", "invalid_input", "n")
          and then Error_Matches ("length", "length", "q")
