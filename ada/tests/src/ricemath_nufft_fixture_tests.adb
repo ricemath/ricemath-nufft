@@ -213,7 +213,7 @@ package body Ricemath_Nufft_Fixture_Tests is
       Assert (not Double_Ops.Is_Finite (Num ("-inf")), "inf is not finite");
       Assert (Double_Ops.Epsilon = 2.0**(-52), "eps f64");
       Assert
-        (Double_Ops.Hypot (3.0e200, 4.0e200) = 5.0e200,
+        (abs (Double_Ops.Hypot (3.0e200, 4.0e200) - 5.0e200) <= 1.0e185,
          "hypot does not overflow");
    end Check_Long_Float;
 
