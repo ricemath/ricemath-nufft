@@ -29,11 +29,19 @@ fn workflows_hold_no_registry_token_and_pin_actions() {
         ".github/workflows/cpan.yml",
     ] {
         let text = read(path);
-        assert!(!text.contains("secrets.NPM") && !text.contains("secrets.CARGO"), "{path}");
+        assert!(
+            !text.contains("secrets.NPM") && !text.contains("secrets.CARGO"),
+            "{path}"
+        );
         assert!(!text.contains("secrets.CRATES"), "{path}");
-        for line in text.lines().filter(|l| l.trim_start().starts_with("- uses:") || l.trim_start().starts_with("uses:")) {
+        for line in text.lines().filter(|l| {
+            l.trim_start().starts_with("- uses:") || l.trim_start().starts_with("uses:")
+        }) {
             let at = line.find('@').unwrap_or_else(|| panic!("{path}: {line}"));
-            let id: String = line[at + 1..].chars().take_while(char::is_ascii_hexdigit).collect();
+            let id: String = line[at + 1..]
+                .chars()
+                .take_while(char::is_ascii_hexdigit)
+                .collect();
             assert_eq!(id.len(), 40, "{path}: {line}");
         }
     }
