@@ -13,10 +13,6 @@ project Ricemath_Nufft is
          "-gnatyy", "-ffp-contract=off", "-O1");
    end Compiler;
 
-   package Check is
-      for Default_Switches ("Ada") use ("-rules", "-from=gnatcheck.rules");
-   end Check;
-
    package Prove is
       for Proof_Dir use Obj_Dir & "/proof";
    end Prove;

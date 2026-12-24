@@ -385,7 +385,7 @@ gnatformat --check -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib"
 gnatformat --check -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
 
 step "Ada: gnatcheck rules"
-gnatcheck -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" --subdirs=check -rules -from=ada/gnatcheck.rules
+gnatcheck -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" -rules -from=ada/gnatcheck.rules
 
 step "Ada: gnatprove level 2, silver (SPARK units)"
 gnatprove -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" --level=2 --mode=silver --warnings=error -j2
