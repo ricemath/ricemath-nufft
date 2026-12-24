@@ -82,6 +82,6 @@ jobs:
       - name: Upload to CPAN
         if: steps.metacpan.outputs.skip != 'true'
         env:
-          PAUSE_USER: ${{ vars.PAUSE_USER }}
-          PAUSE_PASSWORD: ${{ vars.PAUSE_PASSWORD }}
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
         run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Nufft-*.tar.gz
