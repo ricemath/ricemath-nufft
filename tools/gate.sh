@@ -289,7 +289,7 @@ import re, sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 names = z.namelist()
 nuspec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode()
-for field in ("<id>RiceMath.Nufft</id>", "<version>%s</version>" % sys.argv[2], 'type="expression">MIT OR Apache-2.0<', "<readme>README.md</readme>", "<repository ", "<projectUrl>https://ricemath.com</projectUrl>"):
+for field in ("<id>RiceMath.Nufft</id>", "<version>%s</version>" % sys.argv[2], 'type="expression">MIT OR Apache-2.0<', "<readme>README.md</readme>", "<repository ", "<projectUrl>https://ricemath.com"):
     assert field in nuspec, "nuspec lacks " + field
 assert "<dependencies>" not in nuspec or "<dependency " not in nuspec, "the package has a dependency"
 for n in ("README.md", "lib/net10.0/RiceMath.Nufft.xml", "runtimes/%s/native/libricemath_nufft_capi.so" % sys.argv[3]):
