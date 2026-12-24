@@ -14,6 +14,19 @@ for t in COVERAGE FIXTURES; do
   cobc -x -free -fstatic-call -I "$root/cobol/copy" "$root/cobol/tests/$t.cob" \
     -L "$lib" -lricemath_nufft_capi -Q "-Wl,-rpath,$lib" -o "$out/$t" 2> "$out/$t.log" || { cat "$out/$t.log"; exit 1; }
 done
+cobc -x -free -fstatic-call -I "$root/cobol/copy" "$root/cobol/examples/EXAMPLE.cob" \
+  -L "$lib" -lricemath_nufft_capi -Q "-Wl,-rpath,$lib" -o "$out/EXAMPLE" 2> "$out/EXAMPLE.log" || { cat "$out/EXAMPLE.log"; exit 1; }
 if [ "${1:-test}" = build ]; then exit 0; fi
 "$out/COVERAGE"
 RM_NUFFT_FLAT="$out/fixtures.dat" "$out/FIXTURES"
+"$out/EXAMPLE" > "$out/example.out"
+cmp "$root/cobol/examples/example.out" "$out/example.out"
+python3 -I - "$root" <<'PY'
+import re, sys, pathlib
+root = pathlib.Path(sys.argv[1])
+page = (root / "cobol/README.md").read_text(encoding="utf-8")
+ex = re.findall(r"```cobol\n(.*?)```", page, re.S)
+assert ex[-1] == (root / "cobol/examples/EXAMPLE.cob").read_text(encoding="utf-8"), "README example differs"
+out = re.findall(r"```text\n(.*?)```", page, re.S)
+assert out[-1] == (root / "cobol/examples/example.out").read_text(encoding="utf-8"), "README output differs"
+PY
