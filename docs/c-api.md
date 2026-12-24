@@ -33,6 +33,7 @@ On Windows use the `.zip` archive. Link `ricemath_nufft_capi.dll.lib` and put th
 | macOS x86_64 | `x86_64-apple-darwin` | `.tar.gz` |
 | macOS aarch64 | `aarch64-apple-darwin` | `.tar.gz` |
 | Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
+| Windows aarch64 | `aarch64-pc-windows-msvc` | `.zip` |
 
 A manual start of the workflow builds and tests the archives. It does not publish them.
 

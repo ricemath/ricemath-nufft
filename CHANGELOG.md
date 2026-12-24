@@ -5,6 +5,7 @@
 - Add the C# binding in `csharp/` (assembly `RiceMath.Nufft`, source-generated P/Invoke) with replay tests, a coverage test and the user page `csharp/README.md`.
 - Add the Maven jar `com.ricemath:ricemath-nufft` (`java/pom.xml`) with the C library for each platform, a loader for it and the workflow `maven.yml`.
 - Add the workflow `c-release.yml`: prebuilt C library archives for Linux, macOS and Windows, published only for a `v*` or `c-v*` tag.
+- Add the Windows aarch64 C library archive (`aarch64-pc-windows-msvc`, built on `windows-11-arm`) to `c-release.yml` and `docs/c-api.md`.
 - Add the C library `capi/` with a generated header, a C smoke test and `docs/c-api.md`.
 - Add `Plan1`, `ModeOrder`, and batch transforms of types 1 and 2 with shared uncertainties.
 - Add type 3 transforms in one, two and three dimensions.

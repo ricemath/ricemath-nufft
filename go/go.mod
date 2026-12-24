@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-nufft/go
+module ricemath.com/nufft
 
 go 1.24
