@@ -112,7 +112,7 @@ def item(nm, f32, kind, dim, bad):
         "n_points": "BY VALUE NP", "n_targets": "BY VALUE NT",
         "n_strengths": f"BY VALUE NIN{n_in}", "n_modes": f"BY VALUE NIN{n_in}",
         "n_std_strengths": "BY VALUE N1", "n_std_points": "BY VALUE N1",
-        "n_out": f"BY VALUE NOUT{n_out}", "n_variance": f"BY VALUE NOUT{n_out}",
+        "n_out": f"BY VALUE NOUT{n_out}", "n_variance": "BY VALUE NOUT4" if kind.startswith("batch") else f"BY VALUE NOUT{n_out}",
         "n_scratch": "BY VALUE NSCR", "n_order": "BY VALUE NORD", "count": "BY VALUE CNT",
         "sign_flag": "BY VALUE SIGN-BAD" if bad else "BY VALUE SIGN-OK",
         "eps": "BY VALUE EPS" + ("-BAD" if bad else "") + s, "mode_order": "BY VALUE MODE-ORDER",
@@ -157,7 +157,7 @@ COPY RMNUFFT-TYPES REPLACING ==:P:== BY ==RM==.
 01 NOUT3 USAGE BINARY-DOUBLE UNSIGNED VALUE 3.
 01 NOUT4 USAGE BINARY-DOUBLE UNSIGNED VALUE 4.
 01 NOUT8 USAGE BINARY-DOUBLE UNSIGNED VALUE 8.
-01 NSCR USAGE BINARY-DOUBLE UNSIGNED VALUE 200000.
+01 NSCR USAGE BINARY-DOUBLE UNSIGNED VALUE 4000000.
 01 NORD USAGE BINARY-DOUBLE UNSIGNED VALUE 8.
 01 CNT USAGE BINARY-DOUBLE UNSIGNED VALUE 2.
 01 OUTLEN USAGE BINARY-DOUBLE UNSIGNED VALUE 0.
@@ -190,7 +190,7 @@ COPY RMNUFFT-TYPES REPLACING ==:P:== BY ==RM==.
 01 Z-F COMP-1 OCCURS 64 TIMES VALUE 0.
 01 OUT-F COMP-1 OCCURS 256 TIMES.
 01 VAR-F COMP-1 OCCURS 768 TIMES.
-01 SCR PIC X(4000000).
+01 SCR PIC X(64000000).
 01 SAVED.
    05 SV-ROW OCCURS 120 TIMES.
       10 SV COMP-2 OCCURS 16 TIMES.
