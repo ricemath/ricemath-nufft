@@ -19,7 +19,7 @@ package body Ricemath_Nufft_Nudft_Tests is
 
    generic
       type Real is digits <>;
-      Epsilon     : Long_Float;
+      Epsilon : Long_Float;
       Polar_Bound : Long_Float;
    package Cases is
       procedure Replay;
@@ -29,10 +29,12 @@ package body Ricemath_Nufft_Nudft_Tests is
       procedure Examples;
       --  The examples of the doc comments.
    private
-      pragma Warnings
-        (Off,
-         "formal parameter",
-         Reason => "A Tolerance has a fixed profile; a limit may skip a part");
+      pragma
+        Warnings
+          (Off,
+           "formal parameter",
+           Reason =>
+             "A Tolerance has a fixed profile; a limit may skip a part");
       function Polar_Limit (R : Row; Expected : Long_Float) return Long_Float
       is (Polar_Bound * (1.0 + abs Expected));
       --  1e-14 for Long_Float, as in tests/polar.rs.
@@ -84,7 +86,7 @@ package body Ricemath_Nufft_Nudft_Tests is
       end Numbers;
 
       function Reals (Text : String) return Nd.Real_Array is
-         Items : constant Float_Vectors.Vector := Numbers (Text);
+         Items  : constant Float_Vectors.Vector := Numbers (Text);
          Result : Nd.Real_Array (1 .. Natural (Items.Length));
       begin
          for I in Result'Range loop
@@ -118,16 +120,17 @@ package body Ricemath_Nufft_Nudft_Tests is
          Assert (Natural (Found.Found.Length) = 12, "12 rows of polar");
          for R of Found.Found loop
             declare
-               V : constant Float_Vectors.Vector := Numbers
-                    (Arg (R, 1)
-                     & ","
-                     & Arg (R, 2)
-                     & ","
-                     & Arg (R, 3)
-                     & ","
-                     & Arg (R, 4)
-                     & ","
-                     & Arg (R, 5));
+               V   : constant Float_Vectors.Vector :=
+                 Numbers
+                   (Arg (R, 1)
+                    & ","
+                    & Arg (R, 2)
+                    & ","
+                    & Arg (R, 3)
+                    & ","
+                    & Arg (R, 4)
+                    & ","
+                    & Arg (R, 5));
                Run : constant Un.Polar_Result :=
                  Un.Polar
                    ((Re => Ops.From_F64 (V (1)), Im => Ops.From_F64 (V (2))),
@@ -155,11 +158,12 @@ package body Ricemath_Nufft_Nudft_Tests is
             declare
                Exponent : constant Sign :=
                  (if Arg (R, 1) = "1" then Plus else Minus);
-               Out_Data : Nd.Complex_Array
-                 (1 .. Positive'Value (Arg (R, 2)));
+               Out_Data : Nd.Complex_Array (1 .. Positive'Value (Arg (R, 2)));
                Run      : constant Status :=
                  Nd.Nudft1_Direct
-                   (Reals (Arg (R, 3)), Complexes (Arg (R, 4)), Exponent,
+                   (Reals (Arg (R, 3)),
+                    Complexes (Arg (R, 4)),
+                    Exponent,
                     Out_Data);
                Got      : Float_Vectors.Vector;
             begin
@@ -224,21 +228,20 @@ package body Ricemath_Nufft_Nudft_Tests is
         (Item : Status; Kind : Status_Kind; Name : String) return Boolean
       is (not Item.Ok
           and then Item.Failure.Kind = Kind
-          and then
-            (if Kind = Length
-             then Image (Item.Failure.Length_Name) = Name
-             else Image (Item.Failure.Input_Name) = Name));
+          and then (if Kind = Length
+                    then Image (Item.Failure.Length_Name) = Name
+                    else Image (Item.Failure.Input_Name) = Name));
 
       procedure Rules is
-         One    : constant Ty.Complex_Variance := (1.0, 1.0, 0.0);
-         Bad    : constant Ty.Complex_Variance := (-1.0, 1.0, 0.0);
-         Nan    : constant Real := Not_A_Number;
-         Pair   : constant Nd.Complex_Array := [(1.0, 0.0), (1.0, 0.0)];
-         X      : constant Nd.Real_Array := [0.0, 0.5];
-         Out_2  : Nd.Complex_Array (1 .. 2) := [others => Ty.Complex_Zero];
-         Var_2  : Nd.Variance_Array (1 .. 2) := [others => Ty.Variance_Zero];
-         Empty  : Nd.Complex_Array (1 .. 0);
-         Plain  : Status;
+         One   : constant Ty.Complex_Variance := (1.0, 1.0, 0.0);
+         Bad   : constant Ty.Complex_Variance := (-1.0, 1.0, 0.0);
+         Nan   : constant Real := Not_A_Number;
+         Pair  : constant Nd.Complex_Array := [(1.0, 0.0), (1.0, 0.0)];
+         X     : constant Nd.Real_Array := [0.0, 0.5];
+         Out_2 : Nd.Complex_Array (1 .. 2) := [others => Ty.Complex_Zero];
+         Var_2 : Nd.Variance_Array (1 .. 2) := [others => Ty.Variance_Zero];
+         Empty : Nd.Complex_Array (1 .. 0);
+         Plain : Status;
       begin
          --  tests/polar.rs: a value that is zero within its uncertainty.
          Assert (Fails_With (Un.Polar ((0.5, 0.5), One), "value"), "zero 1");
@@ -278,12 +281,20 @@ package body Ricemath_Nufft_Nudft_Tests is
             "point_std_dev");
          Plain :=
            Nd.Nudft1_Direct_U
-             (X, Pair, (3, 1, [others => (0.0, 0.0)], [0.0]), Plus, Out_2,
+             (X,
+              Pair,
+              (3, 1, [others => (0.0, 0.0)], [0.0]),
+              Plus,
+              Out_2,
               Var_2);
          Assert (Fails_With (Plain, Length, "std_dev"), "std_dev length");
          Plain :=
            Nd.Nudft1_Direct_U
-             (X, Pair, (1, 1, [(0.0, 0.0)], [0.0]), Plus, Out_2,
+             (X,
+              Pair,
+              (1, 1, [(0.0, 0.0)], [0.0]),
+              Plus,
+              Out_2,
               Var_2 (1 .. 1));
          Assert (Fails_With (Plain, Length, "variance"), "variance length");
          Assert
@@ -311,7 +322,11 @@ package body Ricemath_Nufft_Nudft_Tests is
          Assert (Run.Ok and then Out_3 (2).Re = 2.0, "nudft1_direct example");
          Run :=
            Nd.Nudft1_Direct_U
-             ([0.0, 0.5], One, (1, 1, [(0.5, 0.0)], [0.0]), Plus, Out_3,
+             ([0.0, 0.5],
+              One,
+              (1, 1, [(0.5, 0.0)], [0.0]),
+              Plus,
+              Out_3,
               Var_3);
          Assert
            (Run.Ok and then Var_3 (2).Re = 0.5, "nudft1_direct_u example");
