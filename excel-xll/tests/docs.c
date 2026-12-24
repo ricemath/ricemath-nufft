@@ -12,17 +12,23 @@
 /* The result of a function as one line: rows end with ';', numbers with ',', 12 significant digits. */
 static void docs_format(const XLOPER12 *r, char *out, size_t capacity)
 {
-    size_t used = 0;
     out[0] = '\0';
     if (r == NULL) {
         (void)snprintf(out, capacity, "null");
     } else if ((r->xltype & xltypeMask) == xltypeErr) {
         (void)snprintf(out, capacity, "%s", r->val.err == xlerrNum ? "#NUM!" : "#VALUE!");
     } else if ((r->xltype & xltypeMask) == xltypeMulti) {
+        size_t used = 0;
         for (int i = 0; i < r->val.array.rows * r->val.array.columns && used + 40U < capacity; i++) {
             const int column = i % r->val.array.columns;
-            const int n = snprintf(out + used, capacity - used, "%s%.12g", i == 0 ? "" : (column == 0 ? "; " : ", "),
-                                   r->val.array.lparray[i].val.num);
+            const char *separator = ", ";
+            int n;
+            if (i == 0) {
+                separator = "";
+            } else if (column == 0) {
+                separator = "; ";
+            }
+            n = snprintf(out + used, capacity - used, "%s%.12g", separator, r->val.array.lparray[i].val.num);
             used += n > 0 ? (size_t)n : 0U;
         }
     }
@@ -89,7 +95,7 @@ static void docs_check_names(const char *text)
 }
 
 /* Compares the example block of the document with the lines. Prints the first differing line. */
-static void docs_compare(const char *text, char lines[][DOCS_LINE_MAX], size_t count)
+static void docs_compare(const char *text, const char lines[][DOCS_LINE_MAX], size_t count)
 {
     const char *at = strstr(text, DOCS_MARKER);
     size_t i = 0;
