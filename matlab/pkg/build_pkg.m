@@ -4,7 +4,7 @@ function tarball = build_pkg(out_dir, mex_file)
     %   tarball = build_pkg(out_dir, mex_file)
     %
     %   Copies the sources, the generated wrappers, the MEX file, the DESCRIPTION
-    %   file, an INDEX file and both licence files into a staging folder under
+    %   file, an INDEX file and both licence files (and COPYING, a copy of the MIT file, which pkg needs) into a staging folder under
     %   out_dir. It writes ricemath-nufft-<version>.tar.gz in out_dir and returns
     %   its path. It never writes into the source tree.
     %
@@ -25,6 +25,7 @@ function tarball = build_pkg(out_dir, mex_file)
     copy_checked(fullfile(here, 'DESCRIPTION'), stage);
     copy_checked(fullfile(root, 'LICENSE-MIT'), stage);
     copy_checked(fullfile(root, 'LICENSE-APACHE'), stage);
+    copy_checked(fullfile(root, 'LICENSE-MIT'), fullfile(stage, 'COPYING'));
     write_index(fullfile(stage, 'INDEX'), root);
     tar_file = fullfile(out_dir, [base '.tar']);
     tar(tar_file, base, out_dir);
