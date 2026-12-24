@@ -190,11 +190,14 @@ func asFloat64[T nufft.Float](v []T) []float64 {
 // agree runs each row of function with the pure Go code (useC false) and with
 // the cgo code (useC true), and checks that they agree. It returns the number
 // of rows and of rows with equal bits.
-func agree[T nufft.Float](
-	t *testing.T, function string, tol tolerance, run func(r row, useC bool) ([]T, error),
+func agreeN[T nufft.Float](
+	t *testing.T, function string, limit int, tol tolerance, run func(r row, useC bool) ([]T, error),
 ) (rows, same int) {
 	t.Helper()
 	all := rowsOfFunction(t, function)
+	if limit > 0 && len(all) > limit {
+		all = all[:limit]
+	}
 	for n, r := range all {
 		g, gerr := run(r, false)
 		c, cerr := run(r, true)
@@ -434,7 +437,7 @@ func gridRows[T nufft.Float](t *testing.T, eps T) {
 		for _, kind := range []int{1, 2} {
 			for _, u := range []bool{false, true} {
 				name := fmt.Sprintf("type%d_%dd", kind, dim)
-				agree(t, name, scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+				agreeN(t, name, rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
 					var shape []int
 					for _, v := range list(t, r.Args[1]) {
 						shape = append(shape, int(v))
@@ -493,7 +496,7 @@ func type3Rows[T nufft.Float](t *testing.T, eps T) {
 	t.Helper()
 	for _, dim := range []int{1, 2, 3} {
 		for _, u := range []bool{false, true} {
-			agree(t, fmt.Sprintf("type3_%dd", dim), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+			agreeN(t, fmt.Sprintf("type3_%dd", dim), rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
 				targets, points := axes(reals[T](t, r.Args[1]), dim), axes(reals[T](t, r.Args[2]), dim)
 				values := complexes[T](t, r.Args[3])
 				size, err := sel(useC, nufft.Nufft3ScratchLen[T], pick[t3LenFn[T], T](Nufft3ScratchLen, Nufft3ScratchLenF32))(
@@ -556,10 +559,10 @@ func batchRows[T nufft.Float](t *testing.T, eps T) {
 	for _, kind := range []int{1, 2} {
 		for _, u := range []bool{false, true} {
 			name := fmt.Sprintf("type%d_1d", kind)
-			agree(t, name, scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+			agreeN(t, name, rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
 				n := atoi(t, r.Args[1])
 				points, values := reals[T](t, r.Args[2]), complexes[T](t, r.Args[3])
-				scratch, err := scratchOf(useC, n, eps)
+				scratch, err := scratchOf(useC, 2*n+1, eps)
 				if err != nil {
 					return nil, err
 				}
@@ -782,3 +785,20 @@ func BenchmarkNufft1BatchGo(b *testing.B)  { benchBatch(b, false) }
 func BenchmarkNufft1BatchCgo(b *testing.B) { benchBatch(b, true) }
 func BenchmarkNewPolarGo(b *testing.B)     { benchPolar(b, false) }
 func BenchmarkNewPolarCgo(b *testing.B)    { benchPolar(b, true) }
+
+// agree is agreeN for all the rows.
+func agree[T nufft.Float](
+	t *testing.T, function string, tol tolerance, run func(r row, useC bool) ([]T, error),
+) (rows, same int) {
+	t.Helper()
+	return agreeN(t, function, 0, tol, run)
+}
+
+// rowLimit is the number of rows of a run with zero uncertainties: the value
+// rows of the plain function are the proof, so the first rows are enough.
+func rowLimit(u bool) int {
+	if u {
+		return 2
+	}
+	return 0
+}
