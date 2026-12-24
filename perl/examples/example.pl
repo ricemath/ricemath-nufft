@@ -1,5 +1,8 @@
+package main;
+
 use strict;
 use warnings;
+use Carp                  qw(croak);
 use Math::RiceMath::Nufft qw(polar nudft1_direct nudft2_direct nufft_scratch_len nufft1);
 
 # 1. Polar form of one complex value with its variance.
@@ -33,6 +36,8 @@ eval { nudft1_direct( \@points, [ [ 1.0, 0.0 ] ], 1, \@out ); 1 } or do {
         print 'caught ', $error->kind_name, "\n";
     }
     else {
-        die $error;
+        croak $error;
     }
 };
+
+1;
