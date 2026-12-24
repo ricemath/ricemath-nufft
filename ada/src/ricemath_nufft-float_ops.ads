@@ -1,10 +1,10 @@
---  The float helpers of the Rust trait Float (src/float.rs), over one float type.
+--  The float helpers of the Rust trait Float (src/float.rs).
 
 generic
    type Real is digits <>;
 package Ricemath_Nufft.Float_Ops with
     SPARK_Mode => Off
-    --  Float arithmetic and math functions: the generic type has no SPARK proof.
+    --  Float arithmetic and math functions: no SPARK proof for them.
 is
 
    function Epsilon return Real;

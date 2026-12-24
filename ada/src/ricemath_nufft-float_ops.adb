@@ -2,7 +2,7 @@ with Ada.Numerics.Generic_Elementary_Functions;
 
 package body Ricemath_Nufft.Float_Ops with
     SPARK_Mode => Off
-    --  Float arithmetic and math functions: the generic type has no SPARK proof.
+    --  Float arithmetic and math functions: no SPARK proof for them.
 is
 
    package Fns is new Ada.Numerics.Generic_Elementary_Functions (Real);
