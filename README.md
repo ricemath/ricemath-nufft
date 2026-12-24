@@ -46,6 +46,8 @@ assert_eq!(out[1].re, 2.0);
 
 `capi/` builds a static and a shared C library with a generated header. See `docs/c-api.md`.
 
+A pure Go port of every function is in `go/` (package `nufft`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## Limits
 
 No GPU, no threads, no derivatives with respect to the inputs for optimisers. Each library has its own private FFT: no library of this family depends on another. Lomb-Scargle is in `ricemath-spectral-est`.

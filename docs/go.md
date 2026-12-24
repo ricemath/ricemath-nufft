@@ -134,7 +134,7 @@ fmt.Println(err)
 
 <!-- expected output of go/example_test.go -->
 ```text
-amplitude 5 +- 0.1808800749
+amplitude 5 +- 0.1708800749
 phase 0.927295218 +- 0.0288444102
 is invalid input: true
 name "value", reason "is zero within its uncertainty"
