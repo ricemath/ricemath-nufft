@@ -1,0 +1,22 @@
+nufft1	every ref has read none and there is no full derivation
+nufft2	every ref has read none and there is no full derivation
+nufft1_2d	every ref has read none and there is no full derivation
+nufft2_2d	every ref has read none and there is no full derivation
+nufft1_3d	every ref has read none and there is no full derivation
+nufft2_3d	every ref has read none and there is no full derivation
+nufft3	every ref has read none and there is no full derivation
+Plan1::execute1	every ref has read none and there is no full derivation
+Plan1::execute2	every ref has read none and there is no full derivation
+nufft1_batch	every ref has read none and there is no full derivation
+nufft2_batch	every ref has read none and there is no full derivation
+nufft1_u	same as nufft1, which is not complete
+nufft2_u	same as nufft2, which is not complete
+nufft1_2d_u	same as nufft1_2d, which is not complete
+nufft2_2d_u	same as nufft2_2d, which is not complete
+nufft1_3d_u	same as nufft1_3d, which is not complete
+nufft2_3d_u	same as nufft2_3d, which is not complete
+nufft3_u	same as nufft3, which is not complete
+Plan1::execute1_u	same as Plan1::execute1, which is not complete
+Plan1::execute2_u	same as Plan1::execute2, which is not complete
+nufft1_batch_u	same as nufft1_batch, which is not complete
+nufft2_batch_u	same as nufft2_batch, which is not complete
