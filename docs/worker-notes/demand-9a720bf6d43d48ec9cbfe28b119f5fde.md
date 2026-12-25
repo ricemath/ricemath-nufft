@@ -2,3 +2,4 @@ Plan: fix install text in csharp/README.md, java/README.md, python/README.md, do
 Why: packages are not in registries; source steps must come first and be true.
 docs/python.md does not exist; python steps use python/README.md Tests section.
 No test expects the old text (grep found none).
+- 2026-12-25T15:21:34Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: csharp/README.md, docs/ada.md, docs/worker-notes/demand-9a720bf6d43d48ec9cbfe28b119f5fde.md, java/README.md, python/README.md.
