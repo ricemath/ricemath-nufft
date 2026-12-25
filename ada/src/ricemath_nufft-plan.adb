@@ -28,6 +28,12 @@ is
      Ada.Containers.Generic_Array_Sort (Positive, Keyed, Keyed_Array, Before);
 
    function Cell_Of (X : Real; Len : Natural) return Natural;
+   function Start
+     (P              : in out Plan1;
+      Points         : Nd.Real_Array;
+      N              : Natural;
+      Setup          : Batch_Setup;
+      Scratch_Length : Natural) return Status;
    procedure Rotate_Left (V : in out Nd.Variance_Array; K : Natural);
    function Batch_Len
      (Count, Each, Found : Natural; Name : String) return Status;
@@ -318,6 +324,24 @@ is
    end Shared;
    --  The batch uncertainties must not depend on the vector.
 
+   function Start
+     (P              : in out Plan1;
+      Points         : Nd.Real_Array;
+      N              : Natural;
+      Setup          : Batch_Setup;
+      Scratch_Length : Natural) return Status
+   is
+      Made : constant Status :=
+        New_Plan
+          (P, N, Setup.Eps, Setup.Exponent, Setup.Layout, Scratch_Length);
+   begin
+      if not Made.Ok then
+         return Made;
+      end if;
+      return Set_Points (P, Points);
+   end Start;
+   --  New_Plan, then Set_Points, for a batch.
+
    function Nufft1_Batch
      (Points       : Nd.Real_Array;
       Strengths    : Nd.Complex_Array;
@@ -503,23 +527,10 @@ is
          end if;
          declare
             S4 : constant Status :=
-              New_Plan
-                (P,
-                 N,
-                 Setup.Eps,
-                 Setup.Exponent,
-                 Setup.Layout,
-                 Scratch'Length);
+              Start (P, Points, N, Setup, Scratch'Length);
          begin
             if not S4.Ok then
                return S4;
-            end if;
-         end;
-         declare
-            S5 : constant Status := Set_Points (P, Points);
-         begin
-            if not S5.Ok then
-               return S5;
             end if;
          end;
          for K in 0 .. Setup.Count - 1 loop
