@@ -3,6 +3,7 @@ with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
+with Ricemath_Nufft_Docs_Tests;
 with Ricemath_Nufft_Fixture_Tests;
 with Ricemath_Nufft_Grid_Tests;
 with Ricemath_Nufft_Line_Tests;
@@ -31,6 +32,8 @@ procedure Run_Tests is
         new Ricemath_Nufft_Plan_Tests.Test;
       Seventh : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Targets_Tests.Test;
+      Eighth  : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Ricemath_Nufft_Docs_Tests.Test;
    begin
       Result.Add_Test (Item);
       Result.Add_Test (Second);
@@ -39,6 +42,7 @@ procedure Run_Tests is
       Result.Add_Test (Fifth);
       Result.Add_Test (Sixth);
       Result.Add_Test (Seventh);
+      Result.Add_Test (Eighth);
       return Result;
    end Suite;
 

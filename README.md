@@ -48,6 +48,8 @@ assert_eq!(out[1].re, 2.0);
 
 A pure Go port of every function is in `go/` (package `nufft`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
 
+An Ada 2022 port of every function is in `ada/` (Alire crate `ricemath_nufft`, `Float` and `Long_Float`); see [docs/ada.md](docs/ada.md).
+
 A Perl binding of the C library is in `perl/` (module `Math::RiceMath::Nufft`, FFI::Platypus); see [docs/perl.md](docs/perl.md).
 
 The MATLAB and Octave functions (`ricemath.nufft`, one MEX file over the C library) are in `matlab/`; see [docs/matlab.md](docs/matlab.md).

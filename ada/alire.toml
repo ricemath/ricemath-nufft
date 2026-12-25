@@ -1,7 +1,21 @@
 name = "ricemath_nufft"
-description = "Non-uniform fast Fourier transforms in Ada 2022"
+description = "Fast Fourier transforms for uneven sample points, in Ada 2022"
 version = "0.1.0"
+website = "https://ricemath.com/nufft"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
 licenses = "MIT OR Apache-2.0"
+tags = ["fft", "nufft", "fourier", "math", "numerics", "spectrum"]
+long-description = """
+Ricemath_nufft computes Fourier sums for sample points that are not evenly spaced. A normal FFT needs equal steps. This library does not. You choose the error that you accept, and the library gives the result inside that error.
+
+It handles one, two and three dimensions, and type 1 (points to modes), type 2 (modes to points) and type 3 (points to any frequencies). Each function has a form that also gives the uncertainty of every output from the uncertainty of every input. A plan lets you reuse the points for many vectors.
+
+Errors are values, not exceptions. The library does not allocate: you give the work memory. It works with Float and Long_Float. It is a port of the Rust crate ricemath-nufft.
+
+Main functions: Nufft1, Nufft2, Nufft3, Nufft1_2D, Nufft1_3D, Nudft1_Direct, Polar and the plan functions New_Plan, Set_Points and Execute1.
+
+Page with the full list: https://ricemath.com/nufft
+"""
 project-files = ["ricemath_nufft.gpr"]
-maintainers = ["ricemath"]
-maintainers-logins = ["ricemath"]
