@@ -287,7 +287,8 @@ package body Ricemath_Nufft_Grid_Tests is
       end Replay;
 
       procedure Center is
-         Eps     : constant Real := Eps_Of (1.0E-9);
+         Eps     : constant Real :=
+           Eps_Of (Long_Float'Max (1.0E-9, Replay_Eps));
          Shape   : constant Gr.Shape_Array := [3, 4];
          Points  : constant Gr.Point_Array (1 .. 1, 1 .. 2) :=
            [[Ops.From_F64 (0.1), Ops.From_F64 (-0.4)]];
