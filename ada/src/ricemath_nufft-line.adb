@@ -29,9 +29,12 @@ is
    --  Quadrature nodes of the Fourier integral. They depend only on the
    --  kernel width, so a call computes them once.
 
+   type Index_Array is array (0 .. Max_Width) of Natural;
+   type Weight_Array is array (0 .. Max_Width) of Real;
+
    type Taps is record
-      Index  : array (0 .. Max_Width) of Natural;
-      Weight : array (0 .. Max_Width) of Real;
+      Index  : Index_Array;
+      Weight : Weight_Array;
    end record;
    --  The grid cells and the kernel weights around one point.
 
@@ -48,6 +51,32 @@ is
             Failure : Error;
       end case;
    end record;
+
+   function Geometry
+     (N : Long_Long_Integer; Eps : Real) return Geometry_Result;
+   function Work
+     (Scratch_Length : Natural; N : Long_Long_Integer; Eps : Real)
+      return Geometry_Result;
+   function Output_Len
+     (Found : Natural; Expected : Natural; Name : String) return Status;
+   function Deviations
+     (Std_Dev : Nd.Input_Std_Dev; Samples, Points : Natural) return Status;
+   function Dev_C (List : Nd.Complex_Array; I : Natural) return Ty.Complex;
+   function Dev_R (List : Nd.Real_Array; I : Natural) return Real;
+   function Kernel (Distance : Long_Float; Width : Natural) return Long_Float;
+   function Make_Nodes (Width : Natural) return Nodes;
+   function Response
+     (K : Long_Float; Len : Natural; N : Nodes) return Long_Float;
+   procedure Stencil (X : Real; Len, Width : Natural; Result : out Taps);
+   function Interpolate
+     (X : Real; Grid : Nd.Complex_Array; Width : Natural) return Ty.Complex;
+   function Coefficient
+     (Grid : Nd.Complex_Array; I, Middle : Natural; Table : Nodes)
+      return Ty.Complex;
+   function Squares_Total
+     (Std_Dev : Nd.Input_Std_Dev; N : Natural) return Real;
+   function Moved_Total
+     (Std_Dev : Nd.Input_Std_Dev; Strengths : Nd.Complex_Array) return Real;
 
    function "+" (A, B : Ty.Complex) return Ty.Complex
    is (Re => A.Re + B.Re, Im => A.Im + B.Im);
