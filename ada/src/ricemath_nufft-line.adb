@@ -18,44 +18,13 @@ is
    type Generated_Kind is (Plain, Square_Difference, Moved_Square, Derivative);
    --  How a grid value comes from the inputs.
 
-   type Geometry_Result (Ok : Boolean := True) is record
-      case Ok is
-         when True =>
-            Width : Natural := 0;
-            Grid  : Natural := 0;
-
-         when False =>
-            Failure : Error;
-      end case;
-   end record;
-
-   function Geometry
-     (N : Long_Long_Integer; Eps : Real) return Geometry_Result;
-   function Work
-     (Scratch_Length : Natural; N : Long_Long_Integer; Eps : Real)
-      return Geometry_Result;
-   function Output_Len
-     (Found : Natural; Expected : Natural; Name : String) return Status;
-   function Deviations
-     (Std_Dev : Nd.Input_Std_Dev; Samples, Points : Natural) return Status;
    function Dev_C (List : Nd.Complex_Array; I : Natural) return Ty.Complex;
    function Dev_R (List : Nd.Real_Array; I : Natural) return Real;
    function Kernel (Distance : Long_Float; Width : Natural) return Long_Float;
-   function Interpolate
-     (X : Real; Grid : Nd.Complex_Array; Width : Natural) return Ty.Complex;
-   function Coefficient
-     (Grid : Nd.Complex_Array; I, Middle : Natural; Table : Nodes)
-      return Ty.Complex;
    function Squares_Total
      (Std_Dev : Nd.Input_Std_Dev; N : Natural) return Real;
    function Moved_Total
      (Std_Dev : Nd.Input_Std_Dev; Strengths : Nd.Complex_Array) return Real;
-
-   function Check_Inputs
-     (Points   : Nd.Real_Array;
-      Values   : Nd.Complex_Array;
-      Expected : Natural;
-      Name     : String) return Status;
 
    function Generated
      (Kind    : Generated_Kind;
@@ -429,6 +398,18 @@ is
       Ft.Transform (Grid, Exponent);
    end Mode_Grid;
    --  Fill the grid with deconvolved modes and take its Fourier sum.
+
+   procedure Mode_Plain
+     (Values   : Nd.Complex_Array;
+      Exponent : Sign;
+      Width    : Natural;
+      Grid     : in out Nd.Complex_Array)
+   is
+      None : constant Nd.Input_Std_Dev := (0, 0, [], []);
+   begin
+      Mode_Grid (Values, None, Plain, Exponent, Width, Grid);
+   end Mode_Plain;
+   --  Mode_Grid without uncertainties, for the plans.
 
    function Interpolate
      (X : Real; Grid : Nd.Complex_Array; Width : Natural) return Ty.Complex

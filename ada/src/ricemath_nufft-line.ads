@@ -58,6 +58,60 @@ is
    --  The Width + 1 cells and the kernel weights around the position X on a
    --  periodic grid of Len cells.
 
+   type Geometry_Result (Ok : Boolean := True) is record
+      case Ok is
+         when True =>
+            Width : Natural := 0;
+            Grid  : Natural := 0;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  The kernel width and the grid length, or the error.
+
+   function Geometry
+     (N : Long_Long_Integer; Eps : Real) return Geometry_Result;
+   --  The kernel width and the smallest grid length for N modes.
+
+   function Work
+     (Scratch_Length : Natural; N : Long_Long_Integer; Eps : Real)
+      return Geometry_Result;
+   --  Geometry, and a check that the scratch holds the grid (Length
+   --  "scratch").
+
+   function Output_Len
+     (Found : Natural; Expected : Natural; Name : String) return Status;
+   --  Length Name when Found differs from Expected.
+
+   function Check_Inputs
+     (Points   : Nd.Real_Array;
+      Values   : Nd.Complex_Array;
+      Expected : Natural;
+      Name     : String) return Status;
+   --  Length Name, then Invalid_Input "points", then Invalid_Input Name.
+
+   function Deviations
+     (Std_Dev : Nd.Input_Std_Dev; Samples, Points : Natural) return Status;
+   --  The checks of the uncertainty lists (Length or Invalid_Input
+   --  "std_dev").
+
+   function Interpolate
+     (X : Real; Grid : Nd.Complex_Array; Width : Natural) return Ty.Complex;
+   --  Interpolate the Fourier grid at the position X.
+
+   function Coefficient
+     (Grid : Nd.Complex_Array; I, Middle : Natural; Table : Nodes)
+      return Ty.Complex;
+   --  Deconvolve the Fourier coefficient of mode I.
+
+   procedure Mode_Plain
+     (Values   : Nd.Complex_Array;
+      Exponent : Sign;
+      Width    : Natural;
+      Grid     : in out Nd.Complex_Array);
+   --  Fill Grid with the deconvolved Values and take its Fourier sum.
+
    function Nufft_Scratch_Len (N : Natural; Eps : Real) return Length_Result;
    --  The number of complex scratch items for N rising modes: twice the next
    --  power of two of max (N, kernel width). For Nufft1_U ask for 2 N + 1
