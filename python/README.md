@@ -16,11 +16,28 @@ Points are in radians. Pass `std_dev` or `point_std_dev` to get
 
 ## Install
 
+The package is not on PyPI yet. Until then, build it from the source. You need a copy of this repository and the Rust toolchain.
+
+1. Build the C library:
+
+   ```
+   cargo build --release
+   ```
+
+2. Run Python with `python/` on the module path. The package finds `target/release/libricemath_nufft_capi.so` by itself, or you can set `RICEMATH_NUFFT_LIB` to the file:
+
+   ```
+   cd python
+   RICEMATH_NUFFT_LIB=../target/release/libricemath_nufft_capi.so python3 -c "import pyrmathnufft"
+   ```
+
+When the package is on PyPI, this command installs it:
+
 ```
 pip install pyrmathnufft
 ```
 
-The wheel holds the C library. It needs no other package.
+The wheel then holds the C library. It needs no other package.
 
 ## Example
 

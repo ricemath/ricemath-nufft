@@ -14,13 +14,15 @@ The library has no state and does not allocate. You give the work memory. An err
 
 ## Install
 
-With Alire, add the crate to your project:
+The crate is not in the Alire index yet. The Ada libraries will go into one crate with the name `ricemath`. Until then, use a copy of this repository.
+
+With Alire, make a copy of this repository. Then add the crate of `ada/alire.toml` and point Alire to the `ada` folder of the copy:
 
 ```
-alr with ricemath_nufft
+alr with ricemath_nufft --use=path/to/ricemath-nufft/ada
 ```
 
-From a clone of this repository, add the project file to your own project file:
+Or add the project file to your own project file and build with `gprbuild`:
 
 ```
 with "path/to/ricemath-nufft/ada/ricemath_nufft.gpr";
