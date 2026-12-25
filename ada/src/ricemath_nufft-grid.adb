@@ -430,7 +430,6 @@ is
       Factor : Long_Float;
       Set    : out Tap_Set) is
    begin
-      Set := [others => <>];
       for A in 1 .. G.Dim loop
          Ln.Stencil
            (Ops.From_F64
@@ -662,7 +661,7 @@ is
    is
       None_S : constant Nd.Complex_Array (1 .. 0) := [];
       None_P : constant Point_Array (1 .. 0, 1 .. 1) :=
-        (1 .. 0 => (1 .. 1 => 0.0));
+        [for J in 1 .. 0 => [for A in 1 .. 1 => 0.0]];
    begin
       if Type_One then
          Spread
