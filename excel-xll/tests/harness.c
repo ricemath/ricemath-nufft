@@ -666,8 +666,132 @@ static void check_batch_u(HMODULE xll, const char *name, c_batch_u_fn cfn, bool 
     free(work);
 }
 
+/* ---- Checks of the length and type 3 UDFs ---- */
+
+static void check_lengths(HMODULE xll)
+{
+    XLOPER12 *(*len)(double, double) = (XLOPER12 * (*)(double, double))load_proc(xll, "xll_scratch_len");
+    XLOPER12 *(*glen2)(XLOPER12 *, double) = (XLOPER12 * (*)(XLOPER12 *, double))load_proc(xll, "xll_grid_scratch_len_2d");
+    XLOPER12 *(*glen3)(XLOPER12 *, double) = (XLOPER12 * (*)(XLOPER12 *, double))load_proc(xll, "xll_grid_scratch_len_3d");
+    XLOPER12 cells[3];
+    XLOPER12 shape;
+    const double dims[3] = {4.0, 5.0, 6.0};
+    size_t shape_c[3] = {4U, 5U, 6U};
+    size_t want = 0;
+    if (len == NULL || glen2 == NULL || glen3 == NULL) {
+        return;
+    }
+    check(rm_nufft_scratch_len(16U, 1e-6, &want, NULL) == RM_NUFFT_OK, "len: C call");
+    check(block_equals(len(16.0, 1e-6), 1, 1, (const double[1]){(double)want}), "xll_scratch_len");
+    check(is_error(len(-1.0, 1e-6), xlerrNum), "len: negative count gives #NUM!");
+    make_block(&shape, cells, dims, 1, 2);
+    check(rm_nufft_grid_scratch_len_2d(shape_c, 1e-6, &want, NULL) == RM_NUFFT_OK, "glen2: C call");
+    check(block_equals(glen2(&shape, 1e-6), 1, 1, (const double[1]){(double)want}), "xll_grid_scratch_len_2d");
+    check(is_error(glen3(&shape, 1e-6), xlerrValue), "glen3: two numbers give #VALUE!");
+    make_block(&shape, cells, dims, 1, 3);
+    check(rm_nufft_grid_scratch_len_3d(shape_c, 1e-6, &want, NULL) == RM_NUFFT_OK, "glen3: C call");
+    check(block_equals(glen3(&shape, 1e-6), 1, 1, (const double[1]){(double)want}), "xll_grid_scratch_len_3d");
+}
+
+typedef XLOPER12 *(*fn_len3)(XLOPER12 *, XLOPER12 *, double);
+typedef XLOPER12 *(*fn_t3)(XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double, double);
+typedef XLOPER12 *(*fn_t3_u)(XLOPER12 *, XLOPER12 *, XLOPER12 *, XLOPER12 *, double, double, double, double);
+typedef int32_t (*c_len3_fn)(const double *, size_t, const double *, size_t, double, size_t *, rm_nufft_error *);
+typedef int32_t (*c_t3_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const double *, size_t, int32_t,
+                           double, rm_nufft_complex *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+typedef int32_t (*c_t3_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *, size_t,
+                             const double *, size_t, const double *, size_t, int32_t, double, rm_nufft_complex *,
+                             size_t, rm_nufft_complex_variance *, size_t, rm_nufft_complex *, size_t,
+                             rm_nufft_error *);
+
+static void check_type3(HMODULE xll, size_t dims, c_len3_fn clen, c_t3_fn ct3, c_t3_u_fn ct3u)
+{
+    enum { NP = 4, NT = 3, MAXD = 3 };
+    char name[TEXT_MAX];
+    double pts[NP * MAXD];
+    double tgt[NT * MAXD];
+    double str[NP * 2];
+    double sd[1] = {0.25};
+    double std_p[MAXD] = {0.0, 0.0, 0.0};
+    rm_nufft_complex in[NP];
+    rm_nufft_complex std_s = {0.25, 0.25};
+    rm_nufft_complex out[NT];
+    rm_nufft_complex_variance var[NT];
+    rm_nufft_complex *work;
+    XLOPER12 cp[NP * MAXD];
+    XLOPER12 ct[NT * MAXD];
+    XLOPER12 cs[NP * 2];
+    XLOPER12 cd[1];
+    XLOPER12 p;
+    XLOPER12 t;
+    XLOPER12 v;
+    XLOPER12 d;
+    double expected[NT * 5];
+    size_t scratch = 0;
+    fn_len3 flen;
+    fn_t3 f3;
+    fn_t3_u f3u;
+    const double eps = 1e-6;
+    for (size_t i = 0; i < NP * dims; i++) {
+        pts[i] = 0.3 * (double)i - 1.0;
+    }
+    for (size_t i = 0; i < NT * dims; i++) {
+        tgt[i] = 0.7 * (double)i - 1.5;
+    }
+    for (size_t i = 0; i < NP; i++) {
+        in[i].re = 1.0 + (double)i;
+        in[i].im = 0.5 - (double)i;
+        str[2U * i] = in[i].re;
+        str[(2U * i) + 1U] = in[i].im;
+    }
+    make_block(&p, cp, pts, (int)(NP * dims), 1);
+    make_block(&t, ct, tgt, (int)(NT * dims), 1);
+    make_block(&v, cs, str, NP, 2);
+    make_block(&d, cd, sd, 1, 1);
+    (void)snprintf(name, sizeof name, "xll_nufft3_scratch_len_%ud", (unsigned)dims);
+    flen = (fn_len3)load_proc(xll, name);
+    (void)snprintf(name, sizeof name, "xll_nufft3_%ud", (unsigned)dims);
+    f3 = (fn_t3)load_proc(xll, name);
+    (void)snprintf(name, sizeof name, "xll_nufft3_%ud_u", (unsigned)dims);
+    f3u = (fn_t3_u)load_proc(xll, name);
+    if (flen == NULL || f3 == NULL || f3u == NULL) {
+        return;
+    }
+    check(clen(pts, NP, tgt, NT, eps, &scratch, NULL) == RM_NUFFT_OK, "type3: length C call");
+    check(block_equals(flen(&p, &t, eps), 1, 1, (const double[1]){(double)scratch}), "type3: scratch length");
+    work = calloc(scratch == 0U ? 1U : scratch, sizeof *work);
+    if (work == NULL) {
+        return;
+    }
+    check(ct3(pts, NP, in, NP, tgt, NT, RM_NUFFT_SIGN_PLUS, eps, out, NT, work, scratch, NULL) == RM_NUFFT_OK,
+          "type3: C call");
+    for (size_t i = 0; i < NT; i++) {
+        expected[2U * i] = out[i].re;
+        expected[(2U * i) + 1U] = out[i].im;
+    }
+    check(block_equals(f3(&p, &v, &t, 1.0, eps, (double)NT, (double)scratch), NT, 2, expected), "type3: plain");
+    check(is_error(f3(&p, &v, &t, 1.0, eps, 0.0, (double)scratch), xlerrNum), "type3: zero output gives #NUM!");
+    check(ct3u(pts, NP, in, NP, &std_s, 1U, std_p, 1U, tgt, NT, RM_NUFFT_SIGN_MINUS, eps, out, NT, var, NT, work,
+               scratch, NULL) == RM_NUFFT_OK,
+          "type3_u: C call");
+    for (size_t i = 0; i < NT; i++) {
+        expected[5U * i] = out[i].re;
+        expected[(5U * i) + 1U] = out[i].im;
+        expected[(5U * i) + 2U] = var[i].re;
+        expected[(5U * i) + 3U] = var[i].im;
+        expected[(5U * i) + 4U] = var[i].covariance;
+    }
+    check(block_equals(f3u(&p, &v, &t, &d, -1.0, eps, (double)NT, (double)scratch), NT, 5, expected), "type3: variance");
+    check(is_error(f3u(&p, &v, &t, &d, 0.0, eps, (double)NT, (double)scratch), xlerrNum), "type3_u: sign 0 gives #NUM!");
+    free(work);
+}
+
 static void check_part2(HMODULE xll)
 {
+    check_lengths(xll);
+    check_type3(xll, 1U, rm_nufft_nufft3_scratch_len_1d, rm_nufft_nufft3_1d, rm_nufft_nufft3_1d_u);
+    check_type3(xll, 2U, rm_nufft_nufft3_scratch_len_2d, rm_nufft_nufft3_2d, rm_nufft_nufft3_2d_u);
+    check_type3(xll, 3U, rm_nufft_nufft3_scratch_len_3d, rm_nufft_nufft3_3d, rm_nufft_nufft3_3d_u);
     check_scope();
     check_type2_plain(xll);
     check_line_u(xll, "xll_nufft1_u", rm_nufft_nufft1_u, false);
