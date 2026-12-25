@@ -21,21 +21,39 @@ Each method has a `double` form and a `float` form (single precision).
 You need .NET 10 or later. The assembly `RiceMath.Nufft` calls the C library `ricemath_nufft_capi` with source-generated P/Invoke.
 It uses no other package.
 
-Add the package. It holds the C library for each platform, so you install nothing else:
+Until then, build it from the source. You need a copy of this repository, the Rust toolchain and the .NET SDK.
+
+1. Build the C library:
+
+   ```
+   cargo build --release -p ricemath-nufft-capi
+   ```
+
+2. Build the assembly:
+
+   ```
+   dotnet build csharp/src/RiceMath.Nufft.csproj
+   ```
+
+3. Add it to your project:
+
+   ```
+   dotnet add reference path/to/csharp/src/RiceMath.Nufft.csproj
+   ```
+
+4. Set the environment variable `RICEMATH_NUFFT_LIB` to the C library file, for example `target/release/libricemath_nufft_capi.so` on Linux.
+
+When the package is on NuGet, this command installs it:
 
 ```
 dotnet add package RiceMath.Nufft
 ```
 
+The package holds the C library for each platform, so you install nothing else.
+
 The package has the C library in `runtimes/<rid>/native/` for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`.
 The platform `win-arm64` is not built: the release workflows have no Windows Arm build.
 On `win-arm64` build the C library yourself and set `RICEMATH_NUFFT_LIB`.
-
-You can also add the project to your solution:
-
-```
-dotnet add reference path/to/RiceMath.Nufft.csproj
-```
 
 The loader tries, in this order: the file named by the environment variable `RICEMATH_NUFFT_LIB`,
 the library of the package in `runtimes/<rid>/native/` next to your program (for example `runtimes/linux-x64/native/`),
