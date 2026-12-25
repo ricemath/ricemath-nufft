@@ -1,2 +1,0 @@
-Plan: edit tools/gate.sh gnatcheck step to print findings from gnatcheck.out (file:line:col + rule text), delete stale gnatcheck.out first, fallback prints gnatcheck output and searched path. Update checksum file and CHANGELOG line. Verify with gate.
-Turn ~12: gate.sh edit done, bash -n OK. Stub shell test was denied. No checksum file names gate.sh in repo. gnatcheck not installed here, so gate cannot run. Next: commit, final message.
