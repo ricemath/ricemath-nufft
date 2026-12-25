@@ -151,9 +151,10 @@ package body Ricemath_Nufft_Plan_Tests is
       function Wave (I, N : Natural; Layout : Mode_Order) return Long_Float
       is (case Layout is
             when Rising => Long_Float (I) - Long_Float (N / 2),
-            when FFT => (if I < N - N / 2
-                         then Long_Float (I)
-                         else Long_Float (I) - Long_Float (N)));
+            when FFT    =>
+              (if I < N - N / 2
+               then Long_Float (I)
+               else Long_Float (I) - Long_Float (N)));
       --  The wave number of item I of N modes in Layout.
 
       procedure Flat
@@ -180,7 +181,7 @@ package body Ricemath_Nufft_Plan_Tests is
       begin
          for Layout in Mode_Order loop
             declare
-               P   : Pl.Plan1 (Points'Length);
+               P        : Pl.Plan1 (Points'Length);
                Out_Data : Nd.Complex_Array (1 .. N) := [others => Zero];
             begin
                Assert
@@ -230,7 +231,11 @@ package body Ricemath_Nufft_Plan_Tests is
          end loop;
          Assert
            (Pl.Nufft1_Batch
-              (Pts, Strengths, (Count, Minus, Eps, L), Pts'Length, Output,
+              (Pts,
+               Strengths,
+               (Count, Minus, Eps, L),
+               Pts'Length,
+               Output,
                Scratch)
               .Ok,
             "nufft1_batch");
@@ -271,9 +276,8 @@ package body Ricemath_Nufft_Plan_Tests is
                   Assert
                     (abs (Ops.To_F64 (Single (I).Re - Direct (I).Re))
                      < Prop_Tol
-                     and then
-                       abs (Ops.To_F64 (Single (I).Im - Direct (I).Im))
-                       < Prop_Tol,
+                     and then abs (Ops.To_F64 (Single (I).Im - Direct (I).Im))
+                              < Prop_Tol,
                      "type 1 batch against the direct sum");
                end loop;
             end;
@@ -295,7 +299,8 @@ package body Ricemath_Nufft_Plan_Tests is
       begin
          Assert
            (Pl.Nufft2_Batch
-              (Points, Modes, (Count, Plus, Eps, L), M, Got, Scratch).Ok,
+              (Points, Modes, (Count, Plus, Eps, L), M, Got, Scratch)
+              .Ok,
             "nufft2_batch");
          for K in 0 .. Count - 1 loop
             for J in 1 .. M loop
@@ -307,15 +312,14 @@ package body Ricemath_Nufft_Plan_Tests is
                   for I in 0 .. N - 1 loop
                      declare
                         Phase : constant Long_Float := Wave (I, N, L) * X;
-                        V     : constant Ty.Complex :=
-                          Modes (K * N + I + 1);
+                        V     : constant Ty.Complex := Modes (K * N + I + 1);
                         C     : constant Long_Float := Lf.Cos (Phase);
                         S     : constant Long_Float := Lf.Sin (Phase);
                      begin
-                        Re := Re + Ops.To_F64 (V.Re) * C
-                          - Ops.To_F64 (V.Im) * S;
-                        Im := Im + Ops.To_F64 (V.Re) * S
-                          + Ops.To_F64 (V.Im) * C;
+                        Re :=
+                          Re + Ops.To_F64 (V.Re) * C - Ops.To_F64 (V.Im) * S;
+                        Im :=
+                          Im + Ops.To_F64 (V.Re) * S + Ops.To_F64 (V.Im) * C;
                      end;
                   end loop;
                   Assert
@@ -329,8 +333,8 @@ package body Ricemath_Nufft_Plan_Tests is
       end Check_Type2;
 
       procedure Properties is
-         State : U64 := 7;
-         Sizes : constant array (1 .. 8) of Positive :=
+         State  : U64 := 7;
+         Sizes  : constant array (1 .. 8) of Positive :=
            [1, 2, 3, 7, 8, 15, 16, 33];
          Counts : constant array (1 .. 4) of Natural := [0, 1, 5, 40];
       begin
@@ -366,17 +370,17 @@ package body Ricemath_Nufft_Plan_Tests is
       --  tests/plan.rs property_sizes_batches_and_type2.
 
       procedure Plan_Errors is
-         Eps      : constant Real := Ops.From_F64 (1.0E-4);
-         Ok       : constant Nd.Complex_Array (1 .. 2) :=
+         Eps     : constant Real := Ops.From_F64 (1.0E-4);
+         Ok      : constant Nd.Complex_Array (1 .. 2) :=
            [others => (Re => 1.0, Im => 0.0)];
-         Bad      : constant Nd.Complex_Array (1 .. 1) :=
+         Bad     : constant Nd.Complex_Array (1 .. 1) :=
            [(Re => Special ("inf"), Im => 0.0)];
-         Scratch  : Nd.Complex_Array (1 .. 64) := [others => Zero];
-         Tiny     : Nd.Complex_Array (1 .. 2) := [others => Zero];
-         Output   : Nd.Complex_Array (1 .. 4) := [others => Zero];
-         Two      : Pl.Plan1 (2);
-         One      : Pl.Plan1 (1);
-         Half     : constant Nd.Real_Array (1 .. 1) := [0.5];
+         Scratch : Nd.Complex_Array (1 .. 64) := [others => Zero];
+         Tiny    : Nd.Complex_Array (1 .. 2) := [others => Zero];
+         Output  : Nd.Complex_Array (1 .. 4) := [others => Zero];
+         Two     : Pl.Plan1 (2);
+         One     : Pl.Plan1 (1);
+         Half    : constant Nd.Real_Array (1 .. 1) := [0.5];
       begin
          Assert
            (Named (Pl.New_Plan (Two, 0, Eps, Plus, Rising, 64), "modes"),
@@ -404,8 +408,9 @@ package body Ricemath_Nufft_Plan_Tests is
            (Named (Pl.Execute1 (One, Ok, Output, Scratch), "strengths"),
             "two strengths for one point");
          Assert
-           (Named (Pl.Execute1 (One, Ok (1 .. 1), Output (1 .. 3), Scratch),
-                   "out"),
+           (Named
+              (Pl.Execute1 (One, Ok (1 .. 1), Output (1 .. 3), Scratch),
+               "out"),
             "a short output names out");
          Assert
            (Named (Pl.Execute2 (One, Ok, Output, Scratch), "modes"),
@@ -428,7 +433,11 @@ package body Ricemath_Nufft_Plan_Tests is
          Assert
            (Named
               (Pl.Nufft1_Batch
-                 (Zero_P, Ok (1 .. 1), (0, Plus, Eps, Rising), 1, Output,
+                 (Zero_P,
+                  Ok (1 .. 1),
+                  (0, Plus, Eps, Rising),
+                  1,
+                  Output,
                   Scratch),
                "count"),
             "count 0 names count");
@@ -469,9 +478,8 @@ package body Ricemath_Nufft_Plan_Tests is
                Output   : Nd.Complex_Array (1 .. 9) := [others => Zero];
                Variance : Nd.Variance_Array (1 .. 9) :=
                  [others => Ty.Variance_Zero];
-               Scratch  :
-                 Nd.Complex_Array (1 .. Scratch_For (19, Eps)) :=
-                   [others => Zero];
+               Scratch  : Nd.Complex_Array (1 .. Scratch_For (19, Eps)) :=
+                 [others => Zero];
                Out2     : Nd.Complex_Array (1 .. 3) := [others => Zero];
                Var2     : Nd.Variance_Array (1 .. 3) :=
                  [others => Ty.Variance_Zero];
@@ -480,14 +488,26 @@ package body Ricemath_Nufft_Plan_Tests is
                Assert
                  (Named
                     (Pl.Nufft1_Batch_U
-                       (Points, C, Bad, (1, Plus, Eps, Rising), 3, Output,
-                        Variance, Scratch),
+                       (Points,
+                        C,
+                        Bad,
+                        (1, Plus, Eps, Rising),
+                        3,
+                        Output,
+                        Variance,
+                        Scratch),
                      "std_dev"),
                   "type 1 batch names std_dev");
                Assert
                  (Named
                     (Pl.Nufft2_Batch_U
-                       (Points, C, Bad, (1, Plus, Eps, Rising), 3, Out2, Var2,
+                       (Points,
+                        C,
+                        Bad,
+                        (1, Plus, Eps, Rising),
+                        3,
+                        Out2,
+                        Var2,
                         Big),
                      "std_dev"),
                   "type 2 batch names std_dev");
@@ -529,8 +549,9 @@ package body Ricemath_Nufft_Plan_Tests is
                Direct   : Nd.Complex_Array (1 .. N) := [others => Zero];
                Dv       : Nd.Variance_Array (1 .. N) :=
                  [others => Ty.Variance_Zero];
-               Scratch  : Nd.Complex_Array (1 .. Scratch_For (2 * N + 1, Eps)) :=
-                 [others => Zero];
+               Scratch  :
+                 Nd.Complex_Array (1 .. Scratch_For (2 * N + 1, Eps)) :=
+                   [others => Zero];
                Setup    : constant Pl.Batch_Setup := (Count, Plus, Eps, L);
             begin
                Assert
@@ -543,8 +564,7 @@ package body Ricemath_Nufft_Plan_Tests is
                   "nufft1_batch");
                Assert (Output = Plain, "the values have the same bits");
                Assert
-                 (Nd.Nudft1_Direct_U
-                    (Pts, Str (1 .. M), Std, Plus, Direct, Dv)
+                 (Nd.Nudft1_Direct_U (Pts, Str (1 .. M), Std, Plus, Direct, Dv)
                     .Ok,
                   "direct sum with uncertainties");
                if L = FFT then
@@ -559,14 +579,12 @@ package body Ricemath_Nufft_Plan_Tests is
                for I in 1 .. N loop
                   Assert
                     (abs (Ops.To_F64 (Variance (I).Re - Dv (I).Re)) < Prop_Tol
-                     and then
-                       abs (Ops.To_F64 (Variance (I).Im - Dv (I).Im))
-                       < Prop_Tol
-                     and then
-                       abs
-                         (Ops.To_F64
-                            (Variance (I).Covariance - Dv (I).Covariance))
-                       < Prop_Tol,
+                     and then abs (Ops.To_F64 (Variance (I).Im - Dv (I).Im))
+                              < Prop_Tol
+                     and then abs (Ops.To_F64
+                                     (Variance (I).Covariance
+                                      - Dv (I).Covariance))
+                              < Prop_Tol,
                      "variance against the direct sum");
                end loop;
             end;
@@ -624,8 +642,8 @@ package body Ricemath_Nufft_Plan_Tests is
                      Si : constant Long_Float := Lf.Sin (K * X);
                      Co : constant Long_Float := Lf.Cos (K * X);
                   begin
-                     Re := Re + (Co * 0.1) ** 2 + (Si * 0.2) ** 2;
-                     Im := Im + (Si * 0.1) ** 2 + (Co * 0.2) ** 2;
+                     Re := Re + (Co * 0.1)**2 + (Si * 0.2)**2;
+                     Im := Im + (Si * 0.1)**2 + (Co * 0.2)**2;
                      Cov := Cov + Co * Si * (0.01 - 0.04);
                   end;
                end loop;
