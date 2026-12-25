@@ -1,3 +1,0 @@
-- Plan: make tools/gate.sh gnatcheck step print findings from gnatcheck.out (file:line:col + rule), delete old gnatcheck.out first, fallback prints gnatcheck output and searched path. Mirror aerobasic/conv repair.
-- Read AGENTS.md, PLAN.md, tools/gate.sh first.
-- Found gate.sh step and CHANGELOG line already committed (35c928e, a87a459). Probe run: gnatcheck step printed nufft_gate_probe.adb:3:04 goto statement, exit 1. Removing the probe file was denied; it stays untracked in ada/src. Not committing it. Stopping for the owner.
