@@ -1,0 +1,1 @@
+- plan: port src/grid.rs to ada/src/ricemath_nufft-grid.{ads,adb} using line port as template; tests in ada/tests
