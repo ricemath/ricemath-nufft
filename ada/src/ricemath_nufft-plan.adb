@@ -39,7 +39,7 @@ is
    function Target (Layout : Mode_Order; I, N : Natural) return Natural
    is (case Layout is
          when Rising => I,
-         when FFT => (I + N - N / 2) mod N);
+         when FFT    => (I + N - N / 2) mod N);
    --  The position in a vector in Layout of the Rising item I.
 
    function Cell_Of (X : Real; Len : Natural) return Natural is
@@ -116,7 +116,8 @@ is
       Scratch   : in out Nd.Complex_Array) return Status
    is
       Checked : constant Status :=
-        Ln.Check_Inputs (P.Points (1 .. P.Count), Strengths, P.Count, "strengths");
+        Ln.Check_Inputs
+          (P.Points (1 .. P.Count), Strengths, P.Count, "strengths");
       Lengths : constant Status := Ln.Output_Len (Output'Length, P.N, "out");
       W       : Ln.Geometry_Result;
       T       : Ln.Taps;
@@ -168,7 +169,8 @@ is
    is
       Checked : constant Status :=
         Ln.Check_Inputs (P.Points (1 .. P.Count), Modes, P.N, "modes");
-      Lengths : constant Status := Ln.Output_Len (Output'Length, P.Count, "out");
+      Lengths : constant Status :=
+        Ln.Output_Len (Output'Length, P.Count, "out");
       W       : Ln.Geometry_Result;
    begin
       if not Checked.Ok then
@@ -230,8 +232,14 @@ is
       declare
          Done : constant Status :=
            Ln.Nufft1_U
-             (P.Points (1 .. P.Count), Strengths, Std_Dev, P.Expo, P.Eps,
-              Output, Variance, Scratch);
+             (P.Points (1 .. P.Count),
+              Strengths,
+              Std_Dev,
+              P.Expo,
+              P.Eps,
+              Output,
+              Variance,
+              Scratch);
       begin
          if not Done.Ok then
             return Done;
@@ -242,12 +250,12 @@ is
    end Execute1_U;
 
    function Execute2_U
-     (P         : in out Plan1;
-      Modes     : Nd.Complex_Array;
-      Std_Dev   : Nd.Input_Std_Dev;
-      Output    : in out Nd.Complex_Array;
-      Variance  : in out Nd.Variance_Array;
-      Scratch   : in out Nd.Complex_Array) return Status is
+     (P        : in out Plan1;
+      Modes    : Nd.Complex_Array;
+      Std_Dev  : Nd.Input_Std_Dev;
+      Output   : in out Nd.Complex_Array;
+      Variance : in out Nd.Variance_Array;
+      Scratch  : in out Nd.Complex_Array) return Status is
    begin
       if P.Layout /= Rising then
          return
@@ -258,8 +266,14 @@ is
       declare
          Done : constant Status :=
            Ln.Nufft2_U
-             (P.Points (1 .. P.Count), Modes, Std_Dev, P.Expo, P.Eps, Output,
-              Variance, Scratch);
+             (P.Points (1 .. P.Count),
+              Modes,
+              Std_Dev,
+              P.Expo,
+              P.Eps,
+              Output,
+              Variance,
+              Scratch);
       begin
          if not Done.Ok then
             return Done;
@@ -313,7 +327,8 @@ is
       end if;
       declare
          N  : constant Natural := Output'Length / Setup.Count;
-         S1 : constant Status := Batch_Len (Setup.Count, N, Output'Length, "out");
+         S1 : constant Status :=
+           Batch_Len (Setup.Count, N, Output'Length, "out");
          S2 : constant Status :=
            Batch_Len (Setup.Count, M, Strengths'Length, "strengths");
          P  : Plan1 (Order_Length);
@@ -327,7 +342,12 @@ is
          declare
             S3 : constant Status :=
               New_Plan
-                (P, N, Setup.Eps, Setup.Exponent, Setup.Layout, Scratch'Length);
+                (P,
+                 N,
+                 Setup.Eps,
+                 Setup.Exponent,
+                 Setup.Layout,
+                 Scratch'Length);
          begin
             if not S3.Ok then
                return S3;
@@ -346,7 +366,8 @@ is
                  Execute1
                    (P,
                     Strengths
-                      (Strengths'First + K * M
+                      (Strengths'First
+                       + K * M
                        .. Strengths'First + (K + 1) * M - 1),
                     Output
                       (Output'First + K * N .. Output'First + (K + 1) * N - 1),
@@ -376,8 +397,10 @@ is
       end if;
       declare
          N  : constant Natural := Modes'Length / Setup.Count;
-         S1 : constant Status := Batch_Len (Setup.Count, N, Modes'Length, "modes");
-         S2 : constant Status := Batch_Len (Setup.Count, M, Output'Length, "out");
+         S1 : constant Status :=
+           Batch_Len (Setup.Count, N, Modes'Length, "modes");
+         S2 : constant Status :=
+           Batch_Len (Setup.Count, M, Output'Length, "out");
          P  : Plan1 (Order_Length);
       begin
          if not S1.Ok then
@@ -389,7 +412,12 @@ is
          declare
             S3 : constant Status :=
               New_Plan
-                (P, N, Setup.Eps, Setup.Exponent, Setup.Layout, Scratch'Length);
+                (P,
+                 N,
+                 Setup.Eps,
+                 Setup.Exponent,
+                 Setup.Layout,
+                 Scratch'Length);
          begin
             if not S3.Ok then
                return S3;
@@ -407,7 +435,8 @@ is
                Done : constant Status :=
                  Execute2
                    (P,
-                    Modes (Modes'First + K * N .. Modes'First + (K + 1) * N - 1),
+                    Modes
+                      (Modes'First + K * N .. Modes'First + (K + 1) * N - 1),
                     Output
                       (Output'First + K * M .. Output'First + (K + 1) * M - 1),
                     Scratch);
@@ -449,10 +478,12 @@ is
       end if;
       declare
          N  : constant Natural := Output'Length / Setup.Count;
-         S1 : constant Status := Batch_Len (Setup.Count, N, Output'Length, "out");
+         S1 : constant Status :=
+           Batch_Len (Setup.Count, N, Output'Length, "out");
          S2 : constant Status :=
            Batch_Len (Setup.Count, M, Strengths'Length, "strengths");
-         S3 : constant Status := Ln.Output_Len (Variance'Length, N, "variance");
+         S3 : constant Status :=
+           Ln.Output_Len (Variance'Length, N, "variance");
          P  : Plan1 (Order_Length);
       begin
          if not S1.Ok then
@@ -467,7 +498,12 @@ is
          declare
             S4 : constant Status :=
               New_Plan
-                (P, N, Setup.Eps, Setup.Exponent, Setup.Layout, Scratch'Length);
+                (P,
+                 N,
+                 Setup.Eps,
+                 Setup.Exponent,
+                 Setup.Layout,
+                 Scratch'Length);
          begin
             if not S4.Ok then
                return S4;
@@ -484,7 +520,9 @@ is
             declare
                Part : constant Nd.Complex_Array :=
                  Strengths
-                   (Strengths'First + K * M .. Strengths'First + (K + 1) * M - 1);
+                   (Strengths'First
+                    + K * M
+                    .. Strengths'First + (K + 1) * M - 1);
                Slot : Nd.Complex_Array renames
                  Output
                    (Output'First + K * N .. Output'First + (K + 1) * N - 1);
@@ -523,8 +561,10 @@ is
       end if;
       declare
          N  : constant Natural := Modes'Length / Setup.Count;
-         S1 : constant Status := Batch_Len (Setup.Count, N, Modes'Length, "modes");
-         S2 : constant Status := Batch_Len (Setup.Count, M, Output'Length, "out");
+         S1 : constant Status :=
+           Batch_Len (Setup.Count, N, Modes'Length, "modes");
+         S2 : constant Status :=
+           Batch_Len (Setup.Count, M, Output'Length, "out");
          P  : Plan1 (Order_Length);
       begin
          if not S1.Ok then

@@ -18,7 +18,6 @@ is
    type Generated_Kind is (Plain, Square_Difference, Moved_Square, Derivative);
    --  How a grid value comes from the inputs.
 
-
    function Dev_C (List : Nd.Complex_Array; I : Natural) return Ty.Complex;
    function Dev_R (List : Nd.Real_Array; I : Natural) return Real;
    function Kernel (Distance : Long_Float; Width : Natural) return Long_Float;

@@ -48,7 +48,8 @@ is
    --  range, Length "scratch" when Scratch_Length is shorter than
    --  Line.Nufft_Scratch_Len (N, Eps).
 
-   function Set_Points (P : in out Plan1; Points : Nd.Real_Array) return Status;
+   function Set_Points
+     (P : in out Plan1; Points : Nd.Real_Array) return Status;
    --  Give a plan its points and sort them into grid cells one time (a
    --  stable sort on the cell of each point).
    --  Units: Points are angles in radians, with period 2 pi.
@@ -93,12 +94,12 @@ is
    --  Errors: Length "out" first, then those of Line.Nufft1_U.
 
    function Execute2_U
-     (P         : in out Plan1;
-      Modes     : Nd.Complex_Array;
-      Std_Dev   : Nd.Input_Std_Dev;
-      Output    : in out Nd.Complex_Array;
-      Variance  : in out Nd.Variance_Array;
-      Scratch   : in out Nd.Complex_Array) return Status;
+     (P        : in out Plan1;
+      Modes    : Nd.Complex_Array;
+      Std_Dev  : Nd.Input_Std_Dev;
+      Output   : in out Nd.Complex_Array;
+      Variance : in out Nd.Variance_Array;
+      Scratch  : in out Nd.Complex_Array) return Status;
    --  Execute2 plus the uncertainty of each output; Rising order only.
    --  Units: the variances have the square of the unit of the modes.
    --  Errors: Invalid_Input "mode_order" for FFT order, then those of
