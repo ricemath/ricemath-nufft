@@ -27,7 +27,11 @@ package body Ricemath_Nufft_Example is
    Eps          : constant Long_Float := 1.0E-9;
    Points       : constant Nd.Real_Array := [0.1, 0.9, 1.7, 2.5, 3.3, 4.1];
    Strengths    : constant Nd.Complex_Array :=
-     [(1.0, 0.0), (0.5, 0.5), (0.0, 1.0), (-0.5, 0.5), (-1.0, 0.0),
+     [(1.0, 0.0),
+      (0.5, 0.5),
+      (0.0, 1.0),
+      (-0.5, 0.5),
+      (-1.0, 0.0),
       (0.5, -0.5)];
    Modes        : constant Nd.Complex_Array :=
      [for I in 1 .. 8 => (Long_Float (I), 0.0)];
@@ -115,8 +119,7 @@ package body Ricemath_Nufft_Example is
       Report (Nd.Nudft1_Direct (Points, Strengths, Plus, Output));
       Show (Output (1));
       Report
-        (Nd.Nudft1_Direct_U
-           (Points, Strengths, Std, Plus, Output, Variance));
+        (Nd.Nudft1_Direct_U (Points, Strengths, Std, Plus, Output, Variance));
       Show_Variance (Variance (1));
       declare
          Result : constant Un.Polar_Result :=
@@ -158,8 +161,15 @@ package body Ricemath_Nufft_Example is
       Show (Output_16 (1));
       Report
         (Gr.Nufft1_2D_U
-           (Points_2D, Strengths_4, [4, 4], Grid_Std_2D, Plus, Eps,
-            Output_16, Variance_16, Scratch));
+           (Points_2D,
+            Strengths_4,
+            [4, 4],
+            Grid_Std_2D,
+            Plus,
+            Eps,
+            Output_16,
+            Variance_16,
+            Scratch));
       Show_Variance (Variance_16 (1));
       Report
         (Gr.Nufft2_2D
@@ -167,8 +177,15 @@ package body Ricemath_Nufft_Example is
       Show (Output_4 (1));
       Report
         (Gr.Nufft2_2D_U
-           (Points_2D, Modes_16, [4, 4], Grid_Std_2D, Plus, Eps, Output_4,
-            Variance_4, Scratch));
+           (Points_2D,
+            Modes_16,
+            [4, 4],
+            Grid_Std_2D,
+            Plus,
+            Eps,
+            Output_4,
+            Variance_4,
+            Scratch));
       Show_Variance (Variance_4 (1));
    end Grid_2D_Sums;
 
@@ -176,13 +193,19 @@ package body Ricemath_Nufft_Example is
    begin
       Report
         (Gr.Nufft1_3D
-           (Points_3D, Strengths_4, [4, 2, 2], Plus, Eps, Output_16,
-            Scratch));
+           (Points_3D, Strengths_4, [4, 2, 2], Plus, Eps, Output_16, Scratch));
       Show (Output_16 (1));
       Report
         (Gr.Nufft1_3D_U
-           (Points_3D, Strengths_4, [4, 2, 2], Grid_Std_3D, Plus, Eps,
-            Output_16, Variance_16, Scratch));
+           (Points_3D,
+            Strengths_4,
+            [4, 2, 2],
+            Grid_Std_3D,
+            Plus,
+            Eps,
+            Output_16,
+            Variance_16,
+            Scratch));
       Show_Variance (Variance_16 (1));
       Report
         (Gr.Nufft2_3D
@@ -190,8 +213,15 @@ package body Ricemath_Nufft_Example is
       Show (Output_4 (1));
       Report
         (Gr.Nufft2_3D_U
-           (Points_3D, Modes_16, [4, 2, 2], Grid_Std_3D, Plus, Eps,
-            Output_4, Variance_4, Scratch));
+           (Points_3D,
+            Modes_16,
+            [4, 2, 2],
+            Grid_Std_3D,
+            Plus,
+            Eps,
+            Output_4,
+            Variance_4,
+            Scratch));
       Show_Variance (Variance_4 (1));
    end Grid_3D_Sums;
 
@@ -202,13 +232,19 @@ package body Ricemath_Nufft_Example is
            (Tg.Nufft3_Scratch_Len (Points_2D, Targets_2D, Eps).Value));
       Report
         (Tg.Nufft3
-           (Points_2D, Strengths_4, Targets_2D, Plus, Eps, Output_3,
-            Scratch));
+           (Points_2D, Strengths_4, Targets_2D, Plus, Eps, Output_3, Scratch));
       Show (Output_3 (1));
       Report
         (Tg.Nufft3_U
-           (Points_2D, Strengths_4, Targets_2D, Grid_Std_2D, Plus, Eps,
-            Output_3, Variance_3, Scratch));
+           (Points_2D,
+            Strengths_4,
+            Targets_2D,
+            Grid_Std_2D,
+            Plus,
+            Eps,
+            Output_3,
+            Variance_3,
+            Scratch));
       Put (Variance_3 (1).Re);
       New_Line;
    end Target_Sums;
@@ -224,8 +260,7 @@ package body Ricemath_Nufft_Example is
       Show (Output_6 (1));
       Report (Pl.Execute1_U (P, Strengths, Std, Output, Variance, Scratch));
       Show_Variance (Variance (1));
-      Report
-        (Pl.Execute2_U (P, Modes, Std, Output_6, Variance_6, Scratch));
+      Report (Pl.Execute2_U (P, Modes, Std, Output_6, Variance_6, Scratch));
       Show_Variance (Variance_6 (1));
    end Plans;
 
@@ -233,20 +268,31 @@ package body Ricemath_Nufft_Example is
       Setup : constant Pl.Batch_Setup := (2, Plus, Eps, Rising);
    begin
       Report
-        (Pl.Nufft1_Batch
-           (Points, Strengths_12, Setup, 6, Output_16, Scratch));
+        (Pl.Nufft1_Batch (Points, Strengths_12, Setup, 6, Output_16, Scratch));
       Show (Output_16 (9));
       Report
         (Pl.Nufft2_Batch (Points, Modes_16, Setup, 6, Output_12, Scratch));
       Show (Output_12 (7));
       Report
         (Pl.Nufft1_Batch_U
-           (Points, Strengths_12, Std_Zero, Setup, 6, Output_16, Variance,
+           (Points,
+            Strengths_12,
+            Std_Zero,
+            Setup,
+            6,
+            Output_16,
+            Variance,
             Scratch));
       Show_Variance (Variance (1));
       Report
         (Pl.Nufft2_Batch_U
-           (Points, Modes_16, Std_Zero, Setup, 6, Output_12, Variance_6,
+           (Points,
+            Modes_16,
+            Std_Zero,
+            Setup,
+            6,
+            Output_12,
+            Variance_6,
             Scratch));
       Show_Variance (Variance_6 (1));
    end Batches;

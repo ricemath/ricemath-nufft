@@ -58,8 +58,8 @@ package body Ricemath_Nufft_Docs_Tests is
    function Image (Value : Natural) return String
    is (Trim (Natural'Image (Value)));
 
-   function Contains (Lines : Line_Vectors.Vector; Text : String) return Boolean
-   is
+   function Contains
+     (Lines : Line_Vectors.Vector; Text : String) return Boolean is
    begin
       for Line of Lines loop
          if Ada.Strings.Fixed.Index (Line, Text) > 0 then
@@ -90,8 +90,7 @@ package body Ricemath_Nufft_Docs_Tests is
                end if;
             end loop;
             Assert
-              (Found,
-               "docs/ada.md section " & Name & " has no " & Label.all);
+              (Found, "docs/ada.md section " & Name & " has no " & Label.all);
          end;
       end loop;
    end Check_Section;
@@ -206,8 +205,7 @@ package body Ricemath_Nufft_Docs_Tests is
       Assert
         (Value ("description")'Length - 2 <= 72,
          "alire.toml description is longer than 72 characters");
-      Assert
-        (Value ("authors") = "[""Kevin J. Rice""]", "alire.toml authors");
+      Assert (Value ("authors") = "[""Kevin J. Rice""]", "alire.toml authors");
       Assert
         (Value ("maintainers") = "[""Kevin J. Rice <info@ricemath.com>""]",
          "alire.toml maintainers");
@@ -258,8 +256,7 @@ package body Ricemath_Nufft_Docs_Tests is
       return Result;
    end Output_Of_Example;
 
-   procedure Check_Example_Output
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   procedure Check_Example_Output (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (T);
       Doc      : constant Line_Vectors.Vector := Read (Doc_Path);
@@ -292,7 +289,9 @@ package body Ricemath_Nufft_Docs_Tests is
       end loop;
       Assert
         (Position = Natural (Printed.Length),
-         "docs/ada.md shows " & Image (Position) & " output lines, the example prints "
+         "docs/ada.md shows "
+         & Image (Position)
+         & " output lines, the example prints "
          & Image (Natural (Printed.Length)));
    end Check_Example_Output;
 
@@ -350,7 +349,8 @@ package body Ricemath_Nufft_Docs_Tests is
          end if;
          I := I + 1;
       end loop;
-      Assert (Blocks >= 30, "docs/ada.md has too few code blocks of the example");
+      Assert
+        (Blocks >= 30, "docs/ada.md has too few code blocks of the example");
    end Check_Example_Code;
 
    procedure Check_Readme (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -370,13 +370,10 @@ package body Ricemath_Nufft_Docs_Tests is
       Register_Routine
         (T, Check_Alire'Access, "alire.toml has every index field");
       Register_Routine
-        (T,
-         Check_Example_Output'Access,
-         "Example output equals docs/ada.md");
+        (T, Check_Example_Output'Access, "Example output equals docs/ada.md");
       Register_Routine
         (T, Check_Example_Code'Access, "Example code equals docs/ada.md");
-      Register_Routine
-        (T, Check_Readme'Access, "README.md names docs/ada.md");
+      Register_Routine (T, Check_Readme'Access, "README.md names docs/ada.md");
    end Register_Tests;
 
    overriding

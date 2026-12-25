@@ -8,7 +8,8 @@ package Ricemath_Nufft_Docs_Tests is
    --  Each public function has a section in docs/ada.md.
    procedure Check_Alire (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  ada/alire.toml has every field that the Alire index shows.
-   procedure Check_Example_Output (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Check_Example_Output
+     (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  The output of the example equals the output blocks of docs/ada.md.
    procedure Check_Example_Code (T : in out AUnit.Test_Cases.Test_Case'Class);
    --  The code blocks of docs/ada.md are lines of the example.
