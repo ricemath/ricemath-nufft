@@ -74,8 +74,7 @@ package body Ricemath_Nufft_Targets_Tests is
       function Special (Text : String) return Real;
       function Named (Item : Status; Name : String) return Boolean;
       function Named (Item : Ln.Length_Result; Name : String) return Boolean;
-      function Matrix
-        (Text : String; D : Positive) return Gr.Point_Array;
+      function Matrix (Text : String; D : Positive) return Gr.Point_Array;
       function Complexes (Text : String) return Nd.Complex_Array;
       procedure Replay_One (R : Row; D : Positive);
       procedure Property
@@ -224,14 +223,20 @@ package body Ricemath_Nufft_Targets_Tests is
             C.Im := Ops.From_F64 (Random (Seed));
          end loop;
          declare
-            Scratch : Nd.Complex_Array
-              (1 .. Scratch_For (Points, Targets, Eps)) := [others => Zero];
+            Scratch :
+              Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
+                [others => Zero];
             Output  : Nd.Complex_Array (1 .. Target_Count);
          begin
             for Exponent in Sign loop
                Assert
                  (Tg.Nufft3
-                    (Points, Strengths, Targets, Exponent, Eps, Output,
+                    (Points,
+                     Strengths,
+                     Targets,
+                     Exponent,
+                     Eps,
+                     Output,
                      Scratch)
                     .Ok,
                   "nufft3");
@@ -271,9 +276,9 @@ package body Ricemath_Nufft_Targets_Tests is
                         end loop;
                         Error :=
                           Error
-                          + (Ops.To_F64 (Output (K).Re) - Re) ** 2
-                          + (Ops.To_F64 (Output (K).Im) - Im) ** 2;
-                        Norm := Norm + Re ** 2 + Im ** 2;
+                          + (Ops.To_F64 (Output (K).Re) - Re)**2
+                          + (Ops.To_F64 (Output (K).Im) - Im)**2;
+                        Norm := Norm + Re**2 + Im**2;
                      end;
                   end loop;
                   Assert
@@ -312,8 +317,9 @@ package body Ricemath_Nufft_Targets_Tests is
             end loop;
          end loop;
          declare
-            Scratch  : Nd.Complex_Array
-              (1 .. Scratch_For (Points, Targets, Eps)) := [others => Zero];
+            Scratch  :
+              Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
+                [others => Zero];
             Output   : Nd.Complex_Array (1 .. Target_Count) :=
               [others => Zero];
             Plain    : Nd.Complex_Array (1 .. Target_Count) :=
@@ -325,14 +331,20 @@ package body Ricemath_Nufft_Targets_Tests is
                exit when D = 3 and then Exponent = Plus;
                Assert
                  (Tg.Nufft3
-                    (Points, Strengths, Targets, Exponent, Eps, Plain,
-                     Scratch)
+                    (Points, Strengths, Targets, Exponent, Eps, Plain, Scratch)
                     .Ok,
                   "nufft3");
                Assert
                  (Tg.Nufft3_U
-                    (Points, Strengths, Targets, Std, Exponent, Eps, Output,
-                     Variance, Scratch)
+                    (Points,
+                     Strengths,
+                     Targets,
+                     Std,
+                     Exponent,
+                     Eps,
+                     Output,
+                     Variance,
+                     Scratch)
                     .Ok,
                   "nufft3_u");
                Assert (Output = Plain, "the values have the same bits");
@@ -358,17 +370,20 @@ package body Ricemath_Nufft_Targets_Tests is
                                 (if Exponent = Plus
                                  then Lf.Sin (Angle)
                                  else -Lf.Sin (Angle));
-                              Sigma : constant Ty.Complex :=
-                                Std.Strengths (J);
+                              Sigma : constant Ty.Complex := Std.Strengths (J);
                               A2    : constant Long_Float :=
-                                Ops.To_F64 (Sigma.Re) ** 2;
+                                Ops.To_F64 (Sigma.Re)**2;
                               B2    : constant Long_Float :=
-                                Ops.To_F64 (Sigma.Im) ** 2;
+                                Ops.To_F64 (Sigma.Im)**2;
                               C     : constant Ty.Complex := Strengths (J);
                               Cr    : constant Long_Float :=
-                                Ops.To_F64 (C.Re) * Co - Ops.To_F64 (C.Im) * Si;
+                                Ops.To_F64 (C.Re)
+                                * Co
+                                - Ops.To_F64 (C.Im) * Si;
                               Ci    : constant Long_Float :=
-                                Ops.To_F64 (C.Re) * Si + Ops.To_F64 (C.Im) * Co;
+                                Ops.To_F64 (C.Re)
+                                * Si
+                                + Ops.To_F64 (C.Im) * Co;
                            begin
                               Re := Re + Co * Co * A2 + Si * Si * B2;
                               Im := Im + Si * Si * A2 + Co * Co * B2;
@@ -378,7 +393,7 @@ package body Ricemath_Nufft_Targets_Tests is
                                     Scale : constant Long_Float :=
                                       (Ops.To_F64 (Targets (K, A))
                                        * Ops.To_F64 (Std.Points (J, A)))
-                                      ** 2;
+                                      **2;
                                  begin
                                     Re := Re + Ci * Ci * Scale;
                                     Im := Im + Cr * Cr * Scale;
@@ -396,9 +411,9 @@ package body Ricemath_Nufft_Targets_Tests is
                         Assert
                           (Close (Ops.To_F64 (Variance (K).Re), Re)
                            and then Close (Ops.To_F64 (Variance (K).Im), Im)
-                           and then
-                             Close
-                               (Ops.To_F64 (Variance (K).Covariance), Cov),
+                           and then Close
+                                      (Ops.To_F64 (Variance (K).Covariance),
+                                       Cov),
                            "variance against the defining sums");
                      end;
                   end;
@@ -415,8 +430,9 @@ package body Ricemath_Nufft_Targets_Tests is
          Targets  : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.3]];
          Strength : constant Nd.Complex_Array (1 .. 1) :=
            [(Re => 1.0, Im => 2.0)];
-         Scratch  : Nd.Complex_Array
-           (1 .. Scratch_For (Points, Targets, Eps)) := [others => Zero];
+         Scratch  :
+           Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
+             [others => Zero];
          Sentinel : constant Ty.Complex := (Re => 23.0, Im => 17.0);
          Output   : Nd.Complex_Array (1 .. 1) := [others => Sentinel];
          None     : Nd.Complex_Array (1 .. 0);
@@ -431,7 +447,8 @@ package body Ricemath_Nufft_Targets_Tests is
       begin
          Assert
            (Named
-              (Tg.Nufft3 (Points, Strength, Targets, Plus, Eps, Empty, Scratch),
+              (Tg.Nufft3
+                 (Points, Strength, Targets, Plus, Eps, Empty, Scratch),
                "out"),
             "an empty output names out");
          Assert
@@ -445,10 +462,11 @@ package body Ricemath_Nufft_Targets_Tests is
          for Which in 1 .. 3 loop
             declare
                Bad : constant Real :=
-                 Special (case Which is
-                            when 1 => "nan",
-                            when 2 => "inf",
-                            when others => "-inf");
+                 Special
+                   (case Which is
+                      when 1      => "nan",
+                      when 2      => "inf",
+                      when others => "-inf");
             begin
                Assert
                  (Named (Call ([[Bad]], Strength, Targets, Eps), "points"),
@@ -463,11 +481,16 @@ package body Ricemath_Nufft_Targets_Tests is
                   "a bad target names targets");
             end;
          end loop;
-         for Value of
-           [0.0, -1.0, 0.2, 1.0E-13, Long_Float'Last / 0.0, 2.0 ** 1000]
-         loop
+         for Which in 1 .. 6 loop
             declare
-               E : constant Real := Ops.From_F64 (Value);
+               E : constant Real :=
+                 (case Which is
+                    when 1      => Ops.From_F64 (0.0),
+                    when 2      => Ops.From_F64 (-1.0),
+                    when 3      => Ops.From_F64 (0.2),
+                    when 4      => Ops.From_F64 (1.0E-13),
+                    when 5      => Special ("nan"),
+                    when others => Special ("inf"));
             begin
                Assert
                  (Named (Call (Points, Strength, Targets, E), "eps"),
@@ -501,8 +524,9 @@ package body Ricemath_Nufft_Targets_Tests is
          Points    : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.3]];
          Strengths : constant Nd.Complex_Array (1 .. 1) :=
            [(Re => 1.0, Im => 2.0)];
-         Scratch   : Nd.Complex_Array
-           (1 .. Scratch_For (Points, Points, Eps)) := [others => Zero];
+         Scratch   :
+           Nd.Complex_Array (1 .. Scratch_For (Points, Points, Eps)) :=
+             [others => Zero];
          Marker    : constant Ty.Complex := (Re => 3.0, Im => 4.0);
          Output    : Nd.Complex_Array (1 .. 1) := [others => Marker];
          Variance  : Nd.Variance_Array (1 .. 1) :=
@@ -512,7 +536,14 @@ package body Ricemath_Nufft_Targets_Tests is
 
          function Call (Std : Gr.Grid_Std_Dev) return Status
          is (Tg.Nufft3_U
-               (Points, Strengths, Points, Std, Plus, Eps, Output, Variance,
+               (Points,
+                Strengths,
+                Points,
+                Std,
+                Plus,
+                Eps,
+                Output,
+                Variance,
                 Scratch));
 
          function One (S : Ty.Complex; P : Real) return Gr.Grid_Std_Dev
@@ -526,9 +557,9 @@ package body Ricemath_Nufft_Targets_Tests is
             declare
                Bad : constant Real :=
                  (case Which is
-                    when 1 => Ops.From_F64 (-0.1),
-                    when 2 => Special ("nan"),
-                    when 3 => Special ("inf"),
+                    when 1      => Ops.From_F64 (-0.1),
+                    when 2      => Special ("nan"),
+                    when 3      => Special ("inf"),
                     when others => Special ("-inf"));
             begin
                Assert
@@ -575,8 +606,15 @@ package body Ricemath_Nufft_Targets_Tests is
          Assert
            (Named
               (Tg.Nufft3_U
-                 (Points, Strengths, Points, One (Zero, 0.0), Plus, Eps,
-                  Output, Nothing, Scratch),
+                 (Points,
+                  Strengths,
+                  Points,
+                  One (Zero, 0.0),
+                  Plus,
+                  Eps,
+                  Output,
+                  Nothing,
+                  Scratch),
                "variance"),
             "a short variance names variance");
          Assert (Output (1) = Marker, "the output is unchanged");
@@ -591,21 +629,21 @@ package body Ricemath_Nufft_Targets_Tests is
             declare
                M       : constant Natural :=
                  (case Which is
-                    when 1 | 3 => 0,
+                    when 1 | 3  => 0,
                     when others => 67);
                T       : constant Natural :=
                  (case Which is
-                    when 2 | 3 => 0,
+                    when 2 | 3  => 0,
                     when others => 65);
                Value   : constant Long_Float :=
                  (case Which is
-                    when 4 => 7.0,
-                    when 5 => 1.0E-200,
+                    when 4      => 7.0,
+                    when 5      => 1.0E-200,
                     when others => 0.0);
                Other   : constant Long_Float :=
                  (case Which is
-                    when 4 => 3.0,
-                    when 5 => 1.0E-200,
+                    when 4      => 3.0,
+                    when 5      => 1.0E-200,
                     when others => 0.0);
                Points  : constant Gr.Point_Array (1 .. M, 1 .. 1) :=
                  [others => [others => Ops.From_F64 (Value)]];
@@ -615,8 +653,8 @@ package body Ricemath_Nufft_Targets_Tests is
                  [others =>
                     (Re => Ops.From_F64 (0.2), Im => Ops.From_F64 (-0.1))];
                Output  : Nd.Complex_Array (1 .. T) := [others => Zero];
-               Scratch : Nd.Complex_Array
-                 (1 .. Scratch_For (Points, Targets, Eps)) :=
+               Scratch :
+                 Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
                    [others => Zero];
             begin
                Assert
@@ -634,9 +672,17 @@ package body Ricemath_Nufft_Targets_Tests is
       begin
          for D in 1 .. 3 loop
             if Many_Eps then
-               for E of [0.1, 1.0E-6, 1.0E-12] loop
+               for K in 1 .. 3 loop
                   if D < 3 then
-                     Property (D, 67, 65, (if D = 1 then 10.0 else 1.0), E);
+                     Property
+                       (D,
+                        67,
+                        65,
+                        (if D = 1 then 10.0 else 1.0),
+                        (case K is
+                           when 1      => 0.1,
+                           when 2      => 1.0E-6,
+                           when others => 1.0E-12));
                   end if;
                end loop;
                if D = 3 then
