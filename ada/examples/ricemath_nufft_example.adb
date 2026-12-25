@@ -82,6 +82,39 @@ package body Ricemath_Nufft_Example is
    Output_3     : Nd.Complex_Array (1 .. 3);
    Variance_3   : Nd.Variance_Array (1 .. 3);
 
+   procedure Show (Item : Ty.Complex);
+   --  Print the real and the imaginary part.
+
+   procedure Show_Variance (Item : Ty.Complex_Variance);
+   --  Print the two variances and the covariance.
+
+   procedure Report (Item : Status);
+   --  Print the text of an error; print nothing for a success.
+
+   procedure Quick_Start;
+   --  The first call and the error case.
+
+   procedure Direct_Sums;
+   --  The direct sum, Polar and Message.
+
+   procedure Line_Sums;
+   --  The one-dimensional fast sums.
+
+   procedure Grid_2D_Sums;
+   --  The two-dimensional fast sums.
+
+   procedure Grid_3D_Sums;
+   --  The three-dimensional fast sums.
+
+   procedure Target_Sums;
+   --  The sums of type 3.
+
+   procedure Plans;
+   --  A plan, set up and executed.
+
+   procedure Batches;
+   --  Many vectors with the same points.
+
    procedure Show (Item : Ty.Complex) is
    begin
       Put (Item.Re);
