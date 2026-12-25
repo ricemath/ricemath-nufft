@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that each language folder has each function of the C header.
 
 Standard library only. Run from anywhere: python3 -I tools/check_language_functions.py [--self-test]
@@ -62,7 +61,7 @@ def header_functions(root: pathlib.Path) -> list[str]:
     names: list[str] = []
     inc = root / "capi" / "include"
     for header in sorted(inc.glob("*.h")):
-        text = re.sub(r"/\*.*?\*/", "", header.read_text(encoding="utf-8"), flags=re.S)
+        text = re.sub(r"/\*.*?\*/", "", header.read_text(encoding="utf-8"), flags=re.DOTALL)
         for m in re.finditer(r"\b(" + HEADER_PREFIX + r"[a-z0-9_]+)\s*\(", text):
             if m.group(1) not in names:
                 names.append(m.group(1))
@@ -109,12 +108,12 @@ def identifiers(root: pathlib.Path, lang: str) -> set[str]:
 
 def spellings(func: str) -> set[str]:
     """All normalized spellings of one header function in a language source."""
-    base = func[len(HEADER_PREFIX):] if func.startswith(HEADER_PREFIX) else func
+    base = func.removeprefix(HEADER_PREFIX)
     tokens = base.split("_")
     variants: list[list[str]] = [[]]
     for i, tok in enumerate(tokens):
         spell = ENDING_SPELLINGS.get(tok) if i >= 1 else None
-        options = spell if spell else [tok]
+        options = spell or [tok]
         if tok in ("f32", "u") or spell:
             options = list(options) + [""]  # a language can fold the ending into a type or overload
         variants = [v + [o] for v in variants for o in options]
@@ -197,7 +196,7 @@ def missing_for(root: pathlib.Path, lang: str, funcs: list[str]) -> list[str]:
     return [f for f in funcs if f[len(HEADER_PREFIX):] not in NOT_USER_CALLED and not is_exact(f, ids, lang)]
 
 
-BAD_REASON = re.compile(r"not\s+written\s+yet|todo|tbd|later|missing|not\s+done|wip", re.I)
+BAD_REASON = re.compile(r"not\s+written\s+yet|todo|tbd|later|missing|not\s+done|wip", re.IGNORECASE)
 
 
 def read_exceptions(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
