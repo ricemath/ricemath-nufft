@@ -7,6 +7,7 @@ with Ricemath_Nufft_Fixture_Tests;
 with Ricemath_Nufft_Grid_Tests;
 with Ricemath_Nufft_Line_Tests;
 with Ricemath_Nufft_Nudft_Tests;
+with Ricemath_Nufft_Plan_Tests;
 with Ricemath_Nufft_Tests;
 
 procedure Run_Tests is
@@ -25,12 +26,15 @@ procedure Run_Tests is
         new Ricemath_Nufft_Line_Tests.Test;
       Fifth  : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Grid_Tests.Test;
+      Sixth  : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Ricemath_Nufft_Plan_Tests.Test;
    begin
       Result.Add_Test (Item);
       Result.Add_Test (Second);
       Result.Add_Test (Third);
       Result.Add_Test (Fourth);
       Result.Add_Test (Fifth);
+      Result.Add_Test (Sixth);
       return Result;
    end Suite;
 
