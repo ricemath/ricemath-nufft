@@ -62,6 +62,33 @@ package body Ricemath_Nufft_Line_Tests is
       package Ln is new Ricemath_Nufft.Line (Real, Ops, Ty, Nd);
       use type Nd.Complex_Array;
       use type Ty.Complex;
+      use type Ty.Complex_Variance;
+
+      function Numbers (Text : String) return Float_Vectors.Vector;
+      function Reals (Text : String) return Nd.Real_Array;
+      function Complexes (Text : String) return Nd.Complex_Array;
+      function Special (Text : String) return Real;
+      function Scratch_For (N : Positive; Eps : Real) return Natural;
+      procedure Check (R : Row; Got : Float_Vectors.Vector);
+      procedure Flat
+        (Items : Nd.Complex_Array; Got : in out Float_Vectors.Vector);
+      procedure Replay_One (R : Row; Type_2 : Boolean);
+      procedure Replay_Uncertain (R : Row);
+      function Close
+        (A, B : Nd.Complex_Array; Limit : Long_Float) return Boolean;
+      procedure Properties;
+      procedure Argument_Errors;
+      procedure Shape_Errors;
+      procedure Uncertainty_Errors;
+      procedure Zero_Uncertainties;
+      procedure Edge_Inputs;
+      procedure Fast_Against_Direct;
+      procedure Uncertain_Sums;
+      procedure Compare_Sums
+        (Fast, Direct, Values : Nd.Complex_Array; Eps : Real);
+      procedure Uncertain_Error
+        (S : Nd.Complex_Array; P : Nd.Real_Array;
+         Var_Len, Scratch_Len : Natural; Name : String);
 
       Zero : constant Ty.Complex := Ty.Complex_Zero;
       One  : constant Real := 1.0;
@@ -108,7 +135,8 @@ package body Ricemath_Nufft_Line_Tests is
 
       function Named (Item : Status; Name : String) return Boolean
       is (not Item.Ok
-          and then Ada.Strings.Fixed.Index (Message (Item.Failure), Name) /= 0);
+          and then Ada.Strings.Fixed.Index (Message (Item.Failure), Name)
+                   /= 0);
 
       function Scratch_For (N : Positive; Eps : Real) return Natural is
          Len : constant Ln.Length_Result := Ln.Nufft_Scratch_Len (N, Eps);
@@ -122,10 +150,11 @@ package body Ricemath_Nufft_Line_Tests is
          Text  : constant String := Compare (R, Got, Fast_Tol, Worst);
       begin
          Assert (Text = "", Text);
+         Assert (Worst >= 0.0, "the ratio of the worst error");
       end Check;
 
-      procedure Flat (Items : Nd.Complex_Array; Got : in out Float_Vectors.Vector)
-      is
+      procedure Flat
+        (Items : Nd.Complex_Array; Got : in out Float_Vectors.Vector) is
       begin
          for V of Items loop
             Got.Append (Ops.To_F64 (V.Re));
@@ -134,19 +163,23 @@ package body Ricemath_Nufft_Line_Tests is
       end Flat;
 
       procedure Replay_One (R : Row; Type_2 : Boolean) is
-         Exponent : constant Sign := (if Arg (R, 1) = "1" then Plus else Minus);
+         Exponent : constant Sign :=
+           (if Arg (R, 1) = "1" then Plus else Minus);
          N        : constant Positive := Positive'Value (Arg (R, 2));
          Points   : constant Nd.Real_Array := Reals (Arg (R, 3));
          Values   : constant Nd.Complex_Array := Complexes (Arg (R, 4));
          Eps      : constant Real := Eps_Of (Replay_Eps);
-         Scratch  : Nd.Complex_Array (1 .. Scratch_For (N, Eps)) := [others => Zero];
-         Out_Data : Nd.Complex_Array (1 .. (if Type_2 then Points'Length else N));
+         Scratch  : Nd.Complex_Array (1 .. Scratch_For (N, Eps)) :=
+           [others => Zero];
+         Out_Data :
+           Nd.Complex_Array (1 .. (if Type_2 then Points'Length else N));
          Direct   : Nd.Complex_Array (1 .. Points'Length);
          Run      : Status;
          Got      : Float_Vectors.Vector;
       begin
          if Type_2 then
-            Run := Ln.Nufft2 (Points, Values, Exponent, Eps, Out_Data, Scratch);
+            Run :=
+              Ln.Nufft2 (Points, Values, Exponent, Eps, Out_Data, Scratch);
             Assert (Run.Ok, "type2_1d gives a value");
             Run := Ln.Nudft2_Direct (Points, Values, Exponent, Direct);
             Assert (Run.Ok, "nudft2_direct gives a value");
@@ -154,7 +187,8 @@ package body Ricemath_Nufft_Line_Tests is
             Check (R, Got);
             Got.Clear;
          else
-            Run := Ln.Nufft1 (Points, Values, Exponent, Eps, Out_Data, Scratch);
+            Run :=
+              Ln.Nufft1 (Points, Values, Exponent, Eps, Out_Data, Scratch);
             Assert (Run.Ok, "type1_1d gives a value");
          end if;
          Flat (Out_Data, Got);
@@ -208,7 +242,8 @@ package body Ricemath_Nufft_Line_Tests is
       begin
          for I in A'Range loop
             if abs (Ops.To_F64 (A (I).Re) - Ops.To_F64 (B (I).Re)) > Limit
-              or else abs (Ops.To_F64 (A (I).Im) - Ops.To_F64 (B (I).Im)) > Limit
+              or else abs (Ops.To_F64 (A (I).Im) - Ops.To_F64 (B (I).Im))
+                      > Limit
             then
                return False;
             end if;
@@ -228,24 +263,26 @@ package body Ricemath_Nufft_Line_Tests is
       begin
          for V of Values loop
             Scale :=
-              Scale + Lf.Sqrt (Ops.To_F64 (V.Re) ** 2 + Ops.To_F64 (V.Im) ** 2);
+              Scale + Lf.Sqrt (Ops.To_F64 (V.Re)**2 + Ops.To_F64 (V.Im)**2);
          end loop;
          Limit := 10.0 * Ops.To_F64 (Eps) * Long_Float'Max (Scale, 1.0);
          for I in Fast'Range loop
             Error :=
               Lf.Sqrt
-                ((Ops.To_F64 (Fast (I).Re) - Ops.To_F64 (Direct (I).Re)) ** 2
-                 + (Ops.To_F64 (Fast (I).Im) - Ops.To_F64 (Direct (I).Im))
-                   ** 2);
+                ((Ops.To_F64 (Fast (I).Re) - Ops.To_F64 (Direct (I).Re))
+                 **2
+                 + (Ops.To_F64 (Fast (I).Im) - Ops.To_F64 (Direct (I).Im))**2);
             Pair :=
-              Ops.To_F64 (Direct (I).Re) ** 2 + Ops.To_F64 (Direct (I).Im) ** 2;
+              Ops.To_F64 (Direct (I).Re)**2 + Ops.To_F64 (Direct (I).Im)**2;
             Sq_E := Sq_E + Error * Error;
             Sq_R := Sq_R + Pair;
             Assert (Error <= Limit, "error within the limit");
          end loop;
          Assert
            (Lf.Sqrt (Sq_E)
-            <= 10.0 * Ops.To_F64 (Eps) * Long_Float'Max (Lf.Sqrt (Sq_R), 1.0E-12),
+            <= 10.0
+               * Ops.To_F64 (Eps)
+               * Long_Float'Max (Lf.Sqrt (Sq_R), 1.0E-12),
             "relative error within the limit");
       end Compare_Sums;
 
@@ -265,9 +302,10 @@ package body Ricemath_Nufft_Line_Tests is
                   for Power in 1 .. Power_Max loop
                      declare
                         Eps       : constant Real :=
-                          Ops.From_F64 (10.0 ** (-Power));
-                        Scratch   : Nd.Complex_Array
-                          (1 .. Scratch_For (N, Eps)) := [others => Zero];
+                          Ops.From_F64 (10.0**(-Power));
+                        Scratch   :
+                          Nd.Complex_Array (1 .. Scratch_For (N, Eps)) :=
+                            [others => Zero];
                         Strengths : Nd.Complex_Array (1 .. 31);
                         Modes     : Nd.Complex_Array (1 .. N);
                         Direct    : Nd.Complex_Array (1 .. N);
@@ -284,15 +322,20 @@ package body Ricemath_Nufft_Line_Tests is
                            C.Re := Ops.From_F64 (Random (Seed));
                            C.Im := Ops.From_F64 (Random (Seed));
                         end loop;
-                        Run := Nd.Nudft1_Direct (Points, Strengths, Exponent, Direct);
+                        Run :=
+                          Nd.Nudft1_Direct
+                            (Points, Strengths, Exponent, Direct);
                         Assert (Run.Ok, "direct type 1");
-                        Run := Ln.Nufft1
+                        Run :=
+                          Ln.Nufft1
                             (Points, Strengths, Exponent, Eps, Fast, Scratch);
                         Assert (Run.Ok, "fast type 1");
                         Compare_Sums (Fast, Direct, Strengths, Eps);
-                        Run := Ln.Nudft2_Direct (Points, Modes, Exponent, Direct_P);
+                        Run :=
+                          Ln.Nudft2_Direct (Points, Modes, Exponent, Direct_P);
                         Assert (Run.Ok, "direct type 2");
-                        Run := Ln.Nufft2
+                        Run :=
+                          Ln.Nufft2
                             (Points, Modes, Exponent, Eps, Fast_P, Scratch);
                         Assert (Run.Ok, "fast type 2");
                         Compare_Sums (Fast_P, Direct_P, Modes, Eps);
@@ -313,25 +356,35 @@ package body Ricemath_Nufft_Line_Tests is
          Scratch : Nd.Complex_Array (1 .. 128) := [others => Zero];
          Empty_O : Nd.Complex_Array (1 .. 0);
          Bad_Eps : constant array (1 .. 6) of Real :=
-           [0.0, -1.0, Eps_Of (1.1E-13), Eps_Of (0.11), Special ("nan"),
+           [0.0,
+            -1.0,
+            Eps_Of (1.1E-13),
+            Eps_Of (0.11),
+            Special ("nan"),
             Special ("inf")];
          Bad_X   : constant array (1 .. 3) of Real :=
            [Special ("nan"), Special ("inf"), Special ("-inf")];
       begin
          for E of Bad_Eps loop
             Assert
-              (Named (Ln.Nufft1 (Point, Value, Plus, E, Out_1, Scratch), "eps"),
+              (Named
+                 (Ln.Nufft1 (Point, Value, Plus, E, Out_1, Scratch), "eps"),
                "nufft1 eps");
             Assert
-              (Named (Ln.Nufft2 (Point, Value, Plus, E, Out_1, Scratch), "eps"),
+              (Named
+                 (Ln.Nufft2 (Point, Value, Plus, E, Out_1, Scratch), "eps"),
                "nufft2 eps");
          end loop;
          for B of Bad_X loop
             Assert
-              (Named (Ln.Nufft1 ([B], Value, Plus, Good, Out_1, Scratch), "points"),
+              (Named
+                 (Ln.Nufft1 ([B], Value, Plus, Good, Out_1, Scratch),
+                  "points"),
                "nufft1 points");
             Assert
-              (Named (Ln.Nufft2 ([B], Value, Plus, Good, Out_1, Scratch), "points"),
+              (Named
+                 (Ln.Nufft2 ([B], Value, Plus, Good, Out_1, Scratch),
+                  "points"),
                "nufft2 points");
             for C of Nd.Complex_Array'(1 => (B, 0.0), 2 => (0.0, B)) loop
                Assert
@@ -352,10 +405,12 @@ package body Ricemath_Nufft_Line_Tests is
                "strengths"),
             "strengths length");
          Assert
-           (Named (Ln.Nufft1 (Point, Value, Plus, Good, Empty_O, Scratch), "out"),
+           (Named
+              (Ln.Nufft1 (Point, Value, Plus, Good, Empty_O, Scratch), "out"),
             "nufft1 empty out");
          Assert
-           (Named (Ln.Nufft2 (Point, Value, Plus, Good, Empty_O, Scratch), "out"),
+           (Named
+              (Ln.Nufft2 (Point, Value, Plus, Good, Empty_O, Scratch), "out"),
             "nufft2 empty out");
          Assert
            (Named
@@ -379,13 +434,16 @@ package body Ricemath_Nufft_Line_Tests is
          Lengths : constant array (1 .. 3) of Natural := [0, 1, Needed - 1];
       begin
          Assert
-           (Named (Ln.Nudft2_Direct (Point, Value (1 .. 0), Plus, Out_1), "modes"),
+           (Named
+              (Ln.Nudft2_Direct (Point, Value (1 .. 0), Plus, Out_1), "modes"),
             "direct empty modes");
          Assert
            (Named (Ln.Nudft2_Direct (Point, Value, Plus, Empty_O), "out"),
             "direct out");
          Assert
-           (Named (Ln.Nudft2_Direct ([Special ("nan")], Value, Plus, Out_1), "points"),
+           (Named
+              (Ln.Nudft2_Direct ([Special ("nan")], Value, Plus, Out_1),
+               "points"),
             "direct points");
          Assert
            (Named
@@ -395,8 +453,7 @@ package body Ricemath_Nufft_Line_Tests is
          Run := Ln.Nufft_Scratch_Len (0, Good);
          Assert (not Run.Ok, "zero modes");
          Run := Ln.Nufft_Scratch_Len (Natural'Last, Good);
-         Assert
-           (not Run.Ok and then Run.Failure.Kind = Overflow, "overflow");
+         Assert (not Run.Ok and then Run.Failure.Kind = Overflow, "overflow");
          if Real'Digits < 10 then
             Run := Ln.Nufft_Scratch_Len (1, Eps_Of (1.0E-6));
             Assert (not Run.Ok, "f32 limit");
@@ -420,10 +477,10 @@ package body Ricemath_Nufft_Line_Tests is
       --  tests/line.rs invalid_shapes_and_short_buffers.
 
       procedure Uncertain_Error
-        (S    : Nd.Complex_Array;
-         P    : Nd.Real_Array;
+        (S                    : Nd.Complex_Array;
+         P                    : Nd.Real_Array;
          Var_Len, Scratch_Len : Natural;
-         Name : String)
+         Name                 : String)
       is
          Good     : constant Real := Eps_Of (1.0E-5);
          Initial  : constant Ty.Complex_Variance := (7.0, 8.0, 9.0);
@@ -435,14 +492,28 @@ package body Ricemath_Nufft_Line_Tests is
          Assert
            (Named
               (Ln.Nufft1_U
-                 ([0.3], [(2.0, 1.0)], Std, Plus, Good, Out_1, Variance, Scratch),
+                 ([0.3],
+                  [(2.0, 1.0)],
+                  Std,
+                  Plus,
+                  Good,
+                  Out_1,
+                  Variance,
+                  Scratch),
                Name),
             "nufft1_u " & Name);
          Assert (Out_1 = [(7.0, 8.0)], "nufft1_u out is unchanged");
          Assert
            (Named
               (Ln.Nufft2_U
-                 ([0.3], [(2.0, 1.0)], Std, Plus, Good, Out_1, Variance, Scratch),
+                 ([0.3],
+                  [(2.0, 1.0)],
+                  Std,
+                  Plus,
+                  Good,
+                  Out_1,
+                  Variance,
+                  Scratch),
                Name),
             "nufft2_u " & Name);
          Assert (Out_1 = [(7.0, 8.0)], "nufft2_u out is unchanged");
@@ -476,14 +547,16 @@ package body Ricemath_Nufft_Line_Tests is
          Out_3    : Nd.Complex_Array (1 .. 3);
          Variance : Nd.Variance_Array (1 .. 3);
          Std      : constant Nd.Input_Std_Dev := (1, 1, [Zero], [0.0]);
-         Values   : constant Nd.Complex_Array (1 .. 3) := [others => (0.3, -1.1)];
+         Values   : constant Nd.Complex_Array (1 .. 3) :=
+           [others => (0.3, -1.1)];
          Points   : constant Nd.Real_Array := [-1.4, 0.0, 2.7];
       begin
          for Exponent in Sign loop
             Variance := [others => (1.0, 1.0, 1.0)];
             Assert
               (Ln.Nufft1_U
-                 (Points, Values, Std, Exponent, Eps, Out_3, Variance, Scratch).Ok,
+                 (Points, Values, Std, Exponent, Eps, Out_3, Variance, Scratch)
+                 .Ok,
                "nufft1_u");
             for V of Variance loop
                Assert (V = Ty.Variance_Zero, "type 1 variance is zero");
@@ -491,7 +564,8 @@ package body Ricemath_Nufft_Line_Tests is
             Variance := [others => (1.0, 1.0, 1.0)];
             Assert
               (Ln.Nufft2_U
-                 (Points, Values, Std, Exponent, Eps, Out_3, Variance, Scratch).Ok,
+                 (Points, Values, Std, Exponent, Eps, Out_3, Variance, Scratch)
+                 .Ok,
                "nufft2_u");
             for V of Variance loop
                Assert (V = Ty.Variance_Zero, "type 2 variance is zero");
@@ -506,7 +580,8 @@ package body Ricemath_Nufft_Line_Tests is
          Out_3   : Nd.Complex_Array (1 .. 3) := [others => (1.0, 1.0)];
          Other   : Nd.Complex_Array (1 .. 3);
          Var_3   : Nd.Variance_Array (1 .. 3) := [others => (1.0, 1.0, 1.0)];
-         Values  : constant Nd.Complex_Array (1 .. 3) := [others => (0.1, -0.2)];
+         Values  : constant Nd.Complex_Array (1 .. 3) :=
+           [others => (0.1, -0.2)];
          Empty_R : Nd.Real_Array (1 .. 0);
          Empty_C : Nd.Complex_Array (1 .. 0);
          Empty_V : Nd.Variance_Array (1 .. 0);
@@ -517,23 +592,29 @@ package body Ricemath_Nufft_Line_Tests is
          Assert
            (Ln.Nufft1 (Empty_R, Empty_C, Plus, Eps, Out_3, Scratch).Ok,
             "empty type 1");
+         Assert ((for all V of Out_3 => V = Zero), "empty type 1 gives zero");
          Assert
-           ((for all V of Out_3 => V = Zero), "empty type 1 gives zero");
-         Assert
-           (Ln.Nufft2
-              (Empty_R, Out_3, Plus, Eps, Empty_C, Scratch).Ok,
+           (Ln.Nufft2 (Empty_R, Out_3, Plus, Eps, Empty_C, Scratch).Ok,
             "empty type 2");
          Assert
            (Ln.Nufft1_U
-              (Empty_R, Empty_C, Empty_S, Plus, Eps, Out_3, Var_3, Scratch).Ok,
+              (Empty_R, Empty_C, Empty_S, Plus, Eps, Out_3, Var_3, Scratch)
+              .Ok,
             "empty type 1 with uncertainty");
          Assert
            ((for all V of Var_3 => V = Ty.Variance_Zero),
             "empty variance is zero");
          Assert
            (Ln.Nufft2_U
-              (Empty_R, Out_3, (1, 0, [Zero], []), Minus, Eps, Empty_C, Empty_V,
-               Scratch).Ok,
+              (Empty_R,
+               Out_3,
+               (1, 0, [Zero], []),
+               Minus,
+               Eps,
+               Empty_C,
+               Empty_V,
+               Scratch)
+              .Ok,
             "empty type 2 with uncertainty");
          Assert
            (Ln.Nufft2 (Extreme, Values, Plus, Eps, Out_3, Scratch).Ok,
@@ -546,13 +627,24 @@ package body Ricemath_Nufft_Line_Tests is
             for Exponent in Sign loop
                Assert
                  (Ln.Nufft1
-                    ([0.2, -2.1], Values (1 .. 2), Exponent, Eps, Out_3, Scratch).Ok,
+                    ([0.2, -2.1],
+                     Values (1 .. 2),
+                     Exponent,
+                     Eps,
+                     Out_3,
+                     Scratch)
+                    .Ok,
                   "periodic 1");
                Assert
                  (Ln.Nufft1
                     ([0.2 + 8.0 * Ops.Hypot (3.141592653589793, 0.0),
                       -2.1 - 6.0 * Ops.Hypot (3.141592653589793, 0.0)],
-                     Values (1 .. 2), Exponent, Eps, Other, Scratch).Ok,
+                     Values (1 .. 2),
+                     Exponent,
+                     Eps,
+                     Other,
+                     Scratch)
+                    .Ok,
                   "periodic 2");
                Compare_Sums (Out_3, Other, Values, Eps);
             end loop;
@@ -563,7 +655,8 @@ package body Ricemath_Nufft_Line_Tests is
       procedure Fast_Against_Direct is
          Eps     : constant Real := Eps_Of (Replay_Eps);
          Points  : constant Nd.Real_Array := [0.1, -0.7, 1.9];
-         Values  : constant Nd.Complex_Array (1 .. 3) := [others => (0.3, -0.2)];
+         Values  : constant Nd.Complex_Array (1 .. 3) :=
+           [others => (0.3, -0.2)];
          Scratch : Nd.Complex_Array (1 .. Scratch_For (19, Eps)) :=
            [others => Zero];
          Fast    : Nd.Complex_Array (1 .. 19);
@@ -580,7 +673,7 @@ package body Ricemath_Nufft_Line_Tests is
       --  tests/line.rs fast_transforms_match_direct_sums and the doc examples.
 
       procedure Uncertain_Sums is
-         Eps  : constant Real := Eps_Of (Replay_Eps);
+         Eps         : constant Real := Eps_Of (Replay_Eps);
          Seed        : U32 := 81;
          Small_Sizes : constant array (1 .. 4) of Positive := [1, 2, 9, 26];
       begin
@@ -594,15 +687,18 @@ package body Ricemath_Nufft_Line_Tests is
                   P := Ops.From_F64 (3.0 * Random (Seed));
                end loop;
                for C of Strengths loop
-                  C := (Ops.From_F64 (Random (Seed)), Ops.From_F64 (Random (Seed)));
+                  C.Re := Ops.From_F64 (Random (Seed));
+ C.Im := Ops.From_F64 (Random (Seed));
                end loop;
                for C of Modes loop
-                  C := (Ops.From_F64 (Random (Seed)), Ops.From_F64 (Random (Seed)));
+                  C.Re := Ops.From_F64 (Random (Seed));
+ C.Im := Ops.From_F64 (Random (Seed));
                end loop;
                for Exponent in Sign loop
                   declare
-                     Scratch  : Nd.Complex_Array (1 .. Scratch_For (2 * N + 1, Eps)) :=
-                       [others => Zero];
+                     Scratch  :
+                       Nd.Complex_Array (1 .. Scratch_For (2 * N + 1, Eps)) :=
+                         [others => Zero];
                      Std_1    : constant Nd.Input_Std_Dev :=
                        (1, 1, [(0.1, 0.07)], [0.003]);
                      Values   : Nd.Complex_Array (1 .. N);
@@ -616,29 +712,44 @@ package body Ricemath_Nufft_Line_Tests is
                   begin
                      Assert
                        (Ln.Nufft1_U
-                          (Points, Strengths, Std_1, Exponent, Eps, Values, Variance,
-                           Scratch).Ok,
+                          (Points,
+                           Strengths,
+                           Std_1,
+                           Exponent,
+                           Eps,
+                           Values,
+                           Variance,
+                           Scratch)
+                          .Ok,
                         "nufft1_u");
                      Assert
-                       (Ln.Nufft1 (Points, Strengths, Exponent, Eps, Plain, Scratch).Ok,
+                       (Ln.Nufft1
+                          (Points, Strengths, Exponent, Eps, Plain, Scratch)
+                          .Ok,
                         "nufft1");
                      Assert (Values = Plain, "type 1 value has the same bits");
                      Assert
                        (Nd.Nudft1_Direct_U
-                          (Points, Strengths, Std_1, Exponent, Exact, Wanted).Ok,
+                          (Points, Strengths, Std_1, Exponent, Exact, Wanted)
+                          .Ok,
                         "direct u");
                      for I in 1 .. N loop
                         declare
                            Limit : constant Long_Float :=
-                             10.0 * Replay_Eps
+                             10.0
+                             * Replay_Eps
                              * Long_Float'Max
                                  (Ops.To_F64 (Wanted (I).Re)
                                   + Ops.To_F64 (Wanted (I).Im),
                                   1.0E-9);
                         begin
                            Assert
-                             (abs (Ops.To_F64 (Variance (I).Re - Wanted (I).Re)) <= Limit
-                              and then abs (Ops.To_F64 (Variance (I).Im - Wanted (I).Im))
+                             (abs (Ops.To_F64
+                                     (Variance (I).Re - Wanted (I).Re))
+                              <= Limit
+                              and then abs (Ops.To_F64
+                                              (Variance (I).Im
+                                               - Wanted (I).Im))
                                        <= Limit
                               and then abs (Ops.To_F64
                                               (Variance (I).Covariance
@@ -649,13 +760,23 @@ package body Ricemath_Nufft_Line_Tests is
                      end loop;
                      Assert
                        (Ln.Nufft2_U
-                          (Points, Modes, (1, 1, [(0.04, 0.09)], [0.003]), Exponent,
-                           Eps, Values_P, Var_P, Scratch).Ok,
+                          (Points,
+                           Modes,
+                           (1, 1, [(0.04, 0.09)], [0.003]),
+                           Exponent,
+                           Eps,
+                           Values_P,
+                           Var_P,
+                           Scratch)
+                          .Ok,
                         "nufft2_u");
                      Assert
-                       (Ln.Nufft2 (Points, Modes, Exponent, Eps, Plain_P, Scratch).Ok,
+                       (Ln.Nufft2
+                          (Points, Modes, Exponent, Eps, Plain_P, Scratch)
+                          .Ok,
                         "nufft2");
-                     Assert (Values_P = Plain_P, "type 2 value has the same bits");
+                     Assert
+                       (Values_P = Plain_P, "type 2 value has the same bits");
                   end;
                end loop;
             end;
@@ -694,13 +815,15 @@ package body Ricemath_Nufft_Line_Tests is
       Single.Replay;
    end Check_Replay_Single;
 
-   procedure Check_Rules_Double (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Check_Rules_Double (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       pragma Unreferenced (T);
    begin
       Double.Rules;
    end Check_Rules_Double;
 
-   procedure Check_Rules_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Check_Rules_Single (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
       pragma Unreferenced (T);
    begin
       Single.Rules;
