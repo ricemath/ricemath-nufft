@@ -209,7 +209,8 @@ package body Ricemath_Nufft_Example is
         (Tg.Nufft3_U
            (Points_2D, Strengths_4, Targets_2D, Grid_Std_2D, Plus, Eps,
             Output_3, Variance_3, Scratch));
-      Show_Variance (Variance_3 (1));
+      Put (Variance_3 (1).Re);
+      New_Line;
    end Target_Sums;
 
    procedure Plans is
