@@ -25,7 +25,8 @@ METHOD = "# M\n\n## alpha\n\ntext\n\n## beta\n\ntext\n\n## S::gamma\n\ntext\n"
 
 def entry(name: str, kind: str = "definition", refs: str = "", extra: str = "") -> str:
     """Return one table of functions.toml."""
-    return f'["{name}"]\nkind = "{kind}"\nmethod = "docs/methods/m.md#{bib.slug(name)}"\n{refs}{extra}\n'
+    method = f"docs/methods/m.md#{bib.slug(name)}"
+    return f'["{name}"]\nkind = "{kind}"\nmethod = "{method}"\n{refs}{extra}\n'
 
 
 class Sample:
@@ -90,7 +91,7 @@ def test_complete_function_in_gap_list_fails() -> None:
     try:
         sample.put("docs/missing-citations.txt", "alpha\tbecause\n")
         sample.put("docs/bibliography/first-gaps.txt", "alpha\n")
-        assert sample.has("alpha: the function is complete")
+        assert sample.has("alpha: complete; remove")
 
     finally:
         shutil.rmtree(sample.dir)
