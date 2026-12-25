@@ -1338,7 +1338,7 @@ Write to info@ricemath.com. Say which function you called, the real type, and th
 
 - The crate is `ricemath_nufft`. The root package is `Ricemath_Nufft`. The child packages are `Types`, `Float_Ops`, `Nudft`, `Line`, `Grid`, `Targets`, `Plan` and `Uncertainty`.
 - The checks run with `tools/gate.sh`: build with warnings as errors, `gnatformat`, `gnatcheck`, `gnatprove` (silver) and the AUnit tests.
-- These subprograms are public but are internal helpers, not the API: `Angle`, `Make_Nodes`, `Response`, `Stencil`, `Geometry`, `Work`, `Output_Len`, `Check_Inputs`, `Deviations`, `Interpolate`, `Coefficient`, `Mode_Plain`, `Epsilon`, `From_F64`, `To_F64`, `Is_Finite`, `Round`, `Sqrt`, `Cos`, `Ln`, `Exp`, `Sin_Cos`, `Atan2`, `Hypot`, `To_Text`, `Image`, `Invalid_Input_Error`, `Length_Error`, `Overflow_Error` and `Write_Error`.
+- These subprograms are public but are internal helpers, not the API: `Angle`, `Make_Nodes`, `Response`, `Stencil`, `Geometry`, `Work`, `Output_Len`, `Check_Inputs`, `Deviations`, `Interpolate`, `Coefficient`, `Mode_Plain`, `Epsilon`, `From_F64`, `To_F64`, `Is_Finite`, `Round`, `Sqrt`, `Cos`, `Ln`, `Exp`, `Sin_Cos`, `Atan2`, `Hypot`, `Transform`, `To_Text`, `Image`, `Invalid_Input_Error`, `Length_Error`, `Overflow_Error` and `Write_Error`.
 - The crate has no state and no allocation in the transforms. You give the scratch memory.
 
 ---
