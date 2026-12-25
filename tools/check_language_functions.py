@@ -126,8 +126,43 @@ def spellings(func: str) -> set[str]:
     return out
 
 
-def is_exact(func: str, ids: set[str]) -> bool:
-    """A spelling matches only when the ending kinds (f32, uncertainty) are kept."""
+# Folded languages: one function covers the 32-bit form (by type), the uncertainty form (by extra
+# arguments) or the dimension (by argument). A marker word must then be in the language source, so
+# the fold is checked, not assumed. Key: language -> {fold kind: marker spellings (normalized)}.
+FOLD = {
+    "python": {"f32": ["float32", "f32"], "u": ["stdstrengths", "variance"], "dim": True},
+    "wasm": {"f32": ["float32array", "f32"], "u": ["stdstrengths", "variance"], "dim": True},
+    "r": {"u": ["stdstrengths", "variance"], "dim": True},
+    "excel": {"u": ["stdstrengths", "variance"], "dim": True},
+}
+
+
+def fold_candidates(func: str, lang: str, ids: set[str]) -> set[str]:
+    """Spellings of func after the folds of lang; empty when a marker is not in the source."""
+    fold = FOLD.get(lang)
+    if not fold:
+        return set()
+    toks = func[len(HEADER_PREFIX):].split("_")
+    if "f32" in toks:
+        if "f32" not in fold or not any(m in ids for m in fold["f32"]):
+            return set()
+        toks.remove("f32")
+    if toks[-1] == "u":
+        if "u" not in fold or not any(m in ids for m in fold["u"]):
+            return set()
+        toks.pop()
+    if fold.get("dim") and toks[-1] in ("1d", "2d", "3d") and (toks[0] == "nufft3" or "scratch" in toks):
+        toks.pop()
+    base = "_".join(toks)
+    if base.startswith(("scratch_len", "grid_scratch_len")):
+        base = "nufft_" + base
+    return {norm(base)}
+
+
+def is_exact(func: str, ids: set[str], lang: str = "") -> bool:
+    """True when the language source has the function, under the rules of this table."""
+    if fold_candidates(func, lang, ids) & ids:
+        return True
     base = func[len(HEADER_PREFIX):]
     toks = base.split("_")
     f32 = "f32" in toks
@@ -153,7 +188,7 @@ def _marked(spelling: str, f32: bool, unc: bool) -> bool:
 
 def missing_for(root: pathlib.Path, lang: str, funcs: list[str]) -> list[str]:
     ids = identifiers(root, lang)
-    return [f for f in funcs if f[len(HEADER_PREFIX):] not in NOT_USER_CALLED and not is_exact(f, ids)]
+    return [f for f in funcs if f[len(HEADER_PREFIX):] not in NOT_USER_CALLED and not is_exact(f, ids, lang)]
 
 
 BAD_REASON = re.compile(r"not\s+written\s+yet|todo|tbd|later|missing|not\s+done|wip", re.I)
