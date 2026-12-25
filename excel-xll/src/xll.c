@@ -752,6 +752,172 @@ static XLOPER12 *xll_run_batch_u(batch_u_fn fn, XLOPER12 *points, XLOPER12 *stre
     return call_finish(&c, code, true);
 }
 
+/* ---- Working lengths and the type 3 transform ---- */
+
+/* Put one whole number in a 1 x 1 result. */
+static int put_length(size_t len)
+{
+    XLOPER12 *cells = result_begin(1U, 1U);
+    if (cells == NULL) {
+        return xlerrValue;
+    }
+    cells[0].val.num = (double)len;
+    return 0;
+}
+
+typedef int32_t (*len_fn)(size_t, double, size_t *, rm_nufft_error *);
+
+static XLOPER12 *xll_run_len(len_fn fn, double n, double eps)
+{
+    size_t count = 0;
+    size_t len = 0;
+    int code = to_count(n, &count);
+    if (code == 0) {
+        code = status_code(fn(count, eps, &len, NULL));
+    }
+    if (code == 0) {
+        code = put_length(len);
+    }
+    return finish(code);
+}
+
+typedef int32_t (*grid_len_fn)(const size_t *, double, size_t *, rm_nufft_error *);
+
+static XLOPER12 *xll_run_grid_len(grid_len_fn fn, size_t dims, XLOPER12 *shape, double eps)
+{
+    call_state c;
+    size_t len = 0;
+    int code;
+    call_init(&c);
+    code = call_shape(&c, shape, dims);
+    if (code == 0) {
+        code = status_code(fn(c.shape, eps, &len, NULL));
+    }
+    if (code == 0) {
+        code = put_length(len);
+    }
+    call_free(&c);
+    return finish(code);
+}
+
+/* The points and the targets of a type 3 call have dims coordinates each. */
+static int split_coords(double **values, size_t *n, size_t dims)
+{
+    if (*n % dims != 0U || *n == 0U) {
+        return xlerrValue;
+    }
+    (void)values;
+    *n /= dims;
+    return 0;
+}
+
+typedef int32_t (*len3_fn)(const double *, size_t, const double *, size_t, double, size_t *, rm_nufft_error *);
+
+static XLOPER12 *xll_run_len3(len3_fn fn, size_t dims, XLOPER12 *points, XLOPER12 *targets, double eps)
+{
+    double *p = NULL;
+    double *t = NULL;
+    size_t n_p = 0;
+    size_t n_t = 0;
+    size_t len = 0;
+    int code = read_numbers(points, &p, &n_p);
+    if (code == 0) {
+        code = read_numbers(targets, &t, &n_t);
+    }
+    if (code == 0) {
+        code = split_coords(&p, &n_p, dims);
+    }
+    if (code == 0) {
+        code = split_coords(&t, &n_t, dims);
+    }
+    if (code == 0) {
+        code = status_code(fn(p, n_p, t, n_t, eps, &len, NULL));
+    }
+    if (code == 0) {
+        code = put_length(len);
+    }
+    free(p);
+    free(t);
+    return finish(code);
+}
+
+typedef int32_t (*nufft3_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const double *, size_t, int32_t,
+                             double, rm_nufft_complex *, size_t, rm_nufft_complex *, size_t, rm_nufft_error *);
+
+static XLOPER12 *xll_run_nufft3(nufft3_fn fn, size_t dims, XLOPER12 *points, XLOPER12 *strengths, XLOPER12 *targets,
+                                double sign, double eps, double out, double scratch)
+{
+    call_state c;
+    double *t = NULL;
+    size_t n_t = 0;
+    int code;
+    call_init(&c);
+    code = call_args(&c, sign, eps, out, scratch);
+    if (code == 0) {
+        code = read_numbers(targets, &t, &n_t);
+    }
+    if (code == 0) {
+        code = split_coords(&t, &n_t, dims);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = grid_points(&c, dims);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, false);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, t, n_t, c.flag, c.eps, c.out,
+                              c.n_out, c.work, c.n_scratch, NULL));
+    }
+    free(t);
+    return call_finish(&c, code, false);
+}
+
+typedef int32_t (*nufft3_u_fn)(const double *, size_t, const rm_nufft_complex *, size_t, const rm_nufft_complex *,
+                               size_t, const double *, size_t, const double *, size_t, int32_t, double,
+                               rm_nufft_complex *, size_t, rm_nufft_complex_variance *, size_t, rm_nufft_complex *,
+                               size_t, rm_nufft_error *);
+
+static XLOPER12 *xll_run_nufft3_u(nufft3_u_fn fn, size_t dims, XLOPER12 *points, XLOPER12 *strengths,
+                                  XLOPER12 *targets, XLOPER12 *std_dev, double sign, double eps, double buffers,
+                                  double scratch)
+{
+    call_state c;
+    double *t = NULL;
+    size_t n_t = 0;
+    int code;
+    call_init(&c);
+    code = call_args(&c, sign, eps, buffers, scratch);
+    if (code == 0) {
+        code = read_numbers(targets, &t, &n_t);
+    }
+    if (code == 0) {
+        code = split_coords(&t, &n_t, dims);
+    }
+    if (code == 0) {
+        code = call_std(&c, std_dev);
+    }
+    if (code == 0) {
+        code = samples_read(&c.s, points, strengths);
+    }
+    if (code == 0) {
+        code = grid_points(&c, dims);
+    }
+    if (code == 0) {
+        code = call_alloc(&c, true);
+    }
+    if (code == 0) {
+        code = status_code(fn(c.s.points, c.s.n_points, c.s.strengths, c.s.n_strengths, &c.std_strengths, 1U,
+                              c.std_points, 1U, t, n_t, c.flag, c.eps, c.out, c.n_out, c.variance, c.n_var, c.work,
+                              c.n_scratch, NULL));
+    }
+    free(t);
+    return call_finish(&c, code, true);
+}
+
 /* ---- The functions: each row of udf_list.h gives xll_<name> ---- */
 
 #define XLL_DEFINE_line_u(fn)                                                                       \
@@ -792,6 +958,50 @@ static XLOPER12 *xll_run_batch_u(batch_u_fn fn, XLOPER12 *points, XLOPER12 *stre
     {                                                                                           \
         return xll_run_batch_u(rm_nufft_##fn, a, b, c, d, e, f, g);                             \
     }
+
+#define XLL_DEFINE_len(fn)                                                                          \
+    XLL_EXPORT XLOPER12 *xll_##fn(double a, double b);                                              \
+    XLL_EXPORT XLOPER12 *xll_##fn(double a, double b)                                               \
+    {                                                                                               \
+        return xll_run_len(rm_nufft_##fn, a, b);                                                    \
+    }
+#define XLL_DEFINE_GRID_LEN(fn, dims)                                                               \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, double b);                                           \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, double b)                                            \
+    {                                                                                               \
+        return xll_run_grid_len(rm_nufft_##fn, dims, a, b);                                         \
+    }
+#define XLL_DEFINE_grid_len2(fn) XLL_DEFINE_GRID_LEN(fn, 2U)
+#define XLL_DEFINE_grid_len3(fn) XLL_DEFINE_GRID_LEN(fn, 3U)
+#define XLL_DEFINE_LEN3(fn, dims)                                                                   \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, double c);                              \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, double c)                               \
+    {                                                                                               \
+        return xll_run_len3(rm_nufft_##fn, dims, a, b, c);                                          \
+    }
+#define XLL_DEFINE_len3_1(fn) XLL_DEFINE_LEN3(fn, 1U)
+#define XLL_DEFINE_len3_2(fn) XLL_DEFINE_LEN3(fn, 2U)
+#define XLL_DEFINE_len3_3(fn) XLL_DEFINE_LEN3(fn, 3U)
+#define XLL_DEFINE_T3(fn, dims)                                                                     \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e, double f, double g); \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, double d, double e, double f, double g)  \
+    {                                                                                               \
+        return xll_run_nufft3(rm_nufft_##fn, dims, a, b, c, d, e, f, g);                            \
+    }
+#define XLL_DEFINE_t3_1(fn) XLL_DEFINE_T3(fn, 1U)
+#define XLL_DEFINE_t3_2(fn) XLL_DEFINE_T3(fn, 2U)
+#define XLL_DEFINE_t3_3(fn) XLL_DEFINE_T3(fn, 3U)
+#define XLL_DEFINE_T3_U(fn, dims)                                                                   \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, double e, double f, double g, \
+                                  double h);                                                    \
+    XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b, XLOPER12 *c, XLOPER12 *d, double e, double f, double g, \
+                                  double h)                                                     \
+    {                                                                                           \
+        return xll_run_nufft3_u(rm_nufft_##fn, dims, a, b, c, d, e, f, g, h);                   \
+    }
+#define XLL_DEFINE_t3_1_u(fn) XLL_DEFINE_T3_U(fn, 1U)
+#define XLL_DEFINE_t3_2_u(fn) XLL_DEFINE_T3_U(fn, 2U)
+#define XLL_DEFINE_t3_3_u(fn) XLL_DEFINE_T3_U(fn, 3U)
 
 #define XLL_DEFINE_uncertainty(fn)                                                                  \
     XLL_EXPORT XLOPER12 *xll_##fn(XLOPER12 *a, XLOPER12 *b);                                        \
