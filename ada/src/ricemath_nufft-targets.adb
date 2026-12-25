@@ -56,9 +56,6 @@ is
    type Output_Procedure is access procedure (K : Natural; Item : Ty.Complex);
    --  Takes the sum of target K (numbers from 0).
 
-   type Visit_Procedure is
-     access procedure (Index : Natural; Weight : Long_Float);
-
    function "+" (A, B : Ty.Complex) return Ty.Complex
    is (Re => A.Re + B.Re, Im => A.Im + B.Im);
 
@@ -254,8 +251,11 @@ is
                return Bad ("targets", "range product or phase is too large");
             end if;
             N := Index (Long_Float'Ceiling (Extent)) * 2 + 1;
-            if Long_Long_Integer (N) * 2 > 2**32 - 1 then
-               return Bad ("targets", "grid must have fewer than 2^32 cells");
+            if N > 2**29 then
+               --  Rust allows up to 2**32 cells; a Natural holds less.
+               return
+                 (Ok      => False,
+                  Failure => Overflow_Error ("nufft3_scratch_len"));
             end if;
             Fft := 1;
             while Fft < N * 2 loop
