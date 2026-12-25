@@ -351,7 +351,8 @@ fi
 step "Go: staticcheck and golangci-lint"
 if have_go "staticcheck and golangci-lint cannot run"; then
   if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
-  if command -v golangci-lint >/dev/null 2>&1; then (cd go && golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
+  # The default cache dir under $HOME may be unwritable on some runners: keep the cache inside target/.
+  if command -v golangci-lint >/dev/null 2>&1; then (cd go && GOLANGCI_LINT_CACHE="${GOLANGCI_LINT_CACHE:-$(pwd)/../target/golangci-lint-cache}" golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
 fi
 
 step "Go: tests with the race detector, benchmarks once"
