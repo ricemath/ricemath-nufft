@@ -84,8 +84,7 @@ is
       Index  : out Natural;
       Scale  : out Long_Float);
 
-   function Cell_Count (G : Geom) return Natural
-   is (case G.Dim;
+   function Cell_Count (G : Geom) return Natural;
 
    procedure Taps_Of
      (Points : Point_Array;
