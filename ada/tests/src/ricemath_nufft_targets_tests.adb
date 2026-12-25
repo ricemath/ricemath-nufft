@@ -70,6 +70,9 @@ package body Ricemath_Nufft_Targets_Tests is
 
       Zero : constant Ty.Complex := Ty.Complex_Zero;
 
+      type Scratch_Access is access Nd.Complex_Array;
+      --  The grids of three-dimensional sums are too big for the stack.
+
       function Arg (R : Row; I : Positive) return String
       is (To_String (R.Args (I)));
 
@@ -155,20 +158,28 @@ package body Ricemath_Nufft_Targets_Tests is
          return Len.Value;
       end Scratch_For;
 
+      function New_Scratch
+        (Points, Targets : Gr.Point_Array; Eps : Real) return Scratch_Access is
+      begin
+         return
+           new Nd.Complex_Array'
+             (1 .. Scratch_For (Points, Targets, Eps) => Zero);
+      end New_Scratch;
+
       procedure Replay_One (R : Row; D : Positive) is
-         Exponent  : constant Sign :=
+         Exponent    : constant Sign :=
            (if Arg (R, 1) = "1" then Plus else Minus);
-         Targets   : constant Gr.Point_Array := Matrix (Arg (R, 2), D);
-         Points    : constant Gr.Point_Array := Matrix (Arg (R, 3), D);
-         Strengths : constant Nd.Complex_Array := Complexes (Arg (R, 4));
-         Eps       : constant Real := Ops.From_F64 (Replay_Eps);
-         Scratch   :
-           Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
-             [others => Zero];
-         Output    : Nd.Complex_Array (1 .. Targets'Length (1)) :=
+         Targets     : constant Gr.Point_Array := Matrix (Arg (R, 2), D);
+         Points      : constant Gr.Point_Array := Matrix (Arg (R, 3), D);
+         Strengths   : constant Nd.Complex_Array := Complexes (Arg (R, 4));
+         Eps         : constant Real := Ops.From_F64 (Replay_Eps);
+         Scratch_Box : constant Scratch_Access :=
+           New_Scratch (Points, Targets, Eps);
+         Scratch     : Nd.Complex_Array renames Scratch_Box.all;
+         Output      : Nd.Complex_Array (1 .. Targets'Length (1)) :=
            [others => Zero];
-         Got       : Float_Vectors.Vector;
-         Worst     : Long_Float;
+         Got         : Float_Vectors.Vector;
+         Worst       : Long_Float;
       begin
          Assert
            (Tg.Nufft3
@@ -233,10 +244,10 @@ package body Ricemath_Nufft_Targets_Tests is
             C.Im := Ops.From_F64 (Random (Seed));
          end loop;
          declare
-            Scratch :
-              Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
-                [others => Zero];
-            Output  : Nd.Complex_Array (1 .. Target_Count);
+            Scratch_Box : constant Scratch_Access :=
+              New_Scratch (Points, Targets, Eps);
+            Scratch     : Nd.Complex_Array renames Scratch_Box.all;
+            Output      : Nd.Complex_Array (1 .. Target_Count);
          begin
             for Exponent in Sign loop
                Assert
@@ -327,14 +338,14 @@ package body Ricemath_Nufft_Targets_Tests is
             end loop;
          end loop;
          declare
-            Scratch  :
-              Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
-                [others => Zero];
-            Output   : Nd.Complex_Array (1 .. Target_Count) :=
+            Scratch_Box : constant Scratch_Access :=
+              New_Scratch (Points, Targets, Eps);
+            Scratch     : Nd.Complex_Array renames Scratch_Box.all;
+            Output      : Nd.Complex_Array (1 .. Target_Count) :=
               [others => Zero];
-            Plain    : Nd.Complex_Array (1 .. Target_Count) :=
+            Plain       : Nd.Complex_Array (1 .. Target_Count) :=
               [others => Zero];
-            Variance : Nd.Variance_Array (1 .. Target_Count) :=
+            Variance    : Nd.Variance_Array (1 .. Target_Count) :=
               [others => Ty.Variance_Zero];
          begin
             for Exponent in Sign loop
@@ -435,18 +446,18 @@ package body Ricemath_Nufft_Targets_Tests is
       --  uncertainty_fast_1d, uncertainty_fast_2d.
 
       procedure Input_Errors is
-         Eps      : constant Real := Ops.From_F64 (1.0E-9);
-         Points   : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.5]];
-         Targets  : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.3]];
-         Strength : constant Nd.Complex_Array (1 .. 1) :=
+         Eps         : constant Real := Ops.From_F64 (Replay_Eps * 1000.0);
+         Points      : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.5]];
+         Targets     : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.3]];
+         Strength    : constant Nd.Complex_Array (1 .. 1) :=
            [(Re => 1.0, Im => 2.0)];
-         Scratch  :
-           Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
-             [others => Zero];
-         Sentinel : constant Ty.Complex := (Re => 23.0, Im => 17.0);
-         Output   : Nd.Complex_Array (1 .. 1) := [others => Sentinel];
-         None     : Nd.Complex_Array (1 .. 0);
-         Empty    : Nd.Complex_Array (1 .. 0);
+         Scratch_Box : constant Scratch_Access :=
+           New_Scratch (Points, Targets, Eps);
+         Scratch     : Nd.Complex_Array renames Scratch_Box.all;
+         Sentinel    : constant Ty.Complex := (Re => 23.0, Im => 17.0);
+         Output      : Nd.Complex_Array (1 .. 1) := [others => Sentinel];
+         None        : Nd.Complex_Array (1 .. 0);
+         Empty       : Nd.Complex_Array (1 .. 0);
 
          function Call
            (P : Gr.Point_Array;
@@ -530,19 +541,19 @@ package body Ricemath_Nufft_Targets_Tests is
       --  tests/targets.rs input_errors_and_unchanged_buffers.
 
       procedure Std_Dev_Errors is
-         Eps       : constant Real := Ops.From_F64 (1.0E-9);
-         Points    : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.3]];
-         Strengths : constant Nd.Complex_Array (1 .. 1) :=
+         Eps         : constant Real := Ops.From_F64 (Replay_Eps * 1000.0);
+         Points      : constant Gr.Point_Array (1 .. 1, 1 .. 1) := [[0.3]];
+         Strengths   : constant Nd.Complex_Array (1 .. 1) :=
            [(Re => 1.0, Im => 2.0)];
-         Scratch   :
-           Nd.Complex_Array (1 .. Scratch_For (Points, Points, Eps)) :=
-             [others => Zero];
-         Marker    : constant Ty.Complex := (Re => 3.0, Im => 4.0);
-         Output    : Nd.Complex_Array (1 .. 1) := [others => Marker];
-         Variance  : Nd.Variance_Array (1 .. 1) :=
+         Scratch_Box : constant Scratch_Access :=
+           New_Scratch (Points, Points, Eps);
+         Scratch     : Nd.Complex_Array renames Scratch_Box.all;
+         Marker      : constant Ty.Complex := (Re => 3.0, Im => 4.0);
+         Output      : Nd.Complex_Array (1 .. 1) := [others => Marker];
+         Variance    : Nd.Variance_Array (1 .. 1) :=
            [others => (Re => 1.0, Im => 2.0, Covariance => 3.0)];
-         Original  : constant Nd.Variance_Array := Variance;
-         Nothing   : Nd.Variance_Array (1 .. 0);
+         Original    : constant Nd.Variance_Array := Variance;
+         Nothing     : Nd.Variance_Array (1 .. 0);
 
          function Call (Std : Gr.Grid_Std_Dev) return Status
          is (Tg.Nufft3_U
@@ -637,35 +648,35 @@ package body Ricemath_Nufft_Targets_Tests is
       begin
          for Which in 1 .. 5 loop
             declare
-               M       : constant Natural :=
+               M           : constant Natural :=
                  (case Which is
                     when 1 | 3  => 0,
                     when others => 67);
-               T       : constant Natural :=
+               T           : constant Natural :=
                  (case Which is
                     when 2 | 3  => 0,
                     when others => 65);
-               Value   : constant Long_Float :=
+               Value       : constant Long_Float :=
                  (case Which is
                     when 4      => 7.0,
                     when 5      => 1.0E-200,
                     when others => 0.0);
-               Other   : constant Long_Float :=
+               Other       : constant Long_Float :=
                  (case Which is
                     when 4      => 3.0,
                     when 5      => 1.0E-200,
                     when others => 0.0);
-               Points  : constant Gr.Point_Array (1 .. M, 1 .. 1) :=
+               Points      : constant Gr.Point_Array (1 .. M, 1 .. 1) :=
                  [others => [others => Ops.From_F64 (Value)]];
-               Targets : constant Gr.Point_Array (1 .. T, 1 .. 1) :=
+               Targets     : constant Gr.Point_Array (1 .. T, 1 .. 1) :=
                  [others => [others => Ops.From_F64 (Other)]];
-               Str     : constant Nd.Complex_Array (1 .. M) :=
+               Str         : constant Nd.Complex_Array (1 .. M) :=
                  [others =>
                     (Re => Ops.From_F64 (0.2), Im => Ops.From_F64 (-0.1))];
-               Output  : Nd.Complex_Array (1 .. T) := [others => Zero];
-               Scratch :
-                 Nd.Complex_Array (1 .. Scratch_For (Points, Targets, Eps)) :=
-                   [others => Zero];
+               Output      : Nd.Complex_Array (1 .. T) := [others => Zero];
+               Scratch_Box : constant Scratch_Access :=
+                 New_Scratch (Points, Targets, Eps);
+               Scratch     : Nd.Complex_Array renames Scratch_Box.all;
             begin
                Assert
                  (Tg.Nufft3 (Points, Str, Targets, Plus, Eps, Output, Scratch)
