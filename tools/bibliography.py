@@ -214,7 +214,8 @@ def check(root: Path) -> list[str]:
 
 def bib_entry(key: str, w: dict) -> str:
     """One BibTeX entry."""
-    kind = {"paper": "article", "book": "book", "report": "techreport"}.get(w.get("kind", ""), "misc")
+    kinds = {"paper": "article", "book": "book", "report": "techreport"}
+    kind = kinds.get(w.get("kind", ""), "misc")
     fields = [
         ("author", " and ".join(w.get("authors", []))),
         ("title", w.get("title")),
