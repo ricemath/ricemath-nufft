@@ -1,6 +1,6 @@
 /* The user-defined functions. One line each:
  *   XLL_UDF(C function name after rm_nufft_, Excel id, shape, type text, argument names, help)
- * The Excel name is NUFFT.<id>. The shapes are uncertainty, nudft, nudft_u, line, line_u, grid2, grid3, grid2_u,
+ * The Excel name is NUFFT.<id>. The shapes are uncertainty, len, grid_len2, grid_len3, len3_1, len3_2, len3_3, t3_1, t3_2, t3_3, t3_1_u, t3_2_u, t3_3_u, nudft, nudft_u, line, line_u, grid2, grid3, grid2_u,
  * grid3_u, batch and batch_u.
  * The type text starts with the result type. Q is a range or a value, B is a number.
  * The last character $ marks the function as thread safe. A help text has at most 255 characters. */
@@ -44,3 +44,27 @@ XLL_UDF(nufft2_batch, "NUFFT2_BATCH", batch, "QQQQBB$", "points,modes,setup,out,
         "Several transforms on the same points. points: rad. modes: (re, im) rows, one block per transform. setup: count, sign, eps, order (0 rising, 1 FFT). out: rows of result. memory: scratch, complex values. Result: real, imaginary.")
 XLL_UDF(nufft2_batch_u, "NUFFT2_BATCH_U", batch_u, "QQQQQBBB$", "points,modes,std_dev,setup,out,variance,memory",
         "Several transforms, with variance. points: rad. modes: (re, im) rows. std_dev: one cell, or re and im. setup: count, sign, eps, order (0 rising, 1 FFT). out: rows. variance: rows. memory: complex values. Result: re, im, var re, var im, cov.")
+XLL_UDF(scratch_len, "SCRATCH_LEN", len, "QBB$", "n,eps",
+        "Working length in complex values for a 1D transform. n: number of modes. eps: tolerance above 0. Result: one number.")
+XLL_UDF(grid_scratch_len_2d, "GRID_SCRATCH_LEN_2D", grid_len2, "QQB$", "shape,eps",
+        "Working length in complex values for a 2D transform. shape: 2 integers. eps: tolerance above 0. Result: one number.")
+XLL_UDF(grid_scratch_len_3d, "GRID_SCRATCH_LEN_3D", grid_len3, "QQB$", "shape,eps",
+        "Working length in complex values for a 3D transform. shape: 3 integers. eps: tolerance above 0. Result: one number.")
+XLL_UDF(nufft3_scratch_len_1d, "NUFFT3_SCRATCH_LEN_1D", len3_1, "QQQB$", "points,targets,eps",
+        "Working length in complex values for a 1D type 3 transform. points: rad, 1 per point. targets: 1 per target. eps: tolerance above 0. Result: one number.")
+XLL_UDF(nufft3_1d, "NUFFT3_1D", t3_1, "QQQQBBBB$", "points,strengths,targets,sign,eps,out,scratch",
+        "Fast 1D type 3 transform. points: 1 per point. strengths: (re, im) rows. targets: 1 per target. sign: -1 or 1. eps: tolerance above 0. out: number of targets. scratch: complex values. Result: real, imaginary.")
+XLL_UDF(nufft3_1d_u, "NUFFT3_1D_U", t3_1_u, "QQQQQBBBB$", "points,strengths,targets,std_dev,sign,eps,buffers,scratch",
+        "Fast 1D type 3 transform, variance. points: 1 per point. strengths: (re, im) rows. targets: 1 per target. std_dev: one cell, or re and im. sign: -1 or 1. eps: above 0. buffers: result rows. scratch: complex values. Result: re, im, var re, var im, cov.")
+XLL_UDF(nufft3_scratch_len_2d, "NUFFT3_SCRATCH_LEN_2D", len3_2, "QQQB$", "points,targets,eps",
+        "Working length in complex values for a 2D type 3 transform. points: rad, 2 per point. targets: 2 per target. eps: tolerance above 0. Result: one number.")
+XLL_UDF(nufft3_2d, "NUFFT3_2D", t3_2, "QQQQBBBB$", "points,strengths,targets,sign,eps,out,scratch",
+        "Fast 2D type 3 transform. points: 2 per point. strengths: (re, im) rows. targets: 2 per target. sign: -1 or 1. eps: tolerance above 0. out: number of targets. scratch: complex values. Result: real, imaginary.")
+XLL_UDF(nufft3_2d_u, "NUFFT3_2D_U", t3_2_u, "QQQQQBBBB$", "points,strengths,targets,std_dev,sign,eps,buffers,scratch",
+        "Fast 2D type 3 transform, variance. points: 2 per point. strengths: (re, im) rows. targets: 2 per target. std_dev: one cell, or re and im. sign: -1 or 1. eps: above 0. buffers: result rows. scratch: complex values. Result: re, im, var re, var im, cov.")
+XLL_UDF(nufft3_scratch_len_3d, "NUFFT3_SCRATCH_LEN_3D", len3_3, "QQQB$", "points,targets,eps",
+        "Working length in complex values for a 3D type 3 transform. points: rad, 3 per point. targets: 3 per target. eps: tolerance above 0. Result: one number.")
+XLL_UDF(nufft3_3d, "NUFFT3_3D", t3_3, "QQQQBBBB$", "points,strengths,targets,sign,eps,out,scratch",
+        "Fast 3D type 3 transform. points: 3 per point. strengths: (re, im) rows. targets: 3 per target. sign: -1 or 1. eps: tolerance above 0. out: number of targets. scratch: complex values. Result: real, imaginary.")
+XLL_UDF(nufft3_3d_u, "NUFFT3_3D_U", t3_3_u, "QQQQQBBBB$", "points,strengths,targets,std_dev,sign,eps,buffers,scratch",
+        "Fast 3D type 3 transform, variance. points: 3 per point. strengths: (re, im) rows. targets: 3 per target. std_dev: one cell, or re and im. sign: -1 or 1. eps: above 0. buffers: result rows. scratch: complex values. Result: re, im, var re, var im, cov.")

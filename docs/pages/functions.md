@@ -628,3 +628,9 @@ A plan sorts the points into grid cells one time. After that you can run many da
 **How it fits:** The type 1 form is [nufft1_batch_u](#nufft1_batch_u). The plain form is [nufft2_batch](#nufft2_batch).
 
 <!-- user-page -->
+
+## Functions in each language
+
+Each language folder has each function of the C header. `tools/check_language_functions.py` checks this, and `tools/gate.sh` runs it. The one table of exceptions is in `docs/language-coverage.md`.
+
+- R, the Excel add-in and the Excel XLL have no `_f32` form. A number in R or in a cell is a 64-bit double.

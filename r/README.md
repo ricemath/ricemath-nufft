@@ -105,3 +105,7 @@ Every function of the C header has an R function. This list is empty.
 https://github.com/ricemath/ricemath-nufft/tree/main/r
 
 <!-- user-page -->
+
+## Coverage
+
+R has no `_f32` form: a numeric vector holds 64-bit doubles. See `docs/language-coverage.md`.
