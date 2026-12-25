@@ -78,6 +78,35 @@ is
    function Moved_Total
      (Std_Dev : Nd.Input_Std_Dev; Strengths : Nd.Complex_Array) return Real;
 
+   function Check_Inputs
+     (Points   : Nd.Real_Array;
+      Values   : Nd.Complex_Array;
+      Expected : Natural;
+      Name     : String) return Status;
+
+   function Generated
+     (Kind    : Generated_Kind;
+      J       : Natural;
+      Values  : Nd.Complex_Array;
+      Std_Dev : Nd.Input_Std_Dev) return Ty.Complex;
+
+   procedure Spread
+     (Points   : Nd.Real_Array;
+      Values   : Nd.Complex_Array;
+      Std_Dev  : Nd.Input_Std_Dev;
+      Kind     : Generated_Kind;
+      Exponent : Sign;
+      Width    : Natural;
+      Grid     : in out Nd.Complex_Array);
+
+   procedure Mode_Grid
+     (Values   : Nd.Complex_Array;
+      Std_Dev  : Nd.Input_Std_Dev;
+      Kind     : Generated_Kind;
+      Exponent : Sign;
+      Width    : Natural;
+      Grid     : in out Nd.Complex_Array);
+
    function "+" (A, B : Ty.Complex) return Ty.Complex
    is (Re => A.Re + B.Re, Im => A.Im + B.Im);
 
