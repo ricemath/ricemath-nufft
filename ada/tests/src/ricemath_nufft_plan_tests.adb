@@ -64,7 +64,6 @@ package body Ricemath_Nufft_Plan_Tests is
       package Ln is new Ricemath_Nufft.Line (Real, Ops, Ty, Nd);
       package Pl is new Ricemath_Nufft.Plan (Real, Ops, Ty, Nd, Ln);
       use type Nd.Complex_Array;
-      use type Ty.Complex;
 
       Zero : constant Ty.Complex := Ty.Complex_Zero;
 
