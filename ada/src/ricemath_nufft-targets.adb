@@ -50,12 +50,6 @@ is
       end case;
    end record;
 
-   type Value_Function is access function (J : Natural) return Ty.Complex;
-   --  The generated value of point J (numbers from 0).
-
-   type Output_Procedure is access procedure (K : Natural; Item : Ty.Complex);
-   --  Takes the sum of target K (numbers from 0).
-
    function "+" (A, B : Ty.Complex) return Ty.Complex
    is (Re => A.Re + B.Re, Im => A.Im + B.Im);
 
@@ -311,6 +305,8 @@ is
       Cells : Window_Index := [others => [others => 0]];
       Wts   : Window_Weight := [others => [others => 0.0]];
 
+      procedure Walk (Axis : Positive; Where : Natural; Weight : Long_Float);
+
       procedure Walk (Axis : Positive; Where : Natural; Weight : Long_Float) is
       begin
          if Axis > G.D then
@@ -404,6 +400,8 @@ is
             Shift    : Long_Float := 0.0;
             Position : Axes := [others => 0.0];
             C        : Ty.Complex;
+
+            procedure Add (Where : Natural; Weight : Long_Float);
 
             procedure Add (Where : Natural; Weight : Long_Float) is
             begin
@@ -520,6 +518,8 @@ is
                Sum        : Ty.Complex := Ty.Complex_Zero;
                Shift      : Long_Float := 0.0;
 
+               procedure Add (Where : Natural; Weight : Long_Float);
+
                procedure Add (Where : Natural; Weight : Long_Float) is
                begin
                   Sum :=
@@ -551,6 +551,13 @@ is
       end;
    end Execute;
    --  The sums of the generated values at all targets.
+
+   function Validate
+     (Points, Targets : Gr.Point_Array;
+      Strengths       : Nd.Complex_Array;
+      Eps             : Real;
+      Out_Length      : Natural;
+      Scratch_Length  : Natural) return Geometry_Result;
 
    function Validate
      (Points, Targets : Gr.Point_Array;
@@ -607,6 +614,8 @@ is
       function Strength (J : Natural) return Ty.Complex
       is (Strengths (Strengths'First + J));
 
+      procedure Store (K : Natural; Item : Ty.Complex);
+
       procedure Store (K : Natural; Item : Ty.Complex) is
       begin
          Output (Output'First + K) := Item;
@@ -637,6 +646,9 @@ is
        then Std_Dev.Strengths (1)
        else Std_Dev.Strengths (1 + J));
    --  The strength uncertainty of point J.
+
+   function Check_Std
+     (Std_Dev : Gr.Grid_Std_Dev; Count, D : Natural) return Status;
 
    function Check_Std
      (Std_Dev : Gr.Grid_Std_Dev; Count, D : Natural) return Status is
@@ -684,15 +696,27 @@ is
       Exponent        : Sign;
       Variance        : in out Nd.Variance_Array;
       Scratch         : in out Nd.Complex_Array;
+      G               : Geometry);
+
+   procedure Sample_Variance
+     (Points, Targets : Gr.Point_Array;
+      Std_Dev         : Gr.Grid_Std_Dev;
+      Exponent        : Sign;
+      Variance        : in out Nd.Variance_Array;
+      Scratch         : in out Nd.Complex_Array;
       G               : Geometry)
    is
       Total : Real := 0.0;
+
+      function Squares (J : Natural) return Ty.Complex;
 
       function Squares (J : Natural) return Ty.Complex is
          S : constant Ty.Complex := Std_Strength (Std_Dev, J);
       begin
          return (Re => S.Re * S.Re - S.Im * S.Im, Im => 0.0);
       end Squares;
+
+      procedure Store (K : Natural; Q : Ty.Complex);
 
       procedure Store (K : Natural; Q : Ty.Complex) is
          Half : constant Real := Ops.From_F64 (0.5);
@@ -729,11 +753,22 @@ is
       Exponent        : Sign;
       Variance        : in out Nd.Variance_Array;
       Scratch         : in out Nd.Complex_Array;
+      G               : Geometry);
+
+   procedure Position_Variance
+     (Points, Targets : Gr.Point_Array;
+      Strengths       : Nd.Complex_Array;
+      Std_Dev         : Gr.Grid_Std_Dev;
+      Exponent        : Sign;
+      Variance        : in out Nd.Variance_Array;
+      Scratch         : in out Nd.Complex_Array;
       G               : Geometry) is
    begin
       for Axis in 1 .. G.D loop
          declare
             Total : Real := 0.0;
+
+            function Moved (J : Natural) return Ty.Complex;
 
             function Moved (J : Natural) return Ty.Complex is
                P : constant Real :=
@@ -743,11 +778,15 @@ is
                return C * (Re => P, Im => 0.0);
             end Moved;
 
+            function Squared (J : Natural) return Ty.Complex;
+
             function Squared (J : Natural) return Ty.Complex is
                V : constant Ty.Complex := Moved (J);
             begin
                return V * V;
             end Squared;
+
+            procedure Store (K : Natural; Q : Ty.Complex);
 
             procedure Store (K : Natural; Q : Ty.Complex) is
                S    : constant Real :=
@@ -817,6 +856,8 @@ is
       declare
          function Strength (J : Natural) return Ty.Complex
          is (Strengths (Strengths'First + J));
+
+         procedure Store (K : Natural; Item : Ty.Complex);
 
          procedure Store (K : Natural; Item : Ty.Complex) is
          begin
