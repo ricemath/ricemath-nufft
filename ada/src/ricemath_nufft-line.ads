@@ -1,0 +1,116 @@
+--  The one-dimensional fast sums with an exponential-of-semicircle kernel
+--  (src/line.rs).
+
+with Ricemath_Nufft.Float_Ops;
+with Ricemath_Nufft.Nudft;
+with Ricemath_Nufft.Types;
+
+generic
+   type Real is digits <>;
+   with package Ops is new Ricemath_Nufft.Float_Ops (Real);
+   with package Ty is new Ricemath_Nufft.Types (Real);
+   with package Nd is new Ricemath_Nufft.Nudft (Real, Ops, Ty);
+package Ricemath_Nufft.Line with
+    SPARK_Mode => Off
+    --  Float arithmetic and math functions: no SPARK proof for them.
+is
+
+   type Length_Result (Ok : Boolean := True) is record
+      case Ok is
+         when True =>
+            Value : Natural := 0;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  The result of a function that gives a length.
+
+   function Nufft_Scratch_Len (N : Natural; Eps : Real) return Length_Result;
+   --  The number of complex scratch items for N rising modes: twice the next
+   --  power of two of max (N, kernel width). For Nufft1_U ask for 2 N + 1
+   --  modes. The other functions need N modes. More scratch is accepted.
+   --  Units: Eps is a relative tolerance without unit.
+   --  Errors: Invalid_Input "eps" when Eps is not finite or lies outside
+   --  [1e-12, 0.1] (Long_Float) or [1e-5, 0.1] (Float); Invalid_Input
+   --  "modes" when N is 0; Overflow "nufft_scratch_len" when the grid does
+   --  not fit in 32 bits.
+
+   function Nufft1
+     (Points    : Nd.Real_Array;
+      Strengths : Nd.Complex_Array;
+      Exponent  : Sign;
+      Eps       : Real;
+      Output    : in out Nd.Complex_Array;
+      Scratch   : in out Nd.Complex_Array) return Status;
+   --  The type 1 sum (points to modes), fast:
+   --  Output (i) = sum over j of Strengths (j) * e^(+-i k Points (j)) with
+   --  k = i - Output'Length / 2 (i from 0), to the tolerance Eps.
+   --  Units: Points are angles in radians, reduced modulo 2 pi.
+   --  Errors, in this order: Length "strengths"; Invalid_Input "points";
+   --  Invalid_Input "strengths"; Invalid_Input "out" (empty); those of
+   --  Nufft_Scratch_Len with N = Output'Length; Length "scratch" (too
+   --  short). Output is then unchanged.
+
+   function Nufft2
+     (Points  : Nd.Real_Array;
+      Modes   : Nd.Complex_Array;
+      Exponent : Sign;
+      Eps     : Real;
+      Output  : in out Nd.Complex_Array;
+      Scratch : in out Nd.Complex_Array) return Status;
+   --  The type 2 sum (modes to points), fast:
+   --  Output (j) = sum over k of Modes (k) * e^(+-i k Points (j)) with
+   --  k = i - Modes'Length / 2, to the tolerance Eps.
+   --  Units: Points are angles in radians, with period 2 pi.
+   --  Errors, in this order: Invalid_Input "points"; Invalid_Input "modes";
+   --  Length "out" (not one item for each point); those of
+   --  Nufft_Scratch_Len with N = Modes'Length (Invalid_Input "modes" when
+   --  empty); Length "scratch". Output is then unchanged.
+
+   function Nudft2_Direct
+     (Points   : Nd.Real_Array;
+      Modes    : Nd.Complex_Array;
+      Exponent : Sign;
+      Output   : in out Nd.Complex_Array) return Status;
+   --  The type 2 sum by its defining sum, in Long_Float angles:
+   --  Output (j) = sum over i of Modes (i) * e^(+-i k Points (j)) with
+   --  k = i - Modes'Length / 2. Points are reduced modulo 2 pi.
+   --  Errors, in this order: Invalid_Input "points"; Invalid_Input "modes";
+   --  Length "out"; Invalid_Input "modes" when Modes is empty.
+
+   function Nufft1_U
+     (Points    : Nd.Real_Array;
+      Strengths : Nd.Complex_Array;
+      Std_Dev   : Nd.Input_Std_Dev;
+      Exponent  : Sign;
+      Eps       : Real;
+      Output    : in out Nd.Complex_Array;
+      Variance  : in out Nd.Variance_Array;
+      Scratch   : in out Nd.Complex_Array) return Status;
+   --  Nufft1 plus the variance of each mode. Output has the same bits as
+   --  Nufft1. The strength part is exact; the position part is the first
+   --  derivative: variance += (k p)**2 times the squared parts of c.
+   --  Units: the variances have the square of the unit of the strengths.
+   --  Scratch must hold Nufft_Scratch_Len (2 N + 1) items.
+   --  Errors, in this order: Length or Invalid_Input "std_dev"; Length
+   --  "variance"; those of Nufft_Scratch_Len and "scratch" for 2 N + 1
+   --  modes; those of Nufft1. Output and Variance are then unchanged.
+
+   function Nufft2_U
+     (Points   : Nd.Real_Array;
+      Modes    : Nd.Complex_Array;
+      Std_Dev  : Nd.Input_Std_Dev;
+      Exponent : Sign;
+      Eps      : Real;
+      Output   : in out Nd.Complex_Array;
+      Variance : in out Nd.Variance_Array;
+      Scratch  : in out Nd.Complex_Array) return Status;
+   --  Nufft2 plus the variance of each point. Output has the same bits as
+   --  Nufft2. The mode part is exact; the position part is the first
+   --  derivative.
+   --  Units: the variances have the square of the unit of the modes.
+   --  Errors, in this order: Length or Invalid_Input "std_dev"; Length
+   --  "variance"; those of Nufft2. Output and Variance are then unchanged.
+
+end Ricemath_Nufft.Line;
