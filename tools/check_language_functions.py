@@ -160,7 +160,8 @@ def identifiers(root: pathlib.Path, lang: str) -> set[str]:
         ids.update(norm(m) for m in IDENT.findall(text))
         ids.add(norm(p.stem))  # one function per file (matlab)
         # names in JSON / strings
-        ids.update(norm(m.group(1).split(".")[-1]) for m in re.finditer(r'"([A-Za-z0-9_.]+)"', text))
+        quoted = re.finditer(r'"([A-Za-z0-9_.]+)"', text)
+        ids.update(norm(m.group(1).split(".")[-1]) for m in quoted)
     return ids
 
 
