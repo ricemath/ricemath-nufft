@@ -80,7 +80,7 @@ def source_files(root: pathlib.Path, lang: str) -> list[pathlib.Path]:
         if not p.is_file():
             continue
         rel = p.relative_to(base).parts
-        if any(part in SKIP_DIRS for part in rel[:-1]):
+        if lang != "cobol" and any(part in SKIP_DIRS for part in rel[:-1]):
             continue
         if p.suffix.lower() == ".md":
             if lang == "cobol" and p.name == "README.md":
@@ -134,6 +134,14 @@ FOLD = {
     "wasm": {"f32": ["float32array", "f32"], "u": ["stdstrengths", "variance"], "dim": True},
     "r": {"u": ["stdstrengths", "variance"], "dim": True},
     "excel": {"u": ["stdstrengths", "variance"], "dim": True},
+    # Typed or overloaded languages: the 32-bit form is the same name with a 32-bit type.
+    "go": {"f32": ["f32"]},
+    "java": {"f32": ["f32"]},
+    "csharp": {"f32": ["f32"]},
+    "fortran": {"f32": ["f32"]},
+    "matlab": {"f32": ["f32"]},
+    "perl": {"f32": ["f32"]},
+    "ada": {"f32": ["f32"]},
 }
 
 
@@ -144,7 +152,7 @@ def fold_candidates(func: str, lang: str, ids: set[str]) -> set[str]:
         return set()
     toks = func[len(HEADER_PREFIX):].split("_")
     if "f32" in toks:
-        if "f32" not in fold or not any(m in ids for m in fold["f32"]):
+        if "f32" not in fold or not any(i.endswith(m) or i == m for m in fold["f32"] for i in ids):
             return set()
         toks.remove("f32")
     if toks[-1] == "u":
