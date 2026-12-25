@@ -1,1 +1,2 @@
 - plan: port src/grid.rs to ada/src/ricemath_nufft-grid.{ads,adb} using line port as template; tests in ada/tests
+- 2026-12-25T02:57:23Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-befa00cc09ed44bd9d96e4b70289c7bc.md.
