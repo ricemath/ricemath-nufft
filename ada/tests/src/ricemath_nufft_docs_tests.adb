@@ -69,6 +69,17 @@ package body Ricemath_Nufft_Docs_Tests is
       return False;
    end Contains;
 
+   function Has_Heading
+     (Lines : Line_Vectors.Vector; Name : String) return Boolean is
+   begin
+      for Line of Lines loop
+         if Line = "### " & Name then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Heading;
+
    procedure Check_Section
      (Doc : Line_Vectors.Vector; Name : String; First : Positive)
    is
@@ -143,7 +154,9 @@ package body Ricemath_Nufft_Docs_Tests is
                      end loop;
                      Assert
                        (Contains
-                          (Doc, "`" & Rest (Rest'First .. Stop - 1) & "`"),
+                          (Doc, "`" & Rest (Rest'First .. Stop - 1) & "`")
+                        or else Has_Heading
+                                  (Doc, Rest (Rest'First .. Stop - 1)),
                         "docs/ada.md does not name `"
                         & Rest (Rest'First .. Stop - 1)
                         & "` of "

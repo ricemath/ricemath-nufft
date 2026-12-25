@@ -138,6 +138,8 @@ package body Ricemath_Nufft_Example is
    procedure Line_Sums is
    begin
       Put_Line (Natural'Image (Ln.Nufft_Scratch_Len (8, Eps).Value));
+      Report (Ln.Nufft1 (Points, Strengths, Plus, Eps, Output, Scratch));
+      Show (Output (1));
       Report (Ln.Nufft2 (Points, Modes, Plus, Eps, Output_6, Scratch));
       Show (Output_6 (1));
       Report (Ln.Nudft2_Direct (Points, Modes, Plus, Output_6));
