@@ -708,9 +708,9 @@ static void check_type3(HMODULE xll, size_t dims, c_len3_fn clen, c_t3_fn ct3, c
 {
     enum { NP = 4, NT = 3, MAXD = 3 };
     char name[TEXT_MAX];
-    double pts[NP * MAXD];
-    double tgt[NT * MAXD];
-    double str[NP * 2];
+    double pts[NP * MAXD] = {0};
+    double tgt[NT * MAXD] = {0};
+    double str[NP * 2] = {0};
     double sd[1] = {0.25};
     double std_p[MAXD] = {0.0, 0.0, 0.0};
     rm_nufft_complex in[NP];
@@ -726,7 +726,7 @@ static void check_type3(HMODULE xll, size_t dims, c_len3_fn clen, c_t3_fn ct3, c
     XLOPER12 t;
     XLOPER12 v;
     XLOPER12 d;
-    double expected[NT * 5];
+    double expected[NT * 5] = {0};
     size_t scratch = 0;
     fn_len3 flen;
     fn_t3 f3;
