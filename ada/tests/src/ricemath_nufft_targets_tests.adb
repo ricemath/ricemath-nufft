@@ -80,6 +80,8 @@ package body Ricemath_Nufft_Targets_Tests is
       function Numbers (Text : String) return Float_Vectors.Vector;
       function Scratch_For
         (Points, Targets : Gr.Point_Array; Eps : Real) return Natural;
+      function New_Scratch
+        (Points, Targets : Gr.Point_Array; Eps : Real) return Scratch_Access;
       procedure Fill
         (Seed   : in out U32;
          M      : out Gr.Point_Array;
