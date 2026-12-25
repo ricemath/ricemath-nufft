@@ -75,6 +75,12 @@ is
    function Product (Shape : Sizes; D : Natural) return Long_Long_Integer;
    function Make_Geometry
      (Points, Targets : Gr.Point_Array; Eps : Real) return Geometry_Result;
+   function Set_Axis
+     (Points, Targets : Gr.Point_Array;
+      Axis            : Positive;
+      G               : in out Geometry;
+      Bound           : in out Long_Float;
+      Largest         : in out Natural) return Status;
    procedure Stencil
      (Position : Axes;
       Shape    : Sizes;
@@ -87,6 +93,15 @@ is
       D     : Natural;
       Line  : in out Nd.Complex_Array;
       Expo  : Sign);
+   procedure Direct_Sums
+     (Points, Targets : Gr.Point_Array;
+      Value           :
+        not null access function (J : Natural) return Ty.Complex;
+      Exponent        : Sign;
+      Factor          : Long_Float;
+      G               : Geometry;
+      Output          :
+        not null access procedure (K : Natural; Item : Ty.Complex));
    procedure Execute
      (Points, Targets : Gr.Point_Array;
       Value           :
@@ -184,6 +199,55 @@ is
    end Product;
    --  The product of the sizes, or -1 when it is 2**32 or more.
 
+   function Set_Axis
+     (Points, Targets : Gr.Point_Array;
+      Axis            : Positive;
+      G               : in out Geometry;
+      Bound           : in out Long_Float;
+      Largest         : in out Natural) return Status
+   is
+      X, Xr, S, Sr, H, Extent : Long_Float;
+      N, Fft                  : Natural;
+   begin
+      Range_Of (Points, Axis, X, Xr);
+      Range_Of (Targets, Axis, S, Sr);
+      H :=
+        (if Sr > 0.0
+         then Long_Float'Min (Pi / 4.0 / Sr, Long_Float'Max (Xr, 1.0))
+         else Long_Float'Max (Xr, 1.0));
+      Bound := Bound + (abs X + Xr) * (abs S + Sr) * 2.0;
+      if H = 0.0 or else not Finite (Bound) then
+         return
+           Fail
+             (Invalid_Input_Error
+                ("targets", "range product or phase is too large"));
+      end if;
+      Extent := Xr / H + Real_Of (G.Radius) + 2.0;
+      if not Finite (Extent) or else Extent > Long_Float (2**30 - 1) then
+         return
+           Fail
+             (Invalid_Input_Error
+                ("targets", "range product or phase is too large"));
+      end if;
+      N := Index (Long_Float'Ceiling (Extent)) * 2 + 1;
+      if N > 2**29 then
+         --  Rust allows up to 2**32 cells; a Natural holds less.
+         return Fail (Overflow_Error ("nufft3_scratch_len"));
+      end if;
+      Fft := 1;
+      while Fft < N * 2 loop
+         Fft := Fft * 2;
+      end loop;
+      G.Center (Axis) := X;
+      G.Target (Axis) := S;
+      G.Step (Axis) := H;
+      G.Shape (Axis) := N;
+      G.Fft (Axis) := Fft;
+      Largest := Natural'Max (Largest, Fft);
+      return (Ok => True);
+   end Set_Axis;
+   --  The center, the step and the sizes of the grids on one axis.
+
    function Make_Geometry
      (Points, Targets : Gr.Point_Array; Eps : Real) return Geometry_Result
    is
@@ -227,40 +291,12 @@ is
         Index (Long_Float'Ceiling (Fns.Sqrt (1.25 * Log / G.Alpha))) + 1;
       for Axis in 1 .. D loop
          declare
-            X, Xr, S, Sr, H, Extent : Long_Float;
-            N, Fft                  : Natural;
+            Done : constant Status :=
+              Set_Axis (Points, Targets, Axis, G, Bound, Largest);
          begin
-            Range_Of (Points, Axis, X, Xr);
-            Range_Of (Targets, Axis, S, Sr);
-            H :=
-              (if Sr > 0.0
-               then Long_Float'Min (Pi / 4.0 / Sr, Long_Float'Max (Xr, 1.0))
-               else Long_Float'Max (Xr, 1.0));
-            Bound := Bound + (abs X + Xr) * (abs S + Sr) * 2.0;
-            if H = 0.0 or else not Finite (Bound) then
-               return Bad ("targets", "range product or phase is too large");
+            if not Done.Ok then
+               return (Ok => False, Failure => Done.Failure);
             end if;
-            Extent := Xr / H + Real_Of (G.Radius) + 2.0;
-            if not Finite (Extent) or else Extent > Long_Float (2**30 - 1) then
-               return Bad ("targets", "range product or phase is too large");
-            end if;
-            N := Index (Long_Float'Ceiling (Extent)) * 2 + 1;
-            if N > 2**29 then
-               --  Rust allows up to 2**32 cells; a Natural holds less.
-               return
-                 (Ok      => False,
-                  Failure => Overflow_Error ("nufft3_scratch_len"));
-            end if;
-            Fft := 1;
-            while Fft < N * 2 loop
-               Fft := Fft * 2;
-            end loop;
-            G.Center (Axis) := X;
-            G.Target (Axis) := S;
-            G.Step (Axis) := H;
-            G.Shape (Axis) := N;
-            G.Fft (Axis) := Fft;
-            Largest := Natural'Max (Largest, Fft);
          end;
       end loop;
       Cells := Product (G.Fft, D);
@@ -305,21 +341,7 @@ is
       Cells : Window_Index := [others => [others => 0]];
       Wts   : Window_Weight := [others => [others => 0.0]];
 
-      procedure Walk (Axis : Positive; Where : Natural; Weight : Long_Float);
-
-      procedure Walk (Axis : Positive; Where : Natural; Weight : Long_Float) is
-      begin
-         if Axis > G.D then
-            Visit (Where, Weight);
-            return;
-         end if;
-         for K in 0 .. Used - 1 loop
-            Walk
-              (Axis + 1,
-               Where * Shape (Axis) + Cells (Axis) (K),
-               Weight * Wts (Axis) (K));
-         end loop;
-      end Walk;
+      Count : array (1 .. Max_Axes) of Natural := [others => 0];
    begin
       for Axis in 1 .. G.D loop
          declare
@@ -344,7 +366,27 @@ is
             end loop;
          end;
       end loop;
-      Walk (1, 0, 1.0);
+      --  A counter with one digit for each axis; the last axis varies
+      --  fastest. The weights multiply from the first axis, as in Rust.
+      loop
+         declare
+            Where  : Natural := 0;
+            Weight : Long_Float := 1.0;
+            Axis   : Natural := G.D;
+         begin
+            for A in 1 .. G.D loop
+               Where := Where * Shape (A) + Cells (A) (Count (A));
+               Weight := Weight * Wts (A) (Count (A));
+            end loop;
+            Visit (Where, Weight);
+            while Axis >= 1 and then Count (Axis) = Used - 1 loop
+               Count (Axis) := 0;
+               Axis := Axis - 1;
+            end loop;
+            exit when Axis = 0;
+            Count (Axis) := Count (Axis) + 1;
+         end;
+      end loop;
    end Stencil;
    --  The cells and the Gaussian weights around a position on a grid of
    --  the given shape; the last axis varies fastest.
@@ -467,6 +509,36 @@ is
    end Type_Two;
    --  Deconvolve the modes onto the Fourier grid and take its Fourier sum.
 
+   procedure Direct_Sums
+     (Points, Targets : Gr.Point_Array;
+      Value           :
+        not null access function (J : Natural) return Ty.Complex;
+      Exponent        : Sign;
+      Factor          : Long_Float;
+      G               : Geometry;
+      Output          :
+        not null access procedure (K : Natural; Item : Ty.Complex))
+   is
+      M : constant Natural := Points'Length (1);
+      T : constant Natural := Targets'Length (1);
+   begin
+      for K in 0 .. T - 1 loop
+         declare
+            Sum : Ty.Complex := Ty.Complex_Zero;
+         begin
+            for J in 0 .. M - 1 loop
+               Sum :=
+                 Sum
+                 + Value (J)
+                   * Phase
+                       (Factor * Dot (Points, Targets, J, K, G.D), Exponent);
+            end loop;
+            Output (K, Sum);
+         end;
+      end loop;
+   end Direct_Sums;
+   --  The defining sums, for small problems.
+
    procedure Execute
      (Points, Targets : Gr.Point_Array;
       Value           :
@@ -483,21 +555,7 @@ is
    begin
       --  Small sums avoid the grid. Both paths use the same generated values.
       if M * T <= 4096 or else M = 0 or else T = 0 then
-         for K in 0 .. T - 1 loop
-            declare
-               Sum : Ty.Complex := Ty.Complex_Zero;
-            begin
-               for J in 0 .. M - 1 loop
-                  Sum :=
-                    Sum
-                    + Value (J)
-                      * Phase
-                          (Factor * Dot (Points, Targets, J, K, G.D),
-                           Exponent);
-               end loop;
-               Output (K, Sum);
-            end;
-         end loop;
+         Direct_Sums (Points, Targets, Value, Exponent, Factor, G, Output);
          return;
       end if;
       declare
