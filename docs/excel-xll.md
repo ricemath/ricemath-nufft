@@ -56,6 +56,18 @@ Each function returns an array. Fill it as an array formula, or use dynamic arra
 | `NUFFT.NUFFT1_BATCH_U` | batch_u | `rm_nufft_nufft1_batch_u` |
 | `NUFFT.NUFFT2_BATCH` | batch | `rm_nufft_nufft2_batch` |
 | `NUFFT.NUFFT2_BATCH_U` | batch_u | `rm_nufft_nufft2_batch_u` |
+| `NUFFT.SCRATCH_LEN` | len | `rm_nufft_scratch_len` |
+| `NUFFT.GRID_SCRATCH_LEN_2D` | grid_len2 | `rm_nufft_grid_scratch_len_2d` |
+| `NUFFT.GRID_SCRATCH_LEN_3D` | grid_len3 | `rm_nufft_grid_scratch_len_3d` |
+| `NUFFT.NUFFT3_SCRATCH_LEN_1D` | len3_1 | `rm_nufft_nufft3_scratch_len_1d` |
+| `NUFFT.NUFFT3_1D` | t3_1 | `rm_nufft_nufft3_1d` |
+| `NUFFT.NUFFT3_1D_U` | t3_1_u | `rm_nufft_nufft3_1d_u` |
+| `NUFFT.NUFFT3_SCRATCH_LEN_2D` | len3_2 | `rm_nufft_nufft3_scratch_len_2d` |
+| `NUFFT.NUFFT3_2D` | t3_2 | `rm_nufft_nufft3_2d` |
+| `NUFFT.NUFFT3_2D_U` | t3_2_u | `rm_nufft_nufft3_2d_u` |
+| `NUFFT.NUFFT3_SCRATCH_LEN_3D` | len3_3 | `rm_nufft_nufft3_scratch_len_3d` |
+| `NUFFT.NUFFT3_3D` | t3_3 | `rm_nufft_nufft3_3d` |
+| `NUFFT.NUFFT3_3D_U` | t3_3_u | `rm_nufft_nufft3_3d_u` |
 
 Enum numbers: `sign` is -1 or 1 (the sign of the exponent). The batch `setup` cell holds `count, sign, eps, order`. `order` 0 gives the modes in rising order. `order` 1 gives the modes in FFT order.
 
@@ -666,6 +678,354 @@ Enum numbers: `sign` is -1 or 1 (the sign of the exponent). The batch `setup` ce
 
 **Method:** the XLL reads the cells, calls `rm_nufft_nufft2_batch_u` and writes the result back. It does no own mathematics.
 
+### `NUFFT.SCRATCH_LEN`
+
+**In plain words:** Working length in complex values for a 1D transform.
+
+**Call:** `=NUFFT.SCRATCH_LEN(n, eps)`. C function: `rm_nufft_scratch_len`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | number |  | n of the call | whole number |
+| `eps` | number |  | eps of the call | finite number above 0 |
+
+**Result:** one number. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_scratch_len` and writes the result back. It does no own mathematics.
+
+### `NUFFT.GRID_SCRATCH_LEN_2D`
+
+**In plain words:** Working length in complex values for a 2D transform.
+
+**Call:** `=NUFFT.GRID_SCRATCH_LEN_2D(shape, eps)`. C function: `rm_nufft_grid_scratch_len_2d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `shape` | range or value | mixed | shape of the call | numbers |
+| `eps` | number |  | eps of the call | finite number above 0 |
+
+**Result:** one number. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_grid_scratch_len_2d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.GRID_SCRATCH_LEN_3D`
+
+**In plain words:** Working length in complex values for a 3D transform.
+
+**Call:** `=NUFFT.GRID_SCRATCH_LEN_3D(shape, eps)`. C function: `rm_nufft_grid_scratch_len_3d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `shape` | range or value | mixed | shape of the call | numbers |
+| `eps` | number |  | eps of the call | finite number above 0 |
+
+**Result:** one number. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_grid_scratch_len_3d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_SCRATCH_LEN_1D`
+
+**In plain words:** Working length in complex values for a 1D type 3 transform.
+
+**Call:** `=NUFFT.NUFFT3_SCRATCH_LEN_1D(points, targets, eps)`. C function: `rm_nufft_nufft3_scratch_len_1d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `eps` | number |  | eps of the call | finite number above 0 |
+
+**Result:** one number. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_scratch_len_1d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_1D`
+
+**In plain words:** Fast 1D type 3 transform.
+
+**Call:** `=NUFFT.NUFFT3_1D(points, strengths, targets, sign, eps, out, scratch)`. C function: `rm_nufft_nufft3_1d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `strengths` | range or value | mixed | strengths of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `sign` | number |  | sign of the call | -1 or 1 |
+| `eps` | number |  | eps of the call | finite number above 0 |
+| `out` | number |  | out of the call | whole number |
+| `scratch` | number |  | scratch of the call | whole number |
+
+**Result:** real, imaginary. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_1d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_1D_U`
+
+**In plain words:** Fast 1D type 3 transform, variance.
+
+**Call:** `=NUFFT.NUFFT3_1D_U(points, strengths, targets, std_dev, sign, eps, buffers, scratch)`. C function: `rm_nufft_nufft3_1d_u`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `strengths` | range or value | mixed | strengths of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `std_dev` | range or value | mixed | std_dev of the call | numbers |
+| `sign` | number |  | sign of the call | -1 or 1 |
+| `eps` | number |  | eps of the call | finite number above 0 |
+| `buffers` | number |  | buffers of the call | whole number |
+| `scratch` | number |  | scratch of the call | whole number |
+
+**Result:** re, im, var re, var im, cov. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_1d_u` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_SCRATCH_LEN_2D`
+
+**In plain words:** Working length in complex values for a 2D type 3 transform.
+
+**Call:** `=NUFFT.NUFFT3_SCRATCH_LEN_2D(points, targets, eps)`. C function: `rm_nufft_nufft3_scratch_len_2d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `eps` | number |  | eps of the call | finite number above 0 |
+
+**Result:** one number. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_scratch_len_2d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_2D`
+
+**In plain words:** Fast 2D type 3 transform.
+
+**Call:** `=NUFFT.NUFFT3_2D(points, strengths, targets, sign, eps, out, scratch)`. C function: `rm_nufft_nufft3_2d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `strengths` | range or value | mixed | strengths of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `sign` | number |  | sign of the call | -1 or 1 |
+| `eps` | number |  | eps of the call | finite number above 0 |
+| `out` | number |  | out of the call | whole number |
+| `scratch` | number |  | scratch of the call | whole number |
+
+**Result:** real, imaginary. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_2d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_2D_U`
+
+**In plain words:** Fast 2D type 3 transform, variance.
+
+**Call:** `=NUFFT.NUFFT3_2D_U(points, strengths, targets, std_dev, sign, eps, buffers, scratch)`. C function: `rm_nufft_nufft3_2d_u`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `strengths` | range or value | mixed | strengths of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `std_dev` | range or value | mixed | std_dev of the call | numbers |
+| `sign` | number |  | sign of the call | -1 or 1 |
+| `eps` | number |  | eps of the call | finite number above 0 |
+| `buffers` | number |  | buffers of the call | whole number |
+| `scratch` | number |  | scratch of the call | whole number |
+
+**Result:** re, im, var re, var im, cov. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_2d_u` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_SCRATCH_LEN_3D`
+
+**In plain words:** Working length in complex values for a 3D type 3 transform.
+
+**Call:** `=NUFFT.NUFFT3_SCRATCH_LEN_3D(points, targets, eps)`. C function: `rm_nufft_nufft3_scratch_len_3d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `eps` | number |  | eps of the call | finite number above 0 |
+
+**Result:** one number. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_scratch_len_3d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_3D`
+
+**In plain words:** Fast 3D type 3 transform.
+
+**Call:** `=NUFFT.NUFFT3_3D(points, strengths, targets, sign, eps, out, scratch)`. C function: `rm_nufft_nufft3_3d`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `strengths` | range or value | mixed | strengths of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `sign` | number |  | sign of the call | -1 or 1 |
+| `eps` | number |  | eps of the call | finite number above 0 |
+| `out` | number |  | out of the call | whole number |
+| `scratch` | number |  | scratch of the call | whole number |
+
+**Result:** real, imaginary. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_3d` and writes the result back. It does no own mathematics.
+
+### `NUFFT.NUFFT3_3D_U`
+
+**In plain words:** Fast 3D type 3 transform, variance.
+
+**Call:** `=NUFFT.NUFFT3_3D_U(points, strengths, targets, std_dev, sign, eps, buffers, scratch)`. C function: `rm_nufft_nufft3_3d_u`.
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `points` | range or value | mixed | points of the call | numbers |
+| `strengths` | range or value | mixed | strengths of the call | numbers |
+| `targets` | range or value | mixed | targets of the call | numbers |
+| `std_dev` | range or value | mixed | std_dev of the call | numbers |
+| `sign` | number |  | sign of the call | -1 or 1 |
+| `eps` | number |  | eps of the call | finite number above 0 |
+| `buffers` | number |  | buffers of the call | whole number |
+| `scratch` | number |  | scratch of the call | whole number |
+
+**Result:** re, im, var re, var im, cov. The result is an array of numbers.
+
+**Errors:**
+
+| Error | Cause | Fix |
+|---|---|---|
+| `#NUM!` | The C function refuses the value, or an integer is not exact. | Give a value in the limits above. |
+| `#VALUE!` | An argument is text, empty, or has the wrong shape. | Give numbers in a range of the right size. |
+
+**Example:** use the same ranges as in the section `## Example` and the arguments in the call above.
+
+**Method:** the XLL reads the cells, calls `rm_nufft_nufft3_3d_u` and writes the result back. It does no own mathematics.
+
 ## Errors
 
 A function gives `#NUM!` when the C library refuses the numbers: a sign other than -1 or 1, a tolerance not above 0, a negative variance, a count that is not a whole number, or an integer above 2^53. A function gives `#VALUE!` when an argument is text or has the wrong shape. A function never gives a wrong number.
@@ -716,4 +1076,4 @@ https://justanyone.com
 
 ## Coverage
 
-The XLL has no `_f32` form: a cell number is a 64-bit double. This is in `docs/language-coverage.md`. The XLL has no `scratch_len`, `grid_scratch_len_2d`, `grid_scratch_len_3d`, `nufft3_scratch_len_*`, `nufft3_*` and `nufft3_*_u` function yet. `tools/check_language_functions.py` reports them.
+The XLL has no `_f32` form: a cell number is a 64-bit double. This is in `docs/language-coverage.md`. Every other function of the C header has an XLL function. `tools/check_language_functions.py` checks this.
