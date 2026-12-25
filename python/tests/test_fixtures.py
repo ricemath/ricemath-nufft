@@ -6,7 +6,6 @@ import re
 import unittest
 
 import pyrmathnufft as nufft
-
 from common import close, numbers, pairs, rows, unpair
 
 
