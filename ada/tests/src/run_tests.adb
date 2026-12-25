@@ -4,6 +4,7 @@ with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Ricemath_Nufft_Fixture_Tests;
+with Ricemath_Nufft_Line_Tests;
 with Ricemath_Nufft_Nudft_Tests;
 with Ricemath_Nufft_Tests;
 
@@ -19,10 +20,13 @@ procedure Run_Tests is
         new Ricemath_Nufft_Fixture_Tests.Test;
       Third  : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Nudft_Tests.Test;
+      Fourth : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Ricemath_Nufft_Line_Tests.Test;
    begin
       Result.Add_Test (Item);
       Result.Add_Test (Second);
       Result.Add_Test (Third);
+      Result.Add_Test (Fourth);
       return Result;
    end Suite;
 
