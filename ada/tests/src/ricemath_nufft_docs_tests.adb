@@ -43,6 +43,27 @@ package body Ricemath_Nufft_Docs_Tests is
    is (Item'Length >= Prefix'Length
        and then Item (Item'First .. Item'First + Prefix'Length - 1) = Prefix);
 
+   function Read (Path : String) return Line_Vectors.Vector;
+   --  The lines of a text file.
+
+   function Contains
+     (Lines : Line_Vectors.Vector; Text : String) return Boolean;
+   --  True when a line holds Text.
+
+   function Has_Heading
+     (Lines : Line_Vectors.Vector; Name : String) return Boolean;
+   --  True when a line is the heading "### Name".
+
+   procedure Check_Section
+     (Doc : Line_Vectors.Vector; Name : String; First : Positive);
+   --  The section that starts at line First has every part.
+
+   procedure Check_Spec_Names (Doc : Line_Vectors.Vector);
+   --  Every subprogram of the specs is named in the document.
+
+   function Output_Of_Example return Line_Vectors.Vector;
+   --  The lines that the example prints.
+
    function Read (Path : String) return Line_Vectors.Vector is
       File   : Ada.Text_IO.File_Type;
       Result : Line_Vectors.Vector;
@@ -202,6 +223,9 @@ package body Ricemath_Nufft_Docs_Tests is
       pragma Unreferenced (T);
       Alire : constant Line_Vectors.Vector := Read ("ada/alire.toml");
 
+      function Value (Key : String) return String;
+      --  The text after "Key = " in alire.toml, or an empty text.
+
       function Value (Key : String) return String is
       begin
          for Line of Alire loop
@@ -315,6 +339,10 @@ package body Ricemath_Nufft_Docs_Tests is
       Source : constant Line_Vectors.Vector := Read (Example_Path);
       I      : Positive := Doc.First_Index;
       Blocks : Natural := 0;
+
+      function Matches (First : Positive; Last : Positive) return Boolean;
+      --  True when the doc lines First .. Last follow each other in the
+      --  source.
 
       function Matches (First : Positive; Last : Positive) return Boolean is
       begin
