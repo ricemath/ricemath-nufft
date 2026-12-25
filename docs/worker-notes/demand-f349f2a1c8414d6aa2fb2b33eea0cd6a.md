@@ -1,0 +1,2 @@
+- Plan: make tools/gate.sh gnatcheck step print findings from gnatcheck.out (file:line:col + rule), delete old gnatcheck.out first, fallback prints gnatcheck output and searched path. Mirror aerobasic/conv repair.
+- Read AGENTS.md, PLAN.md, tools/gate.sh first.
