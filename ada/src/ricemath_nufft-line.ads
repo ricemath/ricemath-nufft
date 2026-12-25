@@ -26,6 +26,38 @@ is
    end record;
    --  The result of a function that gives a length.
 
+   Node_Steps : constant := 256;
+   Max_Width  : constant := 32;
+   --  The kernel width is at most 19 for the allowed tolerances.
+
+   type Nodes is private;
+   --  Quadrature nodes of the Fourier integral. They depend only on the
+   --  kernel width, so a call computes them once.
+
+   type Index_Array is array (0 .. Max_Width) of Natural;
+   type Weight_Array is array (0 .. Max_Width) of Real;
+
+   type Taps is record
+      Index  : Index_Array;
+      Weight : Weight_Array;
+   end record;
+   --  The grid cells and the kernel weights around one point.
+
+   function Angle (X : Real) return Long_Float;
+   --  Reduce a position X to (-2 pi, 2 pi) with the Rust operator %.
+
+   function Make_Nodes (Width : Natural) return Nodes;
+   --  The quadrature nodes for a kernel width.
+
+   function Response
+     (K : Long_Float; Len : Natural; N : Nodes) return Long_Float;
+   --  The Fourier integral of the kernel at the frequency K on a grid of
+   --  Len cells.
+
+   procedure Stencil (X : Real; Len, Width : Natural; Result : out Taps);
+   --  The Width + 1 cells and the kernel weights around the position X on a
+   --  periodic grid of Len cells.
+
    function Nufft_Scratch_Len (N : Natural; Eps : Real) return Length_Result;
    --  The number of complex scratch items for N rising modes: twice the next
    --  power of two of max (N, kernel width). For Nufft1_U ask for 2 N + 1
@@ -112,5 +144,15 @@ is
    --  Units: the variances have the square of the unit of the modes.
    --  Errors, in this order: Length or Invalid_Input "std_dev"; Length
    --  "variance"; those of Nufft2. Output and Variance are then unchanged.
+
+private
+
+   type Node_Array is array (0 .. Node_Steps) of Long_Float;
+
+   type Nodes is record
+      Half    : Long_Float;
+      Sines   : Node_Array;
+      Weights : Node_Array;
+   end record;
 
 end Ricemath_Nufft.Line;
