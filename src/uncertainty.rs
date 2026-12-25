@@ -65,6 +65,14 @@ pub struct Polar<T> {
 /// assert!(polar(Complex::new(0.01, 0.0), variance).is_err());
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - no named author (2026), Propagation of uncertainty: see-also, not read.
+/// - no named author (2026), atan2: see-also, not read.
+/// - Method: `docs/methods/uncertainty.md#polar`.
+/// <!-- bibliography:end -->
 pub fn polar<T: Float>(value: Complex<T>, variance: ComplexVariance<T>) -> Result<Polar<T>, Error> {
     let ComplexVariance { re, im, covariance } = variance;
     if !(value.re.is_finite() && value.im.is_finite()) {

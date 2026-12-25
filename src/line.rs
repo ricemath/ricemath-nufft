@@ -286,6 +286,16 @@ pub(crate) fn coefficient<T: Float>(
 /// assert!((out[1].re - 1.0_f64).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - no named author (2026), Non-uniform fast Fourier transform: see-also, not read.
+/// - Method: `docs/methods/line.md#nufft1`.
+/// <!-- bibliography:end -->
 pub fn nufft1<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
@@ -371,6 +381,16 @@ pub(crate) fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> 
 /// assert!((out[0].re - 2.0_f64).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - no named author (2026), Non-uniform fast Fourier transform: see-also, not read.
+/// - Method: `docs/methods/line.md#nufft2`.
+/// <!-- bibliography:end -->
 pub fn nufft2<T: Float>(
     points: &[T],
     modes: &[Complex<T>],
@@ -431,6 +451,13 @@ pub(crate) fn output_len(found: usize, expected: usize, name: &'static str) -> R
 /// assert_eq!(out[0].re, 2.0);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - no named author (2026), Fourier series: see-also, not read.
+/// - Method: `docs/methods/line.md#nudft2_direct`.
+/// <!-- bibliography:end -->
 pub fn nudft2_direct<T: Float>(
     points: &[T],
     modes: &[Complex<T>],
@@ -524,6 +551,12 @@ fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
 /// assert!((variance[0].re - 0.01_f64).abs() < 1e-6);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft1`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft1_u<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
@@ -629,6 +662,12 @@ pub fn nufft1_u<T: Float>(
 /// assert!((variance[0].im - 0.01_f64).abs() < 1e-6);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft2`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft2_u<T: Float>(
     points: &[T],
     modes: &[Complex<T>],

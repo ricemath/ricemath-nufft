@@ -46,7 +46,7 @@ Source: as `nufft1`; no text was read.
 
 What it calculates: `count` type 1 transforms with the same points.
 
-Steps of the code: it rejects `count = 0`, takes `n = out.len() / count`, checks that the lengths divide, makes a `Plan1`, calls `set_points` one time and calls `execute1` for each vector (a strengths slice of one vector is reused for all if it has the length of the points).
+Steps of the code: it rejects `count = 0`, takes `n = out.len() / count`, checks that `out` has `count * n` items and `strengths` has `count * points.len()` items (`Error::Length`, or `Error::Overflow` for a product that does not fit), makes a `Plan1`, calls `set_points` one time and calls `execute1` for each vector `k` with the slice `strengths[k * points.len() .. (k + 1) * points.len()]`.
 
 Range and errors: `Error::InvalidInput` naming `count`; `Error::Length` naming `out` or `strengths`; the errors of `Plan1`.
 

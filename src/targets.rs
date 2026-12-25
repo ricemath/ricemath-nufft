@@ -459,6 +459,15 @@ fn validate<T: Float, const D: usize>(
 /// assert_eq!(out[0].re, 2.0);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/targets.md#nufft3`.
+/// <!-- bibliography:end -->
 pub fn nufft3<T: Float, const D: usize>(
     points: &[[T; D]],
     strengths: &[Complex<T>],
@@ -637,6 +646,12 @@ fn position_variance<T: Float, const D: usize>(
 /// assert!((variance[0].re - 0.01).abs() < 1e-9);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft3`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft3_u<T: Float, const D: usize>(
     points: &[[T; D]],
     strengths: &[Complex<T>],

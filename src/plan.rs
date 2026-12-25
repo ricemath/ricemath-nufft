@@ -135,6 +135,15 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// # Errors
     /// An error names `strengths` or `out` for a wrong length, and `strengths` for a value
     /// that is not finite. On error `out` is unchanged.
+    /// <!-- bibliography:begin -->
+    ///
+    /// # References
+    ///
+    /// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+    /// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+    /// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+    /// - Method: `docs/methods/plan.md#plan1execute1`.
+    /// <!-- bibliography:end -->
     pub fn execute1(
         &mut self,
         strengths: &[Complex<T>],
@@ -179,6 +188,15 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// # Errors
     /// An error names `modes` or `out` for a wrong length or a value that is not finite.
     /// On error `out` is unchanged.
+    /// <!-- bibliography:begin -->
+    ///
+    /// # References
+    ///
+    /// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+    /// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+    /// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+    /// - Method: `docs/methods/plan.md#plan1execute2`.
+    /// <!-- bibliography:end -->
     pub fn execute2(&mut self, modes: &[Complex<T>], out: &mut [Complex<T>]) -> Result<(), Error> {
         inputs(self.points, modes, self.n, "modes")?;
         output_len(out.len(), self.points.len(), "out")?;
@@ -217,6 +235,12 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Errors
     /// The errors of [`crate::nufft1_u`]. On error `out` and `variance` are unchanged.
+    /// <!-- bibliography:begin -->
+    ///
+    /// # References
+    ///
+    /// Same method as [`Plan1::execute1`]; see its references.
+    /// <!-- bibliography:end -->
     pub fn execute1_u(
         &mut self,
         strengths: &[Complex<T>],
@@ -254,6 +278,12 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Errors
     /// The errors of [`crate::nufft2_u`]. An error names `mode_order` for `Fft` order.
+    /// <!-- bibliography:begin -->
+    ///
+    /// # References
+    ///
+    /// Same method as [`Plan1::execute2`]; see its references.
+    /// <!-- bibliography:end -->
     pub fn execute2_u(
         &mut self,
         modes: &[Complex<T>],
@@ -340,6 +370,15 @@ fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Res
 /// assert!((out[4].re - 1.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/plan.md#nufft1_batch`.
+/// <!-- bibliography:end -->
 pub fn nufft1_batch<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
@@ -395,6 +434,15 @@ pub fn nufft1_batch<T: Float>(
 /// assert!((out[1].re - 3.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/plan.md#nufft2_batch`.
+/// <!-- bibliography:end -->
 pub fn nufft2_batch<T: Float>(
     points: &[T],
     modes: &[Complex<T>],
@@ -454,6 +502,12 @@ fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
 /// # Errors
 /// The errors of [`nufft1_batch`], and `std_dev` for a bad list or a point uncertainty that is
 /// not zero.
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft1_batch`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft1_batch_u<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
@@ -511,6 +565,12 @@ pub fn nufft1_batch_u<T: Float>(
 /// # Errors
 /// The errors of [`nufft2_batch`], and `std_dev` for a bad list or a point uncertainty that is
 /// not zero.
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft2_batch`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft2_batch_u<T: Float>(
     points: &[T],
     modes: &[Complex<T>],
