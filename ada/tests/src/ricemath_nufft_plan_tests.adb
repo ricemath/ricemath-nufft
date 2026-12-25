@@ -388,7 +388,7 @@ package body Ricemath_Nufft_Plan_Tests is
          Bad     : constant Nd.Complex_Array (1 .. 1) :=
            [(Re => Special ("inf"), Im => 0.0)];
          Scratch : Nd.Complex_Array (1 .. 64) := [others => Zero];
-         Tiny    : Nd.Complex_Array (1 .. 2) := [others => Zero];
+         Tiny    : constant Nd.Complex_Array (1 .. 2) := [others => Zero];
          Output  : Nd.Complex_Array (1 .. 4) := [others => Zero];
          Two     : Pl.Plan1 (2);
          One     : Pl.Plan1 (1);
