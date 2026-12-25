@@ -28,6 +28,6 @@
 - Bind the transforms, scratch lengths, plans, batches and polar uncertainty helper.
 - Check Node fixtures, native Rust value bits, input errors and buffer release in the gate.
 
-## Unreleased
+- Add the NuGet package `RiceMath.Nufft` with the C library for each platform, its workflow `.github/workflows/nuget.yml` and a gate step that replays the C# tests from the local package.
 
 - Added `spec/` (one spec file for each public function), `tools/check_specs.py`, and `docs/validation-report.json` made again by `examples/validation_report.rs` in the gate.

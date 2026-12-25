@@ -282,6 +282,32 @@ dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
 dotnet format csharp/src/RiceMath.Nufft.csproj --verify-no-changes --no-restore
 RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" dotnet target/csharp/bin/Tests/release/RiceMath.Nufft.Tests.dll
 
+step "C# package: dotnet pack, version check, replay from the local package"
+cs_version=$(sed -n '0,/^version = "\([^"]*\)"/s//\1/p' Cargo.toml)
+cs_project_version=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' csharp/src/RiceMath.Nufft.csproj)
+[ -n "$cs_version" ] && [ "$cs_version" = "$cs_project_version" ] || { echo "FAILED: csproj Version '$cs_project_version' is not the Cargo.toml version '$cs_version'"; exit 1; }
+case "$(uname -m)" in aarch64 | arm64) cs_rid=linux-arm64 ;; *) cs_rid=linux-x64 ;; esac
+rm -rf target/nuget-stage target/nupkg target/csharp-package
+mkdir -p "target/nuget-stage/runtimes/$cs_rid/native" target/nupkg
+cp target/release/libricemath_nufft_capi.so "target/nuget-stage/runtimes/$cs_rid/native/"
+dotnet pack csharp/src/RiceMath.Nufft.csproj -c Release -p:NativeRoot="$PWD/target/nuget-stage" -p:ArtifactsPath="$PWD/target/csharp-package" -o target/nupkg --configfile csharp/nuget.config
+test -f "target/nupkg/RiceMath.Nufft.$cs_version.nupkg" || { echo "FAILED: package version is not $cs_version"; exit 1; }
+python3 -I - "target/nupkg/RiceMath.Nufft.$cs_version.nupkg" "$cs_version" "$cs_rid" <<'PY'
+import re, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+names = z.namelist()
+nuspec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode()
+for field in ("<id>RiceMath.Nufft</id>", "<version>%s</version>" % sys.argv[2], 'type="expression">MIT OR Apache-2.0<', "<readme>README.md</readme>", "<repository ", "<projectUrl>https://ricemath.com"):
+    assert field in nuspec, "nuspec lacks " + field
+assert "<dependencies>" not in nuspec or "<dependency " not in nuspec, "the package has a dependency"
+for n in ("README.md", "lib/net10.0/RiceMath.Nufft.xml", "runtimes/%s/native/libricemath_nufft_capi.so" % sys.argv[3]):
+    assert n in names, "package lacks " + n
+PY
+printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/target/nupkg" > target/nuget-local.config
+dotnet restore csharp/tests/Tests.csproj --configfile target/nuget-local.config -p:PackageVersionToTest="$cs_version" -p:ArtifactsPath="$PWD/target/csharp-package"
+dotnet build csharp/tests/Tests.csproj -c Release --no-restore -warnaserror -p:PackageVersionToTest="$cs_version" -p:ArtifactsPath="$PWD/target/csharp-package"
+env -u RICEMATH_NUFFT_LIB dotnet target/csharp-package/bin/Tests/release/RiceMath.Nufft.Tests.dll
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 
