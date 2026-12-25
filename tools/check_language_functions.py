@@ -135,41 +135,44 @@ FOLD = {
     "r": {"u": ["stdstrengths", "variance"], "dim": True},
     "excel": {"u": ["stdstrengths", "variance"], "dim": True},
     # Typed or overloaded languages: the 32-bit form is the same name with a 32-bit type.
-    "go": {"f32": ["f32"]},
+    "go": {"f32": ["f32"], "dim": True},
     "java": {"f32": ["f32"]},
     "csharp": {"f32": ["f32"]},
     "fortran": {"f32": ["f32"]},
     "matlab": {"f32": ["f32"]},
-    "perl": {"f32": ["f32"]},
-    "ada": {"f32": ["f32"]},
+    "perl": {"f32": ["f32"], "dim": True},
+    "ada": {"f32": ["f32", "float"], "dim": True},
+    "excel-xll": {"dim": True},
 }
 
 
-def fold_candidates(func: str, lang: str, ids: set[str]) -> set[str]:
-    """Spellings of func after the folds of lang; empty when a marker is not in the source."""
+def fold_func(func: str, lang: str, ids: set[str]) -> str | None:
+    """The header name after the folds of lang, or None when no fold applies or a marker is absent."""
     fold = FOLD.get(lang)
     if not fold:
-        return set()
+        return None
     toks = func[len(HEADER_PREFIX):].split("_")
-    if "f32" in toks:
-        if "f32" not in fold or not any(i.endswith(m) or i == m for m in fold["f32"] for i in ids):
-            return set()
+    changed = False
+    if "f32" in toks and "f32" in fold:
+        if not any(i.endswith(m) or i == m for m in fold["f32"] for i in ids):
+            return None
         toks.remove("f32")
-    if toks[-1] == "u":
-        if "u" not in fold or not any(m in ids for m in fold["u"]):
-            return set()
+        changed = True
+    if toks[-1] == "u" and "u" in fold:
+        if not any(m in ids for m in fold["u"]):
+            return None
         toks.pop()
+        changed = True
     if fold.get("dim") and toks[-1] in ("1d", "2d", "3d") and (toks[0] == "nufft3" or "scratch" in toks):
         toks.pop()
-    base = "_".join(toks)
-    if base.startswith(("scratch_len", "grid_scratch_len")):
-        base = "nufft_" + base
-    return {norm(base)}
+        changed = True
+    return HEADER_PREFIX + "_".join(toks) if changed else None
 
 
 def is_exact(func: str, ids: set[str], lang: str = "") -> bool:
     """True when the language source has the function, under the rules of this table."""
-    if fold_candidates(func, lang, ids) & ids:
+    folded = fold_func(func, lang, ids)
+    if folded and is_exact(folded, ids, lang):
         return True
     base = func[len(HEADER_PREFIX):]
     toks = base.split("_")
