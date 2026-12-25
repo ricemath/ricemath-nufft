@@ -87,11 +87,12 @@ package body Ricemath_Nufft_Line_Tests is
       procedure Compare_Sums
         (Fast, Direct, Values : Nd.Complex_Array; Eps : Real);
       procedure Uncertain_Error
-        (S : Nd.Complex_Array; P : Nd.Real_Array;
-         Var_Len, Scratch_Len : Natural; Name : String);
+        (S                    : Nd.Complex_Array;
+         P                    : Nd.Real_Array;
+         Var_Len, Scratch_Len : Natural;
+         Name                 : String);
 
       Zero : constant Ty.Complex := Ty.Complex_Zero;
-      One  : constant Real := 1.0;
 
       function Arg (R : Row; I : Positive) return String
       is (To_String (R.Args (I)));
@@ -688,11 +689,11 @@ package body Ricemath_Nufft_Line_Tests is
                end loop;
                for C of Strengths loop
                   C.Re := Ops.From_F64 (Random (Seed));
- C.Im := Ops.From_F64 (Random (Seed));
+                  C.Im := Ops.From_F64 (Random (Seed));
                end loop;
                for C of Modes loop
                   C.Re := Ops.From_F64 (Random (Seed));
- C.Im := Ops.From_F64 (Random (Seed));
+                  C.Im := Ops.From_F64 (Random (Seed));
                end loop;
                for Exponent in Sign loop
                   declare
