@@ -1,0 +1,1 @@
+Plan: edit tools/gate.sh gnatcheck step to print findings from gnatcheck.out (file:line:col + rule text), delete stale gnatcheck.out first, fallback prints gnatcheck output and searched path. Update checksum file and CHANGELOG line. Verify with gate.
