@@ -257,8 +257,8 @@ def run(root: pathlib.Path, quiet: bool = False) -> int:
 def self_test() -> int:
     """Copy one folder, remove one function, and demand that the check names it."""
     funcs = header_functions(ROOT)
-    lang = "python"
-    target = "rm_nufft_nufft3_2d_u"
+    lang = "go"
+    target = "rm_nufft_nufft1_batch_u"
     if target not in funcs:
         target = funcs[-1]
     with tempfile.TemporaryDirectory() as tmp:
