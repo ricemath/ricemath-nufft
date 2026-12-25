@@ -67,7 +67,7 @@ def parse_not_in_language(text: str) -> set[str]:
     for match in NOT_IN_LANG_RE.finditer(text):
         rest = match.group(1).strip().rstrip(".")
         backticked = BACKTICK_RE.findall(rest)
-        items = backticked if backticked else [part.strip() for part in rest.split(",")]
+        items = backticked or [part.strip() for part in rest.split(",")]
         for item in items:
             if item:
                 names.add(norm(item))
