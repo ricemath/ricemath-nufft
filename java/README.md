@@ -20,7 +20,7 @@ Each method is in the class `com.ricemath.nufft.Nufft`. Each method has a `doubl
 You need Java 22 or later. The library calls the C library `ricemath_nufft_capi` with the Foreign Function and Memory API.
 It uses no JNI and no other package.
 
-Until then, build it from the source. You need a copy of this repository, the Rust toolchain and a JDK 22 or later.
+The package is not on Maven Central yet. Until then, build it from the source. You need a copy of this repository, the Rust toolchain and a JDK 22 or later.
 
 1. Build the C library:
 
@@ -47,7 +47,7 @@ Until then, build it from the source. You need a copy of this repository, the Ru
    java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib=target/release/libricemath_nufft_capi.so -cp target/java/ricemath-nufft.jar:. YourMain
    ```
 
-When the package is on Maven Central, this command installs it. Add one dependency. The jar then holds the C library, so you install no C library.
+When the package is on Maven Central, this command installs it: add one dependency. The jar then holds the C library, so you install no C library.
 
 Maven:
 

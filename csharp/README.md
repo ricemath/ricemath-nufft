@@ -21,7 +21,7 @@ Each method has a `double` form and a `float` form (single precision).
 You need .NET 10 or later. The assembly `RiceMath.Nufft` calls the C library `ricemath_nufft_capi` with source-generated P/Invoke.
 It uses no other package.
 
-Until then, build it from the source. You need a copy of this repository, the Rust toolchain and the .NET SDK.
+The package is not on NuGet yet. Until then, build it from the source. You need a copy of this repository, the Rust toolchain and the .NET SDK.
 
 1. Build the C library:
 

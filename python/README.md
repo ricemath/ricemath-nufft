@@ -16,7 +16,7 @@ Points are in radians. Pass `std_dev` or `point_std_dev` to get
 
 ## Install
 
-Until then, build it from the source. You need a copy of this repository and the Rust toolchain.
+The package is not on PyPI yet. Until then, build it from the source. You need a copy of this repository and the Rust toolchain.
 
 1. Build the C library:
 
