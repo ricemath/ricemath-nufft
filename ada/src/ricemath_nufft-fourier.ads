@@ -10,7 +10,7 @@ generic
    with package Ops is new Ricemath_Nufft.Float_Ops (Real);
    with package Ty is new Ricemath_Nufft.Types (Real);
    with package Nd is new Ricemath_Nufft.Nudft (Real, Ops, Ty);
-package Ricemath_Nufft.Fft with
+package Ricemath_Nufft.Fourier with
     SPARK_Mode => Off
     --  Float arithmetic and math functions: no SPARK proof for them.
 is
@@ -22,4 +22,4 @@ is
    --  checks it; any other length gives a wrong result, as in Rust).
    --  Errors: none. Twiddle factors use Long_Float sine and cosine.
 
-end Ricemath_Nufft.Fft;
+end Ricemath_Nufft.Fourier;

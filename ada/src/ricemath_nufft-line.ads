@@ -53,12 +53,12 @@ is
    --  short). Output is then unchanged.
 
    function Nufft2
-     (Points  : Nd.Real_Array;
-      Modes   : Nd.Complex_Array;
+     (Points   : Nd.Real_Array;
+      Modes    : Nd.Complex_Array;
       Exponent : Sign;
-      Eps     : Real;
-      Output  : in out Nd.Complex_Array;
-      Scratch : in out Nd.Complex_Array) return Status;
+      Eps      : Real;
+      Output   : in out Nd.Complex_Array;
+      Scratch  : in out Nd.Complex_Array) return Status;
    --  The type 2 sum (modes to points), fast:
    --  Output (j) = sum over k of Modes (k) * e^(+-i k Points (j)) with
    --  k = i - Modes'Length / 2, to the tolerance Eps.

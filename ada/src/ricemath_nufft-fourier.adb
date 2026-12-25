@@ -1,7 +1,7 @@
 with Ada.Numerics;
 with Ada.Numerics.Generic_Elementary_Functions;
 
-package body Ricemath_Nufft.Fft
+package body Ricemath_Nufft.Fourier
   with
     SPARK_Mode => Off
     --  Float arithmetic and math functions: no SPARK proof for them.
@@ -10,6 +10,8 @@ is
    package Fns is new Ada.Numerics.Generic_Elementary_Functions (Long_Float);
 
    Tau : constant Long_Float := 2.0 * Ada.Numerics.Pi;
+
+   procedure Reverse_Bits (Values : in out Nd.Complex_Array);
 
    procedure Reverse_Bits (Values : in out Nd.Complex_Array) is
       F        : constant Integer := Values'First;
@@ -37,7 +39,8 @@ is
    procedure Transform (Values : in out Nd.Complex_Array; Exponent : Sign) is
       F         : constant Integer := Values'First;
       N         : constant Natural := Values'Length;
-      Direction : constant Long_Float := (if Exponent = Plus then 1.0 else -1.0);
+      Direction : constant Long_Float :=
+        (if Exponent = Plus then 1.0 else -1.0);
       Width     : Natural := 2;
       Half      : Natural;
       Denom     : Long_Float;
@@ -66,8 +69,10 @@ is
                     (Re => B.Re * Twiddle.Re - B.Im * Twiddle.Im,
                      Im => B.Re * Twiddle.Im + B.Im * Twiddle.Re);
                   First := A;
-                  A := (Re => First.Re + Turned.Re, Im => First.Im + Turned.Im);
-                  B := (Re => First.Re - Turned.Re, Im => First.Im - Turned.Im);
+                  A :=
+                    (Re => First.Re + Turned.Re, Im => First.Im + Turned.Im);
+                  B :=
+                    (Re => First.Re - Turned.Re, Im => First.Im - Turned.Im);
                end;
                Block := Block + Width;
             end loop;
@@ -77,4 +82,4 @@ is
       end loop;
    end Transform;
 
-end Ricemath_Nufft.Fft;
+end Ricemath_Nufft.Fourier;
