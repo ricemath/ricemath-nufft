@@ -163,8 +163,9 @@ def fold_func(func: str, lang: str, ids: set[str]) -> str | None:
             return None
         toks.pop()
         changed = True
-    if fold.get("dim") and toks[-1] in ("1d", "2d", "3d") and (toks[0] == "nufft3" or "scratch" in toks):
-        toks.pop()
+    dims = [t for t in toks if t in ("1d", "2d", "3d")]
+    if fold.get("dim") and dims and (toks[0] == "nufft3" or "scratch" in toks):
+        toks.remove(dims[0])
         changed = True
     return HEADER_PREFIX + "_".join(toks) if changed else None
 
@@ -178,23 +179,17 @@ def is_exact(func: str, ids: set[str], lang: str = "") -> bool:
     toks = base.split("_")
     f32 = "f32" in toks
     unc = any(t in ("u", "propagate", "with") for t in toks[1:])
-    for s in spellings(func):
-        if s in ids:
-            # The form with an uncertainty is compared separately: a bare name must not stand
-            # for it. A spelling with no f32/u marker is accepted only when the header name has none.
-            if not f32 and not unc:
-                return True
-            return _marked(s, f32, unc)
-    return False
+    # The form with an uncertainty is compared separately: a bare name must not stand for it.
+    return any(s in ids and _marked(s, f32, unc) for s in spellings(func))
 
 
 def _marked(spelling: str, f32: bool, unc: bool) -> bool:
-    ok = True
-    if f32:
-        ok = ok and any(k in spelling for k in ("f32", "float", "single"))
-    if unc:
-        ok = ok and any(k in spelling for k in ("u", "variance", "uncertainty", "with"))
-    return ok
+    """A spelling stands for the header name only when it keeps the f32 and uncertainty marks."""
+    if f32 != bool(re.search(r"(f32|float|single|float32)$", spelling)) and f32:
+        return False
+    core = re.sub(r"(f32|float32|float|single)$", "", spelling)
+    has_u = bool(re.search(r"(u|variance|uncertainty|with\w*|propagate)$", core))
+    return has_u if unc else True
 
 
 def missing_for(root: pathlib.Path, lang: str, funcs: list[str]) -> list[str]:
