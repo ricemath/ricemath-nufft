@@ -47,7 +47,7 @@ The package is not on Maven Central yet. Until then, build it from the source. Y
    java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib=target/release/libricemath_nufft_capi.so -cp target/java/ricemath-nufft.jar:. YourMain
    ```
 
-When the package is on Maven Central, this command installs it: add one dependency. The jar then holds the C library, so you install no C library.
+When the package is on Maven Central, this command installs it:
 
 Maven:
 
@@ -71,7 +71,7 @@ Gradle (Kotlin):
 implementation("com.ricemath:ricemath-nufft:VERSION")
 ```
 
-Use the version of `Cargo.toml` for `VERSION`. Start Java with `--enable-native-access=ALL-UNNAMED`.
+Use the version of `Cargo.toml` for `VERSION`. The jar then holds the C library, so you install no C library. Start Java with `--enable-native-access=ALL-UNNAMED`.
 
 ### Platforms
 
