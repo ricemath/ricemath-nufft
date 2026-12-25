@@ -13,6 +13,8 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location(
     "bibliography", HERE.parent.parent / "tools" / "bibliography.py"
 )
+assert spec is not None
+assert spec.loader is not None
 bib = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bib)
 
@@ -106,7 +108,7 @@ def test_gap_name_not_in_first_gaps_fails() -> None:
         sample.put("docs/missing-citations.txt", "alpha\tno source was read\n")
         assert sample.has("alpha: not in docs/bibliography/first-gaps.txt")
         sample.put("docs/bibliography/first-gaps.txt", "alpha\n")
-        assert sample.messages() == []
+        assert not sample.messages()
 
     finally:
         shutil.rmtree(sample.dir)

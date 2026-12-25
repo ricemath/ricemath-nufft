@@ -7,6 +7,7 @@ Python standard library only. See docs/bibliography/README.md for the form.
 import re
 import sys
 import tomllib
+from itertools import starmap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -213,7 +214,7 @@ def check(root: Path) -> list[str]:
 
 def bib_entry(key: str, w: dict) -> str:
     """One BibTeX entry."""
-    kind = {"paper": "article", "book": "book", "report": "techreport"}.get(w.get("kind"), "misc")
+    kind = {"paper": "article", "book": "book", "report": "techreport"}.get(w.get("kind", ""), "misc")
     fields = [
         ("author", " and ".join(w.get("authors", []))),
         ("title", w.get("title")),
@@ -265,7 +266,7 @@ def reference_block(entry: dict, works: dict) -> list[str]:
 def generated(root: Path, works: dict, funcs: dict, gaps: dict) -> dict[str, str]:
     """Return every generated file as path -> text."""
     files: dict[str, str] = {
-        "docs/bibliography/works.bib": "\n".join(bib_entry(k, w) for k, w in sorted(works.items()))
+        "docs/bibliography/works.bib": "\n".join(starmap(bib_entry, sorted(works.items())))
     }
     users: dict[str, list[str]] = {}
     for name, e in sorted(funcs.items()):
