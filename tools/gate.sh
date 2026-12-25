@@ -27,6 +27,9 @@ python3 -I tools/lint/check_lints.py --self-test
 step "language function coverage (every language folder has every function of the C header)"
 python3 -I tools/check_language_functions.py --self-test
 python3 -I tools/check_language_functions.py
+step "language page coverage (every function of docs/pages/functions.md is on each checked page)"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
 if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
