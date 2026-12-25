@@ -9,6 +9,9 @@ Read `PLAN.md` first.
 3. Write the code new from the mathematics. The Rust library depends on `libm` only.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
    copyright holder and the authors of cited sources.
+5. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
+6. Write "the formula is published in ...". Do not write that a paper makes a work public domain.
+7. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`. Run `python3 -I tools/bibliography.py --write`; the gate runs `--check`. A function whose only named source is a paid standard stays in `docs/missing-citations.txt` with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code, and is not extended.
 
 ## 2. Fixtures
 

@@ -224,7 +224,7 @@ def generated(root: Path, works: dict, funcs: dict, gaps: dict) -> dict[str, str
 
 def rewrite_rust(text: str, funcs: dict, works: dict) -> str:
     """Put the generated block at the end of the doc comment of each registered function."""
-    text = re.sub(r"[ \t]*" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n", "", text, flags=re.S)
+    text = re.sub(r"[ \t]*" + re.escape(BEGIN) + r".*?" + re.escape(END) + r"\n", "", text, flags=re.DOTALL)
     out: list[str] = []
     owner = None
     for line in text.split("\n"):
@@ -283,6 +283,7 @@ def write(root: Path) -> None:
     funcs = load(root, "docs/bibliography/functions.toml")
     gaps = {x.split("\t")[0]: x for x in lines_of(root, "docs/missing-citations.txt")}
     for rel, text in generated(root, works, funcs, gaps).items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
 
 
