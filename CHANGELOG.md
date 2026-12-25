@@ -32,3 +32,5 @@
 - Add the NuGet package `RiceMath.Nufft` with the C library for each platform, its workflow `.github/workflows/nuget.yml` and a gate step that replays the C# tests from the local package.
 
 - Added `spec/` (one spec file for each public function), `tools/check_specs.py`, and `docs/validation-report.json` made again by `examples/validation_report.rs` in the gate.
+
+- The gate step "Ada: gnatcheck rules" prints each finding (file, line, column and rule text) from `gnatcheck.out` when gnatcheck fails. It deletes the old report first.
