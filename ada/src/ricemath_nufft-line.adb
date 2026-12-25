@@ -13,8 +13,8 @@ is
 
    use type Ty.Complex;
 
-   Tau        : constant Long_Float := 2.0 * Ada.Numerics.Pi;
-   Frac_Pi_2  : constant Long_Float := Ada.Numerics.Pi / 2.0;
+   Tau       : constant Long_Float := 2.0 * Ada.Numerics.Pi;
+   Frac_Pi_2 : constant Long_Float := Ada.Numerics.Pi / 2.0;
    type Generated_Kind is (Plain, Square_Difference, Moved_Square, Derivative);
    --  How a grid value comes from the inputs.
 

@@ -20,8 +20,7 @@ is
    subtype Shape_3 is Shape_Array (1 .. 3);
    --  The size of each axis. Each axis rises from -Shape (axis) / 2.
 
-   type Point_Array is
-     array (Positive range <>, Positive range <>) of Real;
+   type Point_Array is array (Positive range <>, Positive range <>) of Real;
    --  One row for each point and one column for each axis, in radians.
    --  Rust has an array type with a fixed axis count; here a function that
    --  needs two or three columns gives Length "points" (or "std_dev" for
