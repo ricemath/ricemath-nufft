@@ -27,6 +27,12 @@ is
    procedure Sort is new
      Ada.Containers.Generic_Array_Sort (Positive, Keyed, Keyed_Array, Before);
 
+   function Cell_Of (X : Real; Len : Natural) return Natural;
+   procedure Rotate_Left (V : in out Nd.Variance_Array; K : Natural);
+   function Batch_Len
+     (Count, Each, Found : Natural; Name : String) return Status;
+   function Shared (Std_Dev : Nd.Input_Std_Dev) return Status;
+
    function "+" (A, B : Ty.Complex) return Ty.Complex
    is (Re => A.Re + B.Re, Im => A.Im + B.Im);
 
