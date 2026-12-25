@@ -1,3 +1,4 @@
 - plan: port src/grid.rs to ada/src/ricemath_nufft-grid.{ads,adb} using line port as template; tests in ada/tests
 - 2026-12-25T02:57:23Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-befa00cc09ed44bd9d96e4b70289c7bc.md.
 - 2026-12-25T02:58:23Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-befa00cc09ed44bd9d96e4b70289c7bc.md.
+- exposed Nodes/Taps/Stencil/Response/Angle in Line spec; next write Grid pkg (2-D Point_Array design), tests

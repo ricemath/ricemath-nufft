@@ -15,29 +15,6 @@ is
 
    Tau        : constant Long_Float := 2.0 * Ada.Numerics.Pi;
    Frac_Pi_2  : constant Long_Float := Ada.Numerics.Pi / 2.0;
-   Node_Steps : constant := 256;
-   Max_Width  : constant := 32;
-   --  The kernel width is at most 19 for the allowed tolerances.
-
-   type Node_Array is array (0 .. Node_Steps) of Long_Float;
-
-   type Nodes is record
-      Half    : Long_Float;
-      Sines   : Node_Array;
-      Weights : Node_Array;
-   end record;
-   --  Quadrature nodes of the Fourier integral. They depend only on the
-   --  kernel width, so a call computes them once.
-
-   type Index_Array is array (0 .. Max_Width) of Natural;
-   type Weight_Array is array (0 .. Max_Width) of Real;
-
-   type Taps is record
-      Index  : Index_Array;
-      Weight : Weight_Array;
-   end record;
-   --  The grid cells and the kernel weights around one point.
-
    type Generated_Kind is (Plain, Square_Difference, Moved_Square, Derivative);
    --  How a grid value comes from the inputs.
 
@@ -64,10 +41,6 @@ is
    function Dev_C (List : Nd.Complex_Array; I : Natural) return Ty.Complex;
    function Dev_R (List : Nd.Real_Array; I : Natural) return Real;
    function Kernel (Distance : Long_Float; Width : Natural) return Long_Float;
-   function Make_Nodes (Width : Natural) return Nodes;
-   function Response
-     (K : Long_Float; Len : Natural; N : Nodes) return Long_Float;
-   procedure Stencil (X : Real; Len, Width : Natural; Result : out Taps);
    function Interpolate
      (X : Real; Grid : Nd.Complex_Array; Width : Natural) return Ty.Complex;
    function Coefficient
