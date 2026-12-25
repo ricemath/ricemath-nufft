@@ -82,6 +82,18 @@ package body Ricemath_Nufft_Plan_Tests is
       function Wave (I, N : Natural; Layout : Mode_Order) return Long_Float;
       procedure Check_Type1
         (Points, Strengths : Nd.Complex_Array; N : Positive; L : Mode_Order);
+      procedure Flat
+        (Items : Nd.Complex_Array; Got : in out Float_Vectors.Vector);
+      procedure Replay_One (R : Row);
+      function Run_Batch1
+        (Points, Strengths : Nd.Complex_Array;
+         Count, N          : Natural;
+         L                 : Mode_Order) return Nd.Complex_Array;
+      procedure Check_Type2
+        (Points : Nd.Real_Array;
+         Modes  : Nd.Complex_Array;
+         N      : Positive;
+         L      : Mode_Order);
       procedure Properties;
       procedure Plan_Errors;
       procedure Batch_Errors;
@@ -175,7 +187,7 @@ package body Ricemath_Nufft_Plan_Tests is
          Eps      : constant Real := Ops.From_F64 (Replay_Eps);
          Scratch  : Nd.Complex_Array (1 .. Scratch_For (N, Eps)) :=
            [others => Zero];
-         Rising   : Nd.Complex_Array (1 .. N) := [others => Zero];
+         Rise     : Nd.Complex_Array (1 .. N) := [others => Zero];
          Got      : Float_Vectors.Vector;
          Worst    : Long_Float;
       begin
@@ -191,18 +203,19 @@ package body Ricemath_Nufft_Plan_Tests is
                Assert
                  (Pl.Execute1 (P, Values, Out_Data, Scratch).Ok,
                   "type1_1d gives a value");
-               if Layout = Rising then
-                  Rising := Out_Data;
+               if Layout = Mode_Order'First then
+                  Rise := Out_Data;
                else
-                  Assert (Out_Data = Fft_Of (Rising), "FFT order is rotated");
+                  Assert (Out_Data = Fft_Of (Rise), "FFT order is rotated");
                end if;
             end;
          end loop;
-         Flat (Rising, Got);
+         Flat (Rise, Got);
          declare
             Text : constant String := Compare (R, Got, Fast_Tol, Worst);
          begin
             Assert (Text = "", Text);
+            Assert (Worst >= 0.0, "the ratio of the worst error");
          end;
       end Replay_One;
 
@@ -464,17 +477,18 @@ package body Ricemath_Nufft_Plan_Tests is
            [(Re => Special ("nan"), Im => 0.0)];
          Many     : constant Nd.Complex_Array (1 .. 2) :=
            [others => (Re => 1.0, Im => 0.0)];
-         Lists    : constant array (1 .. 7) of Nd.Input_Std_Dev :=
-           [Std_Of (Negative, Zero_P),
-            Std_Of (Not_Num, Zero_P),
-            Std_Of (Many, Zero_P),
-            Std_Of (One, [0.0, 0.0]),
-            Std_Of (One, [0.5]),
-            Std_Of (One, [-0.5]),
-            Std_Of (One, [Special ("inf")])];
       begin
-         for Bad of Lists loop
+         for Which in 1 .. 7 loop
             declare
+               Bad      : constant Nd.Input_Std_Dev :=
+                 (case Which is
+                    when 1 => Std_Of (Negative, Zero_P),
+                    when 2 => Std_Of (Not_Num, Zero_P),
+                    when 3 => Std_Of (Many, Zero_P),
+                    when 4 => Std_Of (One, [0.0, 0.0]),
+                    when 5 => Std_Of (One, [0.5]),
+                    when 6 => Std_Of (One, [-0.5]),
+                    when 7 => Std_Of (One, [Special ("inf")]));
                Output   : Nd.Complex_Array (1 .. 9) := [others => Zero];
                Variance : Nd.Variance_Array (1 .. 9) :=
                  [others => Ty.Variance_Zero];
