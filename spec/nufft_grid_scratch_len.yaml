@@ -1,0 +1,20 @@
+name: nufft_grid_scratch_len
+module: grid
+status: implemented
+functions:
+  - nufft_grid_scratch_len
+signatures: |
+  pub fn nufft_grid_scratch_len<T: Float, const D: usize>(
+      shape: [usize; D],
+      eps: T,
+  ) -> Result<usize, Error>;
+summary: "Number of complex scratch elements for the two- and three-dimensional grid functions, the _u forms included."
+fixture: "none"
+formula: "The size is the number of cells of the fine grid plus the number of modes plus the longest axis of the fine grid; the code in src/grid.rs sets the cell sizes."
+range_note: "eps must be finite and in [1e-12, 0.1] for f64 or [1e-5, 0.1] for f32; zero axes and size overflow are errors; points are reduced modulo 2 pi."
+citations: []
+validation:
+  - route: P
+    what: "the grid tests call the function before each transform"
+    test: tests/grid.rs::fixtures_f64_and_f32
+types: "f32, f64"

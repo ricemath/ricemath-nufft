@@ -63,6 +63,13 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
+step "validation report: the example makes docs/validation-report.json again"
+cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
+cmp docs/validation-report.json target/validation-report.json
+
+step "spec files: every public function has a spec"
+python3 -I tools/check_specs.py
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
@@ -370,7 +377,8 @@ fi
 step "Go: staticcheck and golangci-lint"
 if have_go "staticcheck and golangci-lint cannot run"; then
   if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
-  if command -v golangci-lint >/dev/null 2>&1; then (cd go && golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
+  # The default cache dir under $HOME may be unwritable on some runners: keep the cache inside target/.
+  if command -v golangci-lint >/dev/null 2>&1; then (cd go && GOLANGCI_LINT_CACHE="${GOLANGCI_LINT_CACHE:-$(pwd)/../target/golangci-lint-cache}" golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
 fi
 
 step "Go: tests with the race detector, benchmarks once"
@@ -420,5 +428,32 @@ step "Ada: AUnit tests (Float and Long_Float)"
 gprbuild -q -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
 "$ADA_OBJ/tests/run_tests"
 if [ -n "$(git status --porcelain -- ada)" ]; then echo "FAILED: the Ada build left a file under ada/"; git status --porcelain -- ada; exit 1; fi
+
+step "COBOL binding: generated sources, cobc (GnuCOBOL 3 or later), coverage test, fixture replay"
+command -v cobc >/dev/null 2>&1 || { echo "FAILED: cobc (GnuCOBOL 3 or later) is not installed; the COBOL step cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+python3 -I cobol/tools/gen_cobol.py
+git diff --exit-code -- cobol/copy cobol/tests
+bash cobol/tools/cobol.sh test
+
+step "Python: build the C library, run the tests of python/tests against target/release"
+command -v python3 >/dev/null 2>&1 || { echo "FAILED: python3 is not installed; the Python step cannot run"; exit 1; }
+python3 -c 'import setuptools' 2>/dev/null || { echo "FAILED: python3 setuptools is not installed; the Python step cannot run"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+PYTHONPATH="$PWD/python" RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" python3 -m unittest discover -s python/tests -v
+
+# The same test command as .github/workflows/wheels.yml (TEST_COMMAND default), run on the wheel built
+# offline here and installed in a new virtual environment. The package then comes from the venv, not from python/.
+step "Python wheel: build offline, install in a new venv, run the wheels.yml test command"
+PYW="$(mktemp -d)"
+cp -r python "$PYW/python"
+mkdir -p "$PYW/python/pyrmathnufft/_lib"
+cp target/release/libricemath_nufft_capi.so "$PYW/python/pyrmathnufft/_lib/"
+python3 -m pip wheel --quiet --no-build-isolation --no-deps --no-index -w "$PYW/wheelhouse" "$PYW/python"
+python3 -m venv "$PYW/venv"
+"$PYW/venv/bin/python" -m pip install --quiet --no-deps --no-index "$PYW"/wheelhouse/*.whl
+(cd "$PYW" && "$PYW/venv/bin/python" -c "import pyrmathnufft as p; print(p.__file__); assert '$PYW/venv' in p.__file__")
+env -u RICEMATH_NUFFT_LIB PATH="$PYW/venv/bin:$PATH" python -m unittest discover -s python/tests -v
+rm -rf "$PYW"
 
 printf '\nGATE GREEN\n'

@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2026-12-24
 
+- Add the COBOL binding in `cobol/` (GnuCOBOL copybooks, CALL by value, coverage test, fixture replay) and the user page `cobol/README.md`.
+- `tools/gate.sh` builds the C library and runs all tests of `python/tests/` against `target/release`; a missing `python3` or `setuptools` is an error.
+- Own copy of the platform test and wheel workflows (`platform-tests.yml`, `platform-wheels.yml`); `release-ci.yml` and `wheels.yml` call them with `uses: ./.github/workflows/...`, and a test checks every `uses:` line.
 - Add the C# binding in `csharp/` (assembly `RiceMath.Nufft`, source-generated P/Invoke) with replay tests, a coverage test and the user page `csharp/README.md`.
 - Add the Maven jar `com.ricemath:ricemath-nufft` (`java/pom.xml`) with the C library for each platform, a loader for it and the workflow `maven.yml`.
 - Add the workflow `c-release.yml`: prebuilt C library archives for Linux, macOS and Windows, published only for a `v*` or `c-v*` tag.
@@ -26,3 +29,5 @@
 - Check Node fixtures, native Rust value bits, input errors and buffer release in the gate.
 
 - Add the NuGet package `RiceMath.Nufft` with the C library for each platform, its workflow `.github/workflows/nuget.yml` and a gate step that replays the C# tests from the local package.
+
+- Added `spec/` (one spec file for each public function), `tools/check_specs.py`, and `docs/validation-report.json` made again by `examples/validation_report.rs` in the gate.

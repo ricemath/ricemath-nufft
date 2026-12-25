@@ -1,7 +1,7 @@
 # PLAN: ricemath-nufft
 
 Status: seeded. The seed holds the error type, `nudft1_direct`, `nudft1_direct_u`, `polar`, types `Complex`, `ComplexVariance`, `InputStdDev` and `Sign`, the fixtures of every planned function and
-the gate. The other functions come row by row. Nothing is published (`publish = false`).
+the gate. The other functions come row by row. The crate is public at 0.1.0.
 
 Non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. no_std, no allocation, bit-identical on every platform through libm.
 
