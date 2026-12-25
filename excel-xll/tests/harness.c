@@ -676,7 +676,7 @@ static void check_lengths(HMODULE xll)
     XLOPER12 cells[3];
     XLOPER12 shape;
     const double dims[3] = {4.0, 5.0, 6.0};
-    size_t shape_c[3] = {4U, 5U, 6U};
+    const size_t shape_c[3] = {4U, 5U, 6U};
     size_t want = 0;
     if (len == NULL || glen2 == NULL || glen3 == NULL) {
         return;
@@ -711,7 +711,7 @@ static void check_type3(HMODULE xll, size_t dims, c_len3_fn clen, c_t3_fn ct3, c
     double pts[NP * MAXD] = {0};
     double tgt[NT * MAXD] = {0};
     double str[NP * 2] = {0};
-    double sd[1] = {0.25};
+    const double sd[1] = {0.25};
     double std_p[MAXD] = {0.0, 0.0, 0.0};
     rm_nufft_complex in[NP];
     rm_nufft_complex std_s = {0.25, 0.25};
