@@ -162,3 +162,7 @@ for (const [formula, run] of rows) {
 https://justanyone.com
 
 <!-- user-page -->
+
+## Coverage
+
+The add-in has no `_f32` form: a cell number is a 64-bit double. See `docs/language-coverage.md`.

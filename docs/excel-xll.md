@@ -713,3 +713,7 @@ The points and strengths are in the Technical notes above. The harness block sho
 https://justanyone.com
 
 <!-- user-page -->
+
+## Coverage
+
+The XLL has no `_f32` form: a cell number is a 64-bit double. This is in `docs/language-coverage.md`. The XLL has no `scratch_len`, `grid_scratch_len_2d`, `grid_scratch_len_3d`, `nufft3_scratch_len_*`, `nufft3_*` and `nufft3_*_u` function yet. `tools/check_language_functions.py` reports them.

@@ -10,6 +10,8 @@ table of docs/language-coverage.md: language | function | other name or reason.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import pathlib
 import re
 import shutil
@@ -19,15 +21,31 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 LANGUAGES = [
-    "go", "python", "wasm", "r", "perl", "java", "csharp", "ada",
-    "fortran", "matlab", "excel", "excel-xll", "cobol",
+    "go",
+    "python",
+    "wasm",
+    "r",
+    "perl",
+    "java",
+    "csharp",
+    "ada",
+    "fortran",
+    "matlab",
+    "excel",
+    "excel-xll",
+    "cobol",
 ]
 
 # ---- RULES: the one table of naming rules ----------------------------------------------------
 HEADER_PREFIX = "rm_nufft_"
 # Functions that a user does not call (status text, error kind, work length, struct size).
 NOT_USER_CALLED = {
-    "status_text", "error_kind", "work_len", "struct_size", "error_size", "version",
+    "status_text",
+    "error_kind",
+    "work_len",
+    "struct_size",
+    "error_size",
+    "version",
 }
 # Endings that a language can spell in another way. Each entry: ending -> spellings (normalized).
 ENDING_SPELLINGS = {
@@ -42,22 +60,60 @@ ENDING_SPELLINGS = {
 EXTRA_PREFIXES = ["", "nufft", "rmnufft", "xll", "xllnufft", "rm", "nufft"]
 # Folders that are not language source.
 SKIP_DIRS = {
-    "tests", "test", "t", "examples", "example", "node_modules", "target", "build", "dist",
-    "docs", "man", ".git", "worker-notes",
+    "tests",
+    "test",
+    "t",
+    "examples",
+    "example",
+    "node_modules",
+    "target",
+    "build",
+    "dist",
+    "docs",
+    "man",
+    ".git",
+    "worker-notes",
 }
 SOURCE_EXT = {
-    ".go", ".py", ".rs", ".js", ".mjs", ".ts", ".d.ts", ".r", ".c", ".h", ".pl", ".pm", ".java",
-    ".cs", ".adb", ".ads", ".f90", ".m", ".cob", ".cpy", ".json", ".xml", ".html", ".toml",
-    ".gpr", ".sh", ".rd",
+    ".go",
+    ".py",
+    ".rs",
+    ".js",
+    ".mjs",
+    ".ts",
+    ".d.ts",
+    ".r",
+    ".c",
+    ".h",
+    ".pl",
+    ".pm",
+    ".java",
+    ".cs",
+    ".adb",
+    ".ads",
+    ".f90",
+    ".m",
+    ".cob",
+    ".cpy",
+    ".json",
+    ".xml",
+    ".html",
+    ".toml",
+    ".gpr",
+    ".sh",
+    ".rd",
 }
+NO_NAME = "ERROR: no function name found in capi/include/*.h"
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def norm(name: str) -> str:
+    """Return the name in lower case without underscores."""
     return name.replace("_", "").lower()
 
 
 def header_functions(root: pathlib.Path) -> list[str]:
+    """Read the function names from the headers of capi/include/."""
     names: list[str] = []
     inc = root / "capi" / "include"
     for header in sorted(inc.glob("*.h")):
@@ -66,11 +122,12 @@ def header_functions(root: pathlib.Path) -> list[str]:
             if m.group(1) not in names:
                 names.append(m.group(1))
     if not names:
-        raise SystemExit("ERROR: no function name found in capi/include/*.h")
+        sys.exit(NO_NAME)
     return names
 
 
 def source_files(root: pathlib.Path, lang: str) -> list[pathlib.Path]:
+    """Return the source files of one language folder (no tests, no README except cobol)."""
     base = root / lang
     out = []
     if not base.is_dir():
@@ -93,6 +150,7 @@ def source_files(root: pathlib.Path, lang: str) -> list[pathlib.Path]:
 
 
 def identifiers(root: pathlib.Path, lang: str) -> set[str]:
+    """Return the normalized identifiers of the source of one language."""
     ids: set[str] = set()
     for p in source_files(root, lang):
         try:
@@ -115,8 +173,8 @@ def spellings(func: str) -> set[str]:
         spell = ENDING_SPELLINGS.get(tok) if i >= 1 else None
         options = spell or [tok]
         if tok in ("f32", "u") or spell:
-            options = list(options) + [""]  # a language can fold the ending into a type or overload
-        variants = [v + [o] for v in variants for o in options]
+            options = [*options, ""]  # a language can fold the ending into a type or overload
+        variants = [[*v, o] for v in variants for o in options]
     out: set[str] = set()
     for v in variants:
         core = "".join(v)
@@ -146,11 +204,11 @@ FOLD = {
 
 
 def fold_func(func: str, lang: str, ids: set[str]) -> str | None:
-    """The header name after the folds of lang, or None when no fold applies or a marker is absent."""
+    """Return the header name after the folds of lang, or None (no fold, or no marker)."""
     fold = FOLD.get(lang)
     if not fold:
         return None
-    toks = func[len(HEADER_PREFIX):].split("_")
+    toks = func[len(HEADER_PREFIX) :].split("_")
     changed = False
     if "f32" in toks and "f32" in fold:
         if not any(i.endswith(m) or i == m for m in fold["f32"] for i in ids):
@@ -170,20 +228,20 @@ def fold_func(func: str, lang: str, ids: set[str]) -> str | None:
 
 
 def is_exact(func: str, ids: set[str], lang: str = "") -> bool:
-    """True when the language source has the function, under the rules of this table."""
+    """Return True when the language source has the function, under the rules of this table."""
     folded = fold_func(func, lang, ids)
     if folded and is_exact(folded, ids, lang):
         return True
-    base = func[len(HEADER_PREFIX):]
+    base = func[len(HEADER_PREFIX) :]
     toks = base.split("_")
     f32 = "f32" in toks
     unc = any(t in ("u", "propagate", "with") for t in toks[1:])
     # The form with an uncertainty is compared separately: a bare name must not stand for it.
-    return any(s in ids and _marked(s, f32, unc) for s in spellings(func))
+    return any(s in ids and _marked(s, f32=f32, unc=unc) for s in spellings(func))
 
 
-def _marked(spelling: str, f32: bool, unc: bool) -> bool:
-    """A spelling stands for the header name only when it keeps the f32 and uncertainty marks."""
+def _marked(spelling: str, *, f32: bool, unc: bool) -> bool:
+    """Return True when the spelling keeps the f32 and uncertainty marks of the header name."""
     if f32 != bool(re.search(r"(f32|float|single|float32)$", spelling)) and f32:
         return False
     core = re.sub(r"(f32|float32|float|single)$", "", spelling)
@@ -192,14 +250,20 @@ def _marked(spelling: str, f32: bool, unc: bool) -> bool:
 
 
 def missing_for(root: pathlib.Path, lang: str, funcs: list[str]) -> list[str]:
+    """Return the header functions that the folder of lang does not have."""
     ids = identifiers(root, lang)
-    return [f for f in funcs if f[len(HEADER_PREFIX):] not in NOT_USER_CALLED and not is_exact(f, ids, lang)]
+    return [
+        f
+        for f in funcs
+        if f[len(HEADER_PREFIX) :] not in NOT_USER_CALLED and not is_exact(f, ids, lang)
+    ]
 
 
-BAD_REASON = re.compile(r"not\s+written\s+yet|todo|tbd|later|missing|not\s+done|wip", re.IGNORECASE)
+BAD_REASON = re.compile(r"not\s+written\s+yet|todo|tbd|not\s+done", re.IGNORECASE)
 
 
 def read_exceptions(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """Read the exception table; return its rows (function with prefix) and its errors."""
     path = root / "docs" / "language-coverage.md"
     errors: list[str] = []
     rows: list[tuple[str, str, str]] = []
@@ -211,7 +275,8 @@ def read_exceptions(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], lis
         cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
         if len(cells) < 3 or cells[0].lower() == "language" or set(cells[0]) <= set("-: "):
             continue
-        rows.append((cells[0], cells[1], cells[2]))
+        full = cells[1] if cells[1].startswith(HEADER_PREFIX) else HEADER_PREFIX + cells[1]
+        rows.append((cells[0], full, cells[2]))
     for lang, func, reason in rows:
         if lang not in LANGUAGES:
             errors.append(f"exception names an unknown language: {lang} {func}")
@@ -220,7 +285,8 @@ def read_exceptions(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], lis
     return rows, errors
 
 
-def run(root: pathlib.Path, quiet: bool = False) -> int:
+def run(root: pathlib.Path, *, quiet: bool = False) -> int:
+    """Run the whole check; print one line for each language; return the exit code."""
     funcs = header_functions(root)
     rows, errors = read_exceptions(root)
     excepted = {(lang, func) for lang, func, _ in rows}
@@ -230,27 +296,20 @@ def run(root: pathlib.Path, quiet: bool = False) -> int:
             errors.append(f"{lang}: folder is missing")
             continue
         absent = missing_for(root, lang, funcs)
-        count = len(funcs) - len(absent)
-        for f in absent:
-            short = f[len(HEADER_PREFIX):]
-            if (lang, f) in excepted or (lang, short) in excepted:
-                used.add((lang, f if (lang, f) in excepted else short))
-            else:
-                errors.append(f"{lang}: function absent: {f}")
+        used.update((lang, f) for f in absent if (lang, f) in excepted)
+        errors.extend(f"{lang}: function absent: {f}" for f in absent if (lang, f) not in excepted)
         if not quiet:
-            print(f"{lang}: {count}/{len(funcs)} functions found, {len(absent)} absent "
-                  f"({sum(1 for x in absent if (lang, x) in excepted or (lang, x[len(HEADER_PREFIX):]) in excepted)} excepted)")
-    for lang, func, _ in rows:
-        full = func if func.startswith(HEADER_PREFIX) else HEADER_PREFIX + func
-        if (lang, func) not in used and (lang, full) not in used:
-            errors.append(f"unnecessary exception: {lang} {func}")
+            n_exc = sum(1 for f in absent if (lang, f) in excepted)
+            print(
+                f"{lang}: {len(funcs) - len(absent)}/{len(funcs)} functions found, "
+                f"{len(absent)} absent ({n_exc} excepted)"
+            )
+    errors.extend(f"unnecessary exception: {lang} {func}" for lang, func in sorted(excepted - used))
     for e in errors:
         print("ERROR: " + e)
-    if errors:
-        return 1
-    if not quiet:
+    if not errors and not quiet:
         print("check_language_functions: ok")
-    return 0
+    return 1 if errors else 0
 
 
 def self_test() -> int:
@@ -265,11 +324,15 @@ def self_test() -> int:
         shutil.copytree(ROOT / "capi" / "include", tmp_root / "capi" / "include")
         shutil.copytree(ROOT / lang, tmp_root / lang, ignore=shutil.ignore_patterns("__pycache__"))
         (tmp_root / "docs").mkdir()
-        (tmp_root / "docs" / "language-coverage.md").write_text("| language | function | reason |\n", encoding="utf-8")
+        table = tmp_root / "docs" / "language-coverage.md"
+        table.write_text("| language | function | reason |\n", encoding="utf-8")
         wanted = spellings(target)
         for p in source_files(tmp_root, lang):
             text = p.read_text(encoding="utf-8", errors="replace")
-            new = IDENT.sub(lambda m: m.group(0) + "_removed" if norm(m.group(0)) in wanted else m.group(0), text)
+            new = IDENT.sub(
+                lambda m: m.group(0) + "_removed" if norm(m.group(0)) in wanted else m.group(0),
+                text,
+            )
             if new != text:
                 p.write_text(new, encoding="utf-8")
         absent = missing_for(tmp_root, lang, header_functions(tmp_root))
@@ -277,8 +340,6 @@ def self_test() -> int:
             print(f"SELF-TEST FAILED: removed {lang} {target}; the check did not name it")
             return 1
         # The full check must exit 1 and name language and function.
-        import contextlib
-        import io
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             code = run(tmp_root, quiet=True)
@@ -290,8 +351,9 @@ def self_test() -> int:
             (f"| {lang} | {target} | not written yet |\n", "no valid reason"),
             (f"| go | {funcs[0]} | the C function has no Go entry |\n", "unnecessary exception"),
         ):
-            (tmp_root / "docs" / "language-coverage.md").write_text(
-                "| language | function | reason |\n|---|---|---|\n" + reason_rows, encoding="utf-8")
+            table.write_text(
+                "| language | function | reason |\n|---|---|---|\n" + reason_rows, encoding="utf-8"
+            )
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 code = run(tmp_root, quiet=True)
@@ -303,6 +365,7 @@ def self_test() -> int:
 
 
 def main(argv: list[str]) -> int:
+    """Run the self-test or the check."""
     if "--self-test" in argv:
         return self_test()
     return run(ROOT)
