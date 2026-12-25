@@ -661,7 +661,8 @@ is
       Scratch  : in out Nd.Complex_Array)
    is
       None_S : constant Nd.Complex_Array (1 .. 0) := [];
-      None_P : constant Point_Array (1 .. 0, 1 .. 1) := [];
+      None_P : constant Point_Array (1 .. 0, 1 .. 1) :=
+        (1 .. 0 => (1 .. 1 => 0.0));
    begin
       if Type_One then
          Spread

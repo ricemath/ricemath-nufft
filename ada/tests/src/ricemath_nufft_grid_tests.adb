@@ -8,6 +8,7 @@ with Ricemath_Nufft.Grid;
 with Ricemath_Nufft.Line;
 with Ricemath_Nufft.Nudft;
 with Ricemath_Nufft.Types;
+with Ricemath_Nufft_Fixture;
 with Ricemath_Nufft_Replay;
 
 package body Ricemath_Nufft_Grid_Tests is
@@ -63,7 +64,49 @@ package body Ricemath_Nufft_Grid_Tests is
       package Ln is new Ricemath_Nufft.Line (Real, Ops, Ty, Nd);
       package Gr is new Ricemath_Nufft.Grid (Real, Ops, Ty, Nd);
 
+      function Arg (R : Row; I : Positive) return String;
 
+      function Numbers (Text : String) return Float_Vectors.Vector;
+
+      function Points_Of
+        (Text : String; Axes : Positive) return Gr.Point_Array;
+
+      function Complexes (Text : String) return Nd.Complex_Array;
+
+      function Special (Text : String) return Real;
+
+      function Eps_Of (Value : Long_Float) return Real;
+
+      function Named (Item : Status; Name : String) return Boolean;
+
+      function Scratch_For (Shape : Gr.Shape_Array; Eps : Real) return Natural;
+
+      procedure Check (R : Row; Items : Nd.Complex_Array);
+
+      function Modes_Of (Shape : Gr.Shape_Array) return Natural;
+
+      function Run
+        (Axes     : Positive;
+         Type_2   : Boolean;
+         Points   : Gr.Point_Array;
+         Values   : Nd.Complex_Array;
+         Shape    : Gr.Shape_Array;
+         Exponent : Sign;
+         Eps      : Real;
+         Output   : in out Nd.Complex_Array;
+         Scratch  : in out Nd.Complex_Array) return Status;
+
+      procedure Replay_One (R : Row; Axes : Positive; Type_2 : Boolean);
+
+      procedure Center;
+
+      procedure Direct_Sums (Axes : Positive; Shape : Gr.Shape_Array);
+
+      procedure Errors;
+
+      procedure Uncertain;
+
+      procedure Variance_Positive;
 
       use type Nd.Complex_Array;
       use type Ty.Complex;
@@ -89,7 +132,8 @@ package body Ricemath_Nufft_Grid_Tests is
          for J in 1 .. Count loop
             for A in 1 .. Axes loop
                Result (J, A) :=
-                 Ops.From_F64 (Items (Items.First_Index + (J - 1) * Axes + A - 1));
+                 Ops.From_F64
+                   (Items (Items.First_Index + (J - 1) * Axes + A - 1));
             end loop;
          end loop;
          return Result;
@@ -106,6 +150,13 @@ package body Ricemath_Nufft_Grid_Tests is
          end loop;
          return Result;
       end Complexes;
+
+      function Special (Text : String) return Real is
+         Value : Long_Float;
+      begin
+         Assert (Ricemath_Nufft_Fixture.Parse_Float (Text, Value), Text);
+         return Ops.From_F64 (Value);
+      end Special;
 
       function Eps_Of (Value : Long_Float) return Real
       is (Ops.From_F64 (Value));
@@ -194,12 +245,19 @@ package body Ricemath_Nufft_Grid_Tests is
          Output   :
            Nd.Complex_Array
              (1 .. (if Type_2 then Points'Length (1) else Modes_Of (Shape))) :=
-           [others => Zero];
+             [others => Zero];
       begin
          Assert (To_String (R.Error) = "", "a fixture row without error");
          Assert
            (Run
-              (Axes, Type_2, Points, Values, Shape, Exponent, Eps, Output,
+              (Axes,
+               Type_2,
+               Points,
+               Values,
+               Shape,
+               Exponent,
+               Eps,
+               Output,
                Scratch)
               .Ok,
             "grid fixture row gives a value");
@@ -211,9 +269,12 @@ package body Ricemath_Nufft_Grid_Tests is
          for Axes in 2 .. 3 loop
             for Kind in 1 .. 2 loop
                declare
-                  Name : constant String :=
-                    "type" & Character'Val (48 + Kind) & "_"
-                    & Character'Val (48 + Axes) & "d";
+                  Name  : constant String :=
+                    "type"
+                    & Character'Val (48 + Kind)
+                    & "_"
+                    & Character'Val (48 + Axes)
+                    & "d";
                   Found : constant Rows_Result := Rows (Name);
                begin
                   Assert (Found.Ok, "rows of " & Name);
@@ -237,7 +298,8 @@ package body Ricemath_Nufft_Grid_Tests is
            [others => Zero];
       begin
          Assert
-           (Gr.Nufft1_2D (Points, Values, Shape, Plus, Eps, Output, Scratch).Ok,
+           (Gr.Nufft1_2D (Points, Values, Shape, Plus, Eps, Output, Scratch)
+              .Ok,
             "center call");
          Assert
            (abs (Ops.To_F64 (Output (7).Re) - 2.0) < 1.0E-4,
@@ -249,6 +311,11 @@ package body Ricemath_Nufft_Grid_Tests is
          Seed   : U32 := 711;
          Points : Gr.Point_Array (1 .. 7, 1 .. Axes);
          Tau    : constant Long_Float := 2.0 * Ada.Numerics.Pi;
+
+         function Unit
+           (J : Positive; K : Natural; Exponent : Sign) return Ty.Complex;
+
+         procedure One (Power : Positive; Exponent : Sign; Type_2 : Boolean);
 
          function Unit
            (J : Positive; K : Natural; Exponent : Sign) return Ty.Complex
@@ -267,13 +334,13 @@ package body Ricemath_Nufft_Grid_Tests is
               (Re => Ops.From_F64 (Lf.Cos (Phase)),
                Im =>
                  Ops.From_F64
-                   (if Exponent = Plus then Lf.Sin (Phase)
+                   (if Exponent = Plus
+                    then Lf.Sin (Phase)
                     else -Lf.Sin (Phase)));
          end Unit;
 
          procedure One (Power : Positive; Exponent : Sign; Type_2 : Boolean) is
-            Eps      : constant Real :=
-              Ops.From_F64 (10.0 ** (-Power));
+            Eps      : constant Real := Ops.From_F64 (10.0**(-Power));
             Count    : constant Natural :=
               (if Type_2 then Modes_Of (Shape) else 7);
             Size     : constant Natural :=
@@ -296,26 +363,30 @@ package body Ricemath_Nufft_Grid_Tests is
                V.Re := Ops.From_F64 (Random (Seed));
                V.Im := Ops.From_F64 (Random (Seed));
                Scale :=
-                 Scale
-                 + Lf.Sqrt
-                     (Ops.To_F64 (V.Re) ** 2 + Ops.To_F64 (V.Im) ** 2);
+                 Scale + Lf.Sqrt (Ops.To_F64 (V.Re)**2 + Ops.To_F64 (V.Im)**2);
             end loop;
             for I in 1 .. Size loop
                for J in 1 .. Count loop
                   U :=
-                    (if Type_2 then Unit (I, J - 1, Exponent)
+                    (if Type_2
+                     then Unit (I, J - 1, Exponent)
                      else Unit (J, I - 1, Exponent));
                   C := Values (J);
                   Expected (I) :=
-                    (Re =>
-                       Expected (I).Re + (C.Re * U.Re - C.Im * U.Im),
-                     Im =>
-                       Expected (I).Im + (C.Re * U.Im + C.Im * U.Re));
+                    (Re => Expected (I).Re + (C.Re * U.Re - C.Im * U.Im),
+                     Im => Expected (I).Im + (C.Re * U.Im + C.Im * U.Re));
                end loop;
             end loop;
             Assert
               (Run
-                 (Axes, Type_2, Points, Values, Shape, Exponent, Eps, Output,
+                 (Axes,
+                  Type_2,
+                  Points,
+                  Values,
+                  Shape,
+                  Exponent,
+                  Eps,
+                  Output,
                   Scratch)
                  .Ok,
                "random call");
@@ -325,13 +396,15 @@ package body Ricemath_Nufft_Grid_Tests is
                Error := Error + DR * DR + DI * DI;
                Norm :=
                  Norm
-                 + Ops.To_F64 (Expected (I).Re) ** 2
-                 + Ops.To_F64 (Expected (I).Im) ** 2;
+                 + Ops.To_F64 (Expected (I).Re)**2
+                 + Ops.To_F64 (Expected (I).Im)**2;
                Worst := Long_Float'Max (Worst, Lf.Sqrt (DR * DR + DI * DI));
             end loop;
             Assert
               (Lf.Sqrt (Error)
-               <= 10.0 * Ops.To_F64 (Eps) * Long_Float'Max (Lf.Sqrt (Norm), 1.0),
+               <= 10.0
+                  * Ops.To_F64 (Eps)
+                  * Long_Float'Max (Lf.Sqrt (Norm), 1.0),
                "the error norm is within 10 eps");
             Assert
               (Worst <= 10.0 * Ops.To_F64 (Eps) * Long_Float'Max (Scale, 1.0),
@@ -384,10 +457,11 @@ package body Ricemath_Nufft_Grid_Tests is
          Result :=
            Gr.Nufft1_2D (Points, Values, Shape, Plus, Eps, Small, Scratch);
          Assert (Named (Result, "out"), "out length");
-         Bad (2, 2) := Real'Last * 2.0;
-         Result := Gr.Nufft1_2D (Bad, Values, Shape, Plus, Eps, Output, Scratch);
+         Bad (2, 2) := Special ("inf");
+         Result :=
+           Gr.Nufft1_2D (Bad, Values, Shape, Plus, Eps, Output, Scratch);
          Assert (Named (Result, "points"), "a point that is not finite");
-         Bad_V (1).Im := Real'Last * 2.0;
+         Bad_V (1).Im := Special ("inf");
          Result :=
            Gr.Nufft1_2D (Points, Bad_V, Shape, Plus, Eps, Output, Scratch);
          Assert (Named (Result, "strengths"), "a strength that is not finite");
@@ -470,12 +544,27 @@ package body Ricemath_Nufft_Grid_Tests is
          Assert (Named (Result, "std_dev"), "a negative uncertainty");
          Result :=
            Gr.Nufft1_2D_U
-             (Points, Values, Shape, Long_Std, Plus, Eps, Out_1, Var_1,
+             (Points,
+              Values,
+              Shape,
+              Long_Std,
+              Plus,
+              Eps,
+              Out_1,
+              Var_1,
               Scratch);
          Assert (Named (Result, "std_dev"), "a wrong uncertainty length");
          Result :=
            Gr.Nufft1_2D_U
-             (Points, Values, Shape, Exact, Plus, Eps, Out_1, Short_V, Scratch);
+             (Points,
+              Values,
+              Shape,
+              Exact,
+              Plus,
+              Eps,
+              Out_1,
+              Short_V,
+              Scratch);
          Assert (Named (Result, "variance"), "a short variance");
       end Uncertain;
       --  The port of the uncertainty and the invalid uncertainty tests.
@@ -501,8 +590,7 @@ package body Ricemath_Nufft_Grid_Tests is
             "type 1 in 3 dimensions with uncertainties");
          for V of Var loop
             Assert
-              (V.Re >= 0.0 and then V.Im >= 0.0,
-               "variances are not negative");
+              (V.Re >= 0.0 and then V.Im >= 0.0, "variances are not negative");
          end loop;
       end Variance_Positive;
       --  Uncertainty propagation in three dimensions (type 1).
