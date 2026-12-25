@@ -159,15 +159,14 @@ def identifiers(root: pathlib.Path, lang: str) -> set[str]:
             continue
         ids.update(norm(m) for m in IDENT.findall(text))
         ids.add(norm(p.stem))  # one function per file (matlab)
-        for m in re.finditer(r'"([A-Za-z0-9_.]+)"', text):  # names in JSON / strings
-            ids.add(norm(m.group(1).split(".")[-1]))
+        # names in JSON / strings
+        ids.update(norm(m.group(1).split(".")[-1]) for m in re.finditer(r'"([A-Za-z0-9_.]+)"', text))
     return ids
 
 
 def spellings(func: str) -> set[str]:
     """All normalized spellings of one header function in a language source."""
-    base = func.removeprefix(HEADER_PREFIX)
-    tokens = base.split("_")
+    tokens = func.removeprefix(HEADER_PREFIX).split("_")
     variants: list[list[str]] = [[]]
     for i, tok in enumerate(tokens):
         spell = ENDING_SPELLINGS.get(tok) if i >= 1 else None
@@ -178,8 +177,7 @@ def spellings(func: str) -> set[str]:
     out: set[str] = set()
     for v in variants:
         core = "".join(v)
-        for pre in EXTRA_PREFIXES:
-            out.add(pre + core)
+        out.update(pre + core for pre in EXTRA_PREFIXES)
     return out
 
 
