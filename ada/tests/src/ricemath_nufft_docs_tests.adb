@@ -1,4 +1,3 @@
-with Ada.Characters.Handling;
 with Ada.Containers.Indefinite_Vectors;
 with Ada.Directories;
 with Ada.Strings.Fixed;
@@ -24,7 +23,10 @@ package body Ricemath_Nufft_Docs_Tests is
      & "Set_Points Execute1 Execute2 Execute1_U Execute2_U Nufft1_Batch "
      & "Nufft2_Batch Nufft1_Batch_U Nufft2_Batch_U ";
 
-   Labels : constant array (1 .. 8) of access constant String :=
+   type String_Access is access constant String;
+   type String_List is array (Positive range <>) of String_Access;
+
+   Labels : constant String_List :=
      [new String'("**In plain words:**"),
       new String'("**Call:**"),
       new String'("**Inputs:**"),
@@ -94,6 +96,32 @@ package body Ricemath_Nufft_Docs_Tests is
       end loop;
    end Check_Section;
 
+   Kinds : constant String_List :=
+     [new String'("   function "), new String'("   procedure ")];
+
+   Headings : constant String_List :=
+     [new String'("## Install"),
+      new String'("## Quick start"),
+      new String'("## Functions"),
+      new String'("## Errors"),
+      new String'("## Number types"),
+      new String'("## Accuracy"),
+      new String'("## Release notes"),
+      new String'("## Help"),
+      new String'("## Technical notes"),
+      new String'("<!-- user-page -->"),
+      new String'("https://justanyone.com")];
+
+   Keys : constant String_List :=
+     [new String'("description"),
+      new String'("long-description"),
+      new String'("website"),
+      new String'("authors"),
+      new String'("maintainers"),
+      new String'("maintainers-logins"),
+      new String'("licenses"),
+      new String'("tags")];
+
    procedure Check_Spec_Names (Doc : Line_Vectors.Vector) is
       Search : Ada.Directories.Search_Type;
       Item   : Ada.Directories.Directory_Entry_Type;
@@ -102,9 +130,7 @@ package body Ricemath_Nufft_Docs_Tests is
       while Ada.Directories.More_Entries (Search) loop
          Ada.Directories.Get_Next_Entry (Search, Item);
          for Line of Read (Ada.Directories.Full_Name (Item)) loop
-            for Kind of [new String'("   function "),
-                         new String'("   procedure ")]
-            loop
+            for Kind of Kinds loop
                if Starts (Line, Kind.all) then
                   declare
                      Rest : constant String :=
@@ -154,19 +180,7 @@ package body Ricemath_Nufft_Docs_Tests is
          end;
       end loop;
       Check_Spec_Names (Doc);
-      for Heading of
-        [new String'("## Install"),
-         new String'("## Quick start"),
-         new String'("## Functions"),
-         new String'("## Errors"),
-         new String'("## Number types"),
-         new String'("## Accuracy"),
-         new String'("## Release notes"),
-         new String'("## Help"),
-         new String'("## Technical notes"),
-         new String'("<!-- user-page -->"),
-         new String'("https://justanyone.com")]
-      loop
+      for Heading of Headings loop
          Assert
            (Contains (Doc, Heading.all), "docs/ada.md has no " & Heading.all);
       end loop;
@@ -186,16 +200,7 @@ package body Ricemath_Nufft_Docs_Tests is
          return "";
       end Value;
    begin
-      for Key of
-        [new String'("description"),
-         new String'("long-description"),
-         new String'("website"),
-         new String'("authors"),
-         new String'("maintainers"),
-         new String'("maintainers-logins"),
-         new String'("licenses"),
-         new String'("tags")]
-      loop
+      for Key of Keys loop
          Assert (Value (Key.all) /= "", "alire.toml has no " & Key.all);
       end loop;
       Assert
