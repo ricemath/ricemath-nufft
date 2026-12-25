@@ -428,7 +428,33 @@ gnatformat --check -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib"
 gnatformat --check -P ada/tests/tests.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/tests"
 
 step "Ada: gnatcheck rules"
-gnatcheck -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" -rules -from="$PWD/ada/gnatcheck.rules"
+# gnatcheck writes its findings to gnatcheck.out in the object folder and prints nothing with -q.
+# Remove an old report first, so that only this run's findings are shown.
+GNATCHECK_OUT="$ADA_OBJ/lib/gnatcheck.out"
+rm -f "$GNATCHECK_OUT"
+gnatcheck_status=0
+gnatcheck -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" -rules -from="$PWD/ada/gnatcheck.rules" || gnatcheck_status=$?
+if [ "$gnatcheck_status" -ne 0 ]; then
+  findings=""
+  if [ -f "$GNATCHECK_OUT" ]; then
+    # A finding names a source file, a line and a column: file.ads:12:5: rule text
+    findings="$(grep -E '\.(ads|adb|ada):[0-9]+:[0-9]+' "$GNATCHECK_OUT" || true)"
+  fi
+  if [ -n "$findings" ]; then
+    echo "FAILED: gnatcheck found rule violations (exit $gnatcheck_status). Findings:"
+    printf '%s\n' "$findings"
+  else
+    echo "FAILED: gnatcheck failed (exit $gnatcheck_status) and no finding with a file, line and column was found."
+    echo "Looked for the report at: $GNATCHECK_OUT"
+    if [ -f "$GNATCHECK_OUT" ]; then
+      echo "Report content:"
+      cat "$GNATCHECK_OUT"
+    else
+      echo "The report file does not exist."
+    fi
+  fi
+  exit 1
+fi
 
 step "Ada: gnatprove level 2, silver (SPARK units)"
 gnatprove -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$ADA_OBJ/lib" --level=2 --mode=silver --warnings=error -j2
