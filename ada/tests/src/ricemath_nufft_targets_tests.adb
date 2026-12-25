@@ -646,7 +646,7 @@ package body Ricemath_Nufft_Targets_Tests is
       --  tests/targets.rs std_dev_errors_leave_both_outputs_unchanged.
 
       procedure Degenerate is
-         Eps : constant Real := Ops.From_F64 (1.0E-12);
+         Eps : constant Real := Ops.From_F64 (Replay_Eps);
       begin
          for Which in 1 .. 5 loop
             declare
