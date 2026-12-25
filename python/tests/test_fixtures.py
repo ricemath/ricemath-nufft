@@ -6,8 +6,7 @@ import re
 import unittest
 
 import pyrmathnufft as nufft
-
-from .common import close, numbers, pairs, rows, unpair
+from common import close, numbers, pairs, rows, unpair
 
 
 class FixtureReplay(unittest.TestCase):

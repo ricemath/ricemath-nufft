@@ -351,7 +351,8 @@ fi
 step "Go: staticcheck and golangci-lint"
 if have_go "staticcheck and golangci-lint cannot run"; then
   if command -v staticcheck >/dev/null 2>&1; then (cd go && staticcheck ./...); else echo "SKIPPED: staticcheck is not installed"; fi
-  if command -v golangci-lint >/dev/null 2>&1; then (cd go && golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
+  # The default cache dir under $HOME may be unwritable on some runners: keep the cache inside target/.
+  if command -v golangci-lint >/dev/null 2>&1; then (cd go && GOLANGCI_LINT_CACHE="${GOLANGCI_LINT_CACHE:-$(pwd)/../target/golangci-lint-cache}" golangci-lint run ./...); else echo "SKIPPED: golangci-lint is not installed"; fi
 fi
 
 step "Go: tests with the race detector, benchmarks once"
@@ -413,6 +414,20 @@ step "Python: build the C library, run the tests of python/tests against target/
 command -v python3 >/dev/null 2>&1 || { echo "FAILED: python3 is not installed; the Python step cannot run"; exit 1; }
 python3 -c 'import setuptools' 2>/dev/null || { echo "FAILED: python3 setuptools is not installed; the Python step cannot run"; exit 1; }
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
-(cd python && RICEMATH_NUFFT_LIB="$PWD/../target/release/libricemath_nufft_capi.so" python3 -I -m unittest discover -s tests -t . -v)
+PYTHONPATH="$PWD/python" RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" python3 -m unittest discover -s python/tests -v
+
+# The same test command as .github/workflows/wheels.yml (TEST_COMMAND default), run on the wheel built
+# offline here and installed in a new virtual environment. The package then comes from the venv, not from python/.
+step "Python wheel: build offline, install in a new venv, run the wheels.yml test command"
+PYW="$(mktemp -d)"
+cp -r python "$PYW/python"
+mkdir -p "$PYW/python/pyrmathnufft/_lib"
+cp target/release/libricemath_nufft_capi.so "$PYW/python/pyrmathnufft/_lib/"
+python3 -m pip wheel --quiet --no-build-isolation --no-deps --no-index -w "$PYW/wheelhouse" "$PYW/python"
+python3 -m venv "$PYW/venv"
+"$PYW/venv/bin/python" -m pip install --quiet --no-deps --no-index "$PYW"/wheelhouse/*.whl
+(cd "$PYW" && "$PYW/venv/bin/python" -c "import pyrmathnufft as p; print(p.__file__); assert '$PYW/venv' in p.__file__")
+env -u RICEMATH_NUFFT_LIB PATH="$PYW/venv/bin:$PATH" python -m unittest discover -s python/tests -v
+rm -rf "$PYW"
 
 printf '\nGATE GREEN\n'

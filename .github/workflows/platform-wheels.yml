@@ -126,7 +126,7 @@ jobs:
           mkdir -p wheel-run
           cd wheel-run
           "../$PY" -c "import $PYTHON_PACKAGE; assert $PYTHON_PACKAGE._BACKEND == 'pyo3'"
-          "../$PY" -m pytest -q -p no:cacheprovider --rootdir . ../python/tests/test_replay.py
+          "../$PY" -m unittest discover -s ../python/tests -v
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.platform }}
@@ -173,7 +173,7 @@ jobs:
             /venv/bin/pip install --no-deps --no-index /w/wheelhouse/*.whl
             mkdir -p /run-clean && cd /run-clean
             /venv/bin/python -c "import $PYTHON_PACKAGE; assert $PYTHON_PACKAGE._BACKEND == \"pyo3\""
-            env "$REPLAY_RESULTS_VARIABLE=/w/fixture_results.tsv" /venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . /w/python/tests/test_replay.py
+            env "$REPLAY_RESULTS_VARIABLE=/w/fixture_results.tsv" /venv/bin/python -m unittest discover -s /w/python/tests -v
           '
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -229,7 +229,7 @@ jobs:
             /venv/bin/pip install --no-deps --no-index /w/wheelhouse/*.whl
             mkdir -p /run-clean && cd /run-clean
             /venv/bin/python -c "import $PYTHON_PACKAGE; assert $PYTHON_PACKAGE._BACKEND == \"pyo3\""
-            env "$REPLAY_RESULTS_VARIABLE=/w/fixture_results.tsv" /venv/bin/python -m pytest -q -p no:cacheprovider --rootdir . /w/python/tests/test_replay.py
+            env "$REPLAY_RESULTS_VARIABLE=/w/fixture_results.tsv" /venv/bin/python -m unittest discover -s /w/python/tests -v
           '
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
