@@ -65,6 +65,8 @@ package body Ricemath_Nufft_Targets_Tests is
       package Gr is new Ricemath_Nufft.Grid (Real, Ops, Ty, Nd);
       package Tg is new Ricemath_Nufft.Targets (Real, Ops, Ty, Nd, Ln, Gr);
       use type Nd.Complex_Array;
+      use type Nd.Variance_Array;
+      use type Ty.Complex;
 
       Zero : constant Ty.Complex := Ty.Complex_Zero;
 
@@ -72,6 +74,14 @@ package body Ricemath_Nufft_Targets_Tests is
       is (To_String (R.Args (I)));
 
       function Special (Text : String) return Real;
+      function Numbers (Text : String) return Float_Vectors.Vector;
+      function Scratch_For
+        (Points, Targets : Gr.Point_Array; Eps : Real) return Natural;
+      procedure Fill
+        (Seed   : in out U32;
+         M      : out Gr.Point_Array;
+         Spread : Long_Float;
+         Offset : Long_Float);
       function Named (Item : Status; Name : String) return Boolean;
       function Named (Item : Ln.Length_Result; Name : String) return Boolean;
       function Matrix (Text : String; D : Positive) return Gr.Point_Array;
