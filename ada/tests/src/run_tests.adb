@@ -8,26 +8,29 @@ with Ricemath_Nufft_Grid_Tests;
 with Ricemath_Nufft_Line_Tests;
 with Ricemath_Nufft_Nudft_Tests;
 with Ricemath_Nufft_Plan_Tests;
+with Ricemath_Nufft_Targets_Tests;
 with Ricemath_Nufft_Tests;
 
 procedure Run_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+      Result  : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
-      Item   : constant AUnit.Test_Cases.Test_Case_Access :=
+      Item    : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Tests.Test;
-      Second : constant AUnit.Test_Cases.Test_Case_Access :=
+      Second  : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Fixture_Tests.Test;
-      Third  : constant AUnit.Test_Cases.Test_Case_Access :=
+      Third   : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Nudft_Tests.Test;
-      Fourth : constant AUnit.Test_Cases.Test_Case_Access :=
+      Fourth  : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Line_Tests.Test;
-      Fifth  : constant AUnit.Test_Cases.Test_Case_Access :=
+      Fifth   : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Grid_Tests.Test;
-      Sixth  : constant AUnit.Test_Cases.Test_Case_Access :=
+      Sixth   : constant AUnit.Test_Cases.Test_Case_Access :=
         new Ricemath_Nufft_Plan_Tests.Test;
+      Seventh : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Ricemath_Nufft_Targets_Tests.Test;
    begin
       Result.Add_Test (Item);
       Result.Add_Test (Second);
@@ -35,6 +38,7 @@ procedure Run_Tests is
       Result.Add_Test (Fourth);
       Result.Add_Test (Fifth);
       Result.Add_Test (Sixth);
+      Result.Add_Test (Seventh);
       return Result;
    end Suite;
 
