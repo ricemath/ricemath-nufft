@@ -26,6 +26,8 @@ Change its package name and URL by hand.
 - No wasm crate: remove `LIB_WASM_PACKAGE` and the replay steps that use it in `wheels.yml`.
 - No Python package: delete `wheels.yml`.
 
+- The jobs of `platform-tests.yml` test the unpacked crate package (`cargo package`, then `cargo test` in the unpacked folder). Leave out of `include` each test that reads a repository file or starts another program.
+
 ## Fixed rules
 
 - Pin each action to a full commit id.

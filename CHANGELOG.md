@@ -2,6 +2,7 @@
 
 ## 0.1.0 - 2026-12-24
 
+- The gate and the platform workflow run `cargo test` in the unpacked crate package (no python3, node or git). `include` in `Cargo.toml` leaves out `tests/c_release.rs`, `tests/first_release_files.rs`, `tests/nuget_workflow.rs`, `tests/platform_workflows.rs` and `tests/bibliography/`; these tests still run in `tools/gate.sh` and no longer run on the platforms.
 - Add `tools/check_language_functions.py` (with `--self-test`, run by `tools/gate.sh`) and `docs/language-coverage.md`: each language folder must have each function of the C header, or an exception with a reason.
 - Add the COBOL binding in `cobol/` (GnuCOBOL copybooks, CALL by value, coverage test, fixture replay) and the user page `cobol/README.md`.
 - `tools/gate.sh` builds the C library and runs all tests of `python/tests/` against `target/release`; a missing `python3` or `setuptools` is an error.

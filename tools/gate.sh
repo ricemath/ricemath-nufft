@@ -69,6 +69,37 @@ for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 step "cargo test"
 cargo test --offline --locked $J --workspace
 
+step "crate package: unpack it outside the repository and run its tests with no python3, node or git"
+PKG_ROOT="$PWD"
+rm -f target/package/ricemath-nufft-*.crate
+cargo package --no-verify --allow-dirty --offline --quiet
+PKG_CRATES=(target/package/ricemath-nufft-*.crate)
+if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "FAILED: expected exactly one .crate file"; exit 1; fi
+PKG_TMP="$(mktemp -d "${TMPDIR:-/tmp}/nufft-package-test.XXXXXX")"
+mkdir "$PKG_TMP/bin" "$PKG_TMP/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+  found="$(command -v "$tool" 2>/dev/null || true)"
+  if [ -n "$found" ]; then ln -s "$found" "$PKG_TMP/bin/$tool"; fi
+done
+for tool in python3 node git; do
+  printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$PKG_TMP/bin/$tool"
+  chmod +x "$PKG_TMP/bin/$tool"
+done
+python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
+PKG_DIRS=("$PKG_TMP"/unpacked/ricemath-nufft-*)
+PKG_STATUS=0
+(cd "${PKG_DIRS[0]}" && env PATH="$PKG_TMP/bin" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline) > "$PKG_TMP/out.txt" 2>&1 || PKG_STATUS=$?
+if [ "$PKG_STATUS" -ne 0 ]; then cat "$PKG_TMP/out.txt"; fi
+PKG_SUM=0
+while IFS= read -r line; do
+  case "$line" in
+    "test result: ok. "*" passed"*) n="${line#test result: ok. }"; PKG_SUM=$((PKG_SUM + ${n%% passed*})) ;;
+  esac
+done < "$PKG_TMP/out.txt"
+python3 -I -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$PKG_TMP"
+echo "package tests passed: $PKG_SUM"
+if [ "$PKG_STATUS" -ne 0 ] || [ "$PKG_SUM" -eq 0 ]; then echo "FAILED: the package tests"; exit 1; fi
+
 step "validation report: the example makes docs/validation-report.json again"
 cargo run --offline --locked $J --quiet --example validation_report -- target/validation-report.json
 cmp docs/validation-report.json target/validation-report.json
