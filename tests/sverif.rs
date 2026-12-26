@@ -103,9 +103,9 @@ fn run_d<T: Float, const D: usize>(r: &Fresh, eps: T, kind: u8) {
 }
 
 #[cfg(test)]
-fn replay<T: Float>(eps: T) -> usize {
+fn replay<T: Float>(eps: T, prefix: &str) -> usize {
     let mut count = 0;
-    for r in fresh_rows() {
+    for r in fresh_rows().into_iter().filter(|r| r.name.starts_with(prefix)) {
         count += 1;
         let dims = r.name.as_bytes()[r.name.len() - 2] - b'0';
         let kind = r.name.as_bytes()[4] - b'0';
@@ -138,18 +138,103 @@ fn replay<T: Float>(eps: T) -> usize {
 }
 
 #[test]
-fn fresh_points_f64() {
-    assert!(replay(1e-12_f64) > 100);
+fn fresh_t1_1d_f64() {
+    assert!(replay(1e-12_f64, "type1_1d") > 0);
 }
 
 #[test]
-fn fresh_points_f32() {
-    assert!(replay(1e-5_f32) > 100);
+fn fresh_t1_1d_f32() {
+    assert!(replay(1e-5_f32, "type1_1d") > 0);
 }
 
 #[test]
-fn fresh_points_f64_loose_eps() {
-    replay(1e-6_f64);
+fn fresh_t2_1d_f64() {
+    assert!(replay(1e-12_f64, "type2_1d") > 0);
+}
+
+#[test]
+fn fresh_t2_1d_f32() {
+    assert!(replay(1e-5_f32, "type2_1d") > 0);
+}
+
+#[test]
+fn fresh_t1_2d_f64() {
+    assert!(replay(1e-12_f64, "type1_2d") > 0);
+}
+
+#[test]
+fn fresh_t1_2d_f32() {
+    assert!(replay(1e-5_f32, "type1_2d") > 0);
+}
+
+#[test]
+fn fresh_t2_2d_f64() {
+    assert!(replay(1e-12_f64, "type2_2d") > 0);
+}
+
+#[test]
+fn fresh_t2_2d_f32() {
+    assert!(replay(1e-5_f32, "type2_2d") > 0);
+}
+
+#[test]
+fn fresh_t1_3d_f64() {
+    assert!(replay(1e-12_f64, "type1_3d") > 0);
+}
+
+#[test]
+fn fresh_t1_3d_f32() {
+    assert!(replay(1e-5_f32, "type1_3d") > 0);
+}
+
+#[test]
+fn fresh_t2_3d_f64() {
+    assert!(replay(1e-12_f64, "type2_3d") > 0);
+}
+
+#[test]
+fn fresh_t2_3d_f32() {
+    assert!(replay(1e-5_f32, "type2_3d") > 0);
+}
+
+#[test]
+fn fresh_t3_1d_f64() {
+    assert!(replay(1e-12_f64, "type3_1d") > 0);
+}
+
+#[test]
+fn fresh_t3_1d_f32() {
+    assert!(replay(1e-5_f32, "type3_1d") > 0);
+}
+
+#[test]
+fn fresh_t3_2d_f64() {
+    assert!(replay(1e-12_f64, "type3_2d") > 0);
+}
+
+#[test]
+fn fresh_t3_2d_f32() {
+    assert!(replay(1e-5_f32, "type3_2d") > 0);
+}
+
+#[test]
+fn fresh_t3_3d_f64() {
+    assert!(replay(1e-12_f64, "type3_3d") > 0);
+}
+
+#[test]
+fn fresh_t3_3d_f32() {
+    assert!(replay(1e-5_f32, "type3_3d") > 0);
+}
+
+#[test]
+fn fresh_polar_f64() {
+    assert!(replay(1e-12_f64, "polar") > 0);
+}
+
+#[test]
+fn fresh_polar_f32() {
+    assert!(replay(1e-5_f32, "polar") > 0);
 }
 
 #[test]

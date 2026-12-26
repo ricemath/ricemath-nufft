@@ -113,7 +113,7 @@ def total(ins, outs, c, sign):
 
 def fmt17(x) -> str:
     """Give 17 significant digits."""
-    return mp.nstr(x, 17, min_fixed=-30, max_fixed=30) if not isinstance(x, float) else f"{x:.16e}"
+    return mp.nstr(mp.mpf(x), 17)
 
 
 def main() -> None:
