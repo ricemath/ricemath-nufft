@@ -331,3 +331,40 @@ fn polar_edges() {
     let p = polar(Complex::new(-3.0, 4.0), z).unwrap();
     assert!((p.amplitude - 5.0).abs() < 1e-15 && p.amplitude_std_dev == 0.0);
 }
+
+/// Largest finite strengths: a correct result or an error, never `Ok` with a non-finite output.
+#[test]
+#[ignore = "SVERIF F1: nufft1 returns Ok with NaN in out for strengths of f64::MAX"]
+fn finite_extreme_strengths_never_give_ok_with_nan() {
+    let big = Complex::new(f64::MAX, 0.0);
+    let mut out = [Complex::ZERO; 4];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-6_f64).unwrap()];
+    let r = nufft1(&[0.1, 0.2], &[big, big], Sign::Plus, 1e-6, &mut out, &mut sc);
+    assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
+}
+
+/// The same for f32.
+#[test]
+#[ignore = "SVERIF F1: nufft1 returns Ok with NaN in out for strengths of f32::MAX"]
+fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
+    let big = Complex::new(f32::MAX, 0.0);
+    let mut out = [Complex::ZERO; 4];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-4_f32).unwrap()];
+    let r = nufft1(&[0.1_f32, 0.2], &[big, big], Sign::Plus, 1e-4, &mut out, &mut sc);
+    assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
+}
+
+/// A point of f64::MAX: the fast result must match the direct sum (libm reduction).
+#[test]
+#[ignore = "SVERIF F2: nufft1 reduces a point of f64::MAX modulo 2 pi with the rounded constant"]
+fn largest_finite_point_matches_direct_sum() {
+    let s = [Complex::new(1.0_f64, 0.0)];
+    let mut fast = [Complex::ZERO; 4];
+    let mut direct = fast;
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-6_f64).unwrap()];
+    nudft1_direct(&[f64::MAX], &s, Sign::Plus, &mut direct).unwrap();
+    nufft1(&[f64::MAX], &s, Sign::Plus, 1e-6, &mut fast, &mut sc).unwrap();
+    for (a, b) in fast.iter().zip(direct) {
+        assert!((a.re - b.re).abs() < 1e-5 && (a.im - b.im).abs() < 1e-5, "{a:?} {b:?}");
+    }
+}
