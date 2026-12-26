@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The platform workflow's Alpine job finds the `.crate` file with `set +f` (the star is expanded), and only the split of `EXTRA_ARGS` runs under `set -f`; a missing `.crate` file prints the reason and exits 1.
+- The platform workflow's emulated job registers the QEMU emulators with `tonistiigi/binfmt --install all` before the tests; for s390x and powerpc64le a step fails unless the binfmt version is 8 or later.
+- `tests/platform_emulator_workflow.rs` runs the Alpine find step with 0, 1 and 2 `.crate` files and checks the order of the emulator steps; the crate package leaves it out.
+
 ## 0.1.0 - 2026-12-24
 
 - The gate and the platform workflow run `cargo test` in the unpacked crate package (no python3, node or git). `include` in `Cargo.toml` leaves out `tests/c_release.rs`, `tests/first_release_files.rs`, `tests/nuget_workflow.rs`, `tests/platform_workflows.rs` and `tests/bibliography/`; these tests still run in `tools/gate.sh` and no longer run on the platforms.
