@@ -1,6 +1,6 @@
 # Excel XLL
 
-**Languages:** [Rust](../README.md) | [C](c-api.md) | [Go](go.md) | [Excel XLL](excel-xll.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-nufft/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-nufft/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-nufft/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-nufft/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-nufft/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-nufft/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-nufft/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-nufft/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-nufft/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-nufft/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-nufft/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-nufft/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-nufft/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-nufft/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-nufft/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-nufft/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-nufft/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-nufft/blob/main/docs/pages/under-construction.md#vb)
 
 The Excel XLL is a Windows add-in file. It gives 20 worksheet functions with the names `NUFFT.<ID>`. The functions compute the non-uniform Fourier transform (NUFFT) and the direct sum (NUDFT) of the C library. They also give standard uncertainties. The XLL runs in 64-bit Excel for Windows. It is not signed and it is not published.
 
@@ -1069,11 +1069,8 @@ NUFFT.POLAR({3,4}, {-1,0.02,0.003}) -> #NUM!
 The points and strengths are in the Technical notes above. The harness block shows the results.
 
 ---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-https://justanyone.com
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nufft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nufft/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Coverage
-
-The XLL has no `_f32` form: a cell number is a 64-bit double. This is in `docs/language-coverage.md`. Every other function of the C header has an XLL function. `tools/check_language_functions.py` checks this.
