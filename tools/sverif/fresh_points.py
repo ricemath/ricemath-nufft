@@ -157,8 +157,8 @@ def main() -> None:
                         [name, str(sign), text(shape), text(pts_flat), text(parts), "",
                          ",".join(fmt17(v) for v in found), repr(float(scale)), "-"]
                     )
-        for kind in kinds:
-            for _ in range(2):
+        for kind in kinds[:2]:
+            for _ in range(3):
                 count = rng.randint(3, 6)
                 pts_flat = grid_points(rng, count, dims, kind)
                 tg_flat = [v * 2 for v in grid_points(rng, 4, dims, "main")]
