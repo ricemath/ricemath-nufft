@@ -35,20 +35,29 @@ LANGUAGES = [
 # Pages that get the language line and the footer.
 PAGES = ["README.md", "docs/pages/functions.md", "docs/pages/under-construction.md", "docs/excel-xll.md"]
 # Pages of a language that has release notes of its own to add when they are missing.
+NO_RELEASE = (
+    "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) "
+    "for the changes of the library."
+)
+NO_RELEASE_GO = (
+    "There is no release yet. See [CHANGELOG.md](" + B + "go/CHANGELOG.md) "
+    "for the changes of the Go package."
+)
 NOTES = {
     "docs/c-api.md": "The C library has the version of the Rust crate. See [CHANGELOG.md](" + B + "CHANGELOG.md).",
-    "docs/perl.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "docs/ada.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "docs/matlab.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "docs/excel.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "docs/excel-xll.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "wasm/js/README.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "python/README.md": "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) for the changes of the library.",
-    "go/README.md": "There is no release yet. See [CHANGELOG.md](" + B + "go/CHANGELOG.md) for the changes of the Go package.",
+    "docs/perl.md": NO_RELEASE,
+    "docs/ada.md": NO_RELEASE,
+    "docs/matlab.md": NO_RELEASE,
+    "docs/excel.md": NO_RELEASE,
+    "docs/excel-xll.md": NO_RELEASE,
+    "wasm/js/README.md": NO_RELEASE,
+    "python/README.md": NO_RELEASE,
+    "go/README.md": NO_RELEASE_GO,
 }
 FOOTER = (
     "---\n"
-    "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.\n\n"
+    "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
+    "who makes this library.\n\n"
     f"Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]({B}LICENSE-MIT) or the "
     f"[Apache Licence 2.0]({B}LICENSE-APACHE), at your option.\n\n"
     f"{MARK}\n"
@@ -72,7 +81,8 @@ def language_line() -> str:
         if (folder is None or (ROOT / folder).is_dir()) and here:
             items.append(f"[{name}]({B}{here[0]})")
         else:
-            items.append(f"[{name} (under construction)]({B}docs/pages/under-construction.md#{anchor})")
+            under = f"{B}docs/pages/under-construction.md#{anchor}"
+            items.append(f"[{name} (under construction)]({under})")
     return "**Languages:** " + " | ".join(items)
 
 
@@ -93,7 +103,8 @@ def fix(rel: str) -> None:
         text += f"\n## Release notes\n\n{note}\n"
     first, _, rest = text.partition("\n")
     rest = rest.lstrip("\n")
-    path.write_text(f"{first}\n\n{language_line()}\n\n{rest.rstrip()}\n\n{FOOTER}", encoding="utf-8")
+    body = f"{first}\n\n{language_line()}\n\n{rest.rstrip()}\n\n{FOOTER}"
+    path.write_text(body, encoding="utf-8")
 
 
 def main() -> None:
