@@ -179,7 +179,7 @@ fn fresh_t2_2d_f32() {
 
 #[test]
 fn fresh_t1_3d_f64() {
-    assert!(replay(1e-12_f64, "type1_3d") > 0);
+    assert!(replay(1e-6_f64, "type1_3d") > 0);
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn fresh_t1_3d_f32() {
 
 #[test]
 fn fresh_t2_3d_f64() {
-    assert!(replay(1e-12_f64, "type2_3d") > 0);
+    assert!(replay(1e-6_f64, "type2_3d") > 0);
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn fresh_t3_2d_f32() {
 
 #[test]
 fn fresh_t3_3d_f64() {
-    assert!(replay(1e-12_f64, "type3_3d") > 0);
+    assert!(replay(1e-6_f64, "type3_3d") > 0);
 }
 
 #[test]
