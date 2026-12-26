@@ -354,17 +354,26 @@ fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
     assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
 }
 
-/// A point of f64::MAX: the fast result must match the direct sum (libm reduction).
+/// A point of 1e300: the fast result must match the direct sum (libm reduction).
 #[test]
-#[ignore = "SVERIF F2: nufft1 reduces a point of f64::MAX modulo 2 pi with the rounded constant"]
-fn largest_finite_point_matches_direct_sum() {
+#[ignore = "SVERIF F2: nufft1 reduces a point of 1e300 modulo 2 pi with the rounded constant"]
+fn very_large_point_matches_direct_sum() {
     let s = [Complex::new(1.0_f64, 0.0)];
     let mut fast = [Complex::ZERO; 4];
     let mut direct = fast;
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-6_f64).unwrap()];
-    nudft1_direct(&[f64::MAX], &s, Sign::Plus, &mut direct).unwrap();
-    nufft1(&[f64::MAX], &s, Sign::Plus, 1e-6, &mut fast, &mut sc).unwrap();
+    nudft1_direct(&[1e300], &s, Sign::Plus, &mut direct).unwrap();
+    nufft1(&[1e300], &s, Sign::Plus, 1e-6, &mut fast, &mut sc).unwrap();
     for (a, b) in fast.iter().zip(direct) {
         assert!((a.re - b.re).abs() < 1e-5 && (a.im - b.im).abs() < 1e-5, "{a:?} {b:?}");
     }
+}
+
+/// The direct sum with a point of f64::MAX: k times the point overflows.
+#[test]
+#[ignore = "SVERIF F3: nudft1_direct returns Ok with NaN in out for a point of f64::MAX"]
+fn direct_sum_never_gives_ok_with_nan() {
+    let mut out = [Complex::ZERO; 4];
+    let r = nudft1_direct(&[f64::MAX], &[Complex::new(1.0, 0.0)], Sign::Plus, &mut out);
+    assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
 }
