@@ -301,7 +301,8 @@ def generated(root: Path, works: dict, funcs: dict, gaps: dict) -> dict[str, str
     readme = (root / "README.md").read_text(encoding="utf-8")
     line = readme_line(funcs, gaps)
     files["README.md"] = re.sub(r"(?m)^Sources: .*\n", "", readme)
-    files["README.md"] = files["README.md"].rstrip("\n") + "\n\n" + line + "\n"
+    head, mark, tail = files["README.md"].partition("\n## Release notes")
+    files["README.md"] = head.rstrip("\n") + "\n\n" + line + "\n" + (mark and "\n## Release notes") + tail
     return files
 
 

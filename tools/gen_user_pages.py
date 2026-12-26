@@ -81,7 +81,7 @@ def strip(text: str) -> str:
     text = re.sub(r"(?m)^\*\*Languages:\*\*.*\n+", "", text)
     text = text.replace(MARK, "")
     text = re.sub(r"(?s)\n---\n(?:(?!\n---\n).)*?justanyone\.com.*\Z", "\n", text)
-    return text.rstrip("\n") + "\n"
+    return text.strip("\n") + "\n"
 
 
 def fix(rel: str) -> None:
