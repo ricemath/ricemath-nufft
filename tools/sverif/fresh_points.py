@@ -9,12 +9,14 @@ Columns: function, sign, shape, points, data, targets, oracle value, scale, upst
 """
 
 import argparse
-import datetime
+import datetime as dt
 import importlib.util
+import itertools
 import random
 import struct
 import sys
 from pathlib import Path
+from types import ModuleType
 
 import mpmath as mp
 
@@ -24,7 +26,7 @@ OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 
 
-def load_oracle():
+def load_oracle() -> ModuleType:
     """Import the oracle module without writing its files."""
     spec = importlib.util.spec_from_file_location("gen_fixtures", ORACLE)
     module = importlib.util.module_from_spec(spec)
@@ -39,7 +41,7 @@ def f32(x: float) -> float:
 
 
 def key(function: str, shape: list[int], points: list[float]) -> tuple:
-    """Rounded identity of the inputs of a row, for f64 and f32."""
+    """Give the rounded identity of the inputs of a row, for f64 and f32."""
     return (function, tuple(shape), tuple(points), tuple(f32(p) for p in points))
 
 
@@ -91,109 +93,115 @@ def text(numbers: list) -> str:
 
 
 def modes(shape: list[int]) -> list[tuple[int, ...]]:
-    """Modes of each axis from -(n // 2), last axis fastest."""
-    import itertools
-
+    """Give the modes of each axis from -(n // 2), last axis fastest."""
     return list(itertools.product(*(range(-(n // 2), n - n // 2) for n in shape)))
 
 
-def total(ins, outs, c, sign):
+def total(ins: list, outs: list, c: list, sign: int) -> tuple[list, float]:
     """Sum c e^(sign i in.out) at 40 digits; give flat re, im and the scale."""
     found = []
     for q in outs:
         y = mp.fsum(
-            mp.mpc(v) * mp.expj(sign * mp.fsum(mp.mpf(a) * b for a, b in zip(p, q)))
-            for p, v in zip(ins, c)
+            mp.mpc(v) * mp.expj(sign * mp.fsum(mp.mpf(a) * b for a, b in zip(p, q, strict=True)))
+            for p, v in zip(ins, c, strict=True)
         )
         found += [y.real, y.imag]
-    far = max((abs(sum(a * b for a, b in zip(p, q))) for p in ins for q in outs), default=0)
+    far = max(
+        (abs(sum(a * b for a, b in zip(p, q, strict=True))) for p in ins for q in outs), default=0
+    )
     scale = max(1.0, sum(abs(v) for v in c)) * (1.0 + far)
     return found, scale
 
 
-def fmt17(x) -> str:
+def fmt17(x: object) -> str:
     """Give 17 significant digits."""
     return mp.nstr(mp.mpf(x), 17)
 
 
-def main() -> None:
-    """Make the rows and write the file."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--upstream-src", default=None, help="upstream source tree (route X)")
-    args = parser.parse_args()
-    load_oracle()
-    mp.mp.dps = 40
-    upstream = "none"
-    if args.upstream_src and Path(args.upstream_src).is_dir():
-        upstream = Path(args.upstream_src).name
-    taken = fixture_keys()
-    rng = random.Random(20261226)
-    rows = []
+def tuples(flat: list[float], dims: int) -> list[tuple[float, ...]]:
+    """Cut a flat list into points."""
+    return [tuple(flat[i : i + dims]) for i in range(0, len(flat), dims)]
+
+
+def complexes(parts: list[float]) -> list[complex]:
+    """Join re, im parts."""
+    return [complex(a, b) for a, b in zip(parts[::2], parts[1::2], strict=True)]
+
+
+def line_grid_rows(rng: random.Random, taken: set, dims: int) -> list[list[str]]:
+    """Give rows of type 1 and type 2 for a number of axes."""
     shapes = {
         1: [[1], [2], [5], [16], [33], [63], [64], [65]],
         2: [[1, 4], [2, 3], [5, 6], [4, 4]],
         3: [[1, 2, 3], [3, 3, 3], [4, 2, 5]],
     }
-    kinds = ["main", "ends", "far"]
-    for dims in (1, 2, 3):
-        for shape in shapes[dims]:
-            for number, kind in enumerate(kinds * 2):
-                count = rng.randint(3, 6)
-                pts_flat = grid_points(rng, count, dims, kind)
-                pts = [tuple(pts_flat[i * dims : (i + 1) * dims]) for i in range(count)]
-                for name in (f"type1_{dims}d", f"type2_{dims}d"):
-                    if key(name, shape, pts_flat) in taken:
-                        continue
-                    ms = modes(shape)
-                    n_in = count if name.startswith("type1") else len(ms)
-                    parts = values(rng, n_in)
-                    c = [complex(a, b) for a, b in zip(parts[::2], parts[1::2])]
-                    sign = rng.choice([-1, 1])
-                    if name.startswith("type1"):
-                        found, scale = total(pts, ms, c, sign)
-                    else:
-                        found, scale = total(ms, pts, c, sign)
-                    rows.append(
-                        [
-                            name,
-                            str(sign),
-                            text(shape),
-                            text(pts_flat),
-                            text(parts),
-                            "",
-                            ",".join(fmt17(v) for v in found),
-                            repr(float(scale)),
-                            "-",
-                        ]
-                    )
-        for kind in kinds[:2]:
-            for _ in range(3):
-                count = rng.randint(3, 6)
-                pts_flat = grid_points(rng, count, dims, kind)
-                tg_flat = [v * 2 for v in grid_points(rng, 4, dims, "main")]
-                pts = [tuple(pts_flat[i * dims : (i + 1) * dims]) for i in range(count)]
-                tgs = [tuple(tg_flat[i * dims : (i + 1) * dims]) for i in range(4)]
-                parts = values(rng, count)
-                c = [complex(a, b) for a, b in zip(parts[::2], parts[1::2])]
-                sign = rng.choice([-1, 1])
-                found, scale = total(pts, tgs, c, sign)
-                name = f"type3_{dims}d"
-                if key(name, [], pts_flat) in taken:
+    rows = []
+    for shape in shapes[dims]:
+        for kind in ["main", "ends", "far"] * 2:
+            count = rng.randint(3, 6)
+            flat = grid_points(rng, count, dims, kind)
+            pts = tuples(flat, dims)
+            for name in (f"type1_{dims}d", f"type2_{dims}d"):
+                if key(name, shape, flat) in taken:
                     continue
+                ms = modes(shape)
+                one = name.startswith("type1")
+                parts = values(rng, count if one else len(ms))
+                sign = rng.choice([-1, 1])
+                found, scale = (
+                    total(pts, ms, complexes(parts), sign)
+                    if one
+                    else total(ms, pts, complexes(parts), sign)
+                )
                 rows.append(
                     [
                         name,
                         str(sign),
-                        "",
-                        text(pts_flat),
+                        text(shape),
+                        text(flat),
                         text(parts),
-                        text(tg_flat),
+                        "",
                         ",".join(fmt17(v) for v in found),
                         repr(float(scale)),
                         "-",
                     ]
                 )
-    for re, im, a, b, cv in (
+    return rows
+
+
+def type3_rows(rng: random.Random, taken: set, dims: int) -> list[list[str]]:
+    """Give rows of type 3 for a number of axes."""
+    rows = []
+    for kind in ("main", "ends"):
+        for _ in range(3):
+            count = rng.randint(3, 6)
+            flat = grid_points(rng, count, dims, kind)
+            tg_flat = [v * 2 for v in grid_points(rng, 4, dims, "main")]
+            parts = values(rng, count)
+            sign = rng.choice([-1, 1])
+            found, scale = total(tuples(flat, dims), tuples(tg_flat, dims), complexes(parts), sign)
+            name = f"type3_{dims}d"
+            if key(name, [], flat) in taken:
+                continue
+            rows.append(
+                [
+                    name,
+                    str(sign),
+                    "",
+                    text(flat),
+                    text(parts),
+                    text(tg_flat),
+                    ",".join(fmt17(v) for v in found),
+                    repr(float(scale)),
+                    "-",
+                ]
+            )
+    return rows
+
+
+def polar_rows(taken: set) -> list[list[str]]:
+    """Give rows of polar: amplitude, its uncertainty, phase, its uncertainty."""
+    cases = (
         (1.5, -2.25, 0.125, 0.25, 0.0625),
         (-0.001953125, 3.0, 0.0625, 0.0625, 0.0),
         (1e-3, 1e-3, 1e-8, 2e-8, 1e-9),
@@ -201,14 +209,16 @@ def main() -> None:
         (0.0, 1.0, 0.0, 0.0, 0.0),
         (-3.0, -1e-6, 0.25, 0.25, 0.0),
         (100.0, 0.5, 0.75, 0.5, 0.25),
-    ):
+    )
+    rows = []
+    for re, im, a, b, cv in cases:
+        if key("polar", [], [re, im]) in taken:
+            continue
         sp = []
         for f in (lambda x, y: mp.sqrt(x * x + y * y), lambda x, y: mp.arg(mp.mpc(x, y))):
             dx, dy = mp.diff(f, (re, im), (1, 0)), mp.diff(f, (re, im), (0, 1))
             sp.append(mp.sqrt(a * dx**2 + b * dy**2 + 2 * cv * dx * dy))
         value = [mp.sqrt(mp.mpf(re) ** 2 + mp.mpf(im) ** 2), sp[0], mp.arg(mp.mpc(re, im)), sp[1]]
-        if key("polar", [], [re, im]) in taken:
-            continue
         rows.append(
             [
                 "polar",
@@ -222,8 +232,29 @@ def main() -> None:
                 "-",
             ]
         )
-    today = datetime.date.today().isoformat()
-    head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mp.__version__} upstream {upstream}"
+    return rows
+
+
+def main() -> None:
+    """Make the rows and write the file."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--upstream-src", default=None, help="upstream source tree (route X)")
+    args = parser.parse_args()
+    load_oracle()
+    mp.mp.dps = 40
+    upstream = "none"
+    if args.upstream_src and Path(args.upstream_src).is_dir():
+        upstream = Path(args.upstream_src).name
+    taken = fixture_keys()
+    rng = random.Random(20261226)  # fixed seed for a repeatable draw, not for security
+    rows = []
+    for dims in (1, 2, 3):
+        rows += line_grid_rows(rng, taken, dims)
+        rows += type3_rows(rng, taken, dims)
+    rows += polar_rows(taken)
+    today = dt.datetime.now(tz=dt.UTC).date().isoformat()
+    tool = "tools/sverif/fresh_points.py"
+    head = f"# generator: {tool} {today} mpmath {mp.__version__} upstream {upstream}"
     cols = "function\tsign\tshape\tpoints\tdata\ttargets\tvalue\tscale\tupstream"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join([head, cols] + ["\t".join(r) for r in rows]) + "\n", encoding="utf-8")
