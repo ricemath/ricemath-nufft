@@ -522,4 +522,8 @@ python3 -m venv "$PYW/venv"
 env -u RICEMATH_NUFFT_LIB PATH="$PYW/venv/bin:$PATH" python -m unittest discover -s python/tests -v
 rm -rf "$PYW"
 
+step "user pages (mark, language line, footer, release notes)"
+python3 -I tools/check_pages.py --user-pages
+cargo test --offline --locked $J --test user_pages
+
 printf '\nGATE GREEN\n'

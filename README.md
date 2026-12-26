@@ -18,20 +18,41 @@ See [the function page](docs/pages/functions.md) for plain-word explanations, dr
 
 Technical summary: non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. no_std, no allocation, bit-identical on every platform through libm.
 
-## Status
+## Install
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+```sh
+cargo add ricemath-nufft
+```
 
-## Example
+## Quick start
+
+This program adds up two points with equal strength at three modes.
 
 ```rust
 use ricemath_nufft::{Complex, Sign, nudft1_direct};
-let mut out = [Complex::ZERO; 3];
-nudft1_direct(&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], Sign::Plus, &mut out).unwrap();
-assert_eq!(out[1].re, 2.0);
+
+fn main() {
+    let points = [0.0, 0.5];
+    let values = [Complex::new(1.0, 0.0); 2];
+    let mut out = [Complex::ZERO; 3];
+    nudft1_direct(&points, &values, Sign::Plus, &mut out).unwrap();
+    for (k, c) in out.iter().enumerate() {
+        println!("mode {k}: {} {}", c.re, c.im);
+    }
+}
+```
+
+It prints:
+
+```text
+mode 0: 1.8775825618903728 -0.479425538604203
+mode 1: 2 0
+mode 2: 1.8775825618903728 0.479425538604203
 ```
 
 ## Functions
+
+See [the function page](docs/pages/functions.md) for each function.
 
 - `nufft3_scratch_len`, `nufft3`, `nufft3_u` for arbitrary targets in one to three dimensions.
 - `ModeOrder`, `Plan1`, `nufft1_batch`, `nufft2_batch` and their `_u` forms: points sorted one time, many vectors, modes in rising or FFT order.
@@ -148,7 +169,13 @@ Sources: 10 of 32 public functions are complete in the register; 22 are listed i
 
 ## Release notes
 
-There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md).
+There is no release yet. These are the changes in CHANGELOG.md for the next one:
+
+- Type 1, type 2 and type 3 transforms in one, two and three dimensions, with uncertainty forms.
+- `Plan1`, `ModeOrder` and batch transforms of types 1 and 2.
+- A C library in `capi/` with a header, and one package for each language that is listed above.
+
+See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for all changes.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
