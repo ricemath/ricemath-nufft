@@ -689,8 +689,6 @@ A plan sorts the points into grid cells one time. After that you can run many da
 
 **How it fits:** The type 1 form is [nufft1_batch_u](#nufft1_batch_u). The plain form is [nufft2_batch](#nufft2_batch).
 
-
-
 **Sources:** same as `nufft2_batch`. Method: `none`.
 
 ## Functions in each language
