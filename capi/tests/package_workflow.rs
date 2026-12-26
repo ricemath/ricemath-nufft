@@ -8,17 +8,20 @@ fn read(path: &str) -> String {
 }
 
 fn job<'a>(text: &'a str, name: &str) -> &'a str {
-    let start = text.find(&format!("\n  {name}:\n")).expect("job");
-    let rest = &text[start + 1..];
-    let end = rest[1..]
-        .find("\n  ")
-        .and_then(|_| {
-            rest.match_indices("\n  ")
-                .find(|(i, _)| !rest[i + 3..].starts_with(' '))
+    let start = text.find(&format!("\n  {name}:\n")).expect("job") + 1;
+    let rest = &text[start..];
+    let end = rest
+        .lines()
+        .skip(1)
+        .scan(0_usize, |at, line| {
+            *at += line.len() + 1;
+            Some((*at, line))
         })
-        .map_or(rest.len(), |(i, _)| i);
-    // The job ends at the next line that has two spaces and a name.
-    &rest[..end.max(1)]
+        .find(|(_, line)| line.starts_with("  ") && !line.starts_with("   ") && line.ends_with(':'))
+        .map_or(rest.len(), |(at, line)| {
+            at - line.len() - 1 + rest.lines().next().map_or(0, str::len) + 1
+        });
+    &rest[..end.min(rest.len())]
 }
 
 #[test]
@@ -26,6 +29,15 @@ fn release_ci_calls_the_platform_workflow() {
     let ci = read("../.github/workflows/release-ci.yml");
     assert!(ci.contains("uses: ./.github/workflows/platform-tests.yml\n"));
     assert!(ci.contains("crate-name: ricemath-nufft"));
+}
+
+#[test]
+fn the_jobs_are_cut_apart() {
+    let text = read("../.github/workflows/platform-tests.yml");
+    assert!(!job(&text, "native").contains("rust:1.100.1-alpine"));
+    assert!(job(&text, "musl").contains("rust:1.100.1-alpine"));
+    assert!(!job(&text, "musl").contains("cross test"));
+    assert!(job(&text, "emulated").contains("cross test"));
 }
 
 #[test]
