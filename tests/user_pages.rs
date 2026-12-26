@@ -45,9 +45,6 @@ fn readme_has_the_user_sections() {
 
 #[test]
 fn check_pages_fails_for_a_page_without_the_footer() {
-    if !std::path::Path::new("tools/check_pages.py").is_file() {
-        return; // the packaged crate has no tools folder
-    }
     let dir = std::env::temp_dir().join(format!("user-pages-{}", std::process::id()));
     fs::create_dir_all(dir.join("tools")).unwrap();
     fs::copy("tools/check_pages.py", dir.join("tools/check_pages.py")).unwrap();
@@ -72,9 +69,6 @@ fn check_pages_fails_for_a_page_without_the_footer() {
 
 #[test]
 fn check_pages_passes_for_the_repository() {
-    if !std::path::Path::new("tools/check_pages.py").is_file() {
-        return; // the packaged crate has no tools folder
-    }
     let out = Command::new("python3")
         .args(["-I", "tools/check_pages.py", "--user-pages"])
         .output()
