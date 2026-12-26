@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add the language line, footer and release notes to each user page, `tools/check_pages.py --user-pages` and a gate step for it.
 - The platform workflow's Alpine job finds the `.crate` file with `set +f` (the star is expanded), and only the split of `EXTRA_ARGS` runs under `set -f`; a missing `.crate` file prints the reason and exits 1.
 - The platform workflow's emulated job registers the QEMU emulators with `tonistiigi/binfmt --install all` before the tests; for s390x and powerpc64le a step fails unless the binfmt version is 8 or later.
 - `tests/platform_emulator_workflow.rs` runs the Alpine find step with 0, 1 and 2 `.crate` files and checks the order of the emulator steps; the crate package leaves it out.
