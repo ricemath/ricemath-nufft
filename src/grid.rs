@@ -544,6 +544,15 @@ fn positions_two<T: Float, const D: usize>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/grid.md#nufft1_2d`.
+/// <!-- bibliography:end -->
 pub fn nufft1_2d<T: Float>(
     points: &[[T; 2]],
     strengths: &[Complex<T>],
@@ -606,6 +615,12 @@ pub fn nufft1_2d<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft1_2d`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft1_2d_u<T: Float>(
     points: &[[T; 2]],
     strengths: &[Complex<T>],
@@ -668,6 +683,15 @@ pub fn nufft1_2d_u<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/grid.md#nufft2_2d`.
+/// <!-- bibliography:end -->
 pub fn nufft2_2d<T: Float>(
     points: &[[T; 2]],
     modes: &[Complex<T>],
@@ -722,6 +746,12 @@ pub fn nufft2_2d<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft2_2d`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft2_2d_u<T: Float>(
     points: &[[T; 2]],
     modes: &[Complex<T>],
@@ -774,6 +804,15 @@ pub fn nufft2_2d_u<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/grid.md#nufft1_3d`.
+/// <!-- bibliography:end -->
 pub fn nufft1_3d<T: Float>(
     points: &[[T; 3]],
     strengths: &[Complex<T>],
@@ -836,6 +875,12 @@ pub fn nufft1_3d<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft1_3d`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft1_3d_u<T: Float>(
     points: &[[T; 3]],
     strengths: &[Complex<T>],
@@ -898,6 +943,15 @@ pub fn nufft1_3d_u<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - Barnett, A. H., Magland, J., af Klinteberg, L. (2019), A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel: constants, not read.
+/// - Dutt, A., Rokhlin, V. (1993), Fast Fourier Transforms for Nonequispaced Data: algorithm, not read.
+/// - Greengard, L., Lee, J. Y. (2004), Accelerating the Nonuniform Fast Fourier Transform: algorithm, not read.
+/// - Method: `docs/methods/grid.md#nufft2_3d`.
+/// <!-- bibliography:end -->
 pub fn nufft2_3d<T: Float>(
     points: &[[T; 3]],
     modes: &[Complex<T>],
@@ -952,6 +1006,12 @@ pub fn nufft2_3d<T: Float>(
 /// assert!((out[0].re - 2.0).abs() < 1e-5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// Same method as [`nufft2_3d`]; see its references.
+/// <!-- bibliography:end -->
 pub fn nufft2_3d_u<T: Float>(
     points: &[[T; 3]],
     modes: &[Complex<T>],

@@ -129,6 +129,8 @@ These functions write the sum out term by term. They are slow and exact. The fas
 
 **How it fits:** The fast version is [nufft1](#nufft1). With uncertainties, use [nudft1_direct_u](#nudft1_direct_u). The type 2 direct sum is [nudft2_direct](#nudft2_direct).
 
+**Sources:** Non-uniform discrete Fourier transform (not read). Method: `docs/methods/nudft.md#nudft1_direct`.
+
 ### nudft1_direct_u
 
 **In plain words:** The same slow, exact sum as [nudft1_direct](#nudft1_direct), plus the uncertainty of each output. Use it when you want to know how sure each mode is.
@@ -145,6 +147,8 @@ These functions write the sum out term by term. They are slow and exact. The fas
 
 **How it fits:** [nufft1_u](#nufft1_u) is the fast version. Use [polar](#polar) to turn a result and its variance into amplitude and phase.
 
+**Sources:** Propagation of uncertainty (not read). Method: `docs/methods/nudft.md#nudft1_direct_u`.
+
 ### nudft2_direct
 
 **In plain words:** Finds the wave sum at your scattered points from evenly numbered modes, the slow and exact way. Use it to check [nufft2](#nufft2).
@@ -160,6 +164,8 @@ These functions write the sum out term by term. They are slow and exact. The fas
 **More detail:** This is type 2: from modes to points. Each output is a trigonometric sum, like a [Fourier series](https://en.wikipedia.org/wiki/Fourier_series) at the point `x`. The work is `points.len() * modes.len()`.
 
 **How it fits:** The fast version is [nufft2](#nufft2). The type 1 direct sum is [nudft1_direct](#nudft1_direct).
+
+**Sources:** Fourier series (not read). Method: `docs/methods/line.md#nudft2_direct`.
 
 ## Uncertainty helper
 
@@ -178,6 +184,8 @@ These functions write the sum out term by term. They are slow and exact. The fas
 **More detail:** The amplitude is the [absolute value](https://en.wikipedia.org/wiki/Absolute_value) of the complex number. The phase is its angle, found with [atan2](https://en.wikipedia.org/wiki/Atan2). The uncertainty of the amplitude is the spread of the result along the direction of the number. The uncertainty of the phase is the spread across that direction, divided by the amplitude. In the tests, `3 + 4i` with variance 0.01 in each part gives amplitude 5.0 and an amplitude uncertainty of 0.1.
 
 **How it fits:** Feed it one output of [nufft1_u](#nufft1_u), [nufft2_u](#nufft2_u), [nufft3_u](#nufft3_u) or a grid `_u` function, with its [ComplexVariance](#complexvariance).
+
+**Sources:** Propagation of uncertainty (not read); atan2 (not read). Method: `docs/methods/uncertainty.md#polar`.
 
 ## One dimension
 
@@ -199,6 +207,8 @@ The modes of these functions rise from `-n/2`. Points are angles in radians with
 
 **How it fits:** Call it before [nufft1](#nufft1), [nufft2](#nufft2), [nufft1_u](#nufft1_u) and [nufft2_u](#nufft2_u). For two or three dimensions use [nufft_grid_scratch_len](#nufft_grid_scratch_len).
 
+**Sources:** definition in this repository. Method: `docs/methods/line.md#nufft_scratch_len`.
+
 ### nufft1
 
 **In plain words:** Fast version of [nudft1_direct](#nudft1_direct). It turns values at scattered points into evenly numbered Fourier modes, to the accuracy `eps` that you choose.
@@ -214,6 +224,8 @@ The modes of these functions rise from `-n/2`. Points are angles in radians with
 **More detail:** This is a type 1 [non-uniform fast Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform). Each point puts its strength on a few nearby grid cells, weighted by the kernel. A [fast Fourier transform](https://en.wikipedia.org/wiki/Fast_Fourier_transform) of the grid then gives all modes at once. A last step divides each mode by the Fourier transform of the kernel, which removes the blur. The kernel is the one of Barnett, Magland and af Klinteberg (2019), as `PROVENANCE.md` lists. The spread costs a few cells for each point and the FFT costs about `N log N` for a grid of `N` cells, so the work does not grow with the product of points and modes.
 
 **How it fits:** Check it against [nudft1_direct](#nudft1_direct). Get `scratch` from [nufft_scratch_len](#nufft_scratch_len). For uncertainties use [nufft1_u](#nufft1_u). For many vectors with the same points use [nufft1_batch](#nufft1_batch).
+
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read); Non-uniform fast Fourier transform (not read). Method: `docs/methods/line.md#nufft1`.
 
 ### nufft2
 
@@ -231,6 +243,8 @@ The modes of these functions rise from `-n/2`. Points are angles in radians with
 
 **How it fits:** It is the partner of [nufft1](#nufft1). Check it against [nudft2_direct](#nudft2_direct). For uncertainties use [nufft2_u](#nufft2_u). For many vectors use [nufft2_batch](#nufft2_batch).
 
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read); Non-uniform fast Fourier transform (not read). Method: `docs/methods/line.md#nufft2`.
+
 ### nufft1_u
 
 **In plain words:** [nufft1](#nufft1) plus the uncertainty of each mode. Use it when your strengths or your point positions are measured values with errors.
@@ -247,6 +261,8 @@ The modes of these functions rise from `-n/2`. Points are angles in radians with
 
 **How it fits:** Pass the result to [polar](#polar) for amplitude and phase. The direct form is [nudft1_direct_u](#nudft1_direct_u). The type 2 partner is [nufft2_u](#nufft2_u).
 
+**Sources:** same as `nufft1`. Method: `none`.
+
 ### nufft2_u
 
 **In plain words:** [nufft2](#nufft2) plus the uncertainty of each output value. Use it when the modes or the point positions are measured values with errors.
@@ -262,6 +278,8 @@ The modes of these functions rise from `-n/2`. Points are angles in radians with
 **More detail:** The mode errors give an exact variance. The position error uses the first derivative, which is one more transform with the factor `i k` on each mode. A position error changes only its own output value. All errors are independent.
 
 **How it fits:** Pass an output and its variance to [polar](#polar). The type 1 partner is [nufft1_u](#nufft1_u). The direct sum for the values is [nudft2_direct](#nudft2_direct).
+
+**Sources:** same as `nufft2`. Method: `none`.
 
 ## Two and three dimensions
 
@@ -283,6 +301,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 
 **How it fits:** It sizes the memory for [nufft1_2d](#nufft1_2d), [nufft2_2d](#nufft2_2d), [nufft1_3d](#nufft1_3d), [nufft2_3d](#nufft2_3d) and their `_u` forms. For one dimension use [nufft_scratch_len](#nufft_scratch_len).
 
+**Sources:** definition in this repository. Method: `docs/methods/grid.md#nufft_grid_scratch_len`.
+
 ### nufft1_2d
 
 **In plain words:** The type 1 transform for points in a plane. It turns values at scattered points `(x, y)` into a two-dimensional block of Fourier modes.
@@ -298,6 +318,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 **More detail:** This is [nufft1](#nufft1) with one more axis. Each point is spread on a small square of grid cells, with the product of one-dimensional kernel weights. Then an FFT runs along each axis. The time grows quickly with the dimension (see the measured times in the README). The grid tests check that both signs and both transform types agree with the direct sums to 10 `eps`, in relative L2 error and in absolute error scaled by the sum of the input amplitudes.
 
 **How it fits:** The three-dimensional version is [nufft1_3d](#nufft1_3d). Its inverse partner is [nufft2_2d](#nufft2_2d). With uncertainties use [nufft1_2d_u](#nufft1_2d_u).
+
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/grid.md#nufft1_2d`.
 
 ### nufft1_2d_u
 
@@ -315,6 +337,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 
 **How it fits:** Convert any result with [polar](#polar). The plain form is [nufft1_2d](#nufft1_2d). The type 2 partner is [nufft2_2d_u](#nufft2_2d_u).
 
+**Sources:** same as `nufft1_2d`. Method: `none`.
+
 ### nufft2_2d
 
 **In plain words:** The type 2 transform for points in a plane. It finds the wave sum at scattered points `(x, y)` from a two-dimensional block of modes.
@@ -330,6 +354,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 **More detail:** This runs [nufft1_2d](#nufft1_2d) backwards. Each output value is read from a small square of grid cells around its point, weighted by the kernel.
 
 **How it fits:** Its type 1 partner is [nufft1_2d](#nufft1_2d). For three axes use [nufft2_3d](#nufft2_3d). With uncertainties use [nufft2_2d_u](#nufft2_2d_u).
+
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/grid.md#nufft2_2d`.
 
 ### nufft2_2d_u
 
@@ -347,6 +373,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 
 **How it fits:** Use [polar](#polar) on a result. The plain form is [nufft2_2d](#nufft2_2d). The type 1 partner is [nufft1_2d_u](#nufft1_2d_u).
 
+**Sources:** same as `nufft2_2d`. Method: `none`.
+
 ### nufft1_3d
 
 **In plain words:** The type 1 transform for points in space. It turns values at scattered points `(x, y, z)` into a three-dimensional block of Fourier modes.
@@ -362,6 +390,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 **More detail:** It is [nufft1_2d](#nufft1_2d) with a third axis. Each point is spread on a small cube of grid cells. The memory and the time grow fast with each added axis, so keep the shape as small as the task allows. The README lists measured times.
 
 **How it fits:** Its type 2 partner is [nufft2_3d](#nufft2_3d). With uncertainties use [nufft1_3d_u](#nufft1_3d_u). For one or two axes see [nufft1](#nufft1) and [nufft1_2d](#nufft1_2d).
+
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/grid.md#nufft1_3d`.
 
 ### nufft1_3d_u
 
@@ -379,6 +409,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 
 **How it fits:** The two-dimensional form is [nufft1_2d_u](#nufft1_2d_u). The type 2 partner is [nufft2_3d_u](#nufft2_3d_u). Use [polar](#polar) for amplitude and phase.
 
+**Sources:** same as `nufft1_3d`. Method: `none`.
+
 ### nufft2_3d
 
 **In plain words:** The type 2 transform for points in space. It finds the wave sum at scattered points `(x, y, z)` from a three-dimensional block of modes.
@@ -395,6 +427,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 
 **How it fits:** The type 1 partner is [nufft1_3d](#nufft1_3d). With uncertainties use [nufft2_3d_u](#nufft2_3d_u). The two-dimensional form is [nufft2_2d](#nufft2_2d).
 
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/grid.md#nufft2_3d`.
+
 ### nufft2_3d_u
 
 **In plain words:** [nufft2_3d](#nufft2_3d) plus the uncertainty of each output value.
@@ -410,6 +444,8 @@ In these functions the modes have one axis for each dimension. The shape `[n0, n
 **More detail:** All components are independent. A position error changes only the output at that point. The derivative needs one extra transform for each axis.
 
 **How it fits:** The two-dimensional form is [nufft2_2d_u](#nufft2_2d_u). The type 1 partner is [nufft1_3d_u](#nufft1_3d_u). Use [polar](#polar) on a result.
+
+**Sources:** same as `nufft2_3d`. Method: `none`.
 
 ## Type 3: any targets
 
@@ -431,6 +467,8 @@ Type 3 has scattered points and scattered target frequencies. It works in one, t
 
 **How it fits:** Call it before [nufft3](#nufft3) or [nufft3_u](#nufft3_u). For types 1 and 2 use [nufft_scratch_len](#nufft_scratch_len) or [nufft_grid_scratch_len](#nufft_grid_scratch_len).
 
+**Sources:** definition in this repository. Method: `docs/methods/targets.md#nufft3_scratch_len`.
+
 ### nufft3
 
 **In plain words:** Adds up waves at scattered points and gives the result at any frequencies you choose. Use it when neither the points nor the frequencies are on a grid.
@@ -447,6 +485,8 @@ Type 3 has scattered points and scattered target frequencies. It works in one, t
 
 **How it fits:** The scratch size comes from [nufft3_scratch_len](#nufft3_scratch_len). For errors on the inputs use [nufft3_u](#nufft3_u). If your targets are the regular modes, [nufft1](#nufft1) is the better choice.
 
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/targets.md#nufft3`.
+
 ### nufft3_u
 
 **In plain words:** [nufft3](#nufft3) plus the uncertainty of each output. Use it when the strengths or the source positions are measured values.
@@ -462,6 +502,8 @@ Type 3 has scattered points and scattered target frequencies. It works in one, t
 **More detail:** The squares of the Fourier kernel are a transform at twice the frequencies, so the variances use the same fast method. The position part is first order. All real and imaginary parts, positions and samples are independent.
 
 **How it fits:** The plain form is [nufft3](#nufft3). Use [polar](#polar) on one output. The scratch size is the one from [nufft3_scratch_len](#nufft3_scratch_len).
+
+**Sources:** same as `nufft3`. Method: `none`.
 
 ## Plans and batches
 
@@ -483,6 +525,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 
 **How it fits:** Next call [Plan1::set_points](#plan1set_points), then [Plan1::execute1](#plan1execute1) or [Plan1::execute2](#plan1execute2) as often as you like.
 
+**Sources:** definition in this repository. Method: `docs/methods/plan.md#plan1new`.
+
 ### Plan1::set_points
 
 **In plain words:** Gives a plan its points. It sorts them into grid cells one time.
@@ -498,6 +542,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 **More detail:** The runs then take the points in the order of their cells. This helps memory access. The sort is done only once. After that each run costs only the transform.
 
 **How it fits:** Call it after [Plan1::new](#plan1new) and before [Plan1::execute1](#plan1execute1), [Plan1::execute2](#plan1execute2) and the `_u` forms.
+
+**Sources:** definition in this repository. Method: `docs/methods/plan.md#plan1set_points`.
 
 ### Plan1::execute1
 
@@ -515,6 +561,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 
 **How it fits:** Many vectors at once: [nufft1_batch](#nufft1_batch). With uncertainties: [Plan1::execute1_u](#plan1execute1_u). Type 2: [Plan1::execute2](#plan1execute2).
 
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/plan.md#plan1execute1`.
+
 ### Plan1::execute2
 
 **In plain words:** Runs the type 2 transform with the plan. Use it for each new vector of modes.
@@ -530,6 +578,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 **More detail:** It is the same method as [nufft2](#nufft2), with the settings of the plan. The plan stores the points, so you pass only the modes.
 
 **How it fits:** Many vectors at once: [nufft2_batch](#nufft2_batch). With uncertainties: [Plan1::execute2_u](#plan1execute2_u). Type 1: [Plan1::execute1](#plan1execute1).
+
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/plan.md#plan1execute2`.
 
 ### Plan1::execute1_u
 
@@ -547,6 +597,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 
 **How it fits:** The type 2 partner is [Plan1::execute2_u](#plan1execute2_u). The plain form is [Plan1::execute1](#plan1execute1).
 
+**Sources:** same as `Plan1::execute1`. Method: `none`.
+
 ### Plan1::execute2_u
 
 **In plain words:** [Plan1::execute2](#plan1execute2) plus the uncertainty of each output value. It works only with `Rising` order.
@@ -562,6 +614,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 **More detail:** The uncertainty form needs the modes in rising order. Make a second plan with `Rising` if you need it.
 
 **How it fits:** The type 1 partner is [Plan1::execute1_u](#plan1execute1_u). The plain form is [Plan1::execute2](#plan1execute2).
+
+**Sources:** same as `Plan1::execute2`. Method: `none`.
 
 ### nufft1_batch
 
@@ -579,6 +633,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 
 **How it fits:** The type 2 form is [nufft2_batch](#nufft2_batch). With uncertainties use [nufft1_batch_u](#nufft1_batch_u). For a single vector use [nufft1](#nufft1).
 
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/plan.md#nufft1_batch`.
+
 ### nufft2_batch
 
 **In plain words:** Runs the type 2 transform on many mode vectors that share the same points.
@@ -595,6 +651,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 
 **How it fits:** The type 1 form is [nufft1_batch](#nufft1_batch). With uncertainties use [nufft2_batch_u](#nufft2_batch_u). For a single vector use [nufft2](#nufft2).
 
+**Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/plan.md#nufft2_batch`.
+
 ### nufft1_batch_u
 
 **In plain words:** [nufft1_batch](#nufft1_batch) with the uncertainty of each mode. One uncertainty list serves all vectors.
@@ -610,6 +668,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 **More detail:** With exact positions the variance does not depend on the strengths, so one variance serves every vector. That is why the point uncertainties must be zero.
 
 **How it fits:** The type 2 form is [nufft2_batch_u](#nufft2_batch_u). The plain form is [nufft1_batch](#nufft1_batch).
+
+**Sources:** same as `nufft1_batch`. Method: `none`.
 
 ### nufft2_batch_u
 
@@ -628,6 +688,8 @@ A plan sorts the points into grid cells one time. After that you can run many da
 **How it fits:** The type 1 form is [nufft1_batch_u](#nufft1_batch_u). The plain form is [nufft2_batch](#nufft2_batch).
 
 <!-- user-page -->
+
+**Sources:** same as `nufft2_batch`. Method: `none`.
 
 ## Functions in each language
 

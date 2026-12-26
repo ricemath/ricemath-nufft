@@ -1,0 +1,73 @@
+# One table for each work. `checked` says where the publication data were checked.
+
+[dutt1993]
+kind = "paper"
+authors = ["Dutt, A.", "Rokhlin, V."]
+title = "Fast Fourier Transforms for Nonequispaced Data"
+year = 1993
+container = "SIAM Journal on Scientific Computing"
+volume = "14"
+issue = "6"
+pages = "1368-1393"
+doi = "10.1137/0914081"
+checked = "Crossref register, 2026-12-25"
+
+[greengard2004]
+kind = "paper"
+authors = ["Greengard, L.", "Lee, J. Y."]
+title = "Accelerating the Nonuniform Fast Fourier Transform"
+year = 2004
+container = "SIAM Review"
+volume = "46"
+issue = "3"
+pages = "443-454"
+doi = "10.1137/s003614450343200x"
+checked = "Crossref register, 2026-12-25"
+
+[barnett2019]
+kind = "paper"
+authors = ["Barnett, A. H.", "Magland, J.", "af Klinteberg, L."]
+title = "A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel"
+year = 2019
+container = "SIAM Journal on Scientific Computing"
+checked = "no"
+
+[wiki-nufft]
+kind = "web"
+authors = []
+title = "Non-uniform fast Fourier transform"
+year = 2026
+url = "https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform"
+checked = "no"
+
+[wiki-nudft]
+kind = "web"
+authors = []
+title = "Non-uniform discrete Fourier transform"
+year = 2026
+url = "https://en.wikipedia.org/wiki/Non-uniform_discrete_Fourier_transform"
+checked = "no"
+
+[wiki-fourier-series]
+kind = "web"
+authors = []
+title = "Fourier series"
+year = 2026
+url = "https://en.wikipedia.org/wiki/Fourier_series"
+checked = "no"
+
+[wiki-uncertainty]
+kind = "web"
+authors = []
+title = "Propagation of uncertainty"
+year = 2026
+url = "https://en.wikipedia.org/wiki/Propagation_of_uncertainty"
+checked = "no"
+
+[wiki-atan2]
+kind = "web"
+authors = []
+title = "atan2"
+year = 2026
+url = "https://en.wikipedia.org/wiki/Atan2"
+checked = "no"

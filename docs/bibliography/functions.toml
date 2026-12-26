@@ -1,0 +1,216 @@
+# One table for each public function. See docs/bibliography/README.md.
+
+["Complex::new"]
+kind = "definition"
+method = "docs/methods/complex.md#complexnew"
+note = "Builds the pair; no calculation."
+
+["Complex::*"]
+kind = "definition"
+method = "docs/methods/complex.md#complexnew"
+note = "The fields re and im are plain accessors."
+
+["nufft_scratch_len"]
+kind = "definition"
+method = "docs/methods/line.md#nufft_scratch_len"
+
+["nufft_grid_scratch_len"]
+kind = "definition"
+method = "docs/methods/grid.md#nufft_grid_scratch_len"
+
+["nufft3_scratch_len"]
+kind = "definition"
+method = "docs/methods/targets.md#nufft3_scratch_len"
+
+["nudft1_direct"]
+kind = "definition"
+method = "docs/methods/nudft.md#nudft1_direct"
+refs = [
+  { work = "wiki-nudft", locator = "missing", read = "none", role = "see-also" },
+]
+
+["nudft2_direct"]
+kind = "definition"
+method = "docs/methods/line.md#nudft2_direct"
+refs = [
+  { work = "wiki-fourier-series", locator = "missing", read = "none", role = "see-also" },
+]
+
+["nudft1_direct_u"]
+kind = "derived"
+method = "docs/methods/nudft.md#nudft1_direct_u"
+refs = [
+  { work = "wiki-uncertainty", locator = "missing", read = "none", role = "see-also" },
+]
+
+["polar"]
+kind = "derived"
+method = "docs/methods/uncertainty.md#polar"
+refs = [
+  { work = "wiki-uncertainty", locator = "missing", read = "none", role = "see-also" },
+  { work = "wiki-atan2", locator = "missing", read = "none", role = "see-also" },
+]
+
+["Plan1::new"]
+kind = "definition"
+method = "docs/methods/plan.md#plan1new"
+
+["Plan1::set_points"]
+kind = "definition"
+method = "docs/methods/plan.md#plan1set_points"
+
+["nufft1"]
+kind = "algorithm"
+method = "docs/methods/line.md#nufft1"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+  { work = "wiki-nufft", locator = "missing", read = "none", role = "see-also" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft2"]
+kind = "algorithm"
+method = "docs/methods/line.md#nufft2"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+  { work = "wiki-nufft", locator = "missing", read = "none", role = "see-also" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft1_2d"]
+kind = "algorithm"
+method = "docs/methods/grid.md#nufft1_2d"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft2_2d"]
+kind = "algorithm"
+method = "docs/methods/grid.md#nufft2_2d"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft1_3d"]
+kind = "algorithm"
+method = "docs/methods/grid.md#nufft1_3d"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft2_3d"]
+kind = "algorithm"
+method = "docs/methods/grid.md#nufft2_3d"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft3"]
+kind = "algorithm"
+method = "docs/methods/targets.md#nufft3"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["Plan1::execute1"]
+kind = "algorithm"
+method = "docs/methods/plan.md#plan1execute1"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["Plan1::execute2"]
+kind = "algorithm"
+method = "docs/methods/plan.md#plan1execute2"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft1_batch"]
+kind = "algorithm"
+method = "docs/methods/plan.md#nufft1_batch"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft2_batch"]
+kind = "algorithm"
+method = "docs/methods/plan.md#nufft2_batch"
+refs = [
+  { work = "barnett2019", locator = "missing", read = "none", role = "constants" },
+  { work = "dutt1993", locator = "missing", read = "none", role = "algorithm" },
+  { work = "greengard2004", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "No source was read for the seed; the steps follow the code."
+
+["nufft1_u"]
+kind = "same-as"
+of = "nufft1"
+
+["nufft2_u"]
+kind = "same-as"
+of = "nufft2"
+
+["nufft1_2d_u"]
+kind = "same-as"
+of = "nufft1_2d"
+
+["nufft2_2d_u"]
+kind = "same-as"
+of = "nufft2_2d"
+
+["nufft1_3d_u"]
+kind = "same-as"
+of = "nufft1_3d"
+
+["nufft2_3d_u"]
+kind = "same-as"
+of = "nufft2_3d"
+
+["nufft3_u"]
+kind = "same-as"
+of = "nufft3"
+
+["Plan1::execute1_u"]
+kind = "same-as"
+of = "Plan1::execute1"
+
+["Plan1::execute2_u"]
+kind = "same-as"
+of = "Plan1::execute2"
+
+["nufft1_batch_u"]
+kind = "same-as"
+of = "nufft1_batch"
+
+["nufft2_batch_u"]
+kind = "same-as"
+of = "nufft2_batch"

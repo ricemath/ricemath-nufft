@@ -55,6 +55,13 @@ fn unit<T: Float>(k: T, x: T, exponent: Sign) -> Complex<T> {
 /// assert_eq!(out[1].re, 2.0);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - no named author (2026), Non-uniform discrete Fourier transform: see-also, not read.
+/// - Method: `docs/methods/nudft.md#nudft1_direct`.
+/// <!-- bibliography:end -->
 pub fn nudft1_direct<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
@@ -140,6 +147,13 @@ pub struct InputStdDev<'a, T> {
 /// assert_eq!(variance[1].re, 0.5);
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
+/// <!-- bibliography:begin -->
+///
+/// # References
+///
+/// - no named author (2026), Propagation of uncertainty: see-also, not read.
+/// - Method: `docs/methods/nudft.md#nudft1_direct_u`.
+/// <!-- bibliography:end -->
 pub fn nudft1_direct_u<T: Float>(
     points: &[T],
     strengths: &[Complex<T>],
