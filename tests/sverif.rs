@@ -3,9 +3,9 @@
 mod common;
 
 use ricemath_nufft::{
-    Complex, ComplexVariance, Error, Float, Sign, nudft1_direct, nudft2_direct, nufft_grid_scratch_len,
-    nufft_scratch_len, nufft1, nufft1_2d, nufft1_3d, nufft2, nufft2_2d, nufft2_3d, nufft3,
-    nufft3_scratch_len, polar,
+    Complex, ComplexVariance, Error, Float, Sign, nudft1_direct, nudft2_direct,
+    nufft_grid_scratch_len, nufft_scratch_len, nufft1, nufft1_2d, nufft1_3d, nufft2, nufft2_2d,
+    nufft2_3d, nufft3, nufft3_scratch_len, polar,
 };
 
 /// One row of the fresh points: function, sign, shape, points, data, targets, value, scale.
@@ -61,8 +61,16 @@ fn check<T: Float>(got: &[Complex<T>], r: &Fresh, eps: T) {
     let limit = 10.0 * eps.to_f64() * r.scale;
     assert_eq!(got.len() * 2, r.value.len(), "{}", r.name);
     for (i, g) in got.iter().enumerate() {
-        for (a, b) in [(g.re.to_f64(), r.value[2 * i]), (g.im.to_f64(), r.value[2 * i + 1])] {
-            assert!((a - b).abs() <= limit, "{} {:?} got {a} want {b} limit {limit}", r.name, r.shape);
+        for (a, b) in [
+            (g.re.to_f64(), r.value[2 * i]),
+            (g.im.to_f64(), r.value[2 * i + 1]),
+        ] {
+            assert!(
+                (a - b).abs() <= limit,
+                "{} {:?} got {a} want {b} limit {limit}",
+                r.name,
+                r.shape
+            );
         }
     }
 }
@@ -93,10 +101,42 @@ fn run_d<T: Float, const D: usize>(r: &Fresh, eps: T, kind: u8) {
     match (D, kind) {
         (1, 1) => nufft1(&pf, &d, r.sign, eps, &mut out, &mut sc),
         (1, _) => nufft2(&pf, &d, r.sign, eps, &mut out, &mut sc),
-        (2, 1) => nufft1_2d(&pts::<T, 2>(&r.points), &d, [shape[0], shape[1]], r.sign, eps, &mut out, &mut sc),
-        (2, _) => nufft2_2d(&pts::<T, 2>(&r.points), &d, [shape[0], shape[1]], r.sign, eps, &mut out, &mut sc),
-        (_, 1) => nufft1_3d(&pts::<T, 3>(&r.points), &d, [shape[0], shape[1], shape[2]], r.sign, eps, &mut out, &mut sc),
-        _ => nufft2_3d(&pts::<T, 3>(&r.points), &d, [shape[0], shape[1], shape[2]], r.sign, eps, &mut out, &mut sc),
+        (2, 1) => nufft1_2d(
+            &pts::<T, 2>(&r.points),
+            &d,
+            [shape[0], shape[1]],
+            r.sign,
+            eps,
+            &mut out,
+            &mut sc,
+        ),
+        (2, _) => nufft2_2d(
+            &pts::<T, 2>(&r.points),
+            &d,
+            [shape[0], shape[1]],
+            r.sign,
+            eps,
+            &mut out,
+            &mut sc,
+        ),
+        (_, 1) => nufft1_3d(
+            &pts::<T, 3>(&r.points),
+            &d,
+            [shape[0], shape[1], shape[2]],
+            r.sign,
+            eps,
+            &mut out,
+            &mut sc,
+        ),
+        _ => nufft2_3d(
+            &pts::<T, 3>(&r.points),
+            &d,
+            [shape[0], shape[1], shape[2]],
+            r.sign,
+            eps,
+            &mut out,
+            &mut sc,
+        ),
     }
     .unwrap();
     check(&out, r, eps);
@@ -105,7 +145,10 @@ fn run_d<T: Float, const D: usize>(r: &Fresh, eps: T, kind: u8) {
 #[cfg(test)]
 fn replay<T: Float>(eps: T, prefix: &str) -> usize {
     let mut count = 0;
-    for r in fresh_rows().into_iter().filter(|r| r.name.starts_with(prefix)) {
+    for r in fresh_rows()
+        .into_iter()
+        .filter(|r| r.name.starts_with(prefix))
+    {
         count += 1;
         let dims = r.name.as_bytes()[r.name.len() - 2] - b'0';
         let kind = r.name.as_bytes()[4] - b'0';
@@ -124,7 +167,10 @@ fn replay<T: Float>(eps: T, prefix: &str) -> usize {
                 (got.phase.to_f64(), r.value[2]),
                 (got.phase_std_dev.to_f64(), r.value[3]),
             ] {
-                assert!((a - b).abs() <= tol * b.abs().max(1e-3), "polar got {a} want {b}");
+                assert!(
+                    (a - b).abs() <= tol * b.abs().max(1e-3),
+                    "polar got {a} want {b}"
+                );
             }
             continue;
         }
@@ -242,10 +288,36 @@ fn nan_and_inf_points_are_invalid_input() {
     let mut out = [Complex::ZERO; 4];
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-6_f64).unwrap()];
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        let e = nufft1(&[bad], &[Complex::new(1.0, 0.0)], Sign::Plus, 1e-6, &mut out, &mut sc);
-        assert!(matches!(e, Err(Error::InvalidInput { name: "points", .. })), "{e:?}");
-        let e = nufft1(&[0.0], &[Complex::new(bad, 0.0)], Sign::Plus, 1e-6, &mut out, &mut sc);
-        assert!(matches!(e, Err(Error::InvalidInput { name: "strengths", .. })), "{e:?}");
+        let e = nufft1(
+            &[bad],
+            &[Complex::new(1.0, 0.0)],
+            Sign::Plus,
+            1e-6,
+            &mut out,
+            &mut sc,
+        );
+        assert!(
+            matches!(e, Err(Error::InvalidInput { name: "points", .. })),
+            "{e:?}"
+        );
+        let e = nufft1(
+            &[0.0],
+            &[Complex::new(bad, 0.0)],
+            Sign::Plus,
+            1e-6,
+            &mut out,
+            &mut sc,
+        );
+        assert!(
+            matches!(
+                e,
+                Err(Error::InvalidInput {
+                    name: "strengths",
+                    ..
+                })
+            ),
+            "{e:?}"
+        );
     }
 }
 
@@ -258,9 +330,19 @@ fn eps_edges() {
     for ok in [1e-12, 0.1] {
         nufft1(&p, &s, Sign::Plus, ok, &mut out, &mut sc).unwrap();
     }
-    for bad in [1e-12_f64.next_down(), 0.1_f64.next_up(), f64::NAN, f64::INFINITY, 0.0, -1e-3] {
+    for bad in [
+        1e-12_f64.next_down(),
+        0.1_f64.next_up(),
+        f64::NAN,
+        f64::INFINITY,
+        0.0,
+        -1e-3,
+    ] {
         let e = nufft1(&p, &s, Sign::Plus, bad, &mut out, &mut sc);
-        assert!(matches!(e, Err(Error::InvalidInput { name: "eps", .. })), "{bad} {e:?}");
+        assert!(
+            matches!(e, Err(Error::InvalidInput { name: "eps", .. })),
+            "{bad} {e:?}"
+        );
     }
     let q = [0.5_f32];
     let t = [Complex::new(1.0_f32, 0.0)];
@@ -268,17 +350,33 @@ fn eps_edges() {
     let mut s32 = vec![Complex::ZERO; 4096];
     nufft1(&q, &t, Sign::Plus, 1e-5, &mut o32, &mut s32).unwrap();
     let e = nufft1(&q, &t, Sign::Plus, 1e-6_f32, &mut o32, &mut s32);
-    assert!(matches!(e, Err(Error::InvalidInput { name: "eps", .. })), "{e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "eps", .. })),
+        "{e:?}"
+    );
 }
 
 #[test]
 fn length_and_overflow_variants() {
     let mut out = [Complex::ZERO; 4];
     let mut short = [Complex::ZERO; 1];
-    let e = nufft1(&[0.5_f64], &[Complex::new(1.0, 0.0)], Sign::Plus, 1e-6, &mut out, &mut short);
+    let e = nufft1(
+        &[0.5_f64],
+        &[Complex::new(1.0, 0.0)],
+        Sign::Plus,
+        1e-6,
+        &mut out,
+        &mut short,
+    );
     assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
     let e = nufft_grid_scratch_len([usize::MAX, 2], 1e-6_f64);
-    assert!(matches!(e, Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })
+        ),
+        "{e:?}"
+    );
     let e = nufft_grid_scratch_len([0, 2], 1e-6_f64);
     assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
 }
@@ -302,7 +400,15 @@ fn periodicity_gives_same_result() {
     let mut b = a;
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(8, 1e-10_f64).unwrap()];
     nufft1(&[0.3, 1.1], &s, Sign::Plus, 1e-10, &mut a, &mut sc).unwrap();
-    nufft1(&[0.3 + tau, 1.1 - tau], &s, Sign::Plus, 1e-10, &mut b, &mut sc).unwrap();
+    nufft1(
+        &[0.3 + tau, 1.1 - tau],
+        &s,
+        Sign::Plus,
+        1e-10,
+        &mut b,
+        &mut sc,
+    )
+    .unwrap();
     for (x, y) in a.iter().zip(b) {
         assert!((x.re - y.re).abs() < 1e-8 && (x.im - y.im).abs() < 1e-8);
     }
@@ -316,17 +422,32 @@ fn direct_sums_agree_with_each_other_for_one_point() {
     let mut o2 = [Complex::ZERO; 1];
     let modes = [Complex::new(1.0, 0.0); 5];
     nudft2_direct(&[0.7], &modes, Sign::Plus, &mut o2).unwrap();
-    let want = (0..5).map(|i| f64::from(i) - 2.0).map(|k| (k * 0.7).cos()).sum::<f64>();
+    let want = (0..5)
+        .map(|i| f64::from(i) - 2.0)
+        .map(|k| (k * 0.7).cos())
+        .sum::<f64>();
     assert!((o2[0].re - want).abs() < 1e-12);
 }
 
 #[test]
 fn polar_edges() {
-    let z = ComplexVariance { re: 0.0_f64, im: 0.0, covariance: 0.0 };
+    let z = ComplexVariance {
+        re: 0.0_f64,
+        im: 0.0,
+        covariance: 0.0,
+    };
     assert!(polar(Complex::new(0.0, 0.0), z).is_err());
-    let neg = ComplexVariance { re: -1.0_f64, im: 0.0, covariance: 0.0 };
+    let neg = ComplexVariance {
+        re: -1.0_f64,
+        im: 0.0,
+        covariance: 0.0,
+    };
     assert!(polar(Complex::new(1.0, 1.0), neg).is_err());
-    let nan = ComplexVariance { re: f64::NAN, im: 0.0, covariance: 0.0 };
+    let nan = ComplexVariance {
+        re: f64::NAN,
+        im: 0.0,
+        covariance: 0.0,
+    };
     assert!(polar(Complex::new(1.0, 1.0), nan).is_err());
     let p = polar(Complex::new(-3.0, 4.0), z).unwrap();
     assert!((p.amplitude - 5.0).abs() < 1e-15 && p.amplitude_std_dev == 0.0);
@@ -339,8 +460,18 @@ fn finite_extreme_strengths_never_give_ok_with_nan() {
     let big = Complex::new(f64::MAX, 0.0);
     let mut out = [Complex::ZERO; 4];
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-6_f64).unwrap()];
-    let r = nufft1(&[0.1, 0.2], &[big, big], Sign::Plus, 1e-6, &mut out, &mut sc);
-    assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
+    let r = nufft1(
+        &[0.1, 0.2],
+        &[big, big],
+        Sign::Plus,
+        1e-6,
+        &mut out,
+        &mut sc,
+    );
+    assert!(
+        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        "{r:?} {out:?}"
+    );
 }
 
 /// The same for f32.
@@ -350,8 +481,18 @@ fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
     let big = Complex::new(f32::MAX, 0.0);
     let mut out = [Complex::ZERO; 4];
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(4, 1e-4_f32).unwrap()];
-    let r = nufft1(&[0.1_f32, 0.2], &[big, big], Sign::Plus, 1e-4, &mut out, &mut sc);
-    assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
+    let r = nufft1(
+        &[0.1_f32, 0.2],
+        &[big, big],
+        Sign::Plus,
+        1e-4,
+        &mut out,
+        &mut sc,
+    );
+    assert!(
+        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        "{r:?} {out:?}"
+    );
 }
 
 /// A point of 1e300: the fast result must match the direct sum (libm reduction).
@@ -365,7 +506,10 @@ fn very_large_point_matches_direct_sum() {
     nudft1_direct(&[1e300], &s, Sign::Plus, &mut direct).unwrap();
     nufft1(&[1e300], &s, Sign::Plus, 1e-6, &mut fast, &mut sc).unwrap();
     for (a, b) in fast.iter().zip(direct) {
-        assert!((a.re - b.re).abs() < 1e-5 && (a.im - b.im).abs() < 1e-5, "{a:?} {b:?}");
+        assert!(
+            (a.re - b.re).abs() < 1e-5 && (a.im - b.im).abs() < 1e-5,
+            "{a:?} {b:?}"
+        );
     }
 }
 
@@ -375,5 +519,8 @@ fn very_large_point_matches_direct_sum() {
 fn direct_sum_never_gives_ok_with_nan() {
     let mut out = [Complex::ZERO; 4];
     let r = nudft1_direct(&[f64::MAX], &[Complex::new(1.0, 0.0)], Sign::Plus, &mut out);
-    assert!(r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()), "{r:?} {out:?}");
+    assert!(
+        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        "{r:?} {out:?}"
+    );
 }
