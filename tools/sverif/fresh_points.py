@@ -12,6 +12,7 @@ import argparse
 import datetime as dt
 import importlib.util
 import itertools
+import math
 import random
 import struct
 import sys
@@ -29,6 +30,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "values.tsv"
 def load_oracle() -> ModuleType:
     """Import the oracle module without writing its files."""
     spec = importlib.util.spec_from_file_location("gen_fixtures", ORACLE)
+    if spec is None or spec.loader is None:
+        raise ImportError(str(ORACLE))
     module = importlib.util.module_from_spec(spec)
     sys.modules["gen_fixtures"] = module
     spec.loader.exec_module(module)
@@ -74,7 +77,7 @@ def grid_points(rng: random.Random, count: int, dims: int, kind: str) -> list[fl
         if kind == "main":
             out.append(rng.randint(-12867, 12867) / 4096 + 1 / 8192)
         elif kind == "ends":
-            base = rng.choice([3.141592653589793, 6.283185307179586, 9.42477796076938])
+            base = rng.choice([math.pi, math.tau, 3 * math.pi])
             side = rng.choice([-1, 1])
             out.append(f32(side * base) + side * rng.choice([-1, 1]) * rng.randint(1, 5) / 8192)
         else:
@@ -115,7 +118,7 @@ def total(ins: list, outs: list, c: list, sign: int) -> tuple[list, float]:
 
 def fmt17(x: object) -> str:
     """Give 17 significant digits."""
-    return mp.nstr(mp.mpf(x), 17)
+    return str(mp.nstr(mp.mpf(x), 17))
 
 
 def tuples(flat: list[float], dims: int) -> list[tuple[float, ...]]:
@@ -125,7 +128,7 @@ def tuples(flat: list[float], dims: int) -> list[tuple[float, ...]]:
 
 def complexes(parts: list[float]) -> list[complex]:
     """Join re, im parts."""
-    return [complex(a, b) for a, b in zip(parts[::2], parts[1::2], strict=True)]
+    return list(itertools.starmap(complex, zip(parts[::2], parts[1::2], strict=True)))
 
 
 def line_grid_rows(rng: random.Random, taken: set, dims: int) -> list[list[str]]:
@@ -162,7 +165,7 @@ def line_grid_rows(rng: random.Random, taken: set, dims: int) -> list[list[str]]
                         text(parts),
                         "",
                         ",".join(fmt17(v) for v in found),
-                        repr(float(scale)),
+                        repr(scale),
                         "-",
                     ]
                 )
@@ -192,7 +195,7 @@ def type3_rows(rng: random.Random, taken: set, dims: int) -> list[list[str]]:
                     text(parts),
                     text(tg_flat),
                     ",".join(fmt17(v) for v in found),
-                    repr(float(scale)),
+                    repr(scale),
                     "-",
                 ]
             )
@@ -241,7 +244,7 @@ def main() -> None:
     parser.add_argument("--upstream-src", default=None, help="upstream source tree (route X)")
     args = parser.parse_args()
     load_oracle()
-    mp.mp.dps = 40
+    mp.mp.dps = 40  # noqa: V107
     upstream = "none"
     if args.upstream_src and Path(args.upstream_src).is_dir():
         upstream = Path(args.upstream_src).name
