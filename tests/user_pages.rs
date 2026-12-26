@@ -1,7 +1,7 @@
 //! The user pages: the check of their form, and the quick start of README.md.
 
 use ricemath_nufft::{Complex, Sign, nudft1_direct};
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 use std::fs;
 use std::process::Command;
 
