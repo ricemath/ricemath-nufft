@@ -371,10 +371,7 @@ fn length_and_overflow_variants() {
     assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
     let e = nufft_grid_scratch_len([usize::MAX, 2], 1e-6_f64);
     assert!(
-        matches!(
-            e,
-            Err(Error::Overflow { .. }) | Err(Error::InvalidInput { .. })
-        ),
+        matches!(e, Err(Error::Overflow { .. } | Error::InvalidInput { .. })),
         "{e:?}"
     );
     let e = nufft_grid_scratch_len([0, 2], 1e-6_f64);
@@ -513,7 +510,7 @@ fn very_large_point_matches_direct_sum() {
     }
 }
 
-/// The direct sum with a point of f64::MAX: k times the point overflows.
+/// The direct sum with a point of `f64::MAX`: k times the point overflows.
 #[test]
 #[ignore = "SVERIF F3: nudft1_direct returns Ok with NaN in out for a point of f64::MAX"]
 fn direct_sum_never_gives_ok_with_nan() {
@@ -523,4 +520,16 @@ fn direct_sum_never_gives_ok_with_nan() {
         r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
         "{r:?} {out:?}"
     );
+}
+
+/// No fresh polar input is a fixture input.
+#[test]
+fn fresh_polar_inputs_are_not_fixture_inputs() {
+    let fixture: Vec<Vec<f64>> = common::rows("polar")
+        .iter()
+        .map(|r| vec![r.args[0].parse().unwrap(), r.args[1].parse().unwrap()])
+        .collect();
+    for r in fresh_rows().iter().filter(|r| r.name == "polar") {
+        assert!(!fixture.contains(&r.points), "{:?}", r.points);
+    }
 }
