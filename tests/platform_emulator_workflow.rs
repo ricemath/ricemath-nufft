@@ -108,7 +108,10 @@ fn emulator_step_comes_before_the_test_step() {
         register < check,
         "install must come before the version check"
     );
-    assert!(check < tests, "the version check must come before the tests");
+    assert!(
+        check < tests,
+        "the version check must come before the tests"
+    );
     assert!(
         emulated.contains("-lt 8"),
         "the version check must reject majors below 8"
