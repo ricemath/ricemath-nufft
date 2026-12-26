@@ -1,0 +1,9 @@
+NUFFT-PLATFORM-TESTS-FIND-THE-PACKAGE-AND-THE-EMULATOR: the Alpine and emulated jobs test the unpacked package
+
+- Alpine: `set +f` before the .crate search and the cd into the unpacked folder; `set -f` only around the EXTRA_ARGS split. The ls tolerates no file, so the reason is printed and the job exits 1.
+- Emulated: `docker run --privileged --rm tonistiigi/binfmt --install all` before the tests; for s390x and powerpc64le a version step fails when no version is found or the major is below 8.
+- tests/platform_emulator_workflow.rs runs the Alpine find lines with 0, 1 and 2 .crate files (exit 1, 0, 1), checks that EXTRA_ARGS stars are not expanded, and checks the step order. Excluded from the crate in Cargo.toml.
+- Kept as already right: the cargo package and unpack steps of the native job, the cross.toml runner settings.
+- CHANGELOG.md entry under Unreleased.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

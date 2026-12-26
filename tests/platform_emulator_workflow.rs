@@ -13,9 +13,11 @@ fn read(path: &str) -> String {
 }
 
 /// The lines of the Alpine script that find the .crate file, with the `set -f` split of
-/// EXTRA_ARGS. The `cargo package` line is left out: it needs cargo, not the shell test.
+/// `EXTRA_ARGS`. The `cargo package` line is left out: it needs cargo, not the shell test.
 fn alpine_find_lines(text: &str) -> String {
-    let start = text.find("set -f\n").expect("set -f line in the Alpine job");
+    let start = text
+        .find("set -f\n")
+        .expect("set -f line in the Alpine job");
     let rest = &text[start..];
     let reason = rest
         .find("expected exactly one .crate file")
@@ -29,10 +31,7 @@ fn alpine_find_lines(text: &str) -> String {
 }
 
 fn scratch(name: &str, crates: usize) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "platform-emulator-{name}-{}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("platform-emulator-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let package = dir.join("target/package");
     fs::create_dir_all(&package).expect("scratch package folder");
@@ -67,7 +66,10 @@ fn alpine_finds_the_one_crate_file_with_exit_codes_0_1_1() {
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert_eq!(out.status.code(), Some(code), "{crates} files: {stdout}");
         if code != 0 {
-            assert!(stdout.contains("expected exactly one .crate file"), "{stdout}");
+            assert!(
+                stdout.contains("expected exactly one .crate file"),
+                "{stdout}"
+            );
         }
         fs::remove_dir_all(&dir).expect("remove scratch folder");
     }
@@ -76,7 +78,10 @@ fn alpine_finds_the_one_crate_file_with_exit_codes_0_1_1() {
 #[cfg(unix)]
 #[test]
 fn extra_args_star_is_not_expanded_when_a_crate_file_exists() {
-    let script = format!("{}\necho \"args=$#:$1\"", alpine_find_lines(&read(WORKFLOW)));
+    let script = format!(
+        "{}\necho \"args=$#:$1\"",
+        alpine_find_lines(&read(WORKFLOW))
+    );
     let dir = scratch("star", 1);
     // The folder holds target/, so an expanded star would print target and not *.
     let out = run_sh(&dir, &script, "*");
@@ -96,10 +101,16 @@ fn emulator_step_comes_before_the_test_step() {
     let check = emulated
         .find("docker run --rm --privileged tonistiigi/binfmt --version")
         .expect("emulator version step");
-    let test = emulated
+    let tests = emulated
         .find("name: Test the unpacked package under cross and QEMU")
         .expect("emulated test step");
-    assert!(register < check, "install must come before the version check");
-    assert!(check < test, "the version check must come before the tests");
-    assert!(emulated.contains("-lt 8"), "the version check must reject majors below 8");
+    assert!(
+        register < check,
+        "install must come before the version check"
+    );
+    assert!(check < tests, "the version check must come before the tests");
+    assert!(
+        emulated.contains("-lt 8"),
+        "the version check must reject majors below 8"
+    );
 }

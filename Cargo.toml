@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["nufft", "fft", "non-uniform", "uncertainty", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-nufft"
-include = ["/src/**", "/tests/**", "!/tests/c_release.rs", "!/tests/first_release_files.rs", "!/tests/nuget_workflow.rs", "!/tests/platform_workflows.rs", "!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/c_release.rs", "!/tests/first_release_files.rs", "!/tests/nuget_workflow.rs", "!/tests/platform_workflows.rs", "!/tests/platform_emulator_workflow.rs","!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_nufft"
