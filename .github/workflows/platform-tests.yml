@@ -125,9 +125,10 @@ jobs:
               # Split optional flags into arguments without evaluating shell code or globs.
               set -f
               set -- $EXTRA_ARGS
+              set +f
               cargo package --no-verify --allow-dirty --locked
               pkg_root="${CARGO_TARGET_DIR:-target}"
-              crates="$(ls "$pkg_root"/package/"$CRATE_NAME"-*.crate)"
+              crates="$(ls "$pkg_root"/package/"$CRATE_NAME"-*.crate 2>/dev/null || true)"
               if [ "$(printf "%s\n" "$crates" | wc -l)" -ne 1 ] || [ ! -f "$crates" ]; then echo "expected exactly one .crate file"; exit 1; fi
               mkdir -p /tmp/unpacked
               tar -xzf "$crates" -C /tmp/unpacked
@@ -156,6 +157,21 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
+      # Register the QEMU emulators in the kernel before any test runs under them.
+      - name: Register emulators (binfmt)
+        run: docker run --privileged --rm tonistiigi/binfmt --install all
+      # s390x and powerpc64le run through a native runner that needs binfmt 8 or later.
+      - name: Check the emulator version (binfmt 8 or later)
+        if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
+        shell: bash
+        run: |
+          version="$(docker run --rm --privileged tonistiigi/binfmt --version 2>&1 || true)"
+          printf '%s\n' "$version"
+          number="$(printf '%s\n' "$version" | grep -Eo 'v?[0-9]+(\.[0-9]+)+' | head -n 1 || true)"
+          if [ -z "$number" ]; then echo "FAILED: no binfmt version was found"; exit 1; fi
+          major="${number#v}"
+          major="${major%%.*}"
+          if [ "$major" -lt 8 ]; then echo "FAILED: binfmt major version $major is older than 8"; exit 1; fi
       - name: Test the unpacked package under cross and QEMU
         shell: bash
         env:
