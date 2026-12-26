@@ -1,6 +1,7 @@
-"""Check that each listed language page covers every function of docs/pages/functions.md.
+"""Check that each listed language page covers every function of the functions page.
 
-Standard library only. Run from anywhere: python3 -I tools/check_pages.py [--self-test | --user-pages]
+Standard library only. Run from anywhere:
+python3 -I tools/check_pages.py [--self-test | --user-pages]
 
 With --user-pages it checks the form of each user page (a page with the user-page mark).
 

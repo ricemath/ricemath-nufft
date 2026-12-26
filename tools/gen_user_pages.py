@@ -33,7 +33,12 @@ LANGUAGES = [
     ("Visual Basic", "vb", ("vb/README.md",), "vb"),
 ]
 # Pages that get the language line and the footer.
-PAGES = ["README.md", "docs/pages/functions.md", "docs/pages/under-construction.md", "docs/excel-xll.md"]
+PAGES = [
+    "README.md",
+    "docs/pages/functions.md",
+    "docs/pages/under-construction.md",
+    "docs/excel-xll.md",
+]
 # Pages of a language that has release notes of its own to add when they are missing.
 NO_RELEASE = (
     "There is no release yet. See [CHANGELOG.md](" + B + "CHANGELOG.md) "
@@ -44,7 +49,10 @@ NO_RELEASE_GO = (
     "for the changes of the Go package."
 )
 NOTES = {
-    "docs/c-api.md": "The C library has the version of the Rust crate. See [CHANGELOG.md](" + B + "CHANGELOG.md).",
+    "docs/c-api.md": (
+        "The C library has the version of the Rust crate. "
+        "See [CHANGELOG.md](" + B + "CHANGELOG.md)."
+    ),
     "docs/perl.md": NO_RELEASE,
     "docs/ada.md": NO_RELEASE,
     "docs/matlab.md": NO_RELEASE,
