@@ -154,8 +154,17 @@ def main() -> None:
                     else:
                         found, scale = total(ms, pts, c, sign)
                     rows.append(
-                        [name, str(sign), text(shape), text(pts_flat), text(parts), "",
-                         ",".join(fmt17(v) for v in found), repr(float(scale)), "-"]
+                        [
+                            name,
+                            str(sign),
+                            text(shape),
+                            text(pts_flat),
+                            text(parts),
+                            "",
+                            ",".join(fmt17(v) for v in found),
+                            repr(float(scale)),
+                            "-",
+                        ]
                     )
         for kind in kinds[:2]:
             for _ in range(3):
@@ -172,13 +181,26 @@ def main() -> None:
                 if key(name, [], pts_flat) in taken:
                     continue
                 rows.append(
-                    [name, str(sign), "", text(pts_flat), text(parts), text(tg_flat),
-                     ",".join(fmt17(v) for v in found), repr(float(scale)), "-"]
+                    [
+                        name,
+                        str(sign),
+                        "",
+                        text(pts_flat),
+                        text(parts),
+                        text(tg_flat),
+                        ",".join(fmt17(v) for v in found),
+                        repr(float(scale)),
+                        "-",
+                    ]
                 )
     for re, im, a, b, cv in (
-        (1.5, -2.25, 0.125, 0.25, 0.0625), (-0.001953125, 3.0, 0.0625, 0.0625, 0.0),
-        (1e-3, 1e-3, 1e-8, 2e-8, 1e-9), (-4.0, 0.5, 0.5, 0.25, 0.125),
-        (0.0, 1.0, 0.0, 0.0, 0.0), (-3.0, -1e-6, 0.25, 0.25, 0.0), (100.0, 0.5, 0.75, 0.5, 0.25),
+        (1.5, -2.25, 0.125, 0.25, 0.0625),
+        (-0.001953125, 3.0, 0.0625, 0.0625, 0.0),
+        (1e-3, 1e-3, 1e-8, 2e-8, 1e-9),
+        (-4.0, 0.5, 0.5, 0.25, 0.125),
+        (0.0, 1.0, 0.0, 0.0, 0.0),
+        (-3.0, -1e-6, 0.25, 0.25, 0.0),
+        (100.0, 0.5, 0.75, 0.5, 0.25),
     ):
         sp = []
         for f in (lambda x, y: mp.sqrt(x * x + y * y), lambda x, y: mp.arg(mp.mpc(x, y))):
@@ -188,8 +210,17 @@ def main() -> None:
         if key("polar", [], [re, im]) in taken:
             continue
         rows.append(
-            ["polar", "", "", text([re, im]), text([a, b, cv]), "",
-             ",".join(fmt17(v) for v in value), "", "-"]
+            [
+                "polar",
+                "",
+                "",
+                text([re, im]),
+                text([a, b, cv]),
+                "",
+                ",".join(fmt17(v) for v in value),
+                "",
+                "-",
+            ]
         )
     today = datetime.date.today().isoformat()
     head = f"# generator: tools/sverif/fresh_points.py {today} mpmath {mp.__version__} upstream {upstream}"
