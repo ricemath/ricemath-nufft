@@ -244,17 +244,17 @@ def main() -> None:
     parser.add_argument("--upstream-src", default=None, help="upstream source tree (route X)")
     args = parser.parse_args()
     load_oracle()
-    mp.mp.dps = 40  # noqa: V107
     upstream = "none"
     if args.upstream_src and Path(args.upstream_src).is_dir():
         upstream = Path(args.upstream_src).name
     taken = fixture_keys()
     rng = random.Random(20261226)  # fixed seed for a repeatable draw, not for security
     rows = []
-    for dims in (1, 2, 3):
-        rows += line_grid_rows(rng, taken, dims)
-        rows += type3_rows(rng, taken, dims)
-    rows += polar_rows(taken)
+    with mp.workdps(40):
+        for dims in (1, 2, 3):
+            rows += line_grid_rows(rng, taken, dims)
+            rows += type3_rows(rng, taken, dims)
+        rows += polar_rows(taken)
     today = dt.datetime.now(tz=dt.UTC).date().isoformat()
     tool = "tools/sverif/fresh_points.py"
     head = f"# generator: {tool} {today} mpmath {mp.__version__} upstream {upstream}"
