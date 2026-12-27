@@ -17,20 +17,20 @@ KEY_TAIL: SVERIF-FIX-R2-2-BINDING-PROOF
 TITLE: Nufft SVERIF round 2: retain fresh binding and error evidence
 SIZE: m
 DEPENDS_ON: none
-TEXT: Close the binding part of F5: D4.9, D5.4, D5.5, D5.7, D5.8, D5.11, D5.12, D5.13 and D5.18. There is no ignored F5 test to turn on. Existing fixture replays are partial evidence for fresh-point requirements. Reuse generated oracle digits and retain native/wasm bit comparisons. Do not change a binding implementation in this row. Each new test must run in less than 5 seconds; tests must run in less than 1 minute.
-Files it may change: capi/tests/exports.rs, capi/tests/example.c, wasm/tests/fixtures.mjs, wasm/tests/errors.mjs, wasm/tests/common.mjs, go/targets_test.go, go/cgo/nufftcgo_test.go, python/tests/test_api.py, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
+TEXT: Close the binding part of F5: D5.5, D5.7, D5.8, D5.11, D5.12 and D5.18. There is no ignored F5 test to turn on. Existing fixture replays are partial evidence for fresh-point requirements. Reuse generated oracle digits and retain native/wasm bit comparisons. Do not change a binding implementation in this row. Each new test must run in less than 5 seconds; tests must run in less than 1 minute.
+Files it may change: capi/tests/exports.rs, capi/tests/example.c, wasm/tests/fixtures.mjs, wasm/tests/errors.mjs, wasm/tests/common.mjs, go/targets_test.go, go/cgo/nufftcgo_test.go, python/tests/test_errors_threads.py, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given fresh generated points for both precisions, when C, wasm, Go and cgo replay them, then each result meets the oracle tolerance and the C/wasm Rust bit comparisons pass (capi/tests/exports.rs::fresh_points_match_rust, wasm/tests/fixtures.mjs, go/targets_test.go::TestFreshOracle, go/cgo/nufftcgo_test.go::TestFreshOracle).
 2. Given the pure Go API and cgo wrappers, when names, precisions and errors are compared, then every expected wrapper is called and checked (go/cgo/nufftcgo_test.go::TestPublicPrecisionMatrix).
-3. Given NaN, bad eps, short output, overflow and null-pointer probes where supported, when every binding runs the same cases, then a retained table checks error kind, name and reason, including wasm error bytes (capi/tests/exports.rs, wasm/tests/errors.mjs, go/cgo/nufftcgo_test.go, python/tests/test_api.py).
+3. Given NaN, bad eps, short output, overflow and null-pointer probes where supported, when every binding runs the same cases, then a retained table checks error kind, name and reason, including wasm error bytes (capi/tests/exports.rs, wasm/tests/errors.mjs, go/cgo/nufftcgo_test.go, python/tests/test_errors_threads.py).
 
 KEY_TAIL: SVERIF-FIX-R2-3-DOC-AND-TEST-AUDIT
 TITLE: Nufft SVERIF round 2: close documentation and fixture audit gaps
 SIZE: m
 DEPENDS_ON: none
-TEXT: Close the documentation and test-audit part of F5: D6.1 to D6.5, D6.8, D6.9, D7.1, D7.4, D7.5 and D7.9. There is no ignored F5 test to turn on. The two batch uncertainty functions have no direct doc example. The extreme-input checks currently accept any error. Regenerate fixtures into temporary storage without changing tests/fixtures or tools/oracle. Record missing batch-named fixture coverage honestly. Do not weaken tolerances to make a test pass. Tests must run in less than 1 minute.
+TEXT: Close the documentation and test-audit part of F5: D6.1 to D6.5, D6.8, D6.9, D7.4, D7.5, D7.6 and D7.9. There is no ignored F5 test to turn on. The two batch uncertainty functions have no direct doc example. The extreme-input checks currently accept any error. Regenerate fixtures into temporary storage without changing tests/fixtures or tools/oracle. Record missing batch-named fixture coverage honestly. Do not weaken tolerances to make a test pass. Tests must run in less than 1 minute.
 Files it may change: src/plan.rs, src/line.rs, src/grid.rs, src/targets.rs, src/nudft.rs, src/uncertainty.rs, tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md, docs/c-api.md, docs/go.md, go/README.md, wasm/js/README.md.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
@@ -49,3 +49,15 @@ Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given rounded periodic input pairs, when tested against a bound that includes representation error, then the retained regression is enabled and passes without weakening the transform tolerance (tests/sverif.rs::periodicity_preserves_output_bits).
 2. Given D4.4 and the regression, when read, then the statement distinguishes real periodicity, rounded input error and any justified exact-bit case (docs/sverif/dod.md, tests/sverif.rs::periodicity_gives_same_result).
+
+KEY_TAIL: SVERIF-FIX-R2-5-LOCAL-PACKAGE-GATE
+TITLE: Nufft SVERIF round 2: test the package with local temporary storage
+SIZE: m
+DEPENDS_ON: none
+TEXT: Close F7 and D7.10. There is no ignored Rust regression to turn on. The required gate fails before running the unpacked crate tests when TMPDIR is under target/. Make the temporary package test independent of the enclosing workspace. Preserve the package contents, offline behavior and positive test-count check. Do not weaken a gate step. Tests must run in less than 1 minute.
+Files it may change: tools/gate.sh, tests/package_local_tmp.rs, docs/sverif/report.md.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given TMPDIR and XDG_CACHE_HOME below target/, when the package test starts, then Cargo does not inherit the enclosing workspace and a positive number of package tests pass (tests/package_local_tmp.rs::local_tmp_package_is_independent).
+2. Given an unpacked package without repository helper tools, when its tests run offline, then the existing package checks remain active (tests/package_local_tmp.rs::package_checks_are_preserved).
+3. Given the required run-local command, when tools/gate.sh completes, then its status is zero and its last line is GATE GREEN (tools/gate.sh).
