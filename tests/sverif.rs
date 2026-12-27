@@ -3,9 +3,10 @@
 mod common;
 
 use ricemath_nufft::{
-    Complex, ComplexVariance, Error, Float, Sign, nudft1_direct, nudft2_direct,
-    nufft_grid_scratch_len, nufft_scratch_len, nufft1, nufft1_2d, nufft1_3d, nufft2, nufft2_2d,
-    nufft2_3d, nufft3, nufft3_scratch_len, polar,
+    BatchSetup, Complex, ComplexVariance, Error, Float, InputStdDev, Memory, ModeOrder, Plan1,
+    Sign, nudft1_direct, nudft1_direct_u, nudft2_direct, nufft_grid_scratch_len, nufft_scratch_len,
+    nufft1, nufft1_2d, nufft1_3d, nufft1_batch, nufft1_u, nufft2, nufft2_2d, nufft2_3d,
+    nufft2_batch, nufft2_u, nufft3, nufft3_scratch_len, polar,
 };
 
 /// One row of the fresh points: function, sign, shape, points, data, targets, value, scale.
@@ -527,5 +528,499 @@ fn fresh_polar_inputs_are_not_fixture_inputs() {
         .collect();
     for r in fresh_rows().iter().filter(|r| r.name == "polar") {
         assert!(!fixture.contains(&r.points), "{:?}", r.points);
+    }
+}
+
+// ---- F5: the statements that the first SVERIF run skipped ----
+
+/// A fixed pseudo-random stream (not a fixture): a linear congruential step, value in [0, 1).
+#[cfg(test)]
+fn stream(seed: u64, n: usize) -> Vec<f64> {
+    let mut s = seed;
+    (0..n)
+        .map(|_| {
+            s = s
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            f64::from(u32::try_from(s >> 32).unwrap_or(0)) / 4_294_967_296.0
+        })
+        .collect()
+}
+
+/// Points in [-3, 3) and strengths with parts in [-1, 1).
+#[cfg(test)]
+fn case(seed: u64, n: usize) -> (Vec<f64>, Vec<Complex<f64>>) {
+    let p = stream(seed, n).iter().map(|v| 6.0 * v - 3.0).collect();
+    let c = stream(seed + 1, 2 * n)
+        .chunks_exact(2)
+        .map(|v| Complex::new(2.0 * v[0] - 1.0, 2.0 * v[1] - 1.0))
+        .collect();
+    (p, c)
+}
+
+#[cfg(test)]
+fn l1<T: Float>(c: &[Complex<T>]) -> f64 {
+    c.iter()
+        .map(|v| v.re.to_f64().hypot(v.im.to_f64()))
+        .sum::<f64>()
+}
+
+#[cfg(test)]
+fn gap<T: Float>(a: &[Complex<T>], b: &[Complex<f64>]) -> f64 {
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (x.re.to_f64() - y.re).hypot(x.im.to_f64() - y.im))
+        .fold(0.0, f64::max)
+}
+
+#[cfg(test)]
+fn run1(p: &[f64], c: &[Complex<f64>], eps: f64, n: usize) -> Vec<Complex<f64>> {
+    let mut out = vec![Complex::ZERO; n];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    nufft1(p, c, Sign::Plus, eps, &mut out, &mut sc).unwrap();
+    out
+}
+
+#[cfg(test)]
+fn direct(p: &[f64], c: &[Complex<f64>], sign: Sign, n: usize) -> Vec<Complex<f64>> {
+    let mut out = vec![Complex::ZERO; n];
+    nudft1_direct(p, c, sign, &mut out).unwrap();
+    out
+}
+
+/// D2.5: the error of `nufft1` is not above `eps` (scaled by the sum of the strengths).
+#[test]
+fn eps_table_f64_and_f32() {
+    let (p, c) = case(7, 60);
+    let want = direct(&p, &c, Sign::Plus, 32);
+    let scale = l1(&c);
+    for eps in [1e-1, 1e-3, 1e-6, 1e-9, 1e-12] {
+        let err = gap(&run1(&p, &c, eps, 32), &want) / scale;
+        assert!(err <= eps, "f64 eps {eps} err {err}");
+    }
+    let p32: Vec<f32> = p.iter().map(|&v| f32::from_f64(v)).collect();
+    let c32: Vec<Complex<f32>> = c
+        .iter()
+        .map(|v| Complex::new(f32::from_f64(v.re), f32::from_f64(v.im)))
+        .collect();
+    let back: Vec<f64> = p32.iter().map(|&v| f64::from(v)).collect();
+    let cb: Vec<Complex<f64>> = c32
+        .iter()
+        .map(|v| Complex::new(f64::from(v.re), f64::from(v.im)))
+        .collect();
+    let want32 = direct(&back, &cb, Sign::Plus, 32);
+    for eps in [1e-1_f32, 1e-3, 1e-5] {
+        let mut out = vec![Complex::ZERO; 32];
+        let mut sc = vec![Complex::ZERO; nufft_scratch_len(32, eps).unwrap()];
+        nufft1(&p32, &c32, Sign::Plus, eps, &mut out, &mut sc).unwrap();
+        let err = gap(&out, &want32) / l1(&cb);
+        assert!(err <= f64::from(eps), "f32 eps {eps} err {err}");
+    }
+}
+
+/// D4.10: the error does not grow when `eps` gets smaller.
+#[test]
+fn error_is_monotone_in_eps() {
+    let (p, c) = case(11, 60);
+    let want = direct(&p, &c, Sign::Minus, 32);
+    let mut last = f64::INFINITY;
+    for eps in [1e-1, 1e-3, 1e-6, 1e-9, 1e-12] {
+        let mut out = vec![Complex::ZERO; 32];
+        let mut sc = vec![Complex::ZERO; nufft_scratch_len(32, eps).unwrap()];
+        nufft1(&p, &c, Sign::Minus, eps, &mut out, &mut sc).unwrap();
+        let err = gap(&out, &want);
+        assert!(
+            err <= last * 1.000_000_1 + 1e-15,
+            "eps {eps}: {err} > {last}"
+        );
+        last = err;
+    }
+}
+
+#[cfg(test)]
+fn same_bits<T: Float>(a: &[Complex<T>], b: &[Complex<T>]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(x, y)| {
+            x.re.to_f64().to_bits() == y.re.to_f64().to_bits()
+                && x.im.to_f64().to_bits() == y.im.to_f64().to_bits()
+        })
+}
+
+/// D2.8 and D2.9: `nufft1_u` and `nufft2_u` keep the value bits; the variance matches the direct sum.
+#[test]
+fn u_forms_keep_bits_and_match_direct_variance() {
+    let (p, c) = case(13, 40);
+    let eps = 1e-9;
+    let n = 16;
+    let sd = [Complex::new(0.3, 0.2)];
+    let std_dev = InputStdDev {
+        strengths: &sd,
+        points: &[0.0],
+    };
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(n, eps).unwrap()];
+    let mut out = vec![Complex::ZERO; n];
+    let mut var = vec![ComplexVariance::ZERO; n];
+    nufft1_u(
+        &p,
+        &c,
+        std_dev,
+        Sign::Plus,
+        eps,
+        &mut out,
+        &mut var,
+        &mut sc,
+    )
+    .unwrap();
+    assert!(same_bits(&out, &run1(&p, &c, eps, n)));
+    let mut dout = vec![Complex::ZERO; n];
+    let mut dvar = vec![ComplexVariance::ZERO; n];
+    nudft1_direct_u(&p, &c, std_dev, Sign::Plus, &mut dout, &mut dvar).unwrap();
+    let scale = 40.0 * (0.3_f64 * 0.3 + 0.2 * 0.2);
+    for (a, b) in var.iter().zip(&dvar) {
+        for (x, y) in [(a.re, b.re), (a.im, b.im), (a.covariance, b.covariance)] {
+            assert!((x - y).abs() <= 10.0 * eps * scale, "{x} {y}");
+        }
+        assert!(a.re * a.im >= a.covariance * a.covariance - 1e-12, "D4.12");
+    }
+    let modes = &c[..n];
+    let mut sc2 = vec![Complex::ZERO; 4 * nufft_scratch_len(n, eps).unwrap()];
+    let mut plain = vec![Complex::ZERO; p.len()];
+    nufft2(&p, modes, Sign::Plus, eps, &mut plain, &mut sc2).unwrap();
+    let mut o2 = vec![Complex::ZERO; p.len()];
+    let mut v2 = vec![ComplexVariance::ZERO; p.len()];
+    let sd2 = InputStdDev {
+        strengths: &sd,
+        points: &[0.0],
+    };
+    nufft2_u(&p, modes, sd2, Sign::Plus, eps, &mut o2, &mut v2, &mut sc2).unwrap();
+    assert!(same_bits(&plain, &o2));
+}
+
+/// D3.18 and D4.11: the edges of `std_dev`, zero gives zero, doubling gives four times.
+#[test]
+fn std_dev_edges_and_scaling() {
+    let (p, c) = case(17, 10);
+    let n = 8;
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(n, 1e-6_f64).unwrap()];
+    let mut out = vec![Complex::ZERO; n];
+    let mut var = vec![ComplexVariance::ZERO; n];
+    let mut call = |sd: &[Complex<f64>], v: &mut [ComplexVariance<f64>]| {
+        let s = InputStdDev {
+            strengths: sd,
+            points: &[0.0],
+        };
+        nufft1_u(&p, &c, s, Sign::Plus, 1e-6, &mut out, v, &mut sc)
+    };
+    for bad in [-0.1, f64::NAN, f64::INFINITY] {
+        let e = call(&[Complex::new(bad, 0.1)], &mut var);
+        assert!(
+            matches!(
+                e,
+                Err(Error::InvalidInput {
+                    name: "std_dev",
+                    ..
+                })
+            ),
+            "{bad} {e:?}"
+        );
+    }
+    let e = call(&[Complex::new(0.1, 0.1); 3], &mut var);
+    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    call(&[Complex::new(0.0, 0.0)], &mut var).unwrap();
+    assert!(
+        var.iter()
+            .all(|v| v.re == 0.0 && v.im == 0.0 && v.covariance == 0.0)
+    );
+    call(&[Complex::new(0.1, 0.2)], &mut var).unwrap();
+    let one = var.clone();
+    call(&[Complex::new(0.2, 0.4)], &mut var).unwrap();
+    for (a, b) in one.iter().zip(&var) {
+        assert!((4.0 * a.re - b.re).abs() <= 1e-9 * b.re.abs().max(1e-12));
+        assert!((4.0 * a.im - b.im).abs() <= 1e-9 * b.im.abs().max(1e-12));
+    }
+}
+
+/// D3.1: a NaN in strengths or in modes gives `InvalidInput`.
+#[test]
+fn nan_in_values_is_invalid_input() {
+    let nan = Complex::new(f64::NAN, 0.0);
+    let mut out = [Complex::ZERO; 4];
+    let mut sc = vec![Complex::ZERO; 4096];
+    let e = nufft1(&[0.5], &[nan], Sign::Plus, 1e-6, &mut out, &mut sc);
+    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    let mut o1 = [Complex::ZERO; 1];
+    let e = nufft2(&[0.5], &[nan; 4], Sign::Plus, 1e-6, &mut o1, &mut sc);
+    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    let e = nufft1_2d(
+        &[[0.5, 0.5]],
+        &[nan],
+        [2, 2],
+        Sign::Plus,
+        1e-6,
+        &mut out,
+        &mut sc,
+    );
+    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    let e = nufft1_3d(
+        &[[0.5; 3]],
+        &[nan],
+        [2, 2, 2],
+        Sign::Plus,
+        1e-6,
+        &mut [Complex::ZERO; 8],
+        &mut sc,
+    );
+    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    let e = nufft2_2d(
+        &[[0.5, 0.5]],
+        &[nan; 4],
+        [2, 2],
+        Sign::Plus,
+        1e-6,
+        &mut o1,
+        &mut sc,
+    );
+    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    let e = nufft2_3d(
+        &[[0.5; 3]],
+        &[nan; 8],
+        [2, 2, 2],
+        Sign::Plus,
+        1e-6,
+        &mut o1,
+        &mut sc,
+    );
+    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+}
+
+#[cfg(test)]
+fn setup(count: usize, mode_order: ModeOrder) -> BatchSetup<f64> {
+    BatchSetup {
+        count,
+        sign: Sign::Plus,
+        eps: 1e-9,
+        mode_order,
+    }
+}
+
+/// D2.6, D3.20: batch results equal single calls; the edges of `count` and `out`.
+#[test]
+fn batch_equals_single_calls_and_edges() {
+    let (p, c) = case(19, 20);
+    let n = 12;
+    let count = 3;
+    let strengths: Vec<Complex<f64>> = (0..count)
+        .flat_map(|k| {
+            c.iter().map(move |v| {
+                Complex::new(v.re * f64::from(u32::try_from(k + 1).unwrap_or(1)), v.im)
+            })
+        })
+        .collect();
+    let mut order = vec![0_usize; p.len()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
+    let mut out = vec![Complex::ZERO; count * n];
+    nufft1_batch(
+        &p,
+        &strengths,
+        setup(count, ModeOrder::Rising),
+        &mut out,
+        Memory {
+            order: &mut order,
+            scratch: &mut sc,
+        },
+    )
+    .unwrap();
+    for k in 0..count {
+        let one = run1(&p, &strengths[k * 20..(k + 1) * 20], 1e-9, n);
+        let err = gap(&out[k * n..(k + 1) * n], &one);
+        assert!(
+            err <= 1e-9 * l1(&strengths[k * 20..(k + 1) * 20]),
+            "vector {k}: {err}"
+        );
+    }
+    // count 1 equals a single call
+    let mut one_out = vec![Complex::ZERO; n];
+    nufft1_batch(
+        &p,
+        &c,
+        setup(1, ModeOrder::Rising),
+        &mut one_out,
+        Memory {
+            order: &mut order,
+            scratch: &mut sc,
+        },
+    )
+    .unwrap();
+    assert!(gap(&one_out, &run1(&p, &c, 1e-9, n)) <= 1e-9 * l1(&c));
+    // count 0
+    let e = nufft1_batch(
+        &p,
+        &c,
+        setup(0, ModeOrder::Rising),
+        &mut out,
+        Memory {
+            order: &mut order,
+            scratch: &mut sc,
+        },
+    );
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "count", .. })),
+        "{e:?}"
+    );
+    // out length not a multiple of count
+    let e = nufft1_batch(
+        &p,
+        &strengths,
+        setup(count, ModeOrder::Rising),
+        &mut out[..count * n - 1],
+        Memory {
+            order: &mut order,
+            scratch: &mut sc,
+        },
+    );
+    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+}
+
+/// D2.6: `nufft2_batch` equals `nufft2` for each vector.
+#[test]
+fn batch2_equals_single_calls() {
+    let (p, c) = case(19, 20);
+    let n = 12;
+    let count = 3;
+    let mut order = vec![0_usize; p.len()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
+    let modes: Vec<Complex<f64>> = c.iter().cycle().take(count * n).copied().collect();
+    let mut o2 = vec![Complex::ZERO; count * p.len()];
+    nufft2_batch(
+        &p,
+        &modes,
+        setup(count, ModeOrder::Rising),
+        &mut o2,
+        Memory {
+            order: &mut order,
+            scratch: &mut sc,
+        },
+    )
+    .unwrap();
+    for k in 0..count {
+        let mut single = vec![Complex::ZERO; p.len()];
+        nufft2(
+            &p,
+            &modes[k * n..(k + 1) * n],
+            Sign::Plus,
+            1e-9,
+            &mut single,
+            &mut sc,
+        )
+        .unwrap();
+        assert!(
+            gap(&o2[k * p.len()..(k + 1) * p.len()], &single)
+                <= 1e-9 * l1(&modes[k * n..(k + 1) * n])
+        );
+    }
+}
+
+/// D2.7, D4.8: a plan run is close to `nufft1`/`nufft2`; two runs give the same bits.
+#[test]
+fn plan_matches_single_calls_and_is_deterministic() {
+    let (p, c) = case(23, 20);
+    let n = 12;
+    let mut order = vec![0_usize; p.len()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
+    let mut plan = Plan1::new(n, 1e-9, Sign::Plus, ModeOrder::Rising, &mut order, &mut sc).unwrap();
+    plan.set_points(&p).unwrap();
+    let mut a = vec![Complex::ZERO; n];
+    let mut b = vec![Complex::ZERO; n];
+    plan.execute1(&c, &mut a).unwrap();
+    plan.execute1(&c, &mut b).unwrap();
+    assert!(same_bits(&a, &b));
+    assert!(gap(&a, &run1(&p, &c, 1e-9, n)) <= 1e-9 * l1(&c));
+    let modes = &c[..n];
+    let mut x = vec![Complex::ZERO; p.len()];
+    let mut y = vec![Complex::ZERO; p.len()];
+    plan.execute2(modes, &mut x).unwrap();
+    plan.execute2(modes, &mut y).unwrap();
+    assert!(same_bits(&x, &y));
+    let mut single = vec![Complex::ZERO; p.len()];
+    let mut sc2 = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
+    nufft2(&p, modes, Sign::Plus, 1e-9, &mut single, &mut sc2).unwrap();
+    assert!(gap(&x, &single) <= 1e-9 * l1(modes));
+}
+
+/// D4.1, D4.2, D4.3, D4.6, D4.7: linearity, adjoint, shift, mode 0, point order.
+#[test]
+fn transform_properties() {
+    let (p, x) = case(29, 30);
+    let (_, y) = case(31, 30);
+    let n = 16;
+    let eps = 1e-9;
+    let tol = 20.0 * eps * l1(&x).max(l1(&y));
+    // linearity with a complex a and a real b
+    let (a, b) = (Complex::new(0.7, -0.4), Complex::new(1.3, 0.0));
+    let mix: Vec<Complex<f64>> = x.iter().zip(&y).map(|(u, v)| a * *u + b * *v).collect();
+    let (fx, fy) = (run1(&p, &x, eps, n), run1(&p, &y, eps, n));
+    let want: Vec<Complex<f64>> = fx.iter().zip(&fy).map(|(u, v)| a * *u + b * *v).collect();
+    assert!(gap(&run1(&p, &mix, eps, n), &want) <= 3.0 * tol);
+    // adjoint: <T1 x, w> = <x, T2 w> with the opposite sign
+    let w = &y[..n];
+    let mut t2 = vec![Complex::ZERO; p.len()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    nufft2(&p, w, Sign::Minus, eps, &mut t2, &mut sc).unwrap();
+    let (mut lhs, mut rhs) = ((0.0, 0.0), (0.0, 0.0));
+    for (f, v) in fx.iter().zip(w) {
+        lhs.0 += f.re * v.re + f.im * v.im;
+        lhs.1 += f.re * v.im - f.im * v.re;
+    }
+    for (xj, t) in x.iter().zip(&t2) {
+        rhs.0 += xj.re * t.re + xj.im * t.im;
+        rhs.1 += xj.re * t.im - xj.im * t.re;
+    }
+    let bound = 20.0 * eps * l1(&x) * l1(w);
+    assert!(
+        (lhs.0 - rhs.0).abs() <= bound && (lhs.1 - rhs.1).abs() <= bound,
+        "{lhs:?} {rhs:?}"
+    );
+    // shift: mode k gets exp(i k d)
+    let d = 0.3;
+    let moved: Vec<f64> = p.iter().map(|v| v + d).collect();
+    let fm = run1(&moved, &x, eps, n);
+    for (i, (m, f)) in fm.iter().zip(&fx).enumerate() {
+        let k =
+            f64::from(u32::try_from(i).unwrap_or(0)) - f64::from(u32::try_from(n / 2).unwrap_or(0));
+        let rot = Complex::new((k * d).cos(), (k * d).sin());
+        let w2 = rot * *f;
+        assert!((m.re - w2.re).hypot(m.im - w2.im) <= tol, "mode {k}");
+    }
+    // mode 0 is the sum of the strengths
+    let sum = x.iter().fold(Complex::ZERO, |s, v| s + *v);
+    let m0 = fx[n / 2];
+    assert!((m0.re - sum.re).hypot(m0.im - sum.im) <= tol);
+    // point order does not matter
+    let rp: Vec<f64> = p.iter().rev().copied().collect();
+    let rx: Vec<Complex<f64>> = x.iter().rev().copied().collect();
+    assert!(gap(&run1(&rp, &rx, eps, n), &fx) <= tol);
+}
+
+/// D4.14: `polar` properties.
+#[test]
+fn polar_properties() {
+    let var = ComplexVariance {
+        re: 0.01,
+        im: 0.02,
+        covariance: 0.005,
+    };
+    for (re, im) in [
+        (1.0, 2.0),
+        (-3.0, 0.5),
+        (-1.0, -1.0),
+        (0.5, -4.0),
+        (-2.0, 0.0),
+    ] {
+        let base = polar(Complex::new(re, im), var).unwrap();
+        assert!(base.amplitude >= 0.0);
+        assert!(base.phase > -core::f64::consts::PI && base.phase <= core::f64::consts::PI);
+        let scaled = polar(Complex::new(5.0 * re, 5.0 * im), var).unwrap();
+        assert!((scaled.amplitude - 5.0 * base.amplitude).abs() <= 1e-12 * scaled.amplitude);
+        assert!((scaled.phase - base.phase).abs() <= 1e-12);
     }
 }
