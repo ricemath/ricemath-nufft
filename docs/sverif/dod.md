@@ -69,7 +69,7 @@ Short names: O = fresh oracle point (generator at 40 digits, a point not in `tes
 | D4.1 | Linearity: nufft1(a x + b y) = a nufft1(x) + b nufft1(y) within the tolerance, for real and complex a, b. | spec formulas (linear transforms); PLAN.md Uncertainty | P |
 | D4.2 | Parseval-type identity for a type 1 and type 2 pair: type 2 is the adjoint of type 1 with the opposite sign (⟨A x, y⟩ = ⟨x, A* y⟩ within the tolerance). | spec/nufft1.yaml, nufft2.yaml formulas | P |
 | D4.3 | Shift: moving all points by d multiplies mode k by exp(sign i k d) (type 1). | spec formula | P |
-| D4.4 | Periodicity: points p and p + 2 pi give identical output (bits, for the line and grid functions that reduce modulo 2 pi). | range_note | C: bit compare |
+| D4.4 | Real type 1 and type 2 sums are periodic in each coordinate with period 2 pi. Rounded shifted inputs include the representation error derived below. Output bits agree only when coordinate reduction gives identical bits and all other call inputs agree. | spec/nufft1.yaml formula and range_note; src/line.rs::angle | P: tests/sverif.rs::periodicity_gives_same_result; C: tests/sverif.rs::periodicity_preserves_output_bits |
 | D4.5 | One point at 0 with strength s gives out[k] = s for every k (type 1). | spec formula | O |
 | D4.6 | Conservation: mode 0 of a type 1 output equals the sum of strengths within the tolerance. | spec formula (k = 0) | P |
 | D4.7 | Point-order invariance: a permutation of the points and strengths gives the same output within the tolerance. | spec formula | P |
@@ -119,3 +119,61 @@ Short names: O = fresh oracle point (generator at 40 digits, a point not in `tes
 | D7.8 | The `fast_transforms_match_direct_sums` tests compare with the direct sum of the crate; the direct sum itself is checked against the oracle (no circular check). | spec/nufft1.yaml validation | R |
 | D7.9 | Each test for an error case names the error variant and the argument name, not only `is_err()`. | task text D7 | R: sample |
 | D7.10 | `tools/gate.sh` ends with `GATE GREEN` and exits 0. | task text | C: run the gate with run-local temporary and cache folders |
+
+## D4.4: periodic inputs and rounded inputs
+
+This is a derivation from the defining sum in `spec/nufft1.yaml`.
+The mode index `k` is an integer. Thus `exp(i s k (x + m 2 pi)) = exp(i s k x)` for integer `m`.
+This real identity does not assert equality after the inputs are rounded.
+
+Let `tau = 2 pi` in real arithmetic. Let `tau_hat` be its stored value in the input type.
+Let `x` be the represented original input, and let `y = fl(x + m tau_hat)`.
+For the test, `m` is zero or a signed power of two. The product `m tau_hat` is exact and finite.
+Write `eta = y - (x + m tau_hat)` in real arithmetic. Then
+
+`delta = y - (x + m tau) = eta + m (tau_hat - tau)`.
+
+Hence `|delta| <= |eta| + |m| |tau_hat - tau|`.
+This compares represented inputs. Rounding a decimal input before both calls adds no extra term.
+For arbitrary `m`, also include the error in the product `fl(m tau_hat)`.
+
+The regression uses the conservative spacing bound
+`d_j = E (|x_j| + 2 |m_j tau_hat|)`, where `E = T::EPSILON`.
+For the normal finite values in the test, rounding a sum costs at most
+`E (|x_j| + |m_j tau_hat|)`. Rounding the period costs at most `E tau_hat`.
+These bounds follow from the binary spacing: a rounding error is at most half a spacing,
+and `E` is the spacing above one. The full-spacing bounds also cover conversion of the f64 period to f32.
+The test reads the period from `core::f64::consts::TAU`, and reads `E` through `src/float.rs`.
+It uses no decimal approximation to pi and no new oracle value. For `m = 0`, `d_j = 0`.
+
+For real `h`, integration of the derivative of `exp(i h)` gives
+`|exp(i h) - 1| <= |h|`. Apply this to each term of the defining sum:
+
+`|F_k(y) - F_k(x)| <= |k| sum_j |c_j| d_j`.
+
+Let `S = sum_j |c_j|`. If each computed transform has error at most `eps S`,
+the triangle inequality gives the per-component comparison bound
+
+`|computed_F_k(y) - computed_F_k(x)| <= 2 eps S + |k| sum_j |c_j| d_j`.
+
+The regression checks each call against `nudft1_direct` with `eps S` unchanged.
+It checks the two calls against the bound above. It uses both signs, f32 and f64,
+positive and negative shifts, a zero shift, a zero coordinate, half-period coordinates,
+and odd and even mode counts. One mode also checks the zero-frequency case.
+The signed shifts of one period retain the original rounded-input case.
+Larger shifts make the input-error term visible, especially for f32.
+The direct sum is evaluated in the input type; it is a numerical reference, not an exact oracle.
+
+For a type 2 sum, the same argument gives `sum_k |a_k| |k| d_j` at point `j`.
+For a grid sum, replace `|k| d_j` by `sum_d |k_d| d_jd`.
+These are consequences of the same defining exponential. The retained regression tests type 1 in one dimension.
+This statement makes no periodicity claim for type 3 with arbitrary real targets.
+
+Exact output bits require a separate condition. In the small-position branch of
+`src/line.rs::angle`, reduction is `x % core::f64::consts::TAU` after conversion to f64.
+The enabled bit regression uses distinct f64 inputs made from quarter and half periods,
+plus zero and one period. It first checks equality of the remainder bits, including the sign of zero.
+With equal reduced bits, equal strengths and equal call options, the remaining arithmetic is identical.
+It then checks output bits for both signs and odd, even and single-mode outputs.
+This is a sufficient condition for these calls. It is not a claim for all rounded shifts,
+for f32 shifts reduced with the f64 period, or for the large-position reduction branch.

@@ -442,6 +442,14 @@ fn rounded_periodicity<T: Float>(eps: f64) {
                 nufft1(&moved, &strengths, sign, tolerance, &mut b, &mut scratch).unwrap();
                 nudft1_direct(&points, &strengths, sign, &mut da).unwrap();
                 nudft1_direct(&moved, &strengths, sign, &mut db).unwrap();
+                let da: Vec<_> = da
+                    .iter()
+                    .map(|c| Complex::new(c.re.to_f64(), c.im.to_f64()))
+                    .collect();
+                let db: Vec<_> = db
+                    .iter()
+                    .map(|c| Complex::new(c.re.to_f64(), c.im.to_f64()))
+                    .collect();
                 // Keep the original per-transform tolerance; no representation term here.
                 assert!(gap(&a, &da) <= eps * scale, "base: {turns} {n} {sign:?}");
                 assert!(gap(&b, &db) <= eps * scale, "shift: {turns} {n} {sign:?}");
@@ -1077,6 +1085,8 @@ fn polar_properties() {
 /// D4.4: bit equality is justified when reduction gives identical coordinate bits.
 #[test]
 fn periodicity_preserves_output_bits() {
+    // Retain the original rounded-input regression under the derived comparison bound.
+    rounded_periodicity::<f64>(1e-12);
     let tau = core::f64::consts::TAU;
     let points = [tau / 4.0, -tau / 2.0, 0.0];
     let moved = [points[0] + tau, points[1] - tau, tau];
