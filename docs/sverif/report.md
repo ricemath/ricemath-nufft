@@ -1,12 +1,12 @@
 # SVERIF recheck 1 report
 
-Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: docs/sverif/dod.md.
+Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-26. Statements: docs/sverif/dod.md.
 
 ## Method
 
 - Recheck of F1 to F5 and every former `no` or `SKIPPED` statement. Earlier `yes` entries retain their original evidence unless updated below.
 - `python3 -I -c 'import mpmath; print(mpmath.__version__)'` prints `1.3.0`. The fallback interpreter is not needed. `python3 -I tools/sverif/fresh_points.py` succeeds with the local oracle module at 40 digits. No upstream source is read.
-- `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored. The four regressions for F1 to F3 are enabled and pass. The new ignored test records F6. Each new test completes in less than one second.
+- `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6. No new test is added.
 - `cargo test --offline --test sverif periodicity_preserves_output_bits -- --ignored`: 0 passed, 1 failed. The failure is retained without a source change.
 - The gate passed workspace Rust tests, C export tests and 24 Rust doc examples, then failed at its packaged-crate check. Go, Python and wasm checks were also run directly. A partial test does not close a statement that asks for more cases or exact bit comparisons.
 - Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. F5 leaves proof gaps in each surface. The overall grade is B, the lowest grade of the open findings.
@@ -144,4 +144,4 @@ Only `periodicity_preserves_output_bits` is ignored in tests/sverif.rs. It names
 The explicit ignored run fails in less than one second: 0 passed, 1 failed, 42 filtered out.
 F5 is an evidence gap and has no ignored regression. F7 fails in the gate and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
 
-SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
+SVERIF: B 2026-12-26 bc26d87b15b964633ef2646bb517892454a4f496
