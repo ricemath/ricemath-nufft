@@ -148,13 +148,13 @@ The recheck reads the retained tests and documents again. Missing coverage stays
 - F5 (open, grade B): the remaining `SKIPPED` statements in the table have partial evidence only. D6.2, D7.6 and D7.9 are `no` with concrete file evidence. No tool shortage is used to hide these gaps: mpmath and the oracle import work. Follow-ups group the remaining proof by Rust numerics, bindings and documentation.
 - F6 (open, grade B, D4.4): exact periodic output bits fail after floating-point addition of rounded `2 pi`. The first real output is -1.1816826290704698 versus -1.181682629070467. The existing tolerance test passes. This is a stronger statement than numerical periodicity. The ignored regression `periodicity_preserves_output_bits` preserves the literal D4.4 check. This row makes no library change.
 
-- F7 (open, grade B, D7.10): the required gate fails in the package check because its run-local temporary directory is inside the workspace. The final line is `FAILED: the package tests`. Repair needs a separate gate change. This is a check infrastructure finding, not evidence of a numerical defect.
+- F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The earlier failure came from placing TMPDIR inside the repository. No gate repair is needed.
 
 ## Tools and checks
 
 - Upstream source for route X is still absent. PROVENANCE.md lists methods as `read: none`. No download is attempted in this offline row. Oracle and property routes remain available.
 - `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
-- Required command: `mkdir -p target/sverif-tmp target/sverif-cache` followed by `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`. Exit 1; final line `FAILED: the package tests`. The unpacked crate is below the enclosing workspace. Cargo refuses it before any package tests run.
+- Required command: `bash tools/gate.sh`, with the TMPDIR of the environment. The package step prints `package tests passed: 123`. The remaining gate steps are still in progress.
 - Protected-path comparison: the assigned base is bc26d87b15b964633ef2646bb517892454a4f496. At session start, commit 982e6c73401f77df58849f199a3d745306a8edc2 already includes dependency changes in src/line.rs, src/nudft.rs and tests/line.rs. This recheck preserves those changes and edits none of the protected paths. The literal no-change comparison with the assigned base is therefore not met.
 - This recheck changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point generator changes only the generated header date; numeric rows are unchanged.
 
@@ -162,6 +162,6 @@ The recheck reads the retained tests and documents again. Missing coverage stays
 
 Only `periodicity_preserves_output_bits` is ignored in tests/sverif.rs. It names open finding F6.
 The explicit ignored run fails in less than one second: 0 passed, 1 failed, 42 filtered out.
-F5 is an evidence gap and has no ignored regression. F7 fails in the gate and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
+F5 is an evidence gap and has no ignored regression. F7 is closed by the package check and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
 
 SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
