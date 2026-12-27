@@ -1434,15 +1434,8 @@ fn um_plan(sign: Sign) {
     let (m, n) = (9, 16);
     let p = mp::<f64>(21, m);
     let c = mc::<f64>(22, m);
-    let modes = mc::<f64>(23, n);
     let sd = msd::<f64>(24, m, 0.02);
-    let sd2: Vec<_> = sd
-        .iter()
-        .map(|z| Complex::new(2.0 * z.re, 2.0 * z.im))
-        .collect();
     let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
-    let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
-    let zp = vec![0.0; m];
     let eps = 1e-10;
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     // plan execute1_u gives the same value and variance as the line call
@@ -1450,6 +1443,22 @@ fn um_plan(sign: Sign) {
     let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     let mut pl = Plan1::new(n, eps, sign, ModeOrder::Rising, &mut order, &mut psc).unwrap();
     pl.set_points(&p).unwrap();
+    let mut l1o = vec![Complex::ZERO; n];
+    let mut v1 = vec![ComplexVariance::ZERO; n];
+    nufft1_u(
+        &p,
+        &c,
+        InputStdDev {
+            strengths: &sd,
+            points: &psd,
+        },
+        sign,
+        eps,
+        &mut l1o,
+        &mut v1,
+        &mut sc,
+    )
+    .unwrap();
     let mut po = vec![Complex::ZERO; n];
     let mut pv = vec![ComplexVariance::ZERO; n];
     pl.execute1_u(
@@ -1553,16 +1562,6 @@ fn um_t2(sign: Sign) {
 fn um_grid() {
     let (m, n) = (9, 16);
     let p = mp::<f64>(21, m);
-    let c = mc::<f64>(22, m);
-    let modes = mc::<f64>(23, n);
-    let sd = msd::<f64>(24, m, 0.02);
-    let sd2: Vec<_> = sd
-        .iter()
-        .map(|z| Complex::new(2.0 * z.re, 2.0 * z.im))
-        .collect();
-    let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
-    let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
-    let zp = vec![0.0; m];
     let eps = 1e-10;
     // grid and type 3: zero and doubled
     let pg: Vec<[f64; 2]> = p.chunks_exact(2).map(|w| [w[0], w[1]]).collect();
