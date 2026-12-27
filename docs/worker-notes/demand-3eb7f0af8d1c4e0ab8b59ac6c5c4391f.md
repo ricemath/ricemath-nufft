@@ -6,3 +6,5 @@ The old check omits types and Complex::new; all algorithm references remain unre
 Added a failing audit requirement before writing the retained per-item audit.
 The new audit requirement fails as expected. Added 43 retained rows for exports and inherent functions.
 The audit checks declaration comments, export coverage, method coverage, and bibliography status in the source tree.
+Export coverage caught an omitted GridStdDev row. Added it and the field-doc reader; the retained audit now has 44 rows.
+Added checks for unread reference locators and method headings without reading any new outside source.

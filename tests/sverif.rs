@@ -2765,6 +2765,7 @@ fn public_doc_contract() {
 /// UNREAD means every ref has read none; no full derivation. It is not a read citation.
 #[cfg(test)]
 const PUBLIC_ITEM_AUDIT: &str = r"
+grid::GridStdDev | strength/mode unit for strengths; radians per point axis | one or per-input arrays; finite nonnegative deviations checked by consumers | independent components; exact strength propagation up to transform error; first derivative positions | no entry: parameter type; same-as grid uncertainty functions retain unread source gap | radians;independent;first derivative
 complex::Complex | caller unit for re/im; ZERO has same unit | any T, including non-finite; checks belong to consumers | new and fields preserve bits; arithmetic uses T | no entry: data type; Complex::new and Complex::* define pair/accessors | real part first
 complex::Complex::new | caller unit for re/im | any T; no validation or error | stores components unchanged; no arithmetic | definition | re + i im
 error::Error | not applicable; named errors and element counts | non-exhaustive InvalidInput/Length/Overflow; named fields | not applicable; no numerical result | no entry: error protocol, not a numerical method | Why a function
@@ -2973,6 +2974,30 @@ fn audit_item_bibliography(item: &str, status: &str) {
         .split_once(&header)
         .map(|(_, tail)| tail.split("\n[\"").next().unwrap());
     if let Some(entry) = entry {
+        for reference in entry.lines().filter(|line| line.contains("work = ")) {
+            assert!(
+                reference.contains("read = \"none\""),
+                "{item}: re-audit read status"
+            );
+            assert!(
+                reference.contains("locator = \"missing\""),
+                "{item}: re-audit locator"
+            );
+        }
+        if let Some(method) = entry.lines().find_map(|line| {
+            line.strip_prefix("method = \"")
+                .and_then(|tail| tail.strip_suffix('"'))
+        }) {
+            let (path, heading) = method.split_once('#').unwrap();
+            let text = std::fs::read_to_string(root.join(path)).unwrap();
+            assert!(
+                text.lines().any(|line| {
+                    line.strip_prefix("## ")
+                        .is_some_and(|title| title.to_lowercase().replace("::", "") == heading)
+                }),
+                "{item}: missing method heading"
+            );
+        }
         if status.starts_with("UNREAD") {
             assert!(
                 entry.contains("read = \"none\""),
