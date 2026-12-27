@@ -39,7 +39,8 @@ const table = [
   ['bad eps', () => api.nufft1([0], [1, 0], 3, { eps: 0 }), 'InvalidInput', 'eps', 'must be between the precision limit and 0.1'],
   ['bad eps f32', () => api.nufft1([0], [1, 0], 3, { eps: 1e-12, precision: 32 }), 'InvalidInput', 'eps', 'must be between the precision limit and 0.1'],
   ['short strengths', () => api.nudft1Direct([0], [], 3), 'Length', 'strengths', 'length 0, expected 1'],
-  ['overflow', () => api.nufft1([0], [1, 0], 2 ** 53), 'InvalidInput', 'size', 'must be an integer from 0 through 4294967295'],
+  ['native overflow', () => api.nudft1Direct([0, 0], [Number.MAX_VALUE, 0, Number.MAX_VALUE, 0], 3), 'Overflow', 'nudft1_direct', 'the value does not fit'],
+  ['wrapper size rejection (not the native Overflow)', () => api.nufft1([0], [1, 0], 2 ** 53), 'InvalidInput', 'size', 'must be an integer from 0 through 4294967295'],
 ];
 for (const [label, call, kind, name, reason] of table) {
   assert.throws(call, e => e instanceof NufftError && e.kind === kind && e.argument === name && e.reason === reason && e.message.includes(name), label);
