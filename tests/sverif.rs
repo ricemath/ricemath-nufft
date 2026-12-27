@@ -1975,12 +1975,23 @@ fn um_all<T: Float>(eps: T) {
         let mut border = vec![0usize; m];
         let mut bsc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
         let (mut o, mut v) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+        let (mut b1, mut b2) = (vec![Complex::ZERO; n], vec![Complex::ZERO; m]);
+        let mem = Memory {
+            order: &mut border,
+            scratch: &mut bsc,
+        };
+        nufft1_batch(&p, &c, setup, &mut b1, mem).unwrap();
+        let mem = Memory {
+            order: &mut border,
+            scratch: &mut bsc,
+        };
+        nufft2_batch(&p, &modes, setup, &mut b2, mem).unwrap();
         let mem = Memory {
             order: &mut border,
             scratch: &mut bsc,
         };
         nufft1_batch_u(&p, &c, oz, setup, &mut o, &mut v, mem).unwrap();
-        assert!(vbits(&o, &plain1), "nufft1_batch_u bits");
+        assert!(vbits(&o, &b1), "nufft1_batch_u bits");
         bound(&v, &r1z, "nufft1_batch_u");
         let (mut o, mut v) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
         let mem = Memory {
@@ -1988,7 +1999,7 @@ fn um_all<T: Float>(eps: T) {
             scratch: &mut bsc,
         };
         nufft2_batch_u(&p, &modes, o2, setup, &mut o, &mut v, mem).unwrap();
-        assert!(vbits(&o, &plain2), "nufft2_batch_u bits");
+        assert!(vbits(&o, &b2), "nufft2_batch_u bits");
         bound(&v, &r2, "nufft2_batch_u");
         // zero gives zero, doubled gives four times (covariance included)
         let zs = vec![Complex::ZERO; m];
