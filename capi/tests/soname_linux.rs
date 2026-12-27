@@ -13,11 +13,9 @@ fn built_library() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"));
     let lib = target.join("release").join(SHORT);
-    assert!(
-        lib.is_file(),
-        "{} is missing: build capi first",
-        lib.display()
-    );
+    if !lib.is_file() {
+        panic!("{} is missing: build capi first", lib.display());
+    }
     lib
 }
 
@@ -26,9 +24,9 @@ fn readelf_d(path: &Path) -> String {
         .arg("-d")
         .arg(path)
         .output()
-        .expect("readelf");
+        .unwrap_or_else(|e| panic!("readelf: {e}"));
     assert!(out.status.success(), "readelf failed on {}", path.display());
-    String::from_utf8(out.stdout).expect("readelf output is UTF-8")
+    String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
 fn bracketed(line: &str) -> Option<&str> {
@@ -53,9 +51,9 @@ fn a_program_needs_only_the_short_name() {
     let lib = built_library();
     let dir = env::temp_dir().join(format!("nufft-soname-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("temporary directory");
+    fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("temporary directory: {e}"));
     let src = dir.join("main.c");
-    fs::write(&src, "int main(void) { return 0; }\n").expect("write source");
+    fs::write(&src, "int main(void) { return 0; }\n").unwrap_or_else(|e| panic!("write source: {e}"));
     let exe = dir.join("prog");
     let status = Command::new("cc")
         .arg("-std=c99")
@@ -66,7 +64,7 @@ fn a_program_needs_only_the_short_name() {
         .arg("-o")
         .arg(&exe)
         .status()
-        .expect("cc");
+        .unwrap_or_else(|e| panic!("cc: {e}"));
     assert!(status.success(), "linking with the full path failed");
     let text = readelf_d(&exe);
     let needed: Vec<&str> = text
