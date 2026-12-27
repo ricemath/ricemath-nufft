@@ -41,7 +41,7 @@ object Nufft {
 
 def parse():
     text = JAVA.read_text(encoding="utf-8")
-    pat = re.compile(r"/\*\*((?:(?!\*/).)*)\*/\s*public static (\S+) (\w+)\((.*?)\) \{", re.S)
+    pat = re.compile(r"/\*\*((?:(?!\*/).)*)\*/\s*public static (\S+) (\w+)\((.*?)\) \{", re.DOTALL)
     out = []
     for m in pat.finditer(text):
         doc, ret, name, params = m.groups()
