@@ -1473,7 +1473,10 @@ fn empty_points_and_large_finite_positions() {
         nufft_grid_scratch_len([usize::MAX; 2], 1e-6_f64),
         Err(Error::Overflow { .. })
     ));
-    assert!(nufft_grid_scratch_len([1], 1e-6_f64).is_err());
+    assert!(matches!(
+        nufft_grid_scratch_len([1], 1e-6_f64),
+        Err(Error::InvalidInput { name: "shape", .. })
+    ));
 }
 
 #[test]

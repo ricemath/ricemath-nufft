@@ -487,9 +487,21 @@ fn invalid_shapes_and_short_buffers() {
         ),
         "modes",
     );
-    assert!(nufft_scratch_len(usize::MAX, 1e-6).is_err());
-    assert!(nufft_scratch_len(0, 1e-6).is_err());
-    assert!(nufft_scratch_len(1, 1e-6_f32).is_err());
+    assert!(matches!(
+        nufft_scratch_len(usize::MAX, 1e-6),
+        Err(ricemath_nufft::Error::Overflow {
+            function: "nufft_scratch_len"
+        })
+    ));
+    assert!(matches!(
+        nufft_scratch_len(0, 1e-6),
+        Err(ricemath_nufft::Error::InvalidInput { name: "modes", .. })
+    ));
+    // f32 extreme: 1e-6 is below the f32 precision limit.
+    assert!(matches!(
+        nufft_scratch_len(1, 1e-6_f32),
+        Err(ricemath_nufft::Error::InvalidInput { name: "eps", .. })
+    ));
     let needed = nufft_scratch_len(1, 1e-6).unwrap();
     for len in [0, 1, needed - 1] {
         named(
