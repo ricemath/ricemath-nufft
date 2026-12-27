@@ -11,7 +11,7 @@ cargo build --release --manifest-path capi/Cargo.toml
 gcc -std=c99 -I capi/include prog.c target/release/libricemath_nufft_capi.a -ldl -lpthread -lm
 ```
 
-The build gives `libricemath_nufft_capi.a` (static) and `libricemath_nufft_capi.so` (shared) in `target/release/`. The header is `capi/include/ricemath_nufft.h`. `tools/gen_capi.py` writes it from `capi/src/exports.rs`. The gate fails when the committed header differs.
+The build gives `libricemath_nufft_capi.a` (static) and `libricemath_nufft_capi.so` (shared) in `target/release/`. The header is `capi/include/ricemath_nufft.h`. `tools/gen_capi.py` writes it from `capi/src/exports.rs`.
 
 ## Download a prebuilt archive
 
