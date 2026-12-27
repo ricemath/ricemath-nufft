@@ -44,8 +44,8 @@ fn unit<T: Float>(k: T, x: T, exponent: Sign) -> Complex<T> {
 ///
 /// # Errors
 /// [`Error::Length`] when `strengths` does not have the length of `points`, or when `out` is empty
-/// or has more than `2^32 - 1` items; [`Error::InvalidInput`] when an input is not finite.
-/// `out` is then unchanged.
+/// or has more than `2^32 - 1` items; [`Error::InvalidInput`] when an input is not finite;
+/// [`Error::Overflow`] when an output is not finite. After `Overflow`, `out` is not defined.
 ///
 /// # Examples
 /// ```
@@ -103,7 +103,7 @@ pub fn nudft1_direct<T: Float>(
         let terms = points.iter().zip(strengths);
         *to = terms.fold(Complex::ZERO, |sum, (&x, &c)| sum + c * unit(k, x, sign));
     }
-    Ok(())
+    crate::line::finite_out(out, "nudft1_direct")
 }
 
 /// The standard uncertainties of the inputs of [`nudft1_direct_u`]. Each list has one item for
