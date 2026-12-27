@@ -246,7 +246,7 @@ def audit_fixtures() -> None:
     (ROOT / "target").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="oracle-audit-", dir=ROOT / "target") as temp:
         output = Path(temp) / "values.tsv"
-        setattr(oracle, "OUT", output)
+        vars(oracle)["OUT"] = output
         oracle.ROWS.clear()
         oracle.main()
         original = FIXTURES.read_text(encoding="utf-8").splitlines()
