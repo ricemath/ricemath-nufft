@@ -452,7 +452,12 @@ fn rounded_periodicity<T: Float>(eps: f64) {
                     .collect();
                 // Keep the original per-transform tolerance; no representation term here.
                 assert!(gap(&a, &da) <= eps * scale, "base: {turns} {n} {sign:?}");
-                assert!(gap(&b, &db) <= eps * scale, "shift: {turns} {n} {sign:?}");
+                assert!(
+                    gap(&b, &db) <= eps * scale,
+                    "shift: {turns} {n} {sign:?}, error={} limit={}",
+                    gap(&b, &db),
+                    eps * scale
+                );
                 for (i, (x, y)) in a.iter().zip(&b).enumerate() {
                     let k = (f64::from(u32::try_from(i).unwrap())
                         - f64::from(u32::try_from(n / 2).unwrap()))
