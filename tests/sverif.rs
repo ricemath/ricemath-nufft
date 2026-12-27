@@ -59,7 +59,7 @@ fn pts<T: Float, const D: usize>(flat: &[f64]) -> Vec<[T; D]> {
 
 #[cfg(test)]
 fn check<T: Float>(got: &[Complex<T>], r: &Fresh, eps: T) {
-    let limit = 10.0 * eps.to_f64() * r.scale;
+    let limit = eps.to_f64() * r.scale;
     assert_eq!(got.len() * 2, r.value.len(), "{}", r.name);
     for (i, g) in got.iter().enumerate() {
         for (a, b) in [
@@ -434,19 +434,19 @@ fn polar_edges() {
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(polar(Complex::new(0.0, 0.0), z).is_err());
+    assert!(matches!(polar(Complex::new(0.0, 0.0), z), Err(Error::InvalidInput { name: "value", .. })));
     let neg = ComplexVariance {
         re: -1.0_f64,
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(polar(Complex::new(1.0, 1.0), neg).is_err());
+    assert!(matches!(polar(Complex::new(1.0, 1.0), neg), Err(Error::InvalidInput { name: "variance", .. })));
     let nan = ComplexVariance {
         re: f64::NAN,
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(polar(Complex::new(1.0, 1.0), nan).is_err());
+    assert!(matches!(polar(Complex::new(1.0, 1.0), nan), Err(Error::InvalidInput { name: "variance", .. })));
     let p = polar(Complex::new(-3.0, 4.0), z).unwrap();
     assert!((p.amplitude - 5.0).abs() < 1e-15 && p.amplitude_std_dev == 0.0);
 }
@@ -466,7 +466,7 @@ fn finite_extreme_strengths_never_give_ok_with_nan() {
         &mut sc,
     );
     assert!(
-        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        matches!(r, Err(Error::Overflow { function: "nufft1" })),
         "{r:?} {out:?}"
     );
 }
@@ -486,7 +486,7 @@ fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
         &mut sc,
     );
     assert!(
-        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        matches!(r, Err(Error::Overflow { function: "nufft1" })),
         "{r:?} {out:?}"
     );
 }
@@ -514,7 +514,7 @@ fn direct_sum_never_gives_ok_with_nan() {
     let mut out = [Complex::ZERO; 4];
     let r = nudft1_direct(&[f64::MAX], &[Complex::new(1.0, 0.0)], Sign::Plus, &mut out);
     assert!(
-        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        matches!(r, Err(Error::Overflow { function: "nudft1_direct" })),
         "{r:?} {out:?}"
     );
 }
@@ -1138,7 +1138,43 @@ fn fixture_oracle_contract() {
     assert!(text.contains("numeric rows match: 128"), "{text}");
     assert!(text.contains("batch-named rows: 0"), "{text}");
     assert!(text.contains("metadata:"), "{text}");
-    let plan = include_str!("plan.rs");
-    assert!(plan.contains("fixture.function == \"type1_1d\""));
-    assert!(plan.contains("fixture.function == \"type2_1d\""));
+    assert!(text.contains("batch_oracle_reuse"));
+}
+
+/// Batch vectors reuse each plain line oracle row, for both signs and precisions.
+#[cfg(test)]
+fn batch_oracle_rows<T: Float>(eps: T) {
+    for name in ["type1_1d", "type2_1d"] {
+        let rows = common::rows(name);
+        assert!(!rows.is_empty());
+        for row in rows {
+            let sign = if row.args[0] == "1" { Sign::Plus } else { Sign::Minus };
+            let n: usize = row.args[1].parse().unwrap();
+            let points: Vec<T> = common::list::<f64>(row.args[2]).into_iter().map(T::from_f64).collect();
+            let data = cplx::<T>(&common::list::<f64>(row.args[3]));
+            let expected = cplx::<f64>(&common::list::<f64>(row.value));
+            let mut out = vec![Complex::ZERO; 2 * expected.len()];
+            let mut order = vec![0; points.len()];
+            let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+            let setup = BatchSetup { count: 2, sign, eps, mode_order: ModeOrder::Rising };
+            let memory = Memory { order: &mut order, scratch: &mut scratch };
+            let input = [data.as_slice(), data.as_slice()].concat();
+            if name == "type1_1d" {
+                nufft1_batch(&points, &input, setup, &mut out, memory).unwrap();
+            } else {
+                nufft2_batch(&points, &input, setup, &mut out, memory).unwrap();
+            }
+            let limit = eps.to_f64() * row.scale.parse::<f64>().unwrap();
+            for (got, want) in out.iter().zip(expected.iter().cycle()) {
+                assert!((got.re.to_f64() - want.re).abs() <= limit, "{name}");
+                assert!((got.im.to_f64() - want.im).abs() <= limit, "{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn batch_oracle_reuse() {
+    batch_oracle_rows(1e-12_f64);
+    batch_oracle_rows(1e-5_f32);
 }
