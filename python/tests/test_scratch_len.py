@@ -6,6 +6,8 @@ import unittest
 
 import pyrmathnufft as nufft
 
+__all__ = ["ScratchLen"]  # the unittest loader finds the class by this name
+
 
 class ScratchLen(unittest.TestCase):
     def test_nufft_scratch_len(self) -> None:
