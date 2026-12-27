@@ -501,7 +501,11 @@ fn native_overflow_and_short_output_have_kind_name_and_reason() {
     assert_eq!(status, e.kind);
     assert_eq!(
         (e.kind, text(&e.name), text(&e.reason)),
-        (3, "nudft1_direct".to_string(), "the value does not fit".to_string())
+        (
+            3,
+            "nudft1_direct".to_string(),
+            "the value does not fit".to_string()
+        )
     );
     let mut e = blank();
     let mut var = [ComplexVariance::ZERO; 2];
