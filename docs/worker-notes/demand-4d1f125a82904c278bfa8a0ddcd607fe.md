@@ -15,3 +15,4 @@ The shared assertion helper passes clippy. The gate completed line, plan, SVERIF
 The package gate exposed repository-only inputs in the new tests: binding pages and Python tools are absent from the crate archive. Reworking these checks to validate package contracts explicitly while retaining full source-tree audits in the workspace run.
 The archive tests now perform explicit Rust-doc and fixture replay contracts without source-only tools. The workspace still audits all binding pages and regenerates fixtures. Rechecking the full gate from its start.
 The restarted gate is running after lint and source-contract checks passed. Waiting for package and remaining language checks.
+The restarted gate is running after lint and source-contract checks passed. Waiting for package and remaining language checks.
