@@ -7,3 +7,4 @@ The initial three contract tests failed for the expected missing examples, API t
 SVERIF now passes 45 tests except the sentence-sample contract, whose report text was not yet written. Added the sample and honest audit limits; tightened fresh transform bounds to eps and polar bounds to machine-roundoff scale.
 Started the complete offline project gate with a writable cache. The report distinguishes closed local contracts from the missing literal batch rows and global F6/tolerance limits.
 All 46 enabled SVERIF tests and all 32 doc examples pass. Temporary regeneration matches all 128 numeric rows and the generator metadata. The gate found one 84-line test over the 80-line lint limit; split out the sentence helper and restarted.
+The gate passed Rust clippy, then rejected new Python lint findings in the audit helper. Fixed import ordering, line length and exception-message construction without changing lint baselines; restarted the gate.

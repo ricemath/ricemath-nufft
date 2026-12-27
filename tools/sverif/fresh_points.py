@@ -11,13 +11,13 @@ Columns: function, sign, shape, points, data, targets, oracle value, scale, upst
 import argparse
 import datetime as dt
 import hashlib
-import tempfile
 import importlib.util
 import itertools
 import math
 import random
 import struct
 import sys
+import tempfile
 from pathlib import Path
 from types import ModuleType
 
@@ -251,7 +251,8 @@ def audit_fixtures() -> None:
         original = FIXTURES.read_text(encoding="utf-8").splitlines()
         regenerated = oracle.OUT.read_text(encoding="utf-8").splitlines()
         if original[1:] != regenerated[1:]:
-            raise ValueError("fixture header or numeric rows differ")
+            message = "fixture header or numeric rows differ"
+            raise ValueError(message)
         print(f"numeric rows match: {len(regenerated) - 2}")
         if original[0] == regenerated[0]:
             print("metadata: generator header matches")
@@ -263,9 +264,11 @@ def audit_fixtures() -> None:
             digest, count, name = entry.split()
             data = (ROOT / name).read_bytes()
             if hashlib.sha256(data).hexdigest() != digest:
-                raise ValueError(f"manifest digest differs: {name}")
+                message = f"manifest digest differs: {name}"
+                raise ValueError(message)
             if int(count) and int(count) != len(original) - 2:
-                raise ValueError(f"manifest row count differs: {name}")
+                message = f"manifest row count differs: {name}"
+                raise ValueError(message)
         print("manifest: committed file and generator digests match")
         names = {row.split("\t")[0] for row in regenerated[2:]}
         print(f"batch-named rows: {sum('batch' in name for name in names)}")
@@ -276,7 +279,10 @@ def main() -> None:
     """Make the rows and write the file."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream-src", default=None, help="upstream source tree (route X)")
-    parser.add_argument("--audit-fixtures", action="store_true", help="regenerate fixtures in temporary storage and compare")
+    parser.add_argument(
+        "--audit-fixtures", action="store_true",
+        help="regenerate fixtures in temporary storage and compare",
+    )
     args = parser.parse_args()
     if args.audit_fixtures:
         audit_fixtures()
