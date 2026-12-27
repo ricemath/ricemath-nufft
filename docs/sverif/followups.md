@@ -31,13 +31,14 @@ TITLE: Nufft SVERIF round 2: close documentation and fixture audit gaps
 SIZE: m
 DEPENDS_ON: none
 TEXT: Close the documentation and test-audit part of F5: D6.1 to D6.5, D6.8, D6.9, D7.4, D7.5, D7.6 and D7.9. There is no ignored F5 test to turn on. The two batch uncertainty functions have no direct doc example. The extreme-input checks currently accept any error. Regenerate fixtures into temporary storage without changing tests/fixtures or tools/oracle. Record missing batch-named fixture coverage honestly. Do not weaken tolerances to make a test pass. Tests must run in less than 1 minute.
-Files it may change: src/plan.rs, src/line.rs, src/grid.rs, src/targets.rs, src/nudft.rs, src/uncertainty.rs, tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md, docs/c-api.md, docs/go.md, go/README.md, wasm/js/README.md.
+Files it may change: src/plan.rs, src/line.rs, src/grid.rs, src/targets.rs, src/nudft.rs, src/uncertainty.rs, tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md, docs/c-api.md, docs/go.md, go/README.md, wasm/js/README.md, tests/line.rs, tests/nufft_bench.rs, python/tests/test_wheel_contract.py.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given public doc comments, when each function is audited and doc tests run, then examples, angle units, mode/sign rules, f32 rules and output-on-error behavior are explicit where applicable (tests/sverif.rs::public_doc_contract, cargo test --doc).
 2. Given the binding pages and a reproducible 20-sentence sample, when read, then supported calls and error mappings are stated and sampled sentences meet the stated length rule (tests/sverif.rs::binding_doc_contract).
 3. Given temporary oracle regeneration, when compared with the committed fixtures, then numeric rows match and any metadata difference is explained; batch reuse is explicitly traced to oracle rows (tests/sverif.rs::fixture_oracle_contract).
 4. Given spec validation tolerances and error tests, when audited, then every numeric bound is justified and every error case checks the intended variant and argument where applicable (tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan and finite_extreme_strengths_never_give_ok_with_nan_f32).
+5. Given the required timing and wheel checks, when the gate runs, then each check executes a positive number of tests without a silent skip and finishes under one minute (tests/line.rs, tests/nufft_bench.rs, python/tests/test_wheel_contract.py).
 
 KEY_TAIL: SVERIF-FIX-R2-4-PERIODICITY-CLAIM
 TITLE: Nufft SVERIF round 2: reconcile periodicity with input rounding
