@@ -429,3 +429,8 @@ Focused validation:
 - `public_doc_contract` alone: one passed in 0.04 seconds.
 - `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo test --offline --locked --doc`: 32 passed, zero failed and zero ignored.
 - `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo doc --offline --locked --workspace --no-deps`: exit 0.
+- `cargo clippy --offline --locked --test sverif -- -D warnings`: exit 0.
+- `cargo fmt --all --check`: exit 0.
+- `python3 -I tools/lint/check_lints.py`: lint standard v1: ok, 5 baseline exceptions.
+- `python3 -I tools/bibliography.py --check`: bibliography: ok.
+- `git diff --check` against the assigned base: exit 0.
