@@ -92,7 +92,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D5.10 | yes | go/errors.go defines InvalidInputError, LengthError and OverflowError with Name/Reason or Function. go/nufft_test.go::TestErrors exercises the error types. Extra WriteError remains in Go. |
 | D5.11 | SKIPPED | `CGO_ENABLED=1 go test -count=1 ./...` passes pure Go and cgo fixtures. Complete Rust-bit comparison and a fresh oracle point in Go remain unproved. F5 remains open. |
 | D5.12 | SKIPPED | Function coverage reports Go 64/64, but does not establish a name-by-name pure/cgo precision and error comparison. Existing cgo tests cover fixtures; F5. |
-| D5.13 | yes | `CGO_ENABLED=1 go test -count=1 ./...` in go/: pure Go passes in 9.538s; cgo passes in 7.799s. The cgo suite compares line, grid, type 3, polar and batch fixtures. |
+| D5.13 | yes | The gate Go race tests pass: pure Go in 114.583s and cgo in 45.610s. The cgo suite compares line, grid, type 3, polar and batch fixtures. |
 | D5.14 | yes | `grep -n "^def \|^class " python/pyrmathnufft/_api.py`: all names present |
 | D5.15 | yes | python/pyrmathnufft/_api.py::_KINDS maps codes 1 to 5; _call reads name, reason and lengths. NufftOverflowError inherits OverflowError. |
 | D5.16 | yes | Python unittest discovery: 23 tests run in 3.716s, OK (skipped=1). FixtureReplay.test_transforms_replay_the_fixtures passes for f32 and f64; the skip is the wheel build, not fixture replay. |
