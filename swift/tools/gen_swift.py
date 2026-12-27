@@ -93,7 +93,8 @@ def emit(name, names):
         if n in has:
             pre.append(f'let n{cap(n)} = try pairs({camel(n)}, "{n}")')
     if "shape" in has:
-        pre.append(f"let nCells = try cells(shape, {d})")
+        used = "strengths" in has and not scratch_fn
+        pre.append(f"let nCells = try cells(shape, {d})" if used else f"_ = try cells(shape, {d})")
     for n in ("points", "strengths", "modes", "std_strengths", "std_points", "targets", "shape"):
         if n in has:
             pre.append(f"let p{cap(n)} = a.copy({camel(n)})")
