@@ -49,3 +49,15 @@ Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given rounded periodic input pairs, when tested against a bound that includes representation error, then the retained regression is enabled and passes without weakening the transform tolerance (tests/sverif.rs::periodicity_preserves_output_bits).
 2. Given D4.4 and the regression, when read, then the statement distinguishes real periodicity, rounded input error and any justified exact-bit case (docs/sverif/dod.md, tests/sverif.rs::periodicity_gives_same_result).
+
+KEY_TAIL: SVERIF-FIX-R2-5-MATLAB-TEST-RUNNER
+TITLE: Nufft SVERIF round 2: run every MATLAB test after package installation
+SIZE: m
+DEPENDS_ON: none
+TEXT: Close the MATLAB part of F5 and D7.6. There is no ignored Rust test to turn on. The gate reports test_replay and test_shapes missing after test_pkg, with 0 of 0 passed. run_tests accepts these empty results. Preserve the test path across the package test, and reject missing tests or empty discovery.
+Files it may change: matlab/tests/run_tests.m, matlab/tests/test_pkg.m, matlab/tests/test_runner.m, docs/sverif/report.md.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given test_pkg runs before the replay and shape tests, when the complete MATLAB runner executes, then test_replay and test_shapes each report a positive test count and no failures (matlab/tests/run_tests.m, matlab/tests/test_runner.m).
+2. Given a missing test or empty discovery, when the runner totals the results, then it reports a positive failure count instead of accepting zero tests (matlab/tests/test_runner.m).
