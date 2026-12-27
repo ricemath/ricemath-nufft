@@ -376,7 +376,7 @@ F5 remains open at B. Rust, C, wasm, pure Go, cgo and Python remain B for the li
 The MATLAB runner finding is closed: the assessed runner contract is A. This is not a full MATLAB numerical audit.
 There is no newly observed implementation failure. No ignored regression is added for missing coverage.
 
-SVERIF: B 2026-12-27 8533b71facb6e4a52f5f12153766a30c8459f90e
+Historical recheck 2 grade: B, 2026-12-27, base 8533b71facb6e4a52f5f12153766a30c8459f90e.
 
 ## Round 3 fix: public item contract audit
 
@@ -448,3 +448,91 @@ The binding tests now include native Overflow and short-output probes. The probe
 - cgo (`go/cgo/nufftcgo_test.go::TestErrorTableKindNameReason`): the same sum gives `OverflowError` with the native text. A short variance buffer gives the same text in Go and cgo.
 - Python (`python/tests/test_errors_threads.py::Errors.test_native_overflow_probe`): the same sum gives `NufftOverflowError`, kind `overflow`, name `nudft1_direct`.
 - Pure Go: the native Overflow probe is not available. `Nudft1Direct` has no check for a non-finite output and returns nil for this sum, while native Rust returns Overflow. This is a code difference that a tests-only task cannot fix; it needs a follow-up task.
+
+## Recheck 3 execution
+
+Base: 358964f709b5d9b053af750f824260d187d6fd6d. Date: 2026-12-27.
+The current statement table supersedes the historical results above.
+No permitted local upstream source is available for route X.
+No outside source or new formula is used. Oracle and property routes run offline.
+The available mpmath is 1.3.0; the fallback interpreter is not needed.
+
+### Retained passing evidence
+
+- `python3 -I tools/sverif/fresh_points.py`: exit 0; the generated file is unchanged from the base.
+- `python3 -I tools/sverif/fresh_points.py --audit-fixtures`: 128 numeric rows match; metadata and manifest digests match; zero batch-named rows.
+- `python3 -I tools/check_fixtures.py`: fixtures: OK.
+- `cargo test --offline --test sverif`: initially 53 passed, zero failed, zero ignored in 3.05 seconds.
+- `cargo test --offline --locked -p ricemath-nufft-capi --test exports`: eight passed, zero failed, zero ignored in 0.29 seconds. The native Overflow and short-variance tests now pass.
+- The release C library builds offline. The compiled C example matches capi/tests/example.out byte for byte.
+- Build wasm32 release and the native reference, then `node wasm/tests/fixtures.mjs`: 648 native Rust bit comparisons PASS; 228 cases PASS.
+- `node wasm/tests/errors.mjs`: Argument errors and buffer release: PASS. The table now includes a native Overflow with exact decoded kind, name and reason.
+- In go/, with offline modules and repository-local temporary/cache folders, `CGO_ENABLED=1 go test -count=1 -run 'TestFreshOracle|TestPublicPrecisionMatrix|TestErrorTableKindNameReason|TestInvalidInputsGiveTheErrorsOfPackageNufft|TestCgoAgrees' -v ./...`: exit 0. Pure Go takes 0.055 seconds; cgo takes 8.133 seconds. These tests permit numeric differences; success does not imply bit equality.
+- `PYTHONPATH=python RICEMATH_NUFFT_LIB=target/release/libricemath_nufft_capi.so python3 -m unittest discover -s python/tests -v`: 25 tests in 6.745 seconds, OK, no skip. The library variable uses the resolved repository path during execution.
+- `cargo test --offline --locked --test line --test grid --test plan --test targets`: 52 active tests pass. The two line timing tests retain reasoned ignores and run separately below.
+- `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo test --offline --locked --doc`: 32 passed, zero failed and zero ignored.
+- `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo doc --offline --locked --workspace --no-deps`: exit 0.
+- `timeout 60s cargo test --offline --locked --release --test line measure_million_points -- --ignored --nocapture`: two passed in 6.73 seconds.
+- `timeout 60s cargo test --offline --locked --release --test nufft_bench nufft1_time -- --ignored --nocapture`: one passed in 0.52 seconds.
+- `cargo fmt --all --check`, lint standard v1, bibliography, page coverage and language-function coverage: exit 0.
+
+### Open findings and reproducible counterexample
+
+F1 to F4 stay closed with the enabled regressions and existing scope evidence.
+F6 stays closed with both passing periodicity tests.
+F7 retains its earlier package-check evidence; the complete package check is not repeated here.
+The round 3 uncertainty matrix, fresh direct uncertainty and remaining numeric-edge tests pass.
+The 44-row public-item audit passes; its explicit unread-citation limits remain recorded.
+D5.7 is now closed by the native error-byte path and its three native variant probes.
+
+F5 stays B. Passing replays at 10*eps or 12*eps do not prove the route bound.
+There are still no literal batch-named fixture rows.
+Two grid Overflow assertions still omit the function field.
+The round 4 tests-only rows state these limits and preserve the oracle and fixture rules.
+D7.6 and D7.10 retain the full-gate execution limit; a current green gate is not claimed.
+
+F8 is C. Use two points at zero, two complex strengths with real part f64::MAX,
+zero imaginary parts, SignPlus and three direct output modes.
+Pure Go returns nil with an infinite real component. Native Rust through cgo returns
+`nudft1_direct: the value does not fit` for the same represented inputs.
+The direct public-call probe prints:
+
+```text
+pure Go: err=<nil> finite=false
+cgo: err=nudft1_direct: the value does not fit
+```
+
+The retained reproduction is `tests/sverif.rs::pure_go_direct_overflow_is_named`.
+Before adding its ignore, the selected test failed in 0.34 seconds:
+left `<nil>`, right `nudft1_direct: the value does not fit`.
+Run `cargo test --offline --locked --test sverif pure_go_direct_overflow_is_named -- --ignored --exact`.
+It creates a Go probe under target/ and calls only the public pure-Go function.
+Its ignore names F8. It is not an implementation repair.
+The Go follow-up must turn it on after the repair.
+
+Exact f64 bit parity is also disproved by the existing Go/cgo fixture comparison output.
+For its first two line runs, type 1 has 6 of 30 rows with equal bits and type 2 has 1 of 24.
+The f32 rows in these runs have equal bits.
+The existing test asserts numeric agreement, then reports bit counts; it does not assert all bits equal.
+This observation belongs to F8 and D5.11, rather than a missing-tool skip.
+The Go follow-up must retain a direct bit assertion on identical represented inputs.
+
+### Grade and next work
+
+| assessed surface | grade | remaining limit |
+|---|---|---|
+| Rust | B | F5 numeric assertion and literal fixture proof |
+| C | B | F5 full replay at route tolerance |
+| wasm | B | F5 route tolerance and equivalent short-output probes |
+| pure Go | C | F8 overflow and f64 bit parity; F5 tolerance proof |
+| cgo | B | F5 replay at route tolerance and shared error matrix |
+| Python ctypes | B | F5 equivalent shared error matrix |
+
+Other language surfaces are outside this report's numerical audit.
+The previously repaired MATLAB runner is rechecked separately; it is not a full binding grade.
+Four round 4 follow-up rows replace the round 3 rows.
+The overall grade is the lowest open finding: C.
+Implementation paths, manifests, fixtures, common helpers, oracle modules and the plan stay unchanged.
+The full gate remains reserved for the factory by the session budget.
+
+SVERIF: C 2026-12-27 358964f709b5d9b053af750f824260d187d6fd6d
