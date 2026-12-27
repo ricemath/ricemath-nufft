@@ -85,12 +85,12 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D5.3 | yes | capi/tests/exports.rs::null_pointer_and_bad_std_dev_give_status_and_leave_outputs and f32_and_uncertainty_functions_match_rust exercise null inputs and optional error detail. |
 | D5.4 | yes | capi/tests/exports.rs::fixtures_replay_with_the_same_bits and f32_and_uncertainty_functions_match_rust pass for f64 line calls and an f32 uncertainty call. No claim of a complete all-export bit matrix. |
 | D5.5 | SKIPPED | The C example calls every f32 export, and export tests replay line fixtures. No complete fresh-oracle C replay was found. F5 remains open. |
-| D5.6 | SKIPPED | Function coverage reports wasm: 64/64. The gate stopped before compiling wasm/tests/types.ts; standalone type checking is not yet recorded. F5. |
-| D5.7 | SKIPPED | Existing wasm error tests run. A complete kind/name/reason and error-byte comparison for every variant is not established. F5 remains open. |
-| D5.8 | SKIPPED | The gate runs wasm fixture and native comparisons for both precisions. A fresh-oracle point through wasm is still absent. F5 remains open. |
+| D5.6 | yes | Function coverage reports wasm: 64/64. `tsc --strict --noEmit --target es2022 --module nodenext wasm/tests/types.ts` exits 0. |
+| D5.7 | SKIPPED | `node wasm/tests/errors.mjs`: Argument errors and buffer release: PASS. Complete kind/name/reason and error-byte comparisons for every variant remain unproved. F5 remains open. |
+| D5.8 | SKIPPED | `node wasm/tests/fixtures.mjs`: 456 native bit comparisons and 228 fixture cases PASS. A fresh-oracle point through wasm is still absent. F5 remains open. |
 | D5.9 | yes | `grep -n "^func [A-Z]" go/*.go`: all names present |
 | D5.10 | yes | go/errors.go defines InvalidInputError, LengthError and OverflowError with Name/Reason or Function. go/nufft_test.go::TestErrors exercises the error types. Extra WriteError remains in Go. |
-| D5.11 | SKIPPED | Go fixture tests run for both precisions. Complete Rust-bit comparison and a fresh oracle point in Go remain unproved. F5 remains open. |
+| D5.11 | SKIPPED | `CGO_ENABLED=1 go test -count=1 ./...` passes pure Go and cgo fixtures. Complete Rust-bit comparison and a fresh oracle point in Go remain unproved. F5 remains open. |
 | D5.12 | SKIPPED | Function coverage reports Go 64/64, but does not establish a name-by-name pure/cgo precision and error comparison. Existing cgo tests cover fixtures; F5. |
 | D5.13 | yes | `CGO_ENABLED=1 go test -count=1 ./...` in go/: pure Go passes in 9.538s; cgo passes in 7.799s. The cgo suite compares line, grid, type 3, polar and batch fixtures. |
 | D5.14 | yes | `grep -n "^def \|^class " python/pyrmathnufft/_api.py`: all names present |
@@ -136,7 +136,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 - `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
 - Required command: `mkdir -p target/sverif-tmp target/sverif-cache` followed by `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`. Exit 1; final line `FAILED: the package tests`. The unpacked crate is below the enclosing workspace. Cargo refuses it before any package tests run.
 - Protected-path comparison: the supplied base already differs from session-start commit 9cc0372273176ddf5148675c1a9815319be1d664 in src/line.rs, src/nudft.rs and tests/line.rs. These are the dependency fixes. This row changes none of the protected paths relative to session start. Literal equality to the supplied base cannot be claimed without undoing those fixes.
-- No library, gate, manifest, fixture, oracle or task-plan file is changed by this recheck.
+- This recheck changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point generator changes only the generated header date; numeric rows are unchanged.
 
 ## Ignored tests
 
