@@ -318,8 +318,8 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 python3 -I csharp/tools/gen_csharp.py --check
 dotnet restore csharp/tests/Tests.csproj --configfile csharp/nuget.config -p:ArtifactsPath="$PWD/target/csharp"
 dotnet build csharp/tests/Tests.csproj -c Release --no-restore -warnaserror -p:ArtifactsPath="$PWD/target/csharp"
-ArtifactsPath="$PWD/target/csharp" dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
-ArtifactsPath="$PWD/target/csharp" dotnet format csharp/src/RiceMath.Nufft.csproj --verify-no-changes --no-restore
+dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.Nufft.csproj --verify-no-changes --no-restore
 RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" dotnet target/csharp/bin/Tests/release/RiceMath.Nufft.Tests.dll
 
 step "C# package: dotnet pack, version check, replay from the local package"
