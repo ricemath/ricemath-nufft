@@ -3,9 +3,9 @@
 mod common;
 
 use ricemath_nufft::{
-    BatchSetup, Complex, ComplexVariance, Error, Float, InputStdDev, Memory, ModeOrder, Plan1,
+    BatchSetup, Complex, ComplexVariance, Error, Float, GridStdDev, InputStdDev, Memory, ModeOrder, Plan1,
     Sign, nudft1_direct, nudft1_direct_u, nudft2_direct, nufft_grid_scratch_len, nufft_scratch_len,
-    nufft1, nufft1_2d, nufft1_3d, nufft1_batch, nufft1_u, nufft2, nufft2_2d, nufft2_3d,
+    nufft1, nufft1_2d, nufft1_3d, nufft1_batch, nufft1_batch_u, nufft1_u, nufft2, nufft1_2d_u, nufft1_3d_u, nufft2_2d_u, nufft2_3d_u, nufft2_batch_u, nufft3_u, nufft2_2d, nufft2_3d,
     nufft2_batch, nufft2_u, nufft3, nufft3_scratch_len, polar,
 };
 
@@ -1052,4 +1052,121 @@ fn periodicity_preserves_output_bits() {
     )
     .unwrap();
     assert!(same_bits(&a, &b), "D4.4: {a:?} != {b:?}");
+}
+
+// ---- F5 round 2: the Rust numerical proof (D1.9, D2.8-D2.10, D2.14, D3.1, D3.2, D3.6, D3.8, D3.22, D4.11, D4.15) ----
+
+/// Strengths for the matrix tests: a fixed stream, converted to `T`.
+#[cfg(test)]
+fn mc<T: Float>(seed: u64, n: usize) -> Vec<Complex<T>> {
+    let v = stream(seed, 2 * n);
+    v.chunks_exact(2)
+        .map(|w| Complex::new(T::from_f64(2.0 * w[0] - 1.0), T::from_f64(2.0 * w[1] - 1.0)))
+        .collect()
+}
+
+/// Points in [-3, 3) as `T`.
+#[cfg(test)]
+fn mp<T: Float>(seed: u64, n: usize) -> Vec<T> {
+    stream(seed, n).iter().map(|v| T::from_f64(6.0 * v - 3.0)).collect()
+}
+
+/// Positive standard uncertainties.
+#[cfg(test)]
+fn msd<T: Float>(seed: u64, n: usize, k: f64) -> Vec<Complex<T>> {
+    let v = stream(seed, 2 * n);
+    v.chunks_exact(2)
+        .map(|w| Complex::new(T::from_f64(k * (0.1 + w[0])), T::from_f64(k * (0.1 + w[1]))))
+        .collect()
+}
+
+/// Every public function and every `Plan1` method, in one precision.
+#[cfg(test)]
+fn matrix<T: Float>(eps: T) {
+    let n = 12;
+    let m = 7;
+    let p = mp::<T>(3, m);
+    let c = mc::<T>(4, m);
+    let modes = mc::<T>(5, n);
+    let sd = msd::<T>(6, m, 0.01);
+    let psd = vec![T::from_f64(0.01); m];
+    let isd = InputStdDev { strengths: &sd, points: &psd };
+    let mut o = vec![Complex::ZERO; n];
+    let mut v = vec![ComplexVariance::ZERO; n];
+    let mut ot = vec![Complex::ZERO; m];
+    let mut vt = vec![ComplexVariance::ZERO; m];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let sg = Sign::Plus;
+    nufft1(&p, &c, sg, eps, &mut o, &mut sc).unwrap();
+    nufft1_u(&p, &c, isd, sg, eps, &mut o, &mut v, &mut sc).unwrap();
+    nufft2(&p, &modes, sg, eps, &mut ot, &mut sc).unwrap();
+    nufft2_u(&p, &modes, isd, sg, eps, &mut ot, &mut vt, &mut sc).unwrap();
+    nudft1_direct(&p, &c, sg, &mut o).unwrap();
+    nudft1_direct_u(&p, &c, isd, sg, &mut o, &mut v).unwrap();
+    nudft2_direct(&p, &modes, sg, &mut ot).unwrap();
+    let r = polar(Complex::new(T::ONE, T::ONE), ComplexVariance { re: T::ONE, im: T::ONE, covariance: T::ZERO }).unwrap();
+    assert!(r.amplitude.to_f64() > 1.0);
+    // grids
+    let sh2 = [4usize, 3];
+    let sh3 = [3usize, 2, 2];
+    let p2: Vec<[T; 2]> = p.chunks(2).filter(|w| w.len() == 2).map(|w| [w[0], w[1]]).collect();
+    let c2 = mc::<T>(7, p2.len());
+    let p3: Vec<[T; 3]> = p.chunks(3).filter(|w| w.len() == 3).map(|w| [w[0], w[1], w[2]]).collect();
+    let c3 = mc::<T>(8, p3.len());
+    let g2 = GridStdDev { strengths: &msd::<T>(9, p2.len(), 0.01), points: &vec![[T::from_f64(0.01); 2]; p2.len()] };
+    let g3 = GridStdDev { strengths: &msd::<T>(9, p3.len(), 0.01), points: &vec![[T::from_f64(0.01); 3]; p3.len()] };
+    let mut o2 = vec![Complex::ZERO; 12];
+    let mut v2 = vec![ComplexVariance::ZERO; 12];
+    let mut s2 = vec![Complex::ZERO; nufft_grid_scratch_len(sh2, eps).unwrap()];
+    nufft1_2d(&p2, &c2, sh2, sg, eps, &mut o2, &mut s2).unwrap();
+    nufft1_2d_u(&p2, &c2, sh2, g2, sg, eps, (&mut o2, &mut v2), &mut s2).unwrap();
+    let m2 = mc::<T>(10, 12);
+    let mut ot2 = vec![Complex::ZERO; p2.len()];
+    let mut vt2 = vec![ComplexVariance::ZERO; p2.len()];
+    let g2m = GridStdDev { strengths: &msd::<T>(11, 12, 0.01), points: &vec![[T::from_f64(0.01); 2]; p2.len()] };
+    nufft2_2d(&p2, &m2, sh2, sg, eps, &mut ot2, &mut s2).unwrap();
+    nufft2_2d_u(&p2, &m2, sh2, g2m, sg, eps, (&mut ot2, &mut vt2), &mut s2).unwrap();
+    let mut o3 = vec![Complex::ZERO; 12];
+    let mut v3 = vec![ComplexVariance::ZERO; 12];
+    let mut s3 = vec![Complex::ZERO; nufft_grid_scratch_len(sh3, eps).unwrap()];
+    nufft1_3d(&p3, &c3, sh3, sg, eps, &mut o3, &mut s3).unwrap();
+    nufft1_3d_u(&p3, &c3, sh3, g3, sg, eps, (&mut o3, &mut v3), &mut s3).unwrap();
+    let m3 = mc::<T>(12, 12);
+    let mut ot3 = vec![Complex::ZERO; p3.len()];
+    let mut vt3 = vec![ComplexVariance::ZERO; p3.len()];
+    let g3m = GridStdDev { strengths: &msd::<T>(13, 12, 0.01), points: &vec![[T::from_f64(0.01); 3]; p3.len()] };
+    nufft2_3d(&p3, &m3, sh3, sg, eps, &mut ot3, &mut s3).unwrap();
+    nufft2_3d_u(&p3, &m3, sh3, g3m, sg, eps, (&mut ot3, &mut vt3), &mut s3).unwrap();
+    // type 3
+    let t1: Vec<[T; 1]> = mp::<T>(14, 5).iter().map(|x| [*x]).collect();
+    let q1: Vec<[T; 1]> = p.iter().map(|x| [*x]).collect();
+    let mut s = vec![Complex::ZERO; nufft3_scratch_len(&q1, &t1, eps).unwrap()];
+    let mut o5 = vec![Complex::ZERO; 5];
+    let mut v5 = vec![ComplexVariance::ZERO; 5];
+    nufft3(&q1, &c, &t1, sg, eps, &mut o5, &mut s).unwrap();
+    let g1 = GridStdDev { strengths: &sd, points: &vec![[T::from_f64(0.01); 1]; m] };
+    nufft3_u(&q1, &c, &t1, g1, sg, eps, (&mut o5, &mut v5), &mut s).unwrap();
+    // plan and batch
+    let mut order = vec![0usize; m];
+    let mut psc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut plan = Plan1::new(n, eps, sg, ModeOrder::Rising, &mut order, &mut psc).unwrap();
+    plan.set_points(&p).unwrap();
+    plan.execute1(&c, &mut o).unwrap();
+    plan.execute1_u(&c, isd, &mut o, &mut v).unwrap();
+    plan.execute2(&modes, &mut ot).unwrap();
+    plan.execute2_u(&modes, isd, &mut ot, &mut vt).unwrap();
+    let setup = BatchSetup { count: 1, sign: sg, eps, mode_order: ModeOrder::Rising };
+    let mut order = vec![0usize; m];
+    let mut bsc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    nufft1_batch(&p, &c, setup, &mut o, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
+    nufft2_batch(&p, &modes, setup, &mut ot, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
+    nufft1_batch_u(&p, &c, isd, setup, &mut o, &mut v, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
+    nufft2_batch_u(&p, &modes, isd, setup, &mut ot, &mut vt, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
+}
+
+/// D1.9: the call matrix compiles and passes in f32 and f64.
+#[test]
+fn public_precision_matrix() {
+    matrix::<f64>(1e-9);
+    matrix::<f32>(1e-5);
 }
