@@ -942,15 +942,21 @@ func TestErrorTableKindNameReason(t *testing.T) {
 		label, name string
 		goErr, cErr error
 	}{
-		{"NaN point", "points",
+		{
+			"NaN point", "points",
 			nufft.Nufft1([]float64{math.NaN()}, one, nufft.SignPlus, 1e-6, out, scratch),
-			Nufft1([]float64{math.NaN()}, one, nufft.SignPlus, 1e-6, out, scratch)},
-		{"bad eps", "eps",
+			Nufft1([]float64{math.NaN()}, one, nufft.SignPlus, 1e-6, out, scratch),
+		},
+		{
+			"bad eps", "eps",
 			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 0, out, scratch),
-			Nufft1([]float64{0}, one, nufft.SignPlus, 0, out, scratch)},
-		{"short scratch", "scratch",
+			Nufft1([]float64{0}, one, nufft.SignPlus, 0, out, scratch),
+		},
+		{
+			"short scratch", "scratch",
 			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
-			Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1])},
+			Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
+		},
 	}
 	for _, c := range table {
 		if c.goErr == nil || c.cErr == nil {
