@@ -476,3 +476,47 @@ fn error_table_has_kind_name_and_reason() {
         );
     }
 }
+
+/// Native Overflow and short output: a sum that is not finite, and an output of the wrong length.
+#[test]
+#[cfg(test)]
+fn native_overflow_and_short_output_have_kind_name_and_reason() {
+    let points = [0.0_f64, 0.0];
+    let huge = [Complex::new(f64::MAX, 0.0), Complex::new(f64::MAX, 0.0)];
+    let mut out = [Complex::ZERO; 3];
+    let mut e = blank();
+    // SAFETY: all buffers are live with the stated lengths; the sum of two maxima is the probe.
+    let status = unsafe {
+        rm_nufft_nudft1_direct(
+            points.as_ptr(),
+            points.len(),
+            huge.as_ptr(),
+            huge.len(),
+            1,
+            out.as_mut_ptr(),
+            3,
+            &raw mut e,
+        )
+    };
+    assert_eq!(status, e.kind);
+    assert_eq!(
+        (e.kind, text(&e.name), text(&e.reason)),
+        (3, "nudft1_direct".to_string(), "the value does not fit".to_string())
+    );
+    let mut e = blank();
+    // SAFETY: all buffers are live; the output length 2 is the probe (3 modes are needed).
+    let status = unsafe {
+        rm_nufft_nudft1_direct(
+            points.as_ptr(),
+            1,
+            huge.as_ptr(),
+            1,
+            1,
+            out.as_mut_ptr(),
+            2,
+            &raw mut e,
+        )
+    };
+    assert_eq!(status, e.kind);
+    assert_eq!((e.kind, text(&e.name)), (2, "out".to_string()));
+}
