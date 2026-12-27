@@ -453,7 +453,6 @@ fn polar_edges() {
 
 /// Largest finite strengths: a correct result or an error, never `Ok` with a non-finite output.
 #[test]
-#[ignore = "SVERIF F1: nufft1 returns Ok with NaN in out for strengths of f64::MAX"]
 fn finite_extreme_strengths_never_give_ok_with_nan() {
     let big = Complex::new(f64::MAX, 0.0);
     let mut out = [Complex::ZERO; 4];
@@ -474,7 +473,6 @@ fn finite_extreme_strengths_never_give_ok_with_nan() {
 
 /// The same for f32.
 #[test]
-#[ignore = "SVERIF F1: nufft1 returns Ok with NaN in out for strengths of f32::MAX"]
 fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
     let big = Complex::new(f32::MAX, 0.0);
     let mut out = [Complex::ZERO; 4];
@@ -495,7 +493,6 @@ fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
 
 /// A point of 1e300: the fast result must match the direct sum (libm reduction).
 #[test]
-#[ignore = "SVERIF F2: nufft1 reduces a point of 1e300 modulo 2 pi with the rounded constant"]
 fn very_large_point_matches_direct_sum() {
     let s = [Complex::new(1.0_f64, 0.0)];
     let mut fast = [Complex::ZERO; 4];
@@ -513,7 +510,6 @@ fn very_large_point_matches_direct_sum() {
 
 /// The direct sum with a point of `f64::MAX`: k times the point overflows.
 #[test]
-#[ignore = "SVERIF F3: nudft1_direct returns Ok with NaN in out for a point of f64::MAX"]
 fn direct_sum_never_gives_ok_with_nan() {
     let mut out = [Complex::ZERO; 4];
     let r = nudft1_direct(&[f64::MAX], &[Complex::new(1.0, 0.0)], Sign::Plus, &mut out);
