@@ -153,7 +153,7 @@ There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath
 
 ## Technical notes
 
-The output below is checked by `excel/tests/docs.test.ts`.
+The example output is checked by `excel/tests/docs.test.ts`.
 
 ### Lint and tests
 
@@ -173,7 +173,7 @@ A lint exception needs a rule and a reason on the same line:
 
 The Node tests need no Excel. Set `RICEMATH_NUFFT_WASM` to the wasm file and run `node --experimental-strip-types --test excel/tests/*.test.ts`.
 
-The gate checks that it is up to date.
+The gate checks that `excel/generated/functions.json` is up to date.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

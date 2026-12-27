@@ -124,9 +124,9 @@ The C library has the version of the Rust crate. See [CHANGELOG.md](https://gith
 
 ## Technical notes
 
-The gate fails when  <<cut 29 chars by kit>>
+The gate fails when the committed header differs.
 
-The gate builds and runs this program and compares its output with the block below.
+The gate builds and runs the example program and compares its output with the Example section.
 
 ### Fixture results file
 
