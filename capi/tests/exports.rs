@@ -324,3 +324,105 @@ fn each_public_function_has_a_c_export() {
     }
     assert_eq!(found.len(), map.len());
 }
+
+/// Replays the fresh 1D oracle rows through one C precision and the Rust function.
+macro_rules! fresh_replay {
+    ($name:ident, $t:ty, $eps:expr, $t1:ident, $t2:ident) => {
+        #[cfg(test)]
+        fn $name() {
+            let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+            let eps: $t = $eps;
+            let mut count = 0;
+            for line in text.lines().skip(2) {
+                let c: Vec<&str> = line.split('\t').collect();
+                if c[0] != "type1_1d" && c[0] != "type2_1d" {
+                    continue;
+                }
+                let (sign, flag) = sign_of(c[1]);
+                let n: usize = c[2].parse().unwrap();
+                let points: Vec<$t> = common::list::<f64>(c[3])
+                    .iter()
+                    .map(|&v| <$t as ricemath_nufft::Float>::from_f64(v))
+                    .collect();
+                let data: Vec<Complex<$t>> = common::list::<f64>(c[4])
+                    .chunks_exact(2)
+                    .map(|p| {
+                        Complex::new(
+                            <$t as ricemath_nufft::Float>::from_f64(p[0]),
+                            <$t as ricemath_nufft::Float>::from_f64(p[1]),
+                        )
+                    })
+                    .collect();
+                let want_value = common::list::<f64>(c[6]);
+                let scale: f64 = c[7].parse().unwrap_or(1.0);
+                let one = c[0] == "type1_1d";
+                let len = if one { n } else { points.len() };
+                assert_eq!(want_value.len(), 2 * len);
+                let mut scratch =
+                    vec![Complex::ZERO; ricemath_nufft::nufft_scratch_len(n, eps).unwrap()];
+                let mut want = vec![Complex::ZERO; len];
+                let mut got = vec![Complex::ZERO; len];
+                let mut e = blank();
+                let transform = if one {
+                    ricemath_nufft::nufft1(&points, &data, sign, eps, &mut want, &mut scratch)
+                        .unwrap();
+                    $t1
+                } else {
+                    ricemath_nufft::nufft2(&points, &data, sign, eps, &mut want, &mut scratch)
+                        .unwrap();
+                    $t2
+                };
+                // SAFETY: the live slices have the stated lengths and separate output buffers.
+                let status = unsafe {
+                    transform(
+                        points.as_ptr(),
+                        points.len(),
+                        data.as_ptr(),
+                        data.len(),
+                        flag,
+                        eps,
+                        got.as_mut_ptr(),
+                        got.len(),
+                        scratch.as_mut_ptr(),
+                        scratch.len(),
+                        &raw mut e,
+                    )
+                };
+                assert_eq!((status, e.kind), (0, 0));
+                let limit = 10.0 * f64::from(eps) * scale;
+                for (i, g) in got.iter().enumerate() {
+                    assert_eq!(
+                        (g.re.to_bits(), g.im.to_bits()),
+                        (want[i].re.to_bits(), want[i].im.to_bits())
+                    );
+                    assert!((f64::from(g.re) - want_value[2 * i]).abs() <= limit);
+                    assert!((f64::from(g.im) - want_value[2 * i + 1]).abs() <= limit);
+                }
+                count += 1;
+            }
+            assert!(count > 0);
+        }
+    };
+}
+
+fresh_replay!(
+    fresh_points_match_rust_f64,
+    f64,
+    1e-12,
+    rm_nufft_nufft1,
+    rm_nufft_nufft2
+);
+fresh_replay!(
+    fresh_points_match_rust_f32,
+    f32,
+    1e-5,
+    rm_nufft_nufft1_f32,
+    rm_nufft_nufft2_f32
+);
+
+#[test]
+#[cfg(test)]
+fn fresh_points_match_rust() {
+    fresh_points_match_rust_f64();
+    fresh_points_match_rust_f32();
+}
