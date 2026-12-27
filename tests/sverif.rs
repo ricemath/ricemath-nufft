@@ -2118,21 +2118,10 @@ fn nf_grid_u1(bad: f64) {
     let sh3 = [2usize, 2, 1];
     let mut o4 = vec![Complex::ZERO; 4];
     let mut v4 = vec![ComplexVariance::ZERO; 4];
-    let m4 = mc::<f64>(42, 4);
-    let sd4 = vec![Complex::new(0.01, 0.01); 4];
     let sd2 = vec![Complex::new(0.01, 0.01); 2];
     let zp2 = vec![[0.0; 2]; 2];
     let zp3 = vec![[0.0; 3]; 2];
-    let bp2 = [[bad, 0.0], [0.0, bad]];
-    let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
-    let mb4 = [
-        Complex::new(bad, 0.0),
-        Complex::new(0.0, bad),
-        Complex::new(0.5, 0.5),
-        Complex::new(0.5, 0.5),
-    ];
     let sb2 = vec![Complex::new(bad, 0.01); 2];
-    let sb4 = vec![Complex::new(0.01, bad); 4];
     let bq2 = vec![[bad, 0.0]; 2];
     let bq3 = vec![[0.0, bad, 0.0]; 2];
     macro_rules! u {
@@ -2162,34 +2151,18 @@ fn nf_grid_u1(bad: f64) {
 }
 
 #[cfg(test)]
-fn nf_grid_u2(bad: f64) {
+fn nf_grid_u2a(bad: f64) {
     let eps = 1e-6;
     let mut sc = vec![Complex::ZERO; 1 << 17];
     let mut ot = vec![Complex::ZERO; 2];
     let mut vt = vec![ComplexVariance::ZERO; 2];
-    let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
     let g2 = [[0.1, 0.2], [0.3, 0.4]];
-    let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
     let sh2 = [2usize, 2];
-    let sh3 = [2usize, 2, 1];
-    let mut o4 = vec![Complex::ZERO; 4];
-    let mut v4 = vec![ComplexVariance::ZERO; 4];
     let m4 = mc::<f64>(42, 4);
     let sd4 = vec![Complex::new(0.01, 0.01); 4];
-    let sd2 = vec![Complex::new(0.01, 0.01); 2];
     let zp2 = vec![[0.0; 2]; 2];
-    let zp3 = vec![[0.0; 3]; 2];
-    let bp2 = [[bad, 0.0], [0.0, bad]];
-    let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
-    let mb4 = [
-        Complex::new(bad, 0.0),
-        Complex::new(0.0, bad),
-        Complex::new(0.5, 0.5),
-        Complex::new(0.5, 0.5),
-    ];
     let sb4 = vec![Complex::new(0.01, bad); 4];
     let bq2 = vec![[bad, 0.0]; 2];
-    let bq3 = vec![[0.0, bad, 0.0]; 2];
     macro_rules! u {
         ($f:ident, $pts:expr, $vals:expr, $sh:expr, $sdv:expr, $pst:expr, $out:expr, $v:expr, $w:expr) => {
             inv(
@@ -2222,6 +2195,56 @@ fn nf_grid_u2(bad: f64) {
         vt,
         "2_2d_u pstd"
     );
+}
+
+#[cfg(test)]
+fn nf_grid_u2b(bad: f64) {
+    let eps = 1e-6;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    let mut ot = vec![Complex::ZERO; 2];
+    let mut vt = vec![ComplexVariance::ZERO; 2];
+    let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
+    let g2 = [[0.1, 0.2], [0.3, 0.4]];
+    let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
+    let sh2 = [2usize, 2];
+    let sh3 = [2usize, 2, 1];
+    let mut o4 = vec![Complex::ZERO; 4];
+    let mut v4 = vec![ComplexVariance::ZERO; 4];
+    let m4 = mc::<f64>(42, 4);
+    let sd4 = vec![Complex::new(0.01, 0.01); 4];
+    let sd2 = vec![Complex::new(0.01, 0.01); 2];
+    let zp2 = vec![[0.0; 2]; 2];
+    let zp3 = vec![[0.0; 3]; 2];
+    let bp2 = [[bad, 0.0], [0.0, bad]];
+    let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
+    let mb4 = [
+        Complex::new(bad, 0.0),
+        Complex::new(0.0, bad),
+        Complex::new(0.5, 0.5),
+        Complex::new(0.5, 0.5),
+    ];
+    let sb4 = vec![Complex::new(0.01, bad); 4];
+    let bq3 = vec![[0.0, bad, 0.0]; 2];
+    macro_rules! u {
+        ($f:ident, $pts:expr, $vals:expr, $sh:expr, $sdv:expr, $pst:expr, $out:expr, $v:expr, $w:expr) => {
+            inv(
+                $f(
+                    $pts,
+                    $vals,
+                    $sh,
+                    GridStdDev {
+                        strengths: $sdv,
+                        points: $pst,
+                    },
+                    Sign::Plus,
+                    eps,
+                    (&mut $out, &mut $v),
+                    &mut sc,
+                ),
+                $w,
+            );
+        };
+    }
     u!(nufft2_3d_u, &g3, &m4, sh3, &sb4, &zp3, ot, vt, "2_3d_u std");
     u!(
         nufft2_3d_u,
@@ -2278,6 +2301,12 @@ fn nf_grid_u2(bad: f64) {
         vt,
         "2_2d_u modes"
     );
+}
+
+#[cfg(test)]
+fn nf_grid_u2(bad: f64) {
+    nf_grid_u2a(bad);
+    nf_grid_u2b(bad);
 }
 
 #[cfg(test)]
