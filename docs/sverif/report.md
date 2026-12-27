@@ -1,8 +1,8 @@
-# SVERIF recheck 2 report
+# SVERIF recheck 3 report
 
-This report checks the merged round 2 fixes. Earlier execution records below are historical.
+This report checks the merged round 3 fixes. Earlier execution records below are historical.
 
-Base: 8533b71facb6e4a52f5f12153766a30c8459f90e. Date: 2026-12-27. Statements: docs/sverif/dod.md.
+Base: 358964f709b5d9b053af750f824260d187d6fd6d. Date: 2026-12-27. Statements: docs/sverif/dod.md.
 
 ## Method
 
@@ -121,7 +121,7 @@ Earlier green gate records below are historical, not a gate result for this head
 | D7.9 | no | The three extreme regressions now assert named Overflow variants. Round 3: tests/line.rs scratch-length checks and tests/grid.rs `nufft_grid_scratch_len([1])` now assert the exact variant and argument or function name, including the f32 extreme (`eps`). ne_f32 still accepts two variants. F5 partly closed. |
 | D7.10 | SKIPPED | Earlier merged-fix reports record GATE GREEN. The full gate is not run for this head, as required by the session budget; factory validation remains pending. This execution limit is separate from F5. |
 
-The remaining limits are grouped in the round 3 follow-ups.
+The remaining limits are grouped in the round 4 follow-ups.
 Tool availability is no longer the reason for the oracle gaps: generation and regeneration both succeed.
 Route X still has no permitted local upstream source. Oracle and property routes remain available.
 
