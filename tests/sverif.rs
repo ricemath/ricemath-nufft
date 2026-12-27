@@ -1024,3 +1024,32 @@ fn polar_properties() {
         assert!((scaled.phase - base.phase).abs() <= 1e-12);
     }
 }
+
+/// D4.4 requests bit equality, which is stronger than the existing tolerance check.
+#[test]
+#[ignore = "F6: rounded periodic points do not give identical output bits"]
+fn periodicity_preserves_output_bits() {
+    let strengths = [Complex::new(0.5_f64, 0.25), Complex::new(-1.0, 2.0)];
+    let mut a = [Complex::ZERO; 8];
+    let mut b = a;
+    let mut scratch = vec![Complex::ZERO; nufft_scratch_len(8, 1e-10_f64).unwrap()];
+    nufft1(
+        &[0.3, 1.1],
+        &strengths,
+        Sign::Plus,
+        1e-10,
+        &mut a,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft1(
+        &[0.3 + core::f64::consts::TAU, 1.1 - core::f64::consts::TAU],
+        &strengths,
+        Sign::Plus,
+        1e-10,
+        &mut b,
+        &mut scratch,
+    )
+    .unwrap();
+    assert!(same_bits(&a, &b), "D4.4: {a:?} != {b:?}");
+}

@@ -1,12 +1,15 @@
-# SVERIF-2 report
+# SVERIF recheck 1 report
 
-Base: 07c5ea14ddb22798dae0b3c65b364e6f3db5728c. Date: 2026-12-26. Statements: docs/sverif/dod.md.
+Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: docs/sverif/dod.md.
 
 ## Method
 
-- Fresh oracle points: `tools/sverif/fresh_points.py` (mpmath at 40 digits, the oracle code of `tools/oracle/gen_fixtures.py`) wrote `tests/sverif/generated/fresh_points.tsv`. No row equals a fixture row after rounding to f64 and to f32. The upstream column is `-`: PROVENANCE.md names no upstream code and none is on the machine (route X: SKIPPED).
-- Tests: `cargo test --offline --test sverif` runs 27 tests and passes; 4 ignored tests fail as listed below. f64 runs at eps 1e-12 (3D and type 3 in 3D at 1e-6, to stay under 5 seconds in a debug build), f32 at eps 1e-5. The limit is 10 * eps * scale, as in tests/line.rs.
-- Probes: a scratch test printed the outcome of 16 edge calls (largest strengths, empty inputs, `std_dev` edges, count 0, plan before points, subnormal values, scratch overflow). Its code is not kept. The file tests/scratch_probe.rs holds one doc line only and must be removed by the owner (this run may not run `rm`).
+- Recheck of F1 to F5 and every former `no` or `SKIPPED` statement. Earlier `yes` entries retain their original evidence unless updated below.
+- `python3 -I -c 'import mpmath; print(mpmath.__version__)'` prints `1.3.0`. The fallback interpreter is not needed. `python3 -I tools/sverif/fresh_points.py` succeeds with the local oracle module at 40 digits. No upstream source is read.
+- `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6.
+- `cargo test --offline --test sverif periodicity_preserves_output_bits -- --ignored`: 0 passed, 1 failed. The failure is retained without a source change.
+- The full gate retry exits 0 and ends with GATE GREEN. It passes workspace tests, 24 Rust doc examples, six wasm doc examples and 123 packaged-crate tests. The skip and missing-test limits remain in F5; a green gate does not close them.
+- Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. MATLAB B for the observed runner gap. F5 leaves proof gaps in each reviewed surface. The overall grade is B, the lowest grade of the open findings.
 
 ## Statements
 
@@ -20,33 +23,33 @@ Base: 07c5ea14ddb22798dae0b3c65b364e6f3db5728c. Date: 2026-12-26. Statements: do
 | D1.6 | yes | src/targets.rs:272,471,655, generic over `const D`; fresh tests call D=1,2,3 |
 | D1.7 | yes | src/plan.rs:11,72,105,147,200,244,287,382,446,511,574 |
 | D1.8 | yes | src/lib.rs:30-34 `pub use`; `complex_new` of the spec is `Complex::new` |
-| D1.9 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D1.9 | SKIPPED | Existing generic fixture tests compile both precisions for transforms. No complete Rust public-function call matrix was found (including all Plan1 methods). F5 remains open. |
 | D1.10 | yes | `GridStdDev`, `BatchSetup`, `Memory` are named in spec/nufft1_2d.yaml and spec/nufft1_batch.yaml |
-| D1.11 | no | F4: PLAN.md has no list of out-of-scope upstream functions; type 3 batch and spreading-only calls are neither in the crate nor excluded; upstream source absent |
+| D1.11 | yes | PLAN.md "Upstream calls that are out of scope" excludes type 3 batches, spreading-only calls, extra plans and the guru interface. Route X remains unavailable. |
 | D1.12 | yes | Cargo.toml `[dependencies]` is `libm = "0.2"`; src/lib.rs:16 `#![no_std]`, :17 `#![forbid(unsafe_code)]` |
-| D1.13 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D1.13 | yes | `python3 -I tools/bibliography.py --check` prints `bibliography: ok`. |
 | D2.1 | yes | tests/sverif.rs fresh_t1_1d_f64/f32 against the oracle (not the direct sum): pass |
 | D2.2 | yes | tests/sverif.rs fresh_t2_1d_f64/f32: pass |
 | D2.3 | yes | tests/sverif.rs fresh_t1_2d, t2_2d, t1_3d, t2_3d, f64 and f32: pass; odd and even axes |
 | D2.4 | yes | tests/sverif.rs fresh_t3_1d, t3_2d, t3_3d, f64 and f32: pass; coordinates not reduced |
-| D2.5 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D2.6 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D2.7 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D2.8 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D2.9 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D2.10 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D2.5 | yes | tests/sverif.rs::eps_table_f64_and_f32 passes for all eight requested eps values, using the L1 strength scale. |
+| D2.6 | yes | tests/sverif.rs::batch_equals_single_calls_and_edges and batch2_equals_single_calls pass. |
+| D2.7 | yes | tests/sverif.rs::plan_matches_single_calls_and_is_deterministic passes for execute1 and execute2. |
+| D2.8 | SKIPPED | Line and grid tests compare value bits; plan tests use PartialEq. A complete bit-level assertion for every uncertainty entry point is not established. F5 remains open. |
+| D2.9 | SKIPPED | Existing line, grid, target and batch variance tests run. Complete coverage of every public uncertainty form, including plan execution, remains unproved. F5 remains open. |
+| D2.10 | SKIPPED | The fresh generator has transform and polar rows, but no fresh nudft1_direct_u variance rows. mpmath is available; missing data coverage remains. F5 remains open. |
 | D2.11 | yes | tests/sverif.rs fresh_polar_f64/f32: 7 points, pass |
-| D2.12 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D2.12 | yes | tests/plan.rs::fixtures_f64_and_f32 and property_sizes_batches_and_type2 check Rising and Fft against the mode permutation. |
 | D2.13 | yes | fresh rows use both signs and match the oracle |
-| D2.14 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D3.1 | no | F3: `nudft1_direct` gives `Ok` with NaN for a point of f64::MAX (test `direct_sum_never_gives_ok_with_nan`); NaN and inf in points and strengths of `nufft1` give `InvalidInput` (tests/sverif.rs nan_and_inf_points_are_invalid_input); 11 other functions not probed |
-| D3.2 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D2.14 | SKIPPED | Fresh replays use exact scratch sizes for ordinary transforms. No full exact-size/one-short matrix for line, grid and type 3 was found. F5 remains open. |
+| D3.1 | SKIPPED | F3 closed: direct_sum_never_gives_ok_with_nan passes. nan_in_values_is_invalid_input covers six plain transforms. The full twelve-function NaN matrix is not established; F5. |
+| D3.2 | SKIPPED | Existing module error tests run, but no complete signed-infinity matrix across points, strengths, std_dev and targets is established. F5 remains open. |
 | D3.3 | yes | tests/sverif.rs eps_edges: f64 1e-12 and 0.1 accepted; next_down, next_up, NaN, inf, 0, negative give `InvalidInput` naming `eps` |
 | D3.4 | yes | tests/sverif.rs eps_edges: f32 1e-6 is `InvalidInput` naming `eps`; f64 accepts it |
-| D3.5 | no | F2: point 1e300: nufft1 gives 0.1236+0.9923i, direct sum -0.3379-0.9412i; test `very_large_point_matches_direct_sum` |
-| D3.6 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D3.7 | no | F1: f64::MAX and f32::MAX strengths give `Ok` with NaN; tests `finite_extreme_strengths_never_give_ok_with_nan`, `..._f32` |
-| D3.8 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D3.5 | yes | tests/sverif.rs::very_large_point_matches_direct_sum passes; tests/line.rs::empty_inputs_periodic_points_and_extreme_finite_points and tests/grid.rs::empty_points_and_large_finite_positions cover extreme positions. |
+| D3.6 | SKIPPED | The local oracle loads, but fresh_points.py has no subnormal cases. The earlier scratch probe is not retained. F5 remains open. |
+| D3.7 | yes | tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan and finite_extreme_strengths_never_give_ok_with_nan_f32 pass. |
+| D3.8 | SKIPPED | No retained f32 near-1e20 versus f64 comparison is present in tests/sverif.rs or the fresh oracle rows. F5 remains open. |
 | D3.9 | yes | probe: phase of 1e300 x 1e300 gives `InvalidInput` naming `targets` |
 | D3.10 | yes | probe: no points gives all zero; empty `out` gives `InvalidInput` naming `out` |
 | D3.11 | yes | probe: `nufft_scratch_len(1<<32, 1e-6)` is `Overflow` |
@@ -54,92 +57,105 @@ Base: 07c5ea14ddb22798dae0b3c65b364e6f3db5728c. Date: 2026-12-26. Statements: do
 | D3.13 | yes | tests/sverif.rs nan_and_inf_points_are_invalid_input |
 | D3.14 | yes | tests/sverif.rs length_and_overflow_variants (short scratch gives `Length`) |
 | D3.15 | yes | probe: `nufft_grid_scratch_len([1<<20;3])` gives `Overflow` |
-| D3.16 | no | F4: `Error::Write` is never built in src/ (dead variant) |
+| D3.16 | yes | src/error.rs::Error has InvalidInput, Length and Overflow only. PLAN.md states that Error::Write is removed. |
 | D3.17 | yes | probe: NaN point, `out` marker unchanged after the error |
-| D3.18 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D3.18 | yes | tests/sverif.rs::std_dev_edges_and_scaling passes: negative, NaN, inf, wrong length and zero. |
 | D3.19 | yes | tests/sverif.rs polar_edges: pass |
-| D3.20 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D3.20 | yes | tests/sverif.rs::batch_equals_single_calls_and_edges passes: zero count, short output and count one. |
 | D3.21 | yes | probe: `execute1` before `set_points` gives `Length` naming `strengths`, no panic |
-| D3.22 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D3.22 | SKIPPED | Existing eps-table and power-of-two tests pass. They do not sample both immediate sides of every geometry threshold. F5 remains open. |
 | D3.23 | yes | fresh rows with 1, 2, 5, 16, 33, 63, 64, 65 modes: pass |
-| D4.1 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.2 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.3 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.4 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D4.1 | yes | tests/sverif.rs::transform_properties passes: complex and real coefficients. |
+| D4.2 | yes | tests/sverif.rs::transform_properties passes: opposite-sign adjoint inner products. |
+| D4.3 | yes | tests/sverif.rs::transform_properties passes: shifted points and rotated modes. |
+| D4.4 | no | F6: periodicity_preserves_output_bits fails. periodicity_gives_same_result passes within tolerance; it does not establish identical bits. |
 | D4.5 | yes | tests/sverif.rs point_at_zero_gives_strength_in_every_mode: pass |
-| D4.6 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.7 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.8 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.9 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.10 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.11 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.12 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.13 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.14 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D4.15 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.1 | yes | header: 32 base functions and their `_f32` forms; no Plan1 C form (F4) |
-| D5.2 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.3 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.4 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.5 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.6 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.7 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.8 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D4.6 | yes | tests/sverif.rs::transform_properties passes: zero mode equals the strength sum. |
+| D4.7 | yes | tests/sverif.rs::transform_properties passes: reversed points and strengths. |
+| D4.8 | yes | tests/sverif.rs::plan_matches_single_calls_and_is_deterministic passes: repeated execute1 and execute2 have identical bits. |
+| D4.9 | yes | `node wasm/tests/fixtures.mjs`: 456 native Rust bit comparisons PASS, 228 fixture cases PASS on the wasm target. |
+| D4.10 | yes | tests/sverif.rs::error_is_monotone_in_eps passes at five eps values for its fixed sample. |
+| D4.11 | SKIPPED | std_dev_edges_and_scaling passes for zero and doubled re/im variances. The test does not assert quadrupled covariance; F5. |
+| D4.12 | yes | tests/sverif.rs::u_forms_keep_bits_and_match_direct_variance passes the positive semi-definite inequality for every tested output. |
+| D4.13 | yes | tests/line.rs::uncertainties_match_squares_and_values_match_bits and position_derivatives_match_fixed_seed_monte_carlo; grid, targets and plan suites also have fixed-seed Monte Carlo tests. |
+| D4.14 | yes | tests/sverif.rs::polar_properties passes: amplitude, phase interval and positive scaling. |
+| D4.15 | SKIPPED | direct_sums_agree_with_each_other_for_one_point exercises f64 only and checks a sum. It does not prove the requested f32/f64 single-exponential comparison. F5 remains open. |
+| D5.1 | yes | capi/include/ricemath_nufft.h exposes 32 base functions and their f32 forms. PLAN.md explicitly excludes a C Plan1 object. |
+| D5.2 | yes | capi/src/support.rs constants and detail match: OK=0, InvalidInput=1, Length=2, Overflow=3, Null=4, Internal=5. Rust Write was removed. |
+| D5.3 | yes | capi/tests/exports.rs::null_pointer_and_bad_std_dev_give_status_and_leave_outputs and f32_and_uncertainty_functions_match_rust exercise null inputs and optional error detail. |
+| D5.4 | yes | capi/tests/exports.rs::fixtures_replay_with_the_same_bits and f32_and_uncertainty_functions_match_rust pass for f64 line calls and an f32 uncertainty call. No claim of a complete all-export bit matrix. |
+| D5.5 | SKIPPED | The C example calls every f32 export, and export tests replay line fixtures. No complete fresh-oracle C replay was found. F5 remains open. |
+| D5.6 | yes | Function coverage reports wasm: 64/64. `tsc --strict --noEmit --target es2022 --module nodenext wasm/tests/types.ts` exits 0. |
+| D5.7 | SKIPPED | `node wasm/tests/errors.mjs`: Argument errors and buffer release: PASS. Complete kind/name/reason and error-byte comparisons for every variant remain unproved. F5 remains open. |
+| D5.8 | SKIPPED | `node wasm/tests/fixtures.mjs`: 456 native bit comparisons and 228 fixture cases PASS. A fresh-oracle point through wasm is still absent. F5 remains open. |
 | D5.9 | yes | `grep -n "^func [A-Z]" go/*.go`: all names present |
-| D5.10 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.11 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.12 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.13 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D5.10 | yes | go/errors.go defines InvalidInputError, LengthError and OverflowError with Name/Reason or Function. go/nufft_test.go::TestErrors exercises the error types. Extra WriteError remains in Go. |
+| D5.11 | SKIPPED | `CGO_ENABLED=1 go test -count=1 ./...` passes pure Go and cgo fixtures. Complete Rust-bit comparison and a fresh oracle point in Go remain unproved. F5 remains open. |
+| D5.12 | SKIPPED | Function coverage reports Go 64/64, but does not establish a name-by-name pure/cgo precision and error comparison. Existing cgo tests cover fixtures; F5. |
+| D5.13 | yes | The gate Go race tests pass: pure Go in 114.583s and cgo in 45.610s. The cgo suite compares line, grid, type 3, polar and batch fixtures. |
 | D5.14 | yes | `grep -n "^def \|^class " python/pyrmathnufft/_api.py`: all names present |
-| D5.15 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D5.16 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D5.15 | yes | python/pyrmathnufft/_api.py::_KINDS maps codes 1 to 5; _call reads name, reason and lengths. NufftOverflowError inherits OverflowError. |
+| D5.16 | yes | Gate Python discovery: 23 tests in 3.735s, OK (skipped=1). Installed-wheel discovery: 23 tests in 3.433s, OK (skipped=1). The skips are nested wheel-build checks; fixture replays pass for both precisions. |
 | D5.17 | yes | `ls`: capi, wasm, go, go/cgo, python present; pyo3 and SIMD absent, not findings |
-| D5.18 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D5.18 | SKIPPED | Each binding has error tests; a common five-probe table across all five surfaces is not retained. F5 remains open. |
 | D5.19 | yes | `grep -niE later PLAN.md` prints nothing |
-| D6.1 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D6.2 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D6.3 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D6.4 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D6.5 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D6.1 | SKIPPED | `RUSTDOCFLAGS='-D missing_docs' cargo doc --offline --workspace --no-deps` exits 0. Units, ranges, citations and f32 rules still need a complete per-item audit; F5. |
+| D6.2 | no | F5: doc tests run, but src/plan.rs::nufft1_batch_u and nufft2_batch_u doc comments contain no example block. |
+| D6.3 | SKIPPED | src/line.rs scratch-length docs state f32 limits. The explicit coefficient-rounding rule is not present in every public function comment. F5 remains open. |
+| D6.4 | SKIPPED | Transform docs describe conventions. A per-function audit of units, mode order and sign for all exports remains incomplete. F5 remains open. |
+| D6.5 | SKIPPED | Existing error tests preserve outputs for validation errors. A per-function doc audit, including late overflow errors, remains incomplete. F5 remains open. |
 | D6.6 | yes | `grep -rnE "/home|/data|dev-0" src docs README.md` finds only the statement text of docs/sverif/dod.md |
-| D6.7 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D6.8 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D6.9 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D7.1 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D6.7 | yes | `python3 -I tools/bibliography.py --check`: bibliography: ok; the register checks open citation reasons. |
+| D6.8 | SKIPPED | The binding pages exist and coverage checks pass. Error-mapping text in every named page has not been fully audited. F5 remains open. |
+| D6.9 | SKIPPED | No repeatable 20-sentence sample or ASD-STE100 evidence was retained by the fix rows. F5 remains open. |
+| D7.1 | yes | Loaded tools/oracle/gen_fixtures.py with OUT redirected into target/sverif-tmp; main regenerated 128 rows. Both full bytes and numeric rows equal values.tsv. `python3 -I tools/check_fixtures.py`: fixtures: OK. |
 | D7.2 | yes | `grep -n "ricemath\|subprocess" tools/oracle/gen_fixtures.py` prints nothing |
 | D7.3 | yes | tools/oracle/gen_fixtures.py:37 `mp.mp.dps = 40` |
-| D7.4 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D7.5 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D7.6 | yes | `#[ignore]` in tests/nufft_bench.rs:8 and tests/line.rs:835,877 have reasons; python/tests/test_wheel_contract.py:48 skips only when the C library is not built |
-| D7.7 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D7.8 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D7.9 | SKIPPED | not checked in this run (40 minute budget); see F5 |
-| D7.10 | SKIPPED | not checked in this run (40 minute budget); see F5 |
+| D7.4 | SKIPPED | The function-column scan finds polar, type1_1d_u and types 1/2/3 in all dimensions, but no batch-named oracle row. tests/plan.rs reuses line fixtures; literal coverage remains unresolved in F5. |
+| D7.5 | SKIPPED | The recheck reads 10*eps in tests/sverif.rs and 12*eps in wasm fixture tests. No complete comparison against every spec validation tolerance is established. F5 remains open. |
+| D7.6 | no | F5: all Rust ignores have reasons, including F6. The gate skips two timing tests in tests/line.rs, tests/nufft_bench.rs::nufft1_time and the F6 regression. Python wheel tests can also skip missing build tools. Both gate runs report missing MATLAB test_replay and test_shapes with 0 of 0 passed. The literal no-skipped-tests clause is not met. |
+| D7.7 | yes | Read every tests/file.rs::test reference in spec/*.yaml: all 19 references resolve to a function in the named file. |
+| D7.8 | yes | tests/line.rs::fast_transforms_match_direct_sums uses crate direct sums; tests/nudft.rs::the_direct_sums_replay_the_fixtures checks the direct sum against oracle rows. |
+| D7.9 | no | F5: tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan accepts any error via is_err(), without an error variant or argument assertion. |
+| D7.10 | yes | `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exits 0; its last line is GATE GREEN. TMPDIR stays in the environment temporary directory. |
+
+Retried proof gaps: the retained tests and documents still leave the limits below. An available tool alone does not prove a statement.
+
+| statements | retained evidence and remaining limit |
+|---|---|
+| D1.9, D2.8, D2.9 | Generic fixture replays and tests/plan.rs cover both precisions and uncertainty calls. Plan uncertainty comparisons use equality rather than a complete bit matrix. |
+| D2.10, D3.6, D3.8 | tools/sverif/fresh_points.py defines line/grid, type 3 and polar rows. It has no fresh direct-uncertainty, subnormal or near-1e20 precision-pair rows. |
+| D2.14, D3.1, D3.2 | Module error tests and tests/sverif.rs::nan_in_values_is_invalid_input give partial coverage. The latter calls six plain transforms, not the required twelve-function matrix. |
+| D5.5, D5.8, D5.11 | C, wasm and Go fixture replays use tests/fixtures/values.tsv. They do not replay tests/sverif/generated/fresh_points.tsv. |
+| D5.7, D5.12, D5.18 | wasm/tests/errors.mjs checks argument, nonempty kind/reason and released storage. Go cgo tests compare fixture values. Neither establishes the complete requested error/API matrix across surfaces. |
+| D6.1, D6.3, D6.4, D6.5 | Missing-docs compilation passes again. This checks comment presence, not every required unit, range, precision rule or output-on-error statement. |
+| D6.8, D6.9 | Page coverage checks API names. It does not prove every error mapping or a repeatable 20-sentence language sample. |
+| D7.4, D7.5 | The oracle generator defines no batch-named row. wasm/tests/fixtures.mjs uses 12*eps and the Rust fresh replay uses 10*eps; a complete spec-bound audit is still missing. |
+| D7.6, D7.9 | The F6 ignore has a reason. python/tests/test_wheel_contract.py can skip an unavailable wheel build. The extreme-strength regressions still accept any error with is_err(). MATLAB run_tests accepts missing test_replay and test_shapes with 0 of 0 passed. |
 
 ## Findings
 
-- F1 (grade C, D3.7): `nufft1` with strengths of `f64::MAX` (two points, eps 1e-6) or `f32::MAX` (eps 1e-4) returns `Ok(())` with NaN in every output. Expected: a finite correct result or `Error::Overflow`. Proof: ignored tests `finite_extreme_strengths_never_give_ok_with_nan` and `finite_extreme_strengths_never_give_ok_with_nan_f32`.
-- F2 (grade C, D3.5): a point of 1e300 is reduced modulo 2 pi with the rounded constant. `nufft1([1e300], [1], Plus, 1e-6)` mode -2 gives 0.12362583730791289+0.9923289033117663i. The direct sum (libm) gives -0.3378616443327497-0.9411957869055569i. Oracle for `f64::MAX`, mode -2: exp(-2i x) = 0.99995075800934019+0.0099237874093504465i (mpmath at 400 digits); `nufft1` gives 0.3981415652354577-0.9173239853150015i. Proof: ignored test `very_large_point_matches_direct_sum`.
-- F3 (grade C, D3.1, D3.5): `nudft1_direct` with a point of `f64::MAX` returns `Ok(())` with NaN in mode -2 (k times the point overflows to inf). Proof: ignored test `direct_sum_never_gives_ok_with_nan`.
-- F4 (grade B, D1.11, D3.16, D5.1): `Error::Write` is never built in src/. The C header has no `Plan1` form. PLAN.md does not say whether type 3 batch calls or spreading-only calls are out of scope.
-- F5 (grade B): SKIPPED statements: D1.9, D1.13, D2.5, D2.6, D2.7, D2.8, D2.9, D2.10, D2.12, D2.14, D3.2, D3.6, D3.8, D3.18, D3.20, D3.22, D4.1, D4.2, D4.3, D4.4, D4.6, D4.7, D4.8, D4.9, D4.10, D4.11, D4.12, D4.13, D4.14, D4.15, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.10, D5.11, D5.12, D5.13, D5.15, D5.16, D5.18, D6.1, D6.2, D6.3, D6.4, D6.5, D6.7, D6.8, D6.9, D7.1, D7.4, D7.5, D7.7, D7.8, D7.9, D7.10. Reasons: the run had 40 minutes; the cross-platform, wasm, Go and Python replay runs, the doc reads (D6), the full eps table (D2.5) and several edge probes were not made. Coverage: `cargo llvm-cov` is installed but was not run (SKIPPED; coverage is not correctness evidence). `cargo public-api` is not installed: the `pub use` lines of src/lib.rs were compared with spec/ by hand. Binding replay gaps seen by name search: capi/tests/example.c and smoke.c call no `_f32` function; python/tests/ never names `nufft_scratch_len`, `nufft_grid_scratch_len` or `nufft3_scratch_len`.
+- F1 (closed; former grade C, D3.7): both finite-extreme-strength regression tests pass with no ignore. No `Ok` with non-finite output in these cases.
+- F2 (closed; former grade C, D3.5): `very_large_point_matches_direct_sum` passes for 1e300 and four modes.
+- F3 (closed; former grade C, D3.1, D3.5): `direct_sum_never_gives_ok_with_nan` passes for f64::MAX. D3.1 still needs the full NaN matrix under F5.
+- F4 (closed; former grade B, D1.11, D3.16, D5.1): PLAN.md lists excluded upstream calls and the C Plan1 limit. src/error.rs has no Write variant. Function coverage reports 64 C functions.
+- F5 (open, grade B): the remaining SKIPPED statements have partial evidence only. D6.2, D7.6 and D7.9 are no with concrete evidence. The MATLAB runner also accepts missing replay and shape tests as 0 of 0 passed. Follow-ups 1, 2, 3 and 5 cover the remaining proof and test gaps. mpmath and the oracle import work.
+- F6 (open, grade B, D4.4): exact periodic output bits fail after floating-point addition of rounded `2 pi`. The first real output is -1.1816826290704698 versus -1.181682629070467. The existing tolerance test passes. This is a stronger statement than numerical periodicity. The ignored regression `periodicity_preserves_output_bits` preserves the literal D4.4 check. This row makes no library change.
 
-## Tools missing
+- F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The full gate exits 0 and ends with GATE GREEN. The earlier package failure came from placing TMPDIR inside the repository. No gate repair is needed.
 
-- Upstream source for route X: absent (PROVENANCE.md `read: none`).
-- `cargo public-api`: not installed.
-- A network download was not tried.
+## Tools and checks
+
+- Upstream source for route X is still absent. PROVENANCE.md lists methods as `read: none`. No download is attempted in this offline row. Oracle and property routes remain available.
+- `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
+- Successful command: `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`, with the TMPDIR of the environment. Exit 0; final line GATE GREEN; package tests passed: 123. The first run stops at a read-only Go staticcheck cache. A writable cache resolves that environment error without a gate or configuration-file change.
+- Protected-path comparison: the assigned base is bc26d87b15b964633ef2646bb517892454a4f496. At session start, commit 982e6c73401f77df58849f199a3d745306a8edc2 already includes dependency changes in src/line.rs, src/nudft.rs and tests/line.rs. This recheck preserves those changes and edits none of the protected paths. The literal no-change comparison with the assigned base is therefore not met.
+- This attempt changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point data differ from the assigned base only in the generated header date.
 
 ## Ignored tests
 
-`cargo test --offline --test sverif -- --ignored` output of today:
+Only `periodicity_preserves_output_bits` is ignored in tests/sverif.rs. It names open finding F6.
+The explicit ignored run fails in less than one second: 0 passed, 1 failed, 42 filtered out.
+F5 is an evidence gap and has no ignored regression. F7 is closed by the package check and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
 
-```
-test direct_sum_never_gives_ok_with_nan ... FAILED   (Ok(()) with NaN in out)
-test finite_extreme_strengths_never_give_ok_with_nan ... FAILED   (Ok(()) with NaN in out)
-test finite_extreme_strengths_never_give_ok_with_nan_f32 ... FAILED   (Ok(()) with NaN in out)
-test very_large_point_matches_direct_sum ... FAILED   (0.1236+0.9923i against -0.3379-0.9412i)
-test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 27 filtered out
-```
-
-SVERIF: C 2026-12-26 07c5ea14ddb22798dae0b3c65b364e6f3db5728c
+SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
