@@ -369,14 +369,31 @@ fn length_and_overflow_variants() {
         &mut out,
         &mut short,
     );
-    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::Length {
+                name: "scratch",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     let e = nufft_grid_scratch_len([usize::MAX, 2], 1e-6_f64);
     assert!(
-        matches!(e, Err(Error::Overflow { .. } | Error::InvalidInput { .. })),
+        matches!(
+            e,
+            Err(Error::Overflow {
+                function: "nufft_grid_scratch_len"
+            })
+        ),
         "{e:?}"
     );
     let e = nufft_grid_scratch_len([0, 2], 1e-6_f64);
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "shape", .. })),
+        "{e:?}"
+    );
 }
 
 #[test]
@@ -745,7 +762,16 @@ fn std_dev_edges_and_scaling() {
         );
     }
     let e = call(&[Complex::new(0.1, 0.1); 3], &mut var);
-    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::Length {
+                name: "std_dev",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     call(&[Complex::new(0.0, 0.0)], &mut var).unwrap();
     assert!(
         var.iter()
@@ -767,10 +793,22 @@ fn nan_in_values_is_invalid_input() {
     let mut out = [Complex::ZERO; 4];
     let mut sc = vec![Complex::ZERO; 4096];
     let e = nufft1(&[0.5], &[nan], Sign::Plus, 1e-6, &mut out, &mut sc);
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::InvalidInput {
+                name: "strengths",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     let mut o1 = [Complex::ZERO; 1];
     let e = nufft2(&[0.5], &[nan; 4], Sign::Plus, 1e-6, &mut o1, &mut sc);
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "modes", .. })),
+        "{e:?}"
+    );
     let e = nufft1_2d(
         &[[0.5, 0.5]],
         &[nan],
@@ -780,7 +818,16 @@ fn nan_in_values_is_invalid_input() {
         &mut out,
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::InvalidInput {
+                name: "strengths",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     let e = nufft1_3d(
         &[[0.5; 3]],
         &[nan],
@@ -790,7 +837,16 @@ fn nan_in_values_is_invalid_input() {
         &mut [Complex::ZERO; 8],
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::InvalidInput {
+                name: "strengths",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     let e = nufft2_2d(
         &[[0.5, 0.5]],
         &[nan; 4],
@@ -800,7 +856,10 @@ fn nan_in_values_is_invalid_input() {
         &mut o1,
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "modes", .. })),
+        "{e:?}"
+    );
     let e = nufft2_3d(
         &[[0.5; 3]],
         &[nan; 8],
@@ -810,7 +869,10 @@ fn nan_in_values_is_invalid_input() {
         &mut o1,
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "modes", .. })),
+        "{e:?}"
+    );
 }
 
 #[cfg(test)]
@@ -898,7 +960,7 @@ fn batch_equals_single_calls_and_edges() {
             scratch: &mut sc,
         },
     );
-    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    assert!(matches!(e, Err(Error::Length { name: "out", .. })), "{e:?}");
 }
 
 /// D2.6: `nufft2_batch` equals `nufft2` for each vector.
