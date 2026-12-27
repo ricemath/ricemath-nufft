@@ -576,7 +576,7 @@ fn gap<T: Float>(a: &[Complex<T>], b: &[Complex<f64>]) -> f64 {
 #[cfg(test)]
 fn run1(p: &[f64], c: &[Complex<f64>], eps: f64, n: usize) -> Vec<Complex<f64>> {
     let mut out = vec![Complex::ZERO; n];
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     nufft1(p, c, Sign::Plus, eps, &mut out, &mut sc).unwrap();
     out
 }
@@ -657,7 +657,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
         strengths: &sd,
         points: &[0.0],
     };
-    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(n, eps).unwrap()];
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
     let mut out = vec![Complex::ZERO; n];
     let mut var = vec![ComplexVariance::ZERO; n];
     nufft1_u(
@@ -683,7 +683,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
         assert!(a.re * a.im >= a.covariance * a.covariance - 1e-12, "D4.12");
     }
     let modes = &c[..n];
-    let mut sc2 = vec![Complex::ZERO; 4 * nufft_scratch_len(n, eps).unwrap()];
+    let mut sc2 = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
     let mut plain = vec![Complex::ZERO; p.len()];
     nufft2(&p, modes, Sign::Plus, eps, &mut plain, &mut sc2).unwrap();
     let mut o2 = vec![Complex::ZERO; p.len()];
@@ -964,7 +964,7 @@ fn transform_properties() {
     // adjoint: <T1 x, w> = <x, T2 w> with the opposite sign
     let w = &y[..n];
     let mut t2 = vec![Complex::ZERO; p.len()];
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     nufft2(&p, w, Sign::Minus, eps, &mut t2, &mut sc).unwrap();
     let (mut lhs, mut rhs) = ((0.0, 0.0), (0.0, 0.0));
     for (f, v) in fx.iter().zip(w) {
@@ -1091,16 +1091,18 @@ fn matrix<T: Float>(eps: T) {
     let sd = msd::<T>(6, m, 0.01);
     let psd = vec![T::from_f64(0.01); m];
     let isd = InputStdDev { strengths: &sd, points: &psd };
+    let sdm = msd::<T>(15, n, 0.01);
+    let isd2 = InputStdDev { strengths: &sdm, points: &psd };
     let mut o = vec![Complex::ZERO; n];
     let mut v = vec![ComplexVariance::ZERO; n];
     let mut ot = vec![Complex::ZERO; m];
     let mut vt = vec![ComplexVariance::ZERO; m];
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     let sg = Sign::Plus;
     nufft1(&p, &c, sg, eps, &mut o, &mut sc).unwrap();
     nufft1_u(&p, &c, isd, sg, eps, &mut o, &mut v, &mut sc).unwrap();
     nufft2(&p, &modes, sg, eps, &mut ot, &mut sc).unwrap();
-    nufft2_u(&p, &modes, isd, sg, eps, &mut ot, &mut vt, &mut sc).unwrap();
+    nufft2_u(&p, &modes, isd2, sg, eps, &mut ot, &mut vt, &mut sc).unwrap();
     nudft1_direct(&p, &c, sg, &mut o).unwrap();
     nudft1_direct_u(&p, &c, isd, sg, &mut o, &mut v).unwrap();
     nudft2_direct(&p, &modes, sg, &mut ot).unwrap();
@@ -1148,20 +1150,23 @@ fn matrix<T: Float>(eps: T) {
     nufft3_u(&q1, &c, &t1, g1, sg, eps, (&mut o5, &mut v5), &mut s).unwrap();
     // plan and batch
     let mut order = vec![0usize; m];
-    let mut psc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     let mut plan = Plan1::new(n, eps, sg, ModeOrder::Rising, &mut order, &mut psc).unwrap();
     plan.set_points(&p).unwrap();
     plan.execute1(&c, &mut o).unwrap();
     plan.execute1_u(&c, isd, &mut o, &mut v).unwrap();
     plan.execute2(&modes, &mut ot).unwrap();
-    plan.execute2_u(&modes, isd, &mut ot, &mut vt).unwrap();
+    plan.execute2_u(&modes, isd2, &mut ot, &mut vt).unwrap();
+    let zero = [T::ZERO];
+    let bsd = InputStdDev { strengths: &sd, points: &zero };
+    let bsd2 = InputStdDev { strengths: &sdm, points: &zero };
     let setup = BatchSetup { count: 1, sign: sg, eps, mode_order: ModeOrder::Rising };
     let mut order = vec![0usize; m];
-    let mut bsc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut bsc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     nufft1_batch(&p, &c, setup, &mut o, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
     nufft2_batch(&p, &modes, setup, &mut ot, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
-    nufft1_batch_u(&p, &c, isd, setup, &mut o, &mut v, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
-    nufft2_batch_u(&p, &modes, isd, setup, &mut ot, &mut vt, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
+    nufft1_batch_u(&p, &c, bsd, setup, &mut o, &mut v, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
+    nufft2_batch_u(&p, &modes, bsd2, setup, &mut ot, &mut vt, Memory { order: &mut order, scratch: &mut bsc }).unwrap();
 }
 
 /// D1.9: the call matrix compiles and passes in f32 and f64.
