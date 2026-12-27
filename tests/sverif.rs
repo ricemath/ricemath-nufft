@@ -786,6 +786,15 @@ fn std_dev_edges_and_scaling() {
     }
 }
 
+/// Require a validation failure to name its exact input argument.
+#[cfg(test)]
+fn assert_invalid_argument(result: Result<(), Error>, argument: &str) {
+    assert!(
+        matches!(result, Err(Error::InvalidInput { name, .. }) if name == argument),
+        "{result:?}"
+    );
+}
+
 /// D3.1: a NaN in strengths or in modes gives `InvalidInput`.
 #[test]
 fn nan_in_values_is_invalid_input() {
@@ -793,22 +802,10 @@ fn nan_in_values_is_invalid_input() {
     let mut out = [Complex::ZERO; 4];
     let mut sc = vec![Complex::ZERO; 4096];
     let e = nufft1(&[0.5], &[nan], Sign::Plus, 1e-6, &mut out, &mut sc);
-    assert!(
-        matches!(
-            e,
-            Err(Error::InvalidInput {
-                name: "strengths",
-                ..
-            })
-        ),
-        "{e:?}"
-    );
+    assert_invalid_argument(e, "strengths");
     let mut o1 = [Complex::ZERO; 1];
     let e = nufft2(&[0.5], &[nan; 4], Sign::Plus, 1e-6, &mut o1, &mut sc);
-    assert!(
-        matches!(e, Err(Error::InvalidInput { name: "modes", .. })),
-        "{e:?}"
-    );
+    assert_invalid_argument(e, "modes");
     let e = nufft1_2d(
         &[[0.5, 0.5]],
         &[nan],
@@ -818,16 +815,7 @@ fn nan_in_values_is_invalid_input() {
         &mut out,
         &mut sc,
     );
-    assert!(
-        matches!(
-            e,
-            Err(Error::InvalidInput {
-                name: "strengths",
-                ..
-            })
-        ),
-        "{e:?}"
-    );
+    assert_invalid_argument(e, "strengths");
     let e = nufft1_3d(
         &[[0.5; 3]],
         &[nan],
@@ -837,16 +825,7 @@ fn nan_in_values_is_invalid_input() {
         &mut [Complex::ZERO; 8],
         &mut sc,
     );
-    assert!(
-        matches!(
-            e,
-            Err(Error::InvalidInput {
-                name: "strengths",
-                ..
-            })
-        ),
-        "{e:?}"
-    );
+    assert_invalid_argument(e, "strengths");
     let e = nufft2_2d(
         &[[0.5, 0.5]],
         &[nan; 4],
@@ -856,10 +835,7 @@ fn nan_in_values_is_invalid_input() {
         &mut o1,
         &mut sc,
     );
-    assert!(
-        matches!(e, Err(Error::InvalidInput { name: "modes", .. })),
-        "{e:?}"
-    );
+    assert_invalid_argument(e, "modes");
     let e = nufft2_3d(
         &[[0.5; 3]],
         &[nan; 8],
@@ -869,10 +845,7 @@ fn nan_in_values_is_invalid_input() {
         &mut o1,
         &mut sc,
     );
-    assert!(
-        matches!(e, Err(Error::InvalidInput { name: "modes", .. })),
-        "{e:?}"
-    );
+    assert_invalid_argument(e, "modes");
 }
 
 #[cfg(test)]
