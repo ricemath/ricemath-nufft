@@ -41,6 +41,10 @@ FOLDERS = {
     "ada": ("ada/README.md", "docs/ada.md"),
     "r": ("r/README.md",),
     "java": ("java/README.md",),
+    "kotlin": ("kotlin/README.md",),
+    "php": ("php/README.md",),
+    "swift": ("swift/README.md",),
+    "vb": ("vb/README.md",),
     "csharp": ("csharp/README.md",),
     "fortran": ("fortran/README.md",),
     "cobol": ("cobol/README.md",),
@@ -112,6 +116,9 @@ def check_page(
     if not page_path.is_file():
         return [f"{rel_label}: file is missing"]
     text = page_path.read_text(encoding="utf-8")
+    if PREP in text:
+        # A package in preparation has no functions yet: check only the form of the page.
+        return faults(rel_label, text)
     sections = parse_sections(text)
     by_norm: dict[str, tuple[str, str, int]] = {}
     for pos, (heading, plain) in enumerate(sections):
@@ -237,6 +244,17 @@ def self_test() -> int:
         )
         page_path.write_text(changed_plain, encoding="utf-8")
         if not _expect_fail(tmp_root, "In plain words", "altered plain words"):
+            return 1
+        page_path.write_text(original, encoding="utf-8")
+
+        # 4. A page in preparation passes with no functions; without the line it is a fault.
+        prep_path = tmp_root / "kotlin/README.md"
+        prep = prep_path.read_text(encoding="utf-8")
+        if PREP not in prep:
+            print("SELF-TEST FAILED (in preparation): kotlin page has no preparation line")
+            return 1
+        prep_path.write_text(prep.replace(PREP + "\n", "", 1), encoding="utf-8")
+        if not _expect_fail(tmp_root, "kotlin/README.md: missing function", "no prep line"):
             return 1
 
     print("check_pages self-test: ok")
