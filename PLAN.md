@@ -21,6 +21,18 @@ Signatures are the short form: a function that can fail gives `Result<_, Error>`
 
 No GPU, no threads, no derivatives with respect to the inputs for optimisers. Each library has its own private FFT: no library of this family depends on another. Lomb-Scargle is in `ricemath-spectral-est`.
 
+### Upstream calls that are out of scope
+
+These calls of the libraries of this family have no function in this crate, and none is planned:
+
+- Type 3 batch calls: `nufft3` takes one vector of strengths for each call.
+- Spreading-only and interpolation-only calls (the grid step without the FFT).
+- Plans for types 2 and 3 in 2 and 3 dimensions, and a `Plan1` object in C: the C library has `nufft1_batch` and `nufft2_batch`.
+- Plans that own memory, and the guru interface with its set of options.
+- Derivatives with respect to the inputs.
+
+`Error::Write` is removed: no function takes a writer, so nothing built it.
+
 ## Design
 
 - `no_std` with no allocation: the caller gives each buffer. No `unsafe`. Dependency: `libm` for each elementary function, so results have the same bits on every platform.
