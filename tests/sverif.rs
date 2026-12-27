@@ -2757,13 +2757,140 @@ fn public_doc_contract() {
     audit_public_items();
 }
 
-/// Retained audit: item, units, range, precision rule, source status.
+/// Retained audit: item, units, accepted range, precision rule, bibliography status.
+/// Units of a complex value come from the caller. Variance has that unit squared.
+/// EPS means finite eps in [1e-12, 0.1] (f64) or [1e-5, 0.1] (f32).
+/// FAST means f64 geometry and coefficients, one conversion, then caller-type sums/FFT.
+/// U means independent strength errors; position errors use the first derivative.
+/// UNREAD means every ref has read none; no full derivation. It is not a read citation.
 #[cfg(test)]
-const PUBLIC_ITEM_AUDIT: &str = "";
+const PUBLIC_ITEM_AUDIT: &str = r"
+";
+
+#[cfg(test)]
+fn public_item_sources() -> [(&'static str, &'static str); 10] {
+    [
+        ("complex", include_str!("../src/complex.rs")),
+        ("error", include_str!("../src/error.rs")),
+        ("float", include_str!("../src/float.rs")),
+        ("nudft", include_str!("../src/nudft.rs")),
+        ("uncertainty", include_str!("../src/uncertainty.rs")),
+        ("line", include_str!("../src/line.rs")),
+        ("grid", include_str!("../src/grid.rs")),
+        ("plan", include_str!("../src/plan.rs")),
+        ("targets", include_str!("../src/targets.rs")),
+        ("lib", include_str!("../src/lib.rs")),
+    ]
+}
+
+#[cfg(test)]
+fn public_exports() -> std::collections::BTreeSet<String> {
+    include_str!("../src/lib.rs")
+        .split("pub use ")
+        .skip(1)
+        .flat_map(|part| {
+            let statement = part.split(';').next().unwrap();
+            let names = statement.split_once("::").unwrap().1;
+            names.trim_matches(['{', '}', ' ', '\n']).split(',')
+                .map(str::trim).filter(|name| !name.is_empty()).map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Find the contract, across attributes, without reading implementation text as documentation.
+#[cfg(test)]
+fn item_doc(source: &str, name: &str) -> String {
+    let lines: Vec<_> = source.lines().collect();
+    let at = lines.iter().position(|line| {
+        let line = line.trim_start();
+        ["pub fn ", "pub const fn ", "pub struct ", "pub enum ", "pub trait "]
+            .iter().any(|prefix| line.strip_prefix(prefix).is_some_and(|tail| {
+                tail.split(['<', '(', ' ', ':']).next() == Some(name)
+            }))
+    }).unwrap_or_else(|| panic!("missing public declaration {name}"));
+    lines[..at].iter().rev()
+        .take_while(|line| {
+            let line = line.trim();
+            line.starts_with("///") || line.starts_with("#[") || line.is_empty()
+        })
+        .copied().collect::<Vec<_>>().join("\n")
+}
 
 #[cfg(test)]
 fn audit_public_items() {
-    assert!(!PUBLIC_ITEM_AUDIT.is_empty(), "missing per-item contract audit");
+    let exports = public_exports();
+    let sources = public_item_sources();
+    let mut audited = std::collections::BTreeSet::new();
+    for row in PUBLIC_ITEM_AUDIT.lines().filter(|line| !line.is_empty()) {
+        let cells: Vec<_> = row.split('|').map(str::trim).collect();
+        assert_eq!(cells.len(), 6, "audit columns: {row}");
+        assert!(cells.iter().all(|cell| !cell.is_empty()), "empty audit: {row}");
+        let (module, item) = cells[0].split_once("::").unwrap();
+        let name = item.rsplit("::").next().unwrap();
+        let source = sources.iter().find(|(m, _)| *m == module).unwrap().1;
+        let doc = item_doc(source, name);
+        assert!(!doc.is_empty(), "missing contract: {item}");
+        for excerpt in cells[5].split(';') {
+            assert!(doc.contains(excerpt), "{item}: missing contract excerpt {excerpt}");
+        }
+        assert!(audited.insert(item.to_owned()), "duplicate audit: {item}");
+        if !item.contains("::") {
+            assert!(exports.contains(item), "audit of non-export {item}");
+        }
+        audit_item_bibliography(item, cells[4]);
+    }
+    let top: std::collections::BTreeSet<_> = audited.iter()
+        .filter(|name| !name.contains("::")).cloned().collect();
+    assert_eq!(top, exports, "every public re-export needs an audit");
+    audit_associated_items(&audited);
+}
+
+#[cfg(test)]
+fn audit_associated_items(audited: &std::collections::BTreeSet<String>) {
+    let mut found = std::collections::BTreeSet::new();
+    for (module, source) in public_item_sources() {
+        if !["complex", "plan"].contains(&module) { continue; }
+        let owner = if module == "complex" { "Complex" } else { "Plan1" };
+        for line in source.lines().filter(|line| line.starts_with("    pub ")) {
+            if let Some(tail) = line.trim().strip_prefix("pub fn ")
+                .or_else(|| line.trim().strip_prefix("pub const fn ")) {
+                let name = tail.split(['(', '<']).next().unwrap();
+                found.insert(format!("{owner}::{name}"));
+            }
+        }
+    }
+    let expected: std::collections::BTreeSet<_> = audited.iter()
+        .filter(|name| name.contains("::")).cloned().collect();
+    assert_eq!(found, expected, "every inherent public function needs an audit");
+}
+
+#[cfg(test)]
+fn audit_item_bibliography(item: &str, status: &str) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        // The archive excludes the bibliography. Retained audit and rustdoc still run there.
+        return;
+    }
+    let functions = std::fs::read_to_string(root.join("docs/bibliography/functions.toml")).unwrap();
+    let header = format!("[\"{item}\"]");
+    let entry = functions.split_once(&header).map(|(_, tail)| {
+        tail.split("\n[\"").next().unwrap()
+    });
+    if let Some(entry) = entry {
+        if status.starts_with("UNREAD") {
+            assert!(entry.contains("read = \"none\""), "{item}: unread status changed");
+            let missing = std::fs::read_to_string(root.join("docs/missing-citations.txt")).unwrap();
+            assert!(missing.lines().any(|line| line.starts_with(&format!("{item}\t"))));
+        } else if let Some(base) = status.strip_prefix("same-as ") {
+            assert!(entry.contains(&format!("of = \"{base}\"")));
+            audit_item_bibliography(base, "UNREAD");
+        } else {
+            assert!(entry.contains(&format!("kind = \"{status}\"")), "{item}: kind mismatch");
+        }
+    } else {
+        assert!(status.starts_with("no entry:"), "{item}: missing bibliography entry");
+    }
 }
 
 /// Given binding pages, when audited, then each states calls and error kinds.
