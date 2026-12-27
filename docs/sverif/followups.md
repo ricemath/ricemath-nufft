@@ -10,19 +10,19 @@ CRITERIA:
 1. Given every uncertainty entry point, including both plan methods and both batches, when both precisions run, then each value matches the plain call bit for bit (tests/sverif.rs::uncertainty_matrix).
 2. Given every uncertainty entry point, when all three variance components are compared with independent sums, then the spec-scaled bound holds and zero and doubled uncertainties include covariance (tests/sverif.rs::uncertainty_matrix).
 3. Given ten fresh direct-uncertainty cases from the 40-digit oracle, when both signs are replayed, then values and all variance components meet the stated bound (tests/sverif.rs::fresh_direct_uncertainty).
-4. Given f32 strengths near 1e20 and single-exponential precision pairs, when compared with exact-converted-input references, then the spec-scaled error bound holds or the named overflow is asserted (tests/sverif.rs::remaining_numeric_edges).
+4. Given f32 strengths near 1e20 and direct single-exponential precision pairs, when compared with independent references, then the transform meets its spec bound, or gives the named overflow, and the direct precision difference is within f32 roundoff (tests/sverif.rs::remaining_numeric_edges).
 5. Given every kernel-width and grid-size threshold, when immediate neighbors in eps and mode count are checked, then both sides meet the unchanged spec bound (tests/sverif.rs::remaining_numeric_edges).
 
 KEY_TAIL: SVERIF-FIX-R3-2-BINDING-PROOF
 TITLE: Nufft SVERIF round 3: complete binding bit and error evidence
 SIZE: m
 DEPENDS_ON: none
-TEXT: Close the binding part of F5: D5.7, D5.8, D5.11 and D5.18. There is no ignored test to turn on. Retain the existing fresh replay and exact error tables. Add the missing native Overflow, short-output and error-byte evidence. A wrapper rejecting a size before the native call does not prove the native Overflow mapping. Test each surface's supported public route and state any unavailable probe. Keep generated digits independent of the crate.
+TEXT: Close the binding part of F5: D5.5, D5.7, D5.8, D5.11 and D5.18. There is no ignored test to turn on. Retain the existing fresh replay and exact error tables. Add the missing native Overflow, short-output and error-byte evidence. A wrapper rejecting a size before the native call does not prove the native Overflow mapping. Test each surface's supported public route and state any unavailable probe. Keep generated digits independent of the crate.
 Files it may change: capi/tests/exports.rs, wasm/tests/fixtures.mjs, wasm/tests/errors.mjs, wasm/tests/common.mjs, go/targets_test.go, go/cgo/nufftcgo_test.go, python/tests/test_errors_threads.py, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the retained fresh wasm and cgo rows in both precisions, when replayed at eps times oracle scale, then all outputs meet the bound and wasm keeps its native Rust bit comparison (wasm/tests/fixtures.mjs; go/cgo/nufftcgo_test.go::TestFreshOracle).
+1. Given C, wasm and cgo fixture and fresh rows in both precisions, when replayed at the route tolerance, then outputs meet the bound and C and wasm keep their native Rust bit comparisons (capi/tests/exports.rs::fresh_points_match_rust; wasm/tests/fixtures.mjs; go/cgo/nufftcgo_test.go::TestFreshOracle).
 2. Given pure Go and native Rust outputs for identical represented inputs, when fixture and fresh rows run in both precisions, then every required component has equal bits (go/targets_test.go::TestFreshOracle; go/cgo/nufftcgo_test.go::TestFreshOracle).
 3. Given InvalidInput, Length and native Overflow probes, when wasm error bytes are decoded, then kind, name and reason equal the native reference text (wasm/tests/errors.mjs).
 4. Given NaN, bad eps, short output and native overflow probes, when C, wasm, pure Go, cgo and Python run equivalent cases, then the retained table proves their mapped kinds and applicable names and reasons (capi/tests/exports.rs::error_table_has_kind_name_and_reason; wasm/tests/errors.mjs; go/cgo/nufftcgo_test.go::TestErrorTableKindNameReason; python/tests/test_errors_threads.py::Errors.test_retained_probe_table).
