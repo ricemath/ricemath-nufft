@@ -938,6 +938,7 @@ func TestErrorTableKindNameReason(t *testing.T) {
 	one := []cx[float64]{{Re: 1}}
 	out := make([]cx[float64], 3)
 	scratch := make([]cx[float64], 64)
+	huge := []cx[float64]{{Re: math.MaxFloat64}, {Re: math.MaxFloat64}}
 	table := []struct {
 		label, name string
 		goErr, cErr error
@@ -957,6 +958,17 @@ func TestErrorTableKindNameReason(t *testing.T) {
 			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
 			Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
 		},
+		{
+			// The sum of two maxima is not finite: the native Overflow, not a wrapper size check.
+			"native overflow", "nudft1_direct",
+			nufft.Nudft1Direct([]float64{0, 0}, huge, nufft.SignPlus, out),
+			Nudft1Direct([]float64{0, 0}, huge, nufft.SignPlus, out),
+		},
+		{
+			"short output", "out",
+			nufft.Nudft1DirectU([]float64{0}, one, nufft.InputStdDev[float64]{Strengths: one, Points: []float64{0}}, nufft.SignPlus, out, make([]nufft.ComplexVariance[float64], 2)),
+			Nudft1DirectU([]float64{0}, one, nufft.InputStdDev[float64]{Strengths: one, Points: []float64{0}}, nufft.SignPlus, out, make([]nufft.ComplexVariance[float64], 2)),
+		},
 	}
 	for _, c := range table {
 		if c.goErr == nil || c.cErr == nil {
@@ -967,5 +979,8 @@ func TestErrorTableKindNameReason(t *testing.T) {
 			t.Errorf("%s: Go %q, cgo %q, name %q", c.label, c.goErr, c.cErr, c.name)
 		}
 		sameError(t, c.label, c.goErr, c.cErr)
+	}
+	if !errors.Is(table[3].cErr, nufft.ErrOverflow) || !errors.Is(table[3].goErr, nufft.ErrOverflow) {
+		t.Errorf("native overflow kinds: Go %v, cgo %v", table[3].goErr, table[3].cErr)
 	}
 }
