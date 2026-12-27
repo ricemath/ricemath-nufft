@@ -423,7 +423,7 @@ final class Nufft
                 case 'std_strengths':
                     $buf = self::buffer($ffi, $t, $in[lcfirst(str_replace('_', '', ucwords($pn, '_')))]);
                     $keep[] = $buf;
-                    $args[] = $ffi->cast('rm_nufft_complex' . $sfx . '*', $buf);
+                    $args[] = $ffi->cast('rm_nufft_complex' . $sfx . '*', \FFI::addr($buf));
                     break;
                 case 'shape':
                     $buf = self::buffer($ffi, $t, $in['shape'], true);
@@ -432,16 +432,16 @@ final class Nufft
                     break;
                 case 'out':
                     $outBuf = $ffi->new($t . '[' . max(2 * $nOut, 1) . ']');
-                    $args[] = $ffi->cast('rm_nufft_complex' . $sfx . '*', $outBuf);
+                    $args[] = $ffi->cast('rm_nufft_complex' . $sfx . '*', \FFI::addr($outBuf));
                     break;
                 case 'variance':
                     $varBuf = $ffi->new($t . '[' . max(3 * $nVar, 1) . ']');
-                    $args[] = $ffi->cast('rm_nufft_complex_variance' . $sfx . '*', $varBuf);
+                    $args[] = $ffi->cast('rm_nufft_complex_variance' . $sfx . '*', \FFI::addr($varBuf));
                     break;
                 case 'scratch':
                     $buf = $ffi->new($t . '[' . max(2 * $nScratch, 1) . ']');
                     $keep[] = $buf;
-                    $args[] = $ffi->cast('rm_nufft_complex' . $sfx . '*', $buf);
+                    $args[] = $ffi->cast('rm_nufft_complex' . $sfx . '*', \FFI::addr($buf));
                     break;
                 case 'order_buf':
                     $buf = $ffi->new('size_t[' . max($nPoints, 1) . ']');
