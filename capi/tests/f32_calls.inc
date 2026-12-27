@@ -1,6 +1,6 @@
 /* The replay of every `_f32` function of the header, included by example.c.
    It prints nothing; it returns 0 when each call gives RM_NUFFT_OK. */
-#define F32_CAP 4096
+#define F32_CAP 65536
 
 static int f32_status(int32_t status)
 {
