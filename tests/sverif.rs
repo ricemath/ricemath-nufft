@@ -2754,6 +2754,16 @@ fn public_doc_contract() {
         }
     }
     assert_eq!(count, 31);
+    audit_public_items();
+}
+
+/// Retained audit: item, units, range, precision rule, source status.
+#[cfg(test)]
+const PUBLIC_ITEM_AUDIT: &str = "";
+
+#[cfg(test)]
+fn audit_public_items() {
+    assert!(!PUBLIC_ITEM_AUDIT.is_empty(), "missing per-item contract audit");
 }
 
 /// Given binding pages, when audited, then each states calls and error kinds.
