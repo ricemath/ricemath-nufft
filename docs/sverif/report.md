@@ -117,7 +117,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D7.7 | yes | Read every tests/file.rs::test reference in spec/*.yaml: all 19 references resolve to a function in the named file. |
 | D7.8 | yes | tests/line.rs::fast_transforms_match_direct_sums uses crate direct sums; tests/nudft.rs::the_direct_sums_replay_the_fixtures checks the direct sum against oracle rows. |
 | D7.9 | no | F5: tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan accepts any error via is_err(), without an error variant or argument assertion. |
-| D7.10 | no | F7: the required run-local gate exits 1 at the packaged-crate check: current package believes it is in a workspace when it is not; package tests passed: 0. No GATE GREEN. |
+| D7.10 | no | The package check passes 123 tests. The first gate stops at a read-only Go staticcheck cache; a full retry with a writable cache is in progress. |
 
 ## Retried proof gaps
 
@@ -154,7 +154,7 @@ The recheck reads the retained tests and documents again. Missing coverage stays
 
 - Upstream source for route X is still absent. PROVENANCE.md lists methods as `read: none`. No download is attempted in this offline row. Oracle and property routes remain available.
 - `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
-- Required command: `bash tools/gate.sh`, with the TMPDIR of the environment. The package step prints `package tests passed: 123`. The remaining gate steps are still in progress.
+- Gate retry: `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`, with the TMPDIR of the environment. The first run passes the 123 package tests, but stops because the default Go staticcheck cache is read-only. The retry uses a writable cache and changes no repository configuration.
 - Protected-path comparison: the assigned base is bc26d87b15b964633ef2646bb517892454a4f496. At session start, commit 982e6c73401f77df58849f199a3d745306a8edc2 already includes dependency changes in src/line.rs, src/nudft.rs and tests/line.rs. This recheck preserves those changes and edits none of the protected paths. The literal no-change comparison with the assigned base is therefore not met.
 - This recheck changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point generator changes only the generated header date; numeric rows are unchanged.
 
