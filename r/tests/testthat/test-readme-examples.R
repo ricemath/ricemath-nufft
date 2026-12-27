@@ -28,14 +28,18 @@ test_that("r/README.md is present", {
 test_that("the examples of r/README.md run in order", {
   path <- readme_path()
   skip_if(is.na(path), "r/README.md is missing")
-  blocks <- readme_r_blocks(readme_lines <- readLines(path, encoding = "UTF-8"))
+  blocks <- readme_r_blocks(readLines(path, encoding = "UTF-8"))
   expect_gt(length(blocks), 0)
   env <- new.env(parent = globalenv())
   for (i in seq_along(blocks)) {
     code <- paste(blocks[[i]], collapse = "\n")
-    expect_no_error(
-      eval(parse(text = code, keep.source = FALSE), envir = env),
-      info = paste("example", i, "of r/README.md")
+    result <- tryCatch(
+      {
+        eval(parse(text = code, keep.source = FALSE), envir = env)
+        NULL
+      },
+      error = function(e) conditionMessage(e)
     )
+    expect_null(result, label = paste("example", i, "of r/README.md"))
   }
 })
