@@ -2009,12 +2009,12 @@ fn nf_line(bad: f64) {
 fn nf_grid(bad: f64) {
     let eps = 1e-6;
     let mut sc = vec![Complex::ZERO; 1 << 17];
+    let mut ot = vec![Complex::ZERO; 2];
     let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
     let cb = [
         [Complex::new(bad, 0.0), Complex::new(0.0, bad)],
         [Complex::new(0.5, 0.0), Complex::new(bad, bad)],
     ];
-    let modes = mc::<f64>(41, n);
     let g2 = [[0.1, 0.2], [0.3, 0.4]];
     let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
     let sh2 = [2usize, 2];
@@ -2074,6 +2074,8 @@ fn nf_grid(bad: f64) {
 fn nf_grid_u(bad: f64) {
     let eps = 1e-6;
     let mut sc = vec![Complex::ZERO; 1 << 17];
+    let mut ot = vec![Complex::ZERO; 2];
+    let mut vt = vec![ComplexVariance::ZERO; 2];
     let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
     let g2 = [[0.1, 0.2], [0.3, 0.4]];
     let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
@@ -2171,7 +2173,7 @@ fn nf_grid_u(bad: f64) {
     u!(
         nufft1_3d_u,
         &g3,
-        &cb[0],
+        &[Complex::new(bad, 0.0), Complex::new(0.0, bad)],
         sh3,
         &sd2,
         &zp3,
