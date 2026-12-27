@@ -7,28 +7,34 @@ use std::{env, fs};
 
 const SHORT: &str = "libricemath_nufft_capi.so";
 
+#[cfg(test)]
 fn built_library() -> PathBuf {
     // The gate builds this crate with --release into the workspace target folder.
-    let target = env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"));
+    let target = env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"),
+        PathBuf::from,
+    );
     let lib = target.join("release").join(SHORT);
-    if !lib.is_file() {
-        panic!("{} is missing: build capi first", lib.display());
-    }
+    assert!(
+        lib.is_file(),
+        "{} is missing: build capi first",
+        lib.display()
+    );
     lib
 }
 
+#[cfg(test)]
 fn readelf_d(path: &Path) -> String {
     let out = Command::new("readelf")
         .arg("-d")
         .arg(path)
         .output()
-        .unwrap_or_else(|e| panic!("readelf: {e}"));
+        .expect("readelf");
     assert!(out.status.success(), "readelf failed on {}", path.display());
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
+#[cfg(test)]
 fn bracketed(line: &str) -> Option<&str> {
     let start = line.find('[')?;
     let end = line.rfind(']')?;
@@ -36,6 +42,7 @@ fn bracketed(line: &str) -> Option<&str> {
 }
 
 #[test]
+#[cfg(test)]
 fn the_soname_is_the_short_name() {
     let text = readelf_d(&built_library());
     let names: Vec<&str> = text
@@ -46,9 +53,8 @@ fn the_soname_is_the_short_name() {
     assert_eq!(names, [SHORT]);
 }
 
-#[test]
-fn a_program_needs_only_the_short_name() {
-    let lib = built_library();
+#[cfg(test)]
+fn link_with_full_path(lib: &Path) -> PathBuf {
     let dir = env::temp_dir().join(format!("nufft-soname-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("temporary directory: {e}"));
@@ -60,13 +66,19 @@ fn a_program_needs_only_the_short_name() {
         .arg("-std=c99")
         .arg(&src)
         .arg("-Wl,--no-as-needed")
-        .arg(&lib)
+        .arg(lib)
         .arg("-lm")
         .arg("-o")
         .arg(&exe)
         .status()
         .unwrap_or_else(|e| panic!("cc: {e}"));
     assert!(status.success(), "linking with the full path failed");
+    exe
+}
+
+#[test]
+fn a_program_needs_only_the_short_name() {
+    let exe = link_with_full_path(&built_library());
     let text = readelf_d(&exe);
     let needed: Vec<&str> = text
         .lines()
@@ -78,5 +90,5 @@ fn a_program_needs_only_the_short_name() {
         needed.iter().all(|n| !n.contains('/')),
         "NEEDED has a path: {needed:?}"
     );
-    let _ = fs::remove_dir_all(&dir);
+    let _ = fs::remove_dir_all(exe.parent().unwrap_or(Path::new(".")));
 }
