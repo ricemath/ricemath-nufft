@@ -745,7 +745,11 @@ fn empty_inputs_periodic_points_and_extreme_finite_points() {
     .unwrap();
     let values = [Complex::new(0.1, -0.2); 3];
     let points = [-f64::MAX, f64::MAX, -0.0];
-    let reduced = points.map(|x| x % core::f64::consts::TAU);
+    // The exact reduction of a large point goes through its sine and cosine, not `2 pi` rounded.
+    let reduced = points.map(|x| {
+        let (sin, cos) = libm::sincos(x);
+        libm::atan2(sin, cos)
+    });
     let mut other = out;
     nufft1(&points, &values, Sign::Plus, 1e-12, &mut out, &mut scratch).unwrap();
     nufft1(
