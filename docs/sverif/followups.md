@@ -49,15 +49,3 @@ Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given rounded periodic input pairs, when tested against a bound that includes representation error, then the retained regression is enabled and passes without weakening the transform tolerance (tests/sverif.rs::periodicity_preserves_output_bits).
 2. Given D4.4 and the regression, when read, then the statement distinguishes real periodicity, rounded input error and any justified exact-bit case (docs/sverif/dod.md, tests/sverif.rs::periodicity_gives_same_result).
-
-KEY_TAIL: SVERIF-FIX-R2-5-LOCAL-PACKAGE-GATE
-TITLE: Nufft SVERIF round 2: test the package with local temporary storage
-SIZE: m
-DEPENDS_ON: none
-TEXT: Close F7 and D7.10. There is no ignored Rust regression to turn on. The required gate fails before running the unpacked crate tests when TMPDIR is under target/. Make the temporary package test independent of the enclosing workspace. Preserve the package contents, offline behavior and positive test-count check. Do not weaken a gate step. Tests must run in less than 1 minute.
-Files it may change: tools/gate.sh, tests/package_local_tmp.rs, docs/sverif/report.md.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given TMPDIR and XDG_CACHE_HOME below target/, when the package test starts, then Cargo does not inherit the enclosing workspace and a positive number of package tests pass (tests/package_local_tmp.rs::local_tmp_package_is_independent).
-2. Given an unpacked package without repository helper tools, when its tests run offline, then the existing package checks remain active (tests/package_local_tmp.rs::package_checks_are_preserved).
-3. Given the required run-local command, when tools/gate.sh completes, then its status is zero and its last line is GATE GREEN (tools/gate.sh).

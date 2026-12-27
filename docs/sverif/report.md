@@ -1,6 +1,6 @@
 # SVERIF recheck 1 report
 
-Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-26. Statements: docs/sverif/dod.md.
+Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: docs/sverif/dod.md.
 
 ## Method
 
@@ -135,7 +135,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-26. Statements: do
 - Upstream source for route X is still absent. PROVENANCE.md lists methods as `read: none`. No download is attempted in this offline row. Oracle and property routes remain available.
 - `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
 - Required command: `mkdir -p target/sverif-tmp target/sverif-cache` followed by `TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`. Exit 1; final line `FAILED: the package tests`. The unpacked crate is below the enclosing workspace. Cargo refuses it before any package tests run.
-- Protected-path comparison: the supplied base already differs from session-start commit 9cc0372273176ddf5148675c1a9815319be1d664 in src/line.rs, src/nudft.rs and tests/line.rs. These are the dependency fixes. This row changes none of the protected paths relative to session start. Literal equality to the supplied base cannot be claimed without undoing those fixes.
+- Protected-path comparison: the assigned base is bc26d87b15b964633ef2646bb517892454a4f496. At session start, commit 982e6c73401f77df58849f199a3d745306a8edc2 already includes dependency changes in src/line.rs, src/nudft.rs and tests/line.rs. This recheck preserves those changes and edits none of the protected paths. The literal no-change comparison with the assigned base is therefore not met.
 - This recheck changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point generator changes only the generated header date; numeric rows are unchanged.
 
 ## Ignored tests
@@ -144,4 +144,4 @@ Only `periodicity_preserves_output_bits` is ignored in tests/sverif.rs. It names
 The explicit ignored run fails in less than one second: 0 passed, 1 failed, 42 filtered out.
 F5 is an evidence gap and has no ignored regression. F7 fails in the gate and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
 
-SVERIF: B 2026-12-26 bc26d87b15b964633ef2646bb517892454a4f496
+SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
