@@ -1053,3 +1053,92 @@ fn periodicity_preserves_output_bits() {
     .unwrap();
     assert!(same_bits(&a, &b), "D4.4: {a:?} != {b:?}");
 }
+
+/// Given public functions, when their comments are read, then each contract is explicit.
+#[test]
+fn public_doc_contract() {
+    let sources = [
+        include_str!("../src/plan.rs"),
+        include_str!("../src/line.rs"),
+        include_str!("../src/grid.rs"),
+        include_str!("../src/targets.rs"),
+        include_str!("../src/nudft.rs"),
+        include_str!("../src/uncertainty.rs"),
+    ];
+    let mut count = 0;
+    for source in sources {
+        let lines: Vec<_> = source.lines().collect();
+        for (i, line) in lines.iter().enumerate() {
+            if !line.trim_start().starts_with("pub fn ") {
+                continue;
+            }
+            count += 1;
+            let doc = lines[..i]
+                .iter()
+                .rev()
+                .take_while(|s| s.trim_start().starts_with("///"))
+                .copied()
+                .collect::<Vec<_>>()
+                .join("\n");
+            for required in ["# Examples", "```", "# Errors", "f32", "f64", "radians", "mode", "sign"] {
+                assert!(doc.contains(required), "{line}: missing {required}");
+            }
+            assert!(doc.contains("error") && (doc.contains("out") || doc.contains("buffer")), "{line}: error output contract");
+        }
+    }
+    assert_eq!(count, 31);
+}
+
+/// Given binding pages, when audited, then each states calls and error kinds.
+#[test]
+fn binding_doc_contract() {
+    for (page, required) in [
+        (include_str!("../docs/c-api.md"), vec!["nufft1", "nufft2", "nufft3", "polar", "RM_NUFFT_INVALID_INPUT", "RM_NUFFT_LENGTH", "RM_NUFFT_OVERFLOW"]),
+        (include_str!("../docs/go.md"), vec!["Nufft1", "Nufft2", "Nufft3", "NewPolar", "InvalidInputError", "LengthError", "OverflowError"]),
+        (include_str!("../go/README.md"), vec!["Nufft1", "Nufft2", "Nufft3", "NewPolar", "InvalidInputError", "LengthError", "OverflowError"]),
+        (include_str!("../wasm/js/README.md"), vec!["nufft1", "nufft2", "nufft3", "polar", "InvalidInput", "Length", "Overflow"]),
+    ] {
+        for word in required {
+            assert!(page.contains(word), "binding page misses {word}");
+        }
+    }
+    let report = include_str!("../docs/sverif/report.md");
+    let sample = report.split("<!-- sentence-sample:start -->").nth(1).unwrap();
+    let sample = sample.split("<!-- sentence-sample:end -->").next().unwrap();
+    let sentences: Vec<_> = sample.lines().filter(|line| line.starts_with("| S")).collect();
+    assert_eq!(sentences.len(), 20);
+    for row in sentences {
+        let cells: Vec<_> = row.split('|').collect();
+        let sentence = cells[3].trim();
+        let words = sentence.split_whitespace().count();
+        assert!((1..=25).contains(&words), "{row}: {words} words");
+        let page = match cells[2].trim() {
+            "README.md" => include_str!("../README.md"),
+            "docs/go.md" => include_str!("../docs/go.md"),
+            "docs/c-api.md" => include_str!("../docs/c-api.md"),
+            "wasm/js/README.md" => include_str!("../wasm/js/README.md"),
+            "go/README.md" => include_str!("../go/README.md"),
+            other => panic!("unknown sample page {other}"),
+        };
+        let normalized = page.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(normalized.contains(sentence), "sample is not verbatim: {row}");
+    }
+}
+
+/// Given temporary oracle regeneration, when compared, then all numeric rows agree.
+#[test]
+fn fixture_oracle_contract() {
+    let output = std::process::Command::new("python3")
+        .args(["-I", "tools/sverif/fresh_points.py", "--audit-fixtures"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("numeric rows match: 128"), "{text}");
+    assert!(text.contains("batch-named rows: 0"), "{text}");
+    assert!(text.contains("metadata:"), "{text}");
+    let plan = include_str!("plan.rs");
+    assert!(plan.contains("fixture.function == \"type1_1d\""));
+    assert!(plan.contains("fixture.function == \"type2_1d\""));
+}
