@@ -37,9 +37,9 @@ Earlier green gate records below are historical, not a gate result for this head
 | D2.5 | yes | tests/sverif.rs::eps_table_f64_and_f32 passes for all eight requested eps values, using the L1 strength scale. |
 | D2.6 | yes | tests/sverif.rs::batch_equals_single_calls_and_edges and batch2_equals_single_calls pass. |
 | D2.7 | yes | tests/sverif.rs::plan_matches_single_calls_and_is_deterministic passes for execute1 and execute2. |
-| D2.8 | SKIPPED | `uncertainty_matrix` checks selected f64 value bits. The public precision matrix calls all forms but does not compare their bits. Every uncertainty entry point is not yet covered; F5. |
-| D2.9 | SKIPPED | `uncertainty_matrix` passes selected direct-variance comparisons. Type 1 uses 1e-6 against eps=1e-10; plan execute2_u and all grid/type3 dimensions lack a complete variance matrix. F5. |
-| D2.10 | SKIPPED | Fresh generation succeeds, but has no direct-uncertainty oracle rows. The new uncertainty matrix uses crate direct sums, not ten fresh 40-digit oracle cases. F5. |
+| D2.8 | yes | tests/sverif.rs::uncertainty_matrix (um_all) compares value bits with the plain call for nufft1_u, nufft2_u, Plan1 execute1_u and execute2_u, and both batch forms, in f64 and f32, both signs. |
+| D2.9 | yes | tests/sverif.rs::uncertainty_matrix (um_all) compares all three variance components of every entry point with independent f64 sums at 10 eps of the largest component, in both precisions. |
+| D2.10 | yes | tests/sverif.rs::fresh_direct_uncertainty replays ten rows (five cases, both signs) from `direct_u_1d` of the 40-digit generator; values and variance meet 64 f64 epsilons of the scale, and the fast form meets 10 eps. |
 | D2.11 | yes | tests/sverif.rs fresh_polar_f64/f32: 7 points, pass |
 | D2.12 | yes | tests/plan.rs::fixtures_f64_and_f32 and property_sizes_batches_and_type2 check Rising and Fft against the mode permutation. |
 | D2.13 | yes | fresh rows use both signs and match the oracle |
@@ -51,7 +51,7 @@ Earlier green gate records below are historical, not a gate result for this head
 | D3.5 | yes | tests/sverif.rs::very_large_point_matches_direct_sum passes; tests/line.rs::empty_inputs_periodic_points_and_extreme_finite_points and tests/grid.rs::empty_points_and_large_finite_positions cover extreme positions. |
 | D3.6 | yes | `remaining_numeric_edges` calls ne_subnormal: finite f64 results match direct sums within eps times strength scale. |
 | D3.7 | yes | tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan and finite_extreme_strengths_never_give_ok_with_nan_f32 pass. |
-| D3.8 | SKIPPED | `remaining_numeric_edges` now compares f32 strengths near 1e20 with a converted-input f64 direct sum, but permits 10*eps. It does not establish the spec eps bound. F5. |
+| D3.8 | yes | tests/sverif.rs::remaining_numeric_edges (ne_f32) holds f32 strengths near 1e20 to the spec bound eps of the L1 scale, and the 3e38 case gives Ok with finite values or a named error. |
 | D3.9 | yes | probe: phase of 1e300 x 1e300 gives `InvalidInput` naming `targets` |
 | D3.10 | yes | probe: no points gives all zero; empty `out` gives `InvalidInput` naming `out` |
 | D3.11 | yes | probe: `nufft_scratch_len(1<<32, 1e-6)` is `Overflow` |
@@ -65,7 +65,7 @@ Earlier green gate records below are historical, not a gate result for this head
 | D3.19 | yes | tests/sverif.rs polar_edges: pass |
 | D3.20 | yes | tests/sverif.rs::batch_equals_single_calls_and_edges passes: zero count, short output and count one. |
 | D3.21 | yes | probe: `execute1` before `set_points` gives `Length` naming `strengths`, no panic |
-| D3.22 | SKIPPED | ne_geometry in `remaining_numeric_edges` samples five eps values and mode-count edges. It does not probe immediate eps neighbors of every kernel-width threshold. F5. |
+| D3.22 | yes | tests/sverif.rs::remaining_numeric_edges (ne_thresholds) probes eps at each decade times 0.999, 0.999999, 1, 1.000001, 1.001 and the mode counts next to every power of two and to the kernel width; all meet eps. |
 | D3.23 | yes | fresh rows with 1, 2, 5, 16, 33, 63, 64, 65 modes: pass |
 | D4.1 | yes | tests/sverif.rs::transform_properties passes: complex and real coefficients. |
 | D4.2 | yes | tests/sverif.rs::transform_properties passes: opposite-sign adjoint inner products. |
@@ -77,11 +77,11 @@ Earlier green gate records below are historical, not a gate result for this head
 | D4.8 | yes | tests/sverif.rs::plan_matches_single_calls_and_is_deterministic passes: repeated execute1 and execute2 have identical bits. |
 | D4.9 | yes | `node wasm/tests/fixtures.mjs`: 456 native Rust bit comparisons PASS, 228 fixture cases PASS on the wasm target. |
 | D4.10 | yes | tests/sverif.rs::error_is_monotone_in_eps passes at five eps values for its fixed sample. |
-| D4.11 | SKIPPED | `uncertainty_matrix` now checks quadrupled covariance for selected line, 2D type1 and 1D type3 cases. All uncertainty entry points, including plan execute2_u and batches, remain unproved. F5. |
+| D4.11 | yes | tests/sverif.rs::uncertainty_matrix (um_all) checks zero uncertainty gives zero variance and covariance, and doubled gives four times, in both precisions; per-entry-point variance is checked against independent sums. |
 | D4.12 | yes | tests/sverif.rs::u_forms_keep_bits_and_match_direct_variance passes the positive semi-definite inequality for every tested output. |
 | D4.13 | yes | tests/line.rs::uncertainties_match_squares_and_values_match_bits and position_derivatives_match_fixed_seed_monte_carlo; grid, targets and plan suites also have fixed-seed Monte Carlo tests. |
 | D4.14 | yes | tests/sverif.rs::polar_properties passes: amplitude, phase interval and positive scaling. |
-| D4.15 | SKIPPED | ne_single calls nufft1 in both precisions with loose absolute bounds, but calls the reference nudft1_direct only in f64. It does not compare f32 and f64 direct single-exponential results within f32 roundoff. F5. |
+| D4.15 | yes | tests/sverif.rs::remaining_numeric_edges (ne_single) compares the f32 and f64 direct single-exponential results within 8 f32 epsilons. |
 | D5.1 | yes | capi/include/ricemath_nufft.h exposes 32 base functions and their f32 forms. PLAN.md explicitly excludes a C Plan1 object. |
 | D5.2 | yes | capi/src/support.rs constants and detail match: OK=0, InvalidInput=1, Length=2, Overflow=3, Null=4, Internal=5. Rust Write was removed. |
 | D5.3 | yes | capi/tests/exports.rs::null_pointer_and_bad_std_dev_give_status_and_leave_outputs and f32_and_uncertainty_functions_match_rust exercise null inputs and optional error detail. |

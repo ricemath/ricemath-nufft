@@ -240,6 +240,55 @@ def polar_rows(taken: set) -> list[list[str]]:
     return rows
 
 
+def direct_u_rows(taken: set) -> list[list[str]]:
+    """Give rows of the direct uncertainty sum: five cases, each with both signs.
+
+    shape: the number of points, then the number of modes. data: strength re, im parts, then
+    the standard uncertainties of the strengths (re, im), then of the points.
+    value: the sum (re, im per mode), then variance re, im, covariance per mode, at 40 digits.
+    """
+    rng = random.Random(20261227)  # fixed seed for a repeatable draw, not for security
+    rows = []
+    for count, size in ((3, 5), (4, 8), (5, 9), (6, 16), (4, 7)):
+        flat = grid_points(rng, count, 1, "main")
+        parts = values(rng, count)
+        sd = [rng.randint(1, 600) / 1024 for _ in range(2 * count)]
+        sp = [rng.randint(0, 300) / 4096 for _ in range(count)]
+        if key("direct_u_1d", [count, size], flat) in taken:
+            continue
+        ms = [k for (k,) in modes([size])]
+        for sign in (-1, 1):
+            found, scale = total([(x,) for x in flat], [(k,) for k in ms], complexes(parts), sign)
+            var = []
+            for k in ms:
+                re = im = cov = mp.mpf(0)
+                for x, c, (a, b), p in zip(
+                    flat, complexes(parts), zip(sd[::2], sd[1::2], strict=True), sp, strict=True
+                ):
+                    w = mp.expj(sign * mp.mpf(k) * mp.mpf(x))
+                    term = mp.mpc(c) * w
+                    d, e = -(k * mp.mpf(p) * term.imag), k * mp.mpf(p) * term.real
+                    a2, b2 = mp.mpf(a) ** 2, mp.mpf(b) ** 2
+                    re += a2 * w.real**2 + b2 * w.imag**2 + d * d
+                    im += a2 * w.imag**2 + b2 * w.real**2 + e * e
+                    cov += (a2 - b2) * w.real * w.imag + d * e
+                var += [re, im, cov]
+            rows.append(
+                [
+                    "direct_u_1d",
+                    str(sign),
+                    text([count, size]),
+                    text(flat),
+                    text(parts + sd + sp),
+                    "",
+                    ",".join(fmt17(v) for v in found + var),
+                    repr(scale),
+                    "-",
+                ]
+            )
+    return rows
+
+
 def audit_fixtures() -> None:
     """Regenerate in temporary storage and compare all rows without editing fixtures."""
     oracle = load_oracle()
@@ -300,6 +349,7 @@ def main() -> None:
             rows += line_grid_rows(rng, taken, dims)
             rows += type3_rows(rng, taken, dims)
         rows += polar_rows(taken)
+        rows += direct_u_rows(taken)
     today = dt.datetime.now(tz=dt.UTC).date().isoformat()
     tool = "tools/sverif/fresh_points.py"
     head = f"# generator: {tool} {today} mpmath {mp.__version__} upstream {upstream}"

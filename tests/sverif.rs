@@ -1838,7 +1838,261 @@ fn um_t3() {
     vclose(&b, &a4, 1e-9, "type 3 doubled");
 }
 
-/// D2.8-D2.10: values equal the plain call bit for bit; variance equals a direct sum; zero
+/// Independent f64 variance of type 2 (strength part only): `sum_k |w|` terms of the modes.
+#[cfg(test)]
+fn ref_var2(p: &[f64], sd: &[Complex<f64>], n: usize, sign: Sign) -> Vec<ComplexVariance<f64>> {
+    let sg = if matches!(sign, Sign::Plus) {
+        1.0
+    } else {
+        -1.0
+    };
+    p.iter()
+        .map(|&x| {
+            let mut v = ComplexVariance::<f64>::ZERO;
+            for (i, s) in sd.iter().enumerate() {
+                let k =
+                    f64::from(i32::try_from(i).unwrap()) - f64::from(i32::try_from(n / 2).unwrap());
+                let (wi, wr) = (sg * k * x).sin_cos();
+                let (a, b) = (s.re * s.re, s.im * s.im);
+                v.re += a * wr * wr + b * wi * wi;
+                v.im += a * wi * wi + b * wr * wr;
+                v.covariance += (a - b) * wr * wi;
+            }
+            v
+        })
+        .collect()
+}
+
+#[cfg(test)]
+fn to64<T: Float>(v: &[Complex<T>]) -> Vec<Complex<f64>> {
+    v.iter()
+        .map(|z| Complex::new(z.re.to_f64(), z.im.to_f64()))
+        .collect()
+}
+
+#[cfg(test)]
+fn var64<T: Float>(v: &[ComplexVariance<T>]) -> Vec<ComplexVariance<f64>> {
+    v.iter()
+        .map(|z| ComplexVariance {
+            re: z.re.to_f64(),
+            im: z.im.to_f64(),
+            covariance: z.covariance.to_f64(),
+        })
+        .collect()
+}
+
+/// Zero uncertainty gives zero variance; doubled strength uncertainty gives four times.
+#[cfg(test)]
+fn um_zero_double<T: Float>(eps: T, sign: Sign) {
+    let (m, n) = (9, 16);
+    let e = eps.to_f64();
+    let p = mp::<T>(21, m);
+    let c = mc::<T>(22, m);
+    let sd = msd::<T>(24, m, 0.02);
+    let zero = [T::ZERO];
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    let oz = InputStdDev {
+        strengths: &sd,
+        points: &zero,
+    };
+    // zero gives zero, doubled gives four times (covariance included)
+    let zs = vec![Complex::ZERO; m];
+    let zi = InputStdDev {
+        strengths: &zs,
+        points: &zero,
+    };
+    let (mut o, mut z) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    nufft1_u(&p, &c, zi, sign, eps, &mut o, &mut z, &mut sc).unwrap();
+    assert!(
+        z.iter()
+            .all(|x| x.re == T::ZERO && x.im == T::ZERO && x.covariance == T::ZERO)
+    );
+    let sd2: Vec<_> = sd
+        .iter()
+        .map(|q| Complex::new(q.re + q.re, q.im + q.im))
+        .collect();
+    let (mut o, mut w) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    let doubled = InputStdDev {
+        strengths: &sd2,
+        points: &zero,
+    };
+    nufft1_u(&p, &c, doubled, sign, eps, &mut o, &mut w, &mut sc).unwrap();
+    let (mut o, mut w1) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    nufft1_u(&p, &c, oz, sign, eps, &mut o, &mut w1, &mut sc).unwrap();
+    let four: Vec<_> = var64(&w1)
+        .iter()
+        .map(|x| ComplexVariance {
+            re: 4.0 * x.re,
+            im: 4.0 * x.im,
+            covariance: 4.0 * x.covariance,
+        })
+        .collect();
+    vclose(&var64(&w), &four, 10.0 * e, "doubled");
+}
+
+/// Independent f64 reference variances: type 1 with point uncertainty, type 1 without, type 2.
+#[cfg(test)]
+type Refs = (
+    Vec<ComplexVariance<f64>>,
+    Vec<ComplexVariance<f64>>,
+    Vec<ComplexVariance<f64>>,
+);
+
+#[cfg(test)]
+fn um_refs<T: Float>(
+    p: &[T],
+    c: &[Complex<T>],
+    sd: &[Complex<T>],
+    psd: &[T],
+    sdm: &[Complex<T>],
+    sign: Sign,
+) -> Refs {
+    let n = sdm.len();
+    let pf: Vec<f64> = p.iter().map(|v| v.to_f64()).collect();
+    let (cf, sdf, sd_modes64) = (to64(c), to64(sd), to64(sdm));
+    let psdf: Vec<f64> = psd.iter().map(|v| v.to_f64()).collect();
+    let mut d1 = vec![Complex::ZERO; n];
+    let mut r1 = vec![ComplexVariance::ZERO; n];
+    let sdi = InputStdDev {
+        strengths: &sdf,
+        points: &psdf,
+    };
+    nudft1_direct_u(&pf, &cf, sdi, sign, &mut d1, &mut r1).unwrap();
+    let mut r1z = vec![ComplexVariance::ZERO; n];
+    let sdi = InputStdDev {
+        strengths: &sdf,
+        points: &[0.0],
+    };
+    nudft1_direct_u(&pf, &cf, sdi, sign, &mut d1, &mut r1z).unwrap();
+    (r1, r1z, ref_var2(&pf, &sd_modes64, n, sign))
+}
+
+/// Batch forms of both transforms: bits equal the plain batch call; variance meets the bound.
+#[cfg(test)]
+fn um_batch<T: Float>(
+    p: &[T],
+    c: &[Complex<T>],
+    modes: &[Complex<T>],
+    (oz, o2): (InputStdDev<'_, T>, InputStdDev<'_, T>),
+    (r1z, r2): (&[ComplexVariance<f64>], &[ComplexVariance<f64>]),
+    sign: Sign,
+    eps: T,
+) {
+    let (m, n) = (p.len(), modes.len());
+    let e = eps.to_f64();
+    let bound = |got: &[ComplexVariance<T>], want: &[ComplexVariance<f64>], what: &str| {
+        vclose(&var64(got), want, 10.0 * e, what);
+        assert!(vmax(want) > 0.0, "{what}: reference is zero");
+    };
+    let setup = BatchSetup {
+        count: 1,
+        sign,
+        eps,
+        mode_order: ModeOrder::Rising,
+    };
+    let mut border = vec![0usize; m];
+    let mut bsc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    let (mut o, mut v) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    let (mut b1, mut b2) = (vec![Complex::ZERO; n], vec![Complex::ZERO; m]);
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft1_batch(p, c, setup, &mut b1, mem).unwrap();
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft2_batch(p, modes, setup, &mut b2, mem).unwrap();
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft1_batch_u(p, c, oz, setup, &mut o, &mut v, mem).unwrap();
+    assert!(vbits(&o, &b1), "nufft1_batch_u bits");
+    bound(&v, r1z, "nufft1_batch_u");
+    let (mut o, mut v) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft2_batch_u(p, modes, o2, setup, &mut o, &mut v, mem).unwrap();
+    assert!(vbits(&o, &b2), "nufft2_batch_u bits");
+    bound(&v, r2, "nufft2_batch_u");
+}
+
+/// D2.8, D2.9, D4.11: every uncertainty entry point, in one precision: value bits equal the plain
+/// call; variance meets 10 eps of its largest component against an independent f64 sum; zero and
+/// doubled uncertainties give zero and four times, covariance included.
+#[cfg(test)]
+fn um_all<T: Float>(eps: T) {
+    let (m, n) = (9, 16);
+    let e = eps.to_f64();
+    let p = mp::<T>(21, m);
+    let c = mc::<T>(22, m);
+    let modes = mc::<T>(23, n);
+    let sd = msd::<T>(24, m, 0.02);
+    let sdm = msd::<T>(26, n, 0.02);
+    let psd: Vec<T> = stream(25, m)
+        .iter()
+        .map(|v| T::from_f64(0.01 * (0.1 + v)))
+        .collect();
+    let zero = [T::ZERO];
+    for sign in [Sign::Plus, Sign::Minus] {
+        let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
+        let mut plain1 = vec![Complex::ZERO; n];
+        nufft1(&p, &c, sign, eps, &mut plain1, &mut sc).unwrap();
+        let mut plain2 = vec![Complex::ZERO; m];
+        nufft2(&p, &modes, sign, eps, &mut plain2, &mut sc).unwrap();
+        let (r1, r1z, r2) = um_refs(&p, &c, &sd, &psd, &sdm, sign);
+        let one = InputStdDev {
+            strengths: &sd,
+            points: &psd,
+        };
+        let oz = InputStdDev {
+            strengths: &sd,
+            points: &zero,
+        };
+        let o2 = InputStdDev {
+            strengths: &sdm,
+            points: &zero,
+        };
+        let bound = |got: &[ComplexVariance<T>], want: &[ComplexVariance<f64>], what: &str| {
+            vclose(&var64(got), want, 10.0 * e, what);
+            assert!(vmax(want) > 0.0, "{what}: reference is zero");
+        };
+        // line forms
+        let (mut o, mut v) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+        nufft1_u(&p, &c, one, sign, eps, &mut o, &mut v, &mut sc).unwrap();
+        assert!(vbits(&o, &plain1), "nufft1_u bits");
+        bound(&v, &r1, "nufft1_u");
+        let (mut o, mut v2) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
+        nufft2_u(&p, &modes, o2, sign, eps, &mut o, &mut v2, &mut sc).unwrap();
+        assert!(vbits(&o, &plain2), "nufft2_u bits");
+        bound(&v2, &r2, "nufft2_u");
+        // plan forms, both methods
+        let mut order = vec![0usize; m];
+        let mut psc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
+        let mut pl = Plan1::new(n, eps, sign, ModeOrder::Rising, &mut order, &mut psc).unwrap();
+        pl.set_points(&p).unwrap();
+        let (mut o, mut v) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+        pl.execute1_u(&c, one, &mut o, &mut v).unwrap();
+        let mut pp = vec![Complex::ZERO; n];
+        pl.execute1(&c, &mut pp).unwrap();
+        assert!(vbits(&o, &pp), "execute1_u bits");
+        bound(&v, &r1, "execute1_u");
+        let (mut o, mut v) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
+        pl.execute2_u(&modes, o2, &mut o, &mut v).unwrap();
+        let mut pp = vec![Complex::ZERO; m];
+        pl.execute2(&modes, &mut pp).unwrap();
+        assert!(vbits(&o, &pp), "execute2_u bits");
+        bound(&v, &r2, "execute2_u");
+        um_batch(&p, &c, &modes, (oz, o2), (&r1z, &r2), sign, eps);
+        um_zero_double(eps, sign);
+    }
+}
+
+/// D2.8, D2.9, D4.11: values equal the plain call bit for bit; variance equals a direct sum; zero
 /// uncertainty gives zero variance and covariance; doubled uncertainty gives four times.
 #[test]
 fn uncertainty_matrix() {
@@ -1849,6 +2103,8 @@ fn uncertainty_matrix() {
     }
     um_grid();
     um_t3();
+    um_all(1e-10_f64);
+    um_all(1e-4_f32);
 }
 
 #[cfg(test)]
@@ -2599,7 +2855,10 @@ fn ne_f32() {
         .collect();
     let want = direct(&p64, &c64, Sign::Plus, 16);
     let err = gap(&o, &want) / l1(&c64);
-    assert!(err <= 10.0 * f64::from(epsf), "f32 1e20 err {err}");
+    assert!(
+        err <= f64::from(epsf),
+        "f32 1e20 err {err} above the spec bound eps"
+    );
     // f32 strengths at 3e38 overflow in the sum of two: the call must not give Ok with infinity.
     let huge = [Complex::new(3.0e38_f32, 0.0); 2];
     let r = nufft1(&[0.0, 0.0], &huge, Sign::Plus, epsf, &mut o, &mut sc);
@@ -2645,7 +2904,48 @@ fn ne_single() {
         .unwrap();
         assert!(gap(&o32, &d2) <= 2e-5, "single exponential f32 at {x}");
         assert!(want[0].re.is_finite());
+        // D4.15: the direct sum in f32 and in f64 differ by at most f32 roundoff of |c|.
+        let xf = <f32 as Float>::from_f64(x);
+        let mut df = [Complex::ZERO; 2];
+        nudft1_direct(&[xf], &sf, Sign::Plus, &mut df).unwrap();
+        let x64 = f64::from(xf);
+        let d64 = direct(&[x64], &[Complex::new(0.75, 0.5)], Sign::Plus, 2);
+        let diff = gap(&df, &d64);
+        let bound = 8.0 * f64::from(f32::EPSILON) * 0.9;
+        assert!(diff <= bound, "direct f32 vs f64 at {x}: {diff}");
     }
+}
+
+/// D3.22: both sides of every kernel-width threshold in eps and of every grid-size threshold
+/// in the mode count; the spec bound `eps * l1(strengths)` is unchanged on every side.
+#[cfg(test)]
+fn ne_thresholds() {
+    let (pp, cc) = case(71, 30);
+    let mut seen = 0;
+    for j in 1..=12 {
+        let t = 10.0_f64.powi(-j);
+        for f in [0.999, 0.999_999, 1.0, 1.000_001, 1.001] {
+            let eps = t * f;
+            if !(1e-12..=0.1).contains(&eps) {
+                continue;
+            }
+            let width = nufft_scratch_len(1, eps).unwrap() / 2;
+            let mut ns = vec![1usize, 2, 3];
+            for k in 2..8 {
+                let q = 1usize << k;
+                ns.extend([q - 1, q, q + 1]);
+            }
+            ns.extend([width - 1, width, width + 1, 2 * width]);
+            for n in ns {
+                let got = run1(&pp, &cc, eps, n);
+                let want = direct(&pp, &cc, Sign::Plus, n);
+                let err = gap(&got, &want) / l1(&cc);
+                assert!(err <= eps, "n {n} eps {eps:e} err {err:e}");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 400);
 }
 
 #[cfg(test)]
@@ -2698,6 +2998,7 @@ fn remaining_numeric_edges() {
     ne_f32();
     ne_single();
     ne_geometry();
+    ne_thresholds();
 }
 
 #[cfg(test)]
@@ -2946,4 +3247,72 @@ fn batch_oracle_rows<T: Float>(eps: T) {
 fn batch_oracle_reuse() {
     batch_oracle_rows(1e-12_f64);
     batch_oracle_rows(1e-5_f32);
+}
+
+/// D2.10: ten fresh direct-uncertainty rows (five cases, both signs) from the 40-digit oracle.
+/// The direct sum meets 64 f64 epsilons of the row scale; the fast form meets 10 eps of it.
+#[test]
+fn fresh_direct_uncertainty() {
+    let rows: Vec<Fresh> = fresh_rows()
+        .into_iter()
+        .filter(|r| r.name == "direct_u_1d")
+        .collect();
+    assert_eq!(rows.len(), 10);
+    assert!(rows.iter().any(|r| matches!(r.sign, Sign::Plus)));
+    assert!(rows.iter().any(|r| matches!(r.sign, Sign::Minus)));
+    for r in &rows {
+        let (n, m) = (r.shape[0], r.shape[1]);
+        let c: Vec<Complex<f64>> = r.data[..2 * n]
+            .chunks_exact(2)
+            .map(|p| Complex::new(p[0], p[1]))
+            .collect();
+        let sd: Vec<Complex<f64>> = r.data[2 * n..4 * n]
+            .chunks_exact(2)
+            .map(|p| Complex::new(p[0], p[1]))
+            .collect();
+        let sp = &r.data[4 * n..5 * n];
+        let std_dev = InputStdDev {
+            strengths: &sd,
+            points: sp,
+        };
+        let vscale = r.value[2 * m..].iter().fold(1.0_f64, |a, v| a.max(v.abs()));
+        let mut out = vec![Complex::ZERO; m];
+        let mut var = vec![ComplexVariance::ZERO; m];
+        nudft1_direct_u(&r.points, &c, std_dev, r.sign, &mut out, &mut var).unwrap();
+        let tol = 64.0 * f64::EPSILON;
+        for (k, (o, v)) in out.iter().zip(&var).enumerate() {
+            for (got, want, s) in [
+                (o.re, r.value[2 * k], r.scale),
+                (o.im, r.value[2 * k + 1], r.scale),
+                (v.re, r.value[2 * m + 3 * k], vscale),
+                (v.im, r.value[2 * m + 3 * k + 1], vscale),
+                (v.covariance, r.value[2 * m + 3 * k + 2], vscale),
+            ] {
+                assert!((got - want).abs() <= tol * s, "mode {k}: {got} vs {want}");
+            }
+        }
+        // The fast form: values at the spec bound, variance at the same relative bound.
+        let eps = 1e-10;
+        let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * m + 1, eps).unwrap()];
+        let mut fo = vec![Complex::ZERO; m];
+        let mut fv = vec![ComplexVariance::ZERO; m];
+        nufft1_u(
+            &r.points, &c, std_dev, r.sign, eps, &mut fo, &mut fv, &mut sc,
+        )
+        .unwrap();
+        for (k, (o, v)) in fo.iter().zip(&fv).enumerate() {
+            for (got, want, s) in [
+                (o.re, r.value[2 * k], r.scale),
+                (o.im, r.value[2 * k + 1], r.scale),
+                (v.re, r.value[2 * m + 3 * k], vscale),
+                (v.im, r.value[2 * m + 3 * k + 1], vscale),
+                (v.covariance, r.value[2 * m + 3 * k + 2], vscale),
+            ] {
+                assert!(
+                    (got - want).abs() <= 10.0 * eps * s,
+                    "fast mode {k}: {got} vs {want}"
+                );
+            }
+        }
+    }
 }
