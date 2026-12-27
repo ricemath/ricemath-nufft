@@ -1841,7 +1841,11 @@ fn um_t3() {
 /// Independent f64 variance of type 2 (strength part only): `sum_k |w|` terms of the modes.
 #[cfg(test)]
 fn ref_var2(p: &[f64], sd: &[Complex<f64>], n: usize, sign: Sign) -> Vec<ComplexVariance<f64>> {
-    let sg = if matches!(sign, Sign::Plus) { 1.0 } else { -1.0 };
+    let sg = if matches!(sign, Sign::Plus) {
+        1.0
+    } else {
+        -1.0
+    };
     p.iter()
         .map(|&x| {
             let mut v = ComplexVariance::<f64>::ZERO;
@@ -2009,7 +2013,10 @@ fn um_all<T: Float>(eps: T) {
         };
         let (mut o, mut z) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
         nufft1_u(&p, &c, zi, sign, eps, &mut o, &mut z, &mut sc).unwrap();
-        assert!(z.iter().all(|x| x.re == T::ZERO && x.im == T::ZERO && x.covariance == T::ZERO));
+        assert!(
+            z.iter()
+                .all(|x| x.re == T::ZERO && x.im == T::ZERO && x.covariance == T::ZERO)
+        );
         let sd2: Vec<_> = sd
             .iter()
             .map(|q| Complex::new(q.re + q.re, q.im + q.im))
@@ -2797,7 +2804,10 @@ fn ne_f32() {
         .collect();
     let want = direct(&p64, &c64, Sign::Plus, 16);
     let err = gap(&o, &want) / l1(&c64);
-    assert!(err <= f64::from(epsf), "f32 1e20 err {err} above the spec bound eps");
+    assert!(
+        err <= f64::from(epsf),
+        "f32 1e20 err {err} above the spec bound eps"
+    );
     // f32 strengths at 3e38 overflow in the sum of two: the call must not give Ok with infinity.
     let huge = [Complex::new(3.0e38_f32, 0.0); 2];
     let r = nufft1(&[0.0, 0.0], &huge, Sign::Plus, epsf, &mut o, &mut sc);
@@ -3214,9 +3224,7 @@ fn fresh_direct_uncertainty() {
             strengths: &sd,
             points: sp,
         };
-        let vscale = r.value[2 * m..]
-            .iter()
-            .fold(1.0_f64, |a, v| a.max(v.abs()));
+        let vscale = r.value[2 * m..].iter().fold(1.0_f64, |a, v| a.max(v.abs()));
         let mut out = vec![Complex::ZERO; m];
         let mut var = vec![ComplexVariance::ZERO; m];
         nudft1_direct_u(&r.points, &c, std_dev, r.sign, &mut out, &mut var).unwrap();
@@ -3237,7 +3245,10 @@ fn fresh_direct_uncertainty() {
         let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * m + 1, eps).unwrap()];
         let mut fo = vec![Complex::ZERO; m];
         let mut fv = vec![ComplexVariance::ZERO; m];
-        nufft1_u(&r.points, &c, std_dev, r.sign, eps, &mut fo, &mut fv, &mut sc).unwrap();
+        nufft1_u(
+            &r.points, &c, std_dev, r.sign, eps, &mut fo, &mut fv, &mut sc,
+        )
+        .unwrap();
         for (k, (o, v)) in fo.iter().zip(&fv).enumerate() {
             for (got, want, s) in [
                 (o.re, r.value[2 * k], r.scale),
