@@ -26,7 +26,7 @@ assert.equal(pkg.private, true);
 assert.equal(pkg.exports['.'].types, './index.d.ts');
 assert.equal(pkg.exports['.'].import, './index.js');
 for (const file of pkg.files) assert.ok(readFileSync(new URL(`../js/${file}`, import.meta.url)).length > 0, file);
-for (const file of ['LICENSE-MIT', 'LICENSE-APACHE']) {
+for (const file of ['LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
   assert.deepEqual(readFileSync(new URL(`../js/${file}`, import.meta.url)), readFileSync(new URL(`../../${file}`, import.meta.url)));
 }
 console.log('JavaScript public function coverage and package metadata: PASS');

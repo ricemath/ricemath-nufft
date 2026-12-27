@@ -1,0 +1,11 @@
+NUFFT-PACKAGES-CARRY-LICENCE-TEXTS: the compiled packages carry the licence texts
+
+Add tools/third_party_notices.py, which writes the licence texts of the crates
+in the compiled packages into NOTICE. NOTICE now has that last section, with
+libm (MIT) as the only crate. The first part points to it.
+The gate runs the tool with --check and tests/notice_licences.rs.
+The wheel build copies NOTICE with the licence files into python/ and checks
+them in the built wheel. The npm package folder carries NOTICE, tracked as a
+copy, and wasm/build-npm.sh copies it again.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>
