@@ -20,3 +20,4 @@ The restarted gate passed the workspace suites and 32 Rust doc examples and is t
 Explicit release timing checks passed: two million-point tests in 6.99 seconds and one benchmark test in 0.61 seconds, with zero ignored tests. The full gate is still executing the packaged-crate stage.
 The gate remains active. Focused timing, wheel, oracle and documentation checks have passed; waiting for the package and remaining language stages.
 The gate remains active. Focused timing, wheel, oracle and documentation checks have passed; waiting for the package and remaining language stages.
+The crate archive passed 135 tests. Host no_std tests, warning-free Rust docs and the microcontroller build passed. Protected fixtures, oracle code and common test helpers still match the assigned base.
