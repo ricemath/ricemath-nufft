@@ -110,6 +110,10 @@ step "bibliography register (every public function shows its sources and its met
 python3 -I tests/bibliography/test_bibliography.py
 python3 -I tools/bibliography.py --check
 
+step "third-party notices: NOTICE has the licence texts of the crates in the compiled packages"
+python3 -I tools/third_party_notices.py --check
+cargo test --offline --locked $J --test notice_licences
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
@@ -518,12 +522,23 @@ PYTHONPATH="$PWD/python" RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nuf
 step "Python wheel: build offline, install in a new venv, run the wheels.yml test command"
 PYW="$(mktemp -d)"
 cp -r python "$PYW/python"
+cp NOTICE LICENSE-MIT LICENSE-APACHE "$PYW/python/"
 mkdir -p "$PYW/python/pyrmathnufft/_lib"
 cp target/release/libricemath_nufft_capi.so "$PYW/python/pyrmathnufft/_lib/"
 python3 -m pip wheel --quiet --no-build-isolation --no-deps --no-index -w "$PYW/wheelhouse" "$PYW/python"
 python3 -m venv "$PYW/venv"
 "$PYW/venv/bin/python" -m pip install --quiet --no-deps --no-index "$PYW"/wheelhouse/*.whl
 (cd "$PYW" && "$PYW/venv/bin/python" -c "import pyrmathnufft as p; print(p.__file__); assert '$PYW/venv' in p.__file__")
+python3 -I - "$PYW"/wheelhouse/*.whl <<'PY'
+import sys
+import zipfile
+z = zipfile.ZipFile(sys.argv[1])
+for name in ("NOTICE", "LICENSE-MIT", "LICENSE-APACHE"):
+    found = [n for n in z.namelist() if n.endswith("/licenses/" + name)]
+    assert len(found) == 1, name + " is not in the wheel"
+    assert z.read(found[0]) == open(name, "rb").read(), name + " in the wheel differs from the root file"
+print("wheel licence files equal the root files")
+PY
 env -u RICEMATH_NUFFT_LIB PATH="$PYW/venv/bin:$PATH" python -m unittest discover -s python/tests -v
 rm -rf "$PYW"
 

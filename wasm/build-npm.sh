@@ -5,3 +5,4 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 cargo build --locked --release -p ricemath-nufft-wasm --lib --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/ricemath_nufft_wasm.wasm wasm/js/nufft.wasm
+cp NOTICE wasm/js/NOTICE
