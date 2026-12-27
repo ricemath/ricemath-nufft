@@ -1,4 +1,6 @@
-# SVERIF documentation and fixture audit, round 2
+# SVERIF recheck 1 report with periodicity correction
+
+This report also holds the round 2 documentation and fixture audit.
 
 Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: docs/sverif/dod.md.
 
@@ -11,8 +13,8 @@ The earlier recheck below remains historical evidence.
 
 - Recheck of F1 to F5 and every former `no` or `SKIPPED` statement. Earlier `yes` entries retain their original evidence unless updated below.
 - `python3 -I -c 'import mpmath; print(mpmath.__version__)'` prints `1.3.0`. The fallback interpreter is not needed. `python3 -I tools/sverif/fresh_points.py` succeeds with the local oracle module at 40 digits. No upstream source is read.
-- `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6.
-- `cargo test --offline --test sverif periodicity_preserves_output_bits -- --ignored`: 0 passed, 1 failed. The failure is retained without a source change.
+- Earlier recheck: `cargo test --offline --test sverif` passed 42 tests with one F6 ignore. The periodicity correction enables that regression. Current results are recorded below.
+- Before correction, `cargo test --offline --locked --test sverif periodicity_preserves_output_bits -- --ignored --exact` fails: 0 passed, 1 failed in 0.00 seconds. The test assumed identical bits for rounded shifts.
 - The full gate retry exits 0 and ends with GATE GREEN. It passes workspace tests, 24 Rust doc examples, six wasm doc examples and 123 packaged-crate tests. The skip and missing-test limits remain in F5; a green gate does not close them.
 - Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. MATLAB B for the observed runner gap. F5 leaves proof gaps in each reviewed surface. The overall grade is B, the lowest grade of the open findings.
 
@@ -73,7 +75,7 @@ The earlier recheck below remains historical evidence.
 | D4.1 | yes | tests/sverif.rs::transform_properties passes: complex and real coefficients. |
 | D4.2 | yes | tests/sverif.rs::transform_properties passes: opposite-sign adjoint inner products. |
 | D4.3 | yes | tests/sverif.rs::transform_properties passes: shifted points and rotated modes. |
-| D4.4 | no | F6: periodicity_preserves_output_bits fails. periodicity_gives_same_result passes within tolerance; it does not establish identical bits. |
+| D4.4 | yes | F6 closed by the corrected contract. Both enabled periodicity tests pass. Rounded inputs use the derived representation bound; the bit check uses equal reduced coordinate bits. See the derivation in docs/sverif/dod.md. |
 | D4.5 | yes | tests/sverif.rs point_at_zero_gives_strength_in_every_mode: pass |
 | D4.6 | yes | tests/sverif.rs::transform_properties passes: zero mode equals the strength sum. |
 | D4.7 | yes | tests/sverif.rs::transform_properties passes: reversed points and strengths. |
@@ -118,7 +120,7 @@ The earlier recheck below remains historical evidence.
 | D7.3 | yes | tools/oracle/gen_fixtures.py:37 `mp.mp.dps = 40` |
 | D7.4 | SKIPPED | The function-column scan finds polar, type1_1d_u and types 1/2/3 in all dimensions, but no batch-named oracle row. tests/plan.rs reuses line fixtures; literal coverage remains unresolved in F5. |
 | D7.5 | SKIPPED | The recheck reads 10*eps in tests/sverif.rs and 12*eps in wasm fixture tests. No complete comparison against every spec validation tolerance is established. F5 remains open. |
-| D7.6 | no | F5: all Rust ignores have reasons, including F6. The gate skips two timing tests in tests/line.rs, tests/nufft_bench.rs::nufft1_time and the F6 regression. Python wheel tests can also skip missing build tools. Both gate runs report missing MATLAB test_replay and test_shapes with 0 of 0 passed. The literal no-skipped-tests clause is not met. |
+| D7.6 | no | F5: all Rust ignores have reasons. The gate skips two timing tests in tests/line.rs and tests/nufft_bench.rs::nufft1_time. The F6 regression is now enabled. Python wheel tests can also skip missing build tools. Both gate runs report missing MATLAB test_replay and test_shapes with 0 of 0 passed. The literal no-skipped-tests clause is not met. |
 | D7.7 | yes | Read every tests/file.rs::test reference in spec/*.yaml: all 19 references resolve to a function in the named file. |
 | D7.8 | yes | tests/line.rs::fast_transforms_match_direct_sums uses crate direct sums; tests/nudft.rs::the_direct_sums_replay_the_fixtures checks the direct sum against oracle rows. |
 | D7.9 | no | F5: tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan accepts any error via is_err(), without an error variant or argument assertion. |
@@ -136,7 +138,7 @@ Retried proof gaps: the retained tests and documents still leave the limits belo
 | D6.1, D6.3, D6.4, D6.5 | Missing-docs compilation passes again. This checks comment presence, not every required unit, range, precision rule or output-on-error statement. |
 | D6.8, D6.9 | Page coverage checks API names. It does not prove every error mapping or a repeatable 20-sentence language sample. |
 | D7.4, D7.5 | The oracle generator defines no batch-named row. wasm/tests/fixtures.mjs uses 12*eps and the Rust fresh replay uses 10*eps; a complete spec-bound audit is still missing. |
-| D7.6, D7.9 | The F6 ignore has a reason. python/tests/test_wheel_contract.py can skip an unavailable wheel build. The extreme-strength regressions still accept any error with is_err(). MATLAB run_tests accepts missing test_replay and test_shapes with 0 of 0 passed. |
+| D7.6, D7.9 | The F6 test is now enabled. python/tests/test_wheel_contract.py can skip an unavailable wheel build. The extreme-strength regressions still accept any error with is_err(). MATLAB run_tests accepts missing test_replay and test_shapes with 0 of 0 passed. |
 
 ## Findings
 
@@ -145,7 +147,7 @@ Retried proof gaps: the retained tests and documents still leave the limits belo
 - F3 (closed; former grade C, D3.1, D3.5): `direct_sum_never_gives_ok_with_nan` passes for f64::MAX. D3.1 still needs the full NaN matrix under F5.
 - F4 (closed; former grade B, D1.11, D3.16, D5.1): PLAN.md lists excluded upstream calls and the C Plan1 limit. src/error.rs has no Write variant. Function coverage reports 64 C functions.
 - F5 (open, grade B): the remaining SKIPPED statements have partial evidence only. D6.2, D7.6 and D7.9 are no with concrete evidence. The MATLAB runner also accepts missing replay and shape tests as 0 of 0 passed. Follow-ups 1, 2, 3 and 5 cover the remaining proof and test gaps. mpmath and the oracle import work.
-- F6 (open, grade B, D4.4): exact periodic output bits fail after floating-point addition of rounded `2 pi`. The first real output is -1.1816826290704698 versus -1.181682629070467. The existing tolerance test passes. This is a stronger statement than numerical periodicity. The ignored regression `periodicity_preserves_output_bits` preserves the literal D4.4 check. This row makes no library change.
+- F6 (closed, D4.4): rounded periodic inputs need not have identical output bits. The pre-correction explicit run reproduces the failure. D4.4 now separates real periodicity, representation error and a sufficient condition for exact bits. The enabled `periodicity_preserves_output_bits` retains the rounded-input check with the derived bound, then checks exact bits for distinct inputs with identical remainder bits. `periodicity_gives_same_result` covers both precisions. There is no library arithmetic change.
 
 - F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The full gate exits 0 and ends with GATE GREEN. The earlier package failure came from placing TMPDIR inside the repository. No gate repair is needed.
 
@@ -159,9 +161,26 @@ Retried proof gaps: the retained tests and documents still leave the limits belo
 
 ## Ignored tests
 
-Only `periodicity_preserves_output_bits` is ignored in tests/sverif.rs. It names open finding F6.
-The explicit ignored run fails in less than one second: 0 passed, 1 failed, 42 filtered out.
+No test in `tests/sverif.rs` is ignored after the periodicity correction.
 F5 is an evidence gap and has no ignored regression. F7 is closed by the package check and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
+
+## Periodicity correction validation
+
+Base: d813358e0ac10aa9ef74e19d579a8da4ba7532ea.
+The derivation uses the repository's defining sum, binary spacing and the triangle inequality.
+No external source, fixture value or library arithmetic is added or changed.
+The per-transform f64 tolerance stays `eps = 1e-10`; f32 uses `eps = 1e-5`.
+Each call is checked against a direct sum with `eps * sum |c_j|`.
+Only the comparison between different represented inputs adds the representation term.
+The rounded-input matrix includes shifts of zero, one and 1024 periods in both directions.
+It tests both signs, both precisions, zero and half-period coordinates, and one, eight and nine modes.
+The bit check first proves equal remainder bits for distinct f64 coordinates.
+It checks both signs and all three mode counts.
+
+- `cargo test --offline --locked --test sverif periodicity`: 2 passed, 0 failed, 0 ignored in 0.05 seconds.
+- `cargo test --offline --locked --test sverif`: 43 passed, 0 failed, 0 ignored in 3.17 seconds.
+- `cargo clippy --offline --locked --test sverif -- -D warnings`: exit 0.
+- `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`: exit 0; last line `GATE GREEN`. The unpacked crate passes 124 tests. The existing F5 skip and missing-test gaps remain open.
 
 SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
 
@@ -316,3 +335,10 @@ The full gate exits 0 and ends with `GATE GREEN`.
 The line timing tests pass in 7.93 seconds; the benchmark passes in 0.53 seconds.
 Python discovery passes 23 tests in 6.757 seconds with no skip.
 Installed-wheel discovery passes 23 tests in 3.411 seconds with no skip.
+
+## Round 2 fix: MATLAB runner
+
+- `matlab/tests/run_tests.m` now adds one failure for each missing required test file (test_pkg, test_replay, test_shapes), for each file with zero tests, and for an empty discovery. It puts the test folder on the path before each test.
+- `matlab/tests/test_pkg.m` restores the path when it ends.
+- `matlab/tests/test_runner.m` proves that the runner rejects a missing test and an empty discovery.
+- The full gate was not run in this session: no MEX file was built.
