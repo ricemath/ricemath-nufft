@@ -44,13 +44,11 @@ def render(text: str) -> str:
         seen.add(name)
         lines.append(f"typedef struct {match.group(1)} {{")
         lines.extend("    " + item for item in fields(match.group(2)))
-        lines.append(f"}} {name};")
-        lines.append("")
+        lines.extend((f"}} {name};", ""))
     for match in FUNC_RE.finditer(clean):
         params = [squash(p) for p in match.group(2).split(",")]
-        lines.append(f"int32_t {match.group(1)}(")
-        lines.append(",\n".join("    " + p for p in params) + ");")
-        lines.append("")
+        body = ",\n".join("    " + p for p in params) + ");"
+        lines.extend((f"int32_t {match.group(1)}(", body, ""))
     return "\n".join(lines)
 
 
