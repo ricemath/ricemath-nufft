@@ -1,2 +1,3 @@
 Fix compile errors in tests/sverif.rs near lines 1456-1570 (undefined v1, unused vars).
 - 2026-12-27T05:56:43Z launcher: no commit for 60 s; 122 s elapsed. Files changed so far: docs/worker-notes/demand-9b94c87fa4794d2fb94a058a1bbd3de0.md, tests/sverif.rs.
+Fixed v1/unused vars, added #[test] on remaining_numeric_edges; gate running.
