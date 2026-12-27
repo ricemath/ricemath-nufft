@@ -37,3 +37,4 @@ min8: gate running (Ada step); waiting
 last: gate passed all steps up to Ada gnatprove (660 PASS, 0 FAIL); full GATE GREEN not reached within time limit
 - 2026-12-27T18:44:14Z launcher: no commit for 60 s; 1978 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
 - 2026-12-27T18:45:14Z launcher: no commit for 60 s; 2038 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
+- 2026-12-27T18:46:16Z launcher: no commit for 61 s; 2100 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
