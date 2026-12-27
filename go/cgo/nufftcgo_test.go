@@ -938,6 +938,7 @@ func TestErrorTableKindNameReason(t *testing.T) {
 	one := []cx[float64]{{Re: 1}}
 	out := make([]cx[float64], 3)
 	scratch := make([]cx[float64], 64)
+	huge := []cx[float64]{{Re: math.MaxFloat64}, {Re: math.MaxFloat64}}
 	table := []struct {
 		label, name string
 		goErr, cErr error
@@ -957,6 +958,11 @@ func TestErrorTableKindNameReason(t *testing.T) {
 			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
 			Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
 		},
+		{
+			"short variance output", "variance",
+			nufft.Nudft1DirectU([]float64{0}, one, nufft.InputStdDev[float64]{Strengths: one, Points: []float64{0}}, nufft.SignPlus, out, make([]nufft.ComplexVariance[float64], 2)),
+			Nudft1DirectU([]float64{0}, one, nufft.InputStdDev[float64]{Strengths: one, Points: []float64{0}}, nufft.SignPlus, out, make([]nufft.ComplexVariance[float64], 2)),
+		},
 	}
 	for _, c := range table {
 		if c.goErr == nil || c.cErr == nil {
@@ -967,5 +973,13 @@ func TestErrorTableKindNameReason(t *testing.T) {
 			t.Errorf("%s: Go %q, cgo %q, name %q", c.label, c.goErr, c.cErr, c.name)
 		}
 		sameError(t, c.label, c.goErr, c.cErr)
+	}
+	// Native Overflow: the sum of two maxima is not finite. Pure Go has no finite-output check
+	// (it returns nil), so this probe is cgo against the native reference text only.
+	err := Nudft1Direct([]float64{0, 0}, huge, nufft.SignPlus, out)
+	var oe *nufft.OverflowError
+	if !errors.Is(err, nufft.ErrOverflow) || !errors.As(err, &oe) || oe.Function != "nudft1_direct" ||
+		err.Error() != "nudft1_direct: the value does not fit" {
+		t.Errorf("native overflow through cgo: %v", err)
 	}
 }

@@ -3055,6 +3055,276 @@ fn public_doc_contract() {
         }
     }
     assert_eq!(count, 31);
+    audit_public_items();
+}
+
+/// Retained audit: item, units, accepted range, precision rule, bibliography status.
+/// Units of a complex value come from the caller. Variance has that unit squared.
+/// EPS means finite eps in [1e-12, 0.1] (f64) or [1e-5, 0.1] (f32).
+/// FAST means f64 geometry and coefficients, one conversion, then caller-type sums/FFT.
+/// U means independent strength errors; position errors use the first derivative.
+/// UNREAD means every ref has read none; no full derivation. It is not a read citation.
+#[cfg(test)]
+const PUBLIC_ITEM_AUDIT: &str = r"
+grid::GridStdDev | strength/mode unit for strengths; radians per point axis | one or per-input arrays; finite nonnegative deviations checked by consumers | independent components; exact strength propagation up to transform error; first derivative positions | no entry: parameter type; same-as grid uncertainty functions retain unread source gap | radians;independent;first derivative
+complex::Complex | caller unit for re/im; ZERO has same unit | any T, including non-finite; checks belong to consumers | new and fields preserve bits; arithmetic uses T | no entry: data type; Complex::new and Complex::* define pair/accessors | real part first
+complex::Complex::new | caller unit for re/im | any T; no validation or error | stores components unchanged; no arithmetic | definition | re + i im
+error::Error | not applicable; named errors and element counts | non-exhaustive InvalidInput/Length/Overflow; named fields | not applicable; no numerical result | no entry: error protocol, not a numerical method | Why a function
+float::Float | sin/cos/atan2 angles in radians; other units follow operation | sealed to f32/f64; elementary domains follow operation | caller type; from_f64 nearest, to_f64 exact; elementary functions use libm | no entry: operation interface; no read source for libm precision bound | f32;f64;sealed
+nudft::Sign | dimensionless exponent sign | Minus gives negative exponent; Plus positive | not applicable; discrete choice | no entry: exponent convention defined in nudft1_direct | sign
+nudft::InputStdDev | strength unit for strengths; radians for points | one or per-input, finite nonnegative; independent components | strength propagation exact; position propagation first derivative | no entry: parameter type; derived method nudft1_direct_u | standard uncertaint
+uncertainty::ComplexVariance | squared value unit for re/im/covariance; ZERO is zero | plain fields; polar validates finite nonnegative diagonal | stores T; covariance propagation uses caller type | no entry: result record; derivations in nudft1_direct_u and polar | variances
+uncertainty::Polar | value unit for amplitude/std_dev; radians for phase/std_dev | phase from -pi to pi; polar rejects unresolved phase | T result; first derivative uncertainty, not exact nonlinear propagation | no entry: result record; derived method polar | radians;pi
+uncertainty::polar | value unit for amplitude; radians for phase and its deviation | finite value/variance; diagonal nonnegative; amplitude resolved above uncertainty | f32/f64; first derivative; no published coefficient table | derived | radians;[-pi, pi];first;f32;f64
+plan::ModeOrder | dimensionless mode indices | Rising from -n/2 to n-n/2-1; Fft nonnegative then negative | not applicable; index permutation only | no entry: ordering convention in Plan1::new | order
+plan::Plan1 | point radians; output has input value unit | new EPS and n positive; set_points finite and order buffer sufficient | FAST; repeatable plan bits; last bits can differ from single call | no entry: container; individual methods have entries | last bits;same bits
+plan::BatchSetup | count in vectors; eps dimensionless; sign/order discrete | count positive; EPS; execute2_u requires Rising | T eps; FAST through Plan1 | no entry: parameters; Plan1::new defines setup | shape
+plan::Memory | order in point indices; scratch in complex elements | order at least point count; scratch per size helper | no arithmetic; borrows caller buffers of T | no entry: storage record; Plan1::new defines memory use | memory
+nudft::nudft1_direct | point radians; value input unit | finite inputs; matched lengths; 1..2^32-1 modes | caller f32/f64; direct sum, no fast eps bound | definition | radians;2^32;f32;f64
+line::nudft2_direct | point radians; value mode unit | finite inputs; matched out/points; nonempty modes within 32 bits | caller f32/f64; direct sum, no fast eps bound | definition | radians;32 bits;f32;f64
+nudft::nudft1_direct_u | point/deviation radians; value input unit; variance squared unit | direct limits; one or per-input deviations finite nonnegative; variance matches out | U; value bits same as direct; caller f32/f64 | derived | first derivative;same bits;negative
+line::nufft_scratch_len | complex elements; eps dimensionless | EPS; n positive; checked size fits 32 bits | f64 geometry; f32/f64 eps limits; integer size | definition | [1e-12, 0.1];[1e-5, 0.1];overflow
+grid::nufft_grid_scratch_len | complex elements; shape in modes; eps dimensionless | EPS; D two or three; positive axes; checked size | f64 geometry; f32/f64 eps limits; integer size | definition | two or three;[1e-12, 0.1];[1e-5, 0.1]
+targets::nufft3_scratch_len | complex elements; point dot target is radians | EPS; D one to three; finite coordinates; phase and grid limits | f64 geometry; f32/f64 eps limits; integer size | definition | radians;2^32;[1e-12, 0.1];[1e-5, 0.1]
+line::nufft1 | point radians; value input unit | EPS; finite inputs; matched lengths; nonempty out; sufficient scratch | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+line::nufft2 | point radians; value input unit | EPS; finite inputs; nonempty modes; out matches points; sufficient scratch | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+grid::nufft1_2d | point radians; value input unit | EPS; two positive axes; finite inputs; exact lengths; checked sizes; sufficient scratch | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+grid::nufft2_2d | point radians; value input unit | EPS; two positive axes; finite inputs; exact lengths; checked sizes; sufficient scratch | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+grid::nufft1_3d | point radians; value input unit | EPS; three positive axes; finite inputs; exact lengths; checked sizes; sufficient scratch | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+grid::nufft2_3d | point radians; value input unit | EPS; three positive axes; finite inputs; exact lengths; checked sizes; sufficient scratch | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+targets::nufft3 | point dot target radians; value strength unit | EPS; D one to three; finite coordinates/values; phase/grid limits; out matches targets | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+plan::Plan1::execute1 | point radians; value input unit | plan setup limits; strengths match points; out matches modes; finite strengths | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+plan::Plan1::execute2 | point radians; value input unit | plan setup limits; modes match n; out matches points; finite modes | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+plan::nufft1_batch | point radians; value input unit | EPS; positive count; lengths divisible by count; plan buffer and finite input rules | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+plan::nufft2_batch | point radians; value input unit | EPS; positive count; per-vector mode count positive; plan buffer and finite input rules | FAST | UNREAD: all refs read none; no full derivation | radians;f64;rounded once;f32;# Errors;# Examples
+line::nufft1_u | value input unit; variance squared unit; position deviations radians | nufft1 limits; valid deviations; variance matches out; scratch for doubled modes | FAST; U; value bits same as plain form | same-as nufft1 | radians;f64;f32;# Errors;# Examples
+line::nufft2_u | value input unit; variance squared unit; position deviations radians | nufft2 limits; valid deviations; variance matches out; scratch for doubled modes | FAST; U; value bits same as plain form | same-as nufft2 | radians;f64;f32;# Errors;# Examples
+grid::nufft1_2d_u | value input unit; variance squared unit; position deviations radians | nufft1_2d limits; one or per-input finite nonnegative deviations; exact variance length | FAST; U; value bits same as plain form | same-as nufft1_2d | radians;f64;f32;# Errors;# Examples
+grid::nufft2_2d_u | value input unit; variance squared unit; position deviations radians | nufft2_2d limits; one or per-input finite nonnegative deviations; exact variance length | FAST; U; value bits same as plain form | same-as nufft2_2d | radians;f64;f32;# Errors;# Examples
+grid::nufft1_3d_u | value input unit; variance squared unit; position deviations radians | nufft1_3d limits; one or per-input finite nonnegative deviations; exact variance length | FAST; U; value bits same as plain form | same-as nufft1_3d | radians;f64;f32;# Errors;# Examples
+grid::nufft2_3d_u | value input unit; variance squared unit; position deviations radians | nufft2_3d limits; one or per-input finite nonnegative deviations; exact variance length | FAST; U; value bits same as plain form | same-as nufft2_3d | radians;f64;f32;# Errors;# Examples
+targets::nufft3_u | point dot target radians; strength deviation input unit; variance squared unit | nufft3 limits; one or per-input finite nonnegative deviations; variance matches out | FAST; U; value bits same as plain form | same-as nufft3 | radians;f64;f32;# Errors;# Examples
+plan::Plan1::execute1_u | value input unit; variance squared unit; position deviations radians | execute1 limits; valid deviations; scratch for 2*n+1 modes | FAST; U; value bits same as plain form | same-as Plan1::execute1 | radians;f64;f32;# Errors;# Examples
+plan::Plan1::execute2_u | value input unit; variance squared unit; position deviations radians | execute2 limits; valid deviations; Rising order only | FAST; U; value bits same as plain form | same-as Plan1::execute2 | radians;f64;f32;# Errors;# Examples
+plan::nufft1_batch_u | value input unit; variance squared unit; position deviations radians | batch limits; shared deviations; zero position deviations; shared n variances | FAST; U; value bits same as plain form | same-as nufft1_batch | radians;f64;f32;# Errors;# Examples
+plan::nufft2_batch_u | value input unit; variance squared unit; position deviations radians | batch limits; shared deviations; zero position deviations; Rising only; shared point variances | FAST; U; value bits same as plain form | same-as nufft2_batch | radians;f64;f32;# Errors;# Examples
+plan::Plan1::new | point radians; eps dimensionless | EPS; n positive; scratch per size helper; no plan on error | FAST setup; stores caller eps | definition | [1e-12, 0.1];[1e-5, 0.1];rounded once
+plan::Plan1::set_points | point radians; order in indices | finite points; enough order capacity; old points preserved on error | FAST geometry; sort affects sum order | definition | finite;order buffer;rounded once
+";
+
+#[cfg(test)]
+fn public_item_sources() -> [(&'static str, &'static str); 10] {
+    [
+        ("complex", include_str!("../src/complex.rs")),
+        ("error", include_str!("../src/error.rs")),
+        ("float", include_str!("../src/float.rs")),
+        ("nudft", include_str!("../src/nudft.rs")),
+        ("uncertainty", include_str!("../src/uncertainty.rs")),
+        ("line", include_str!("../src/line.rs")),
+        ("grid", include_str!("../src/grid.rs")),
+        ("plan", include_str!("../src/plan.rs")),
+        ("targets", include_str!("../src/targets.rs")),
+        ("lib", include_str!("../src/lib.rs")),
+    ]
+}
+
+#[cfg(test)]
+fn public_exports() -> std::collections::BTreeSet<String> {
+    include_str!("../src/lib.rs")
+        .split("pub use ")
+        .skip(1)
+        .flat_map(|part| {
+            let statement = part.split(';').next().unwrap();
+            let names = statement.split_once("::").unwrap().1;
+            names
+                .trim_matches(['{', '}', ' ', '\n'])
+                .split(',')
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Find the contract, across attributes, without reading implementation text as documentation.
+#[cfg(test)]
+fn item_doc(source: &str, name: &str) -> String {
+    let lines: Vec<_> = source.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| {
+            let line = line.trim_start();
+            [
+                "pub fn ",
+                "pub const fn ",
+                "pub struct ",
+                "pub enum ",
+                "pub trait ",
+            ]
+            .iter()
+            .any(|prefix| {
+                line.strip_prefix(prefix)
+                    .is_some_and(|tail| tail.split(['<', '(', ' ', ':']).next() == Some(name))
+            })
+        })
+        .unwrap_or_else(|| panic!("missing public declaration {name}"));
+    let mut doc = lines[..at]
+        .iter()
+        .rev()
+        .take_while(|line| {
+            let line = line.trim();
+            line.starts_with("///") || line.starts_with("#[") || line.is_empty()
+        })
+        .copied()
+        .collect::<Vec<_>>()
+        .join("\n");
+    if !lines[at].contains("fn ") {
+        for line in lines[at + 1..].iter().take_while(|line| **line != "}") {
+            if line.trim_start().starts_with("///") {
+                doc.push('\n');
+                doc.push_str(line);
+            }
+        }
+    }
+    doc
+}
+
+#[cfg(test)]
+fn audit_public_items() {
+    let exports = public_exports();
+    let sources = public_item_sources();
+    let mut audited = std::collections::BTreeSet::new();
+    for row in PUBLIC_ITEM_AUDIT.lines().filter(|line| !line.is_empty()) {
+        let cells: Vec<_> = row.split('|').map(str::trim).collect();
+        assert_eq!(cells.len(), 6, "audit columns: {row}");
+        assert!(
+            cells.iter().all(|cell| !cell.is_empty()),
+            "empty audit: {row}"
+        );
+        let (module, item) = cells[0].split_once("::").unwrap();
+        let name = item.rsplit("::").next().unwrap();
+        let source = sources.iter().find(|(m, _)| *m == module).unwrap().1;
+        let doc = item_doc(source, name);
+        assert!(!doc.is_empty(), "missing contract: {item}");
+        for excerpt in cells[5].split(';') {
+            assert!(
+                doc.contains(excerpt),
+                "{item}: missing contract excerpt {excerpt}"
+            );
+        }
+        assert!(audited.insert(item.to_owned()), "duplicate audit: {item}");
+        if !item.contains("::") {
+            assert!(exports.contains(item), "audit of non-export {item}");
+        }
+        audit_item_bibliography(item, cells[4]);
+    }
+    let top: std::collections::BTreeSet<_> = audited
+        .iter()
+        .filter(|name| !name.contains("::"))
+        .cloned()
+        .collect();
+    assert_eq!(top, exports, "every public re-export needs an audit");
+    audit_associated_items(&audited);
+}
+
+#[cfg(test)]
+fn audit_associated_items(audited: &std::collections::BTreeSet<String>) {
+    let mut found = std::collections::BTreeSet::new();
+    for (module, source) in public_item_sources() {
+        if !["complex", "plan"].contains(&module) {
+            continue;
+        }
+        let owner = if module == "complex" {
+            "Complex"
+        } else {
+            "Plan1"
+        };
+        for line in source.lines().filter(|line| line.starts_with("    pub ")) {
+            if let Some(tail) = line
+                .trim()
+                .strip_prefix("pub fn ")
+                .or_else(|| line.trim().strip_prefix("pub const fn "))
+            {
+                let name = tail.split(['(', '<']).next().unwrap();
+                found.insert(format!("{owner}::{name}"));
+            }
+        }
+    }
+    let expected: std::collections::BTreeSet<_> = audited
+        .iter()
+        .filter(|name| name.contains("::"))
+        .cloned()
+        .collect();
+    assert_eq!(
+        found, expected,
+        "every inherent public function needs an audit"
+    );
+}
+
+#[cfg(test)]
+fn audit_item_bibliography(item: &str, status: &str) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        // The archive excludes the bibliography. Retained audit and rustdoc still run there.
+        return;
+    }
+    let functions = std::fs::read_to_string(root.join("docs/bibliography/functions.toml")).unwrap();
+    let header = format!("[\"{item}\"]");
+    let entry = functions
+        .split_once(&header)
+        .map(|(_, tail)| tail.split("\n[\"").next().unwrap());
+    if let Some(entry) = entry {
+        for reference in entry.lines().filter(|line| line.contains("work = ")) {
+            assert!(
+                reference.contains("read = \"none\""),
+                "{item}: re-audit read status"
+            );
+            assert!(
+                reference.contains("locator = \"missing\""),
+                "{item}: re-audit locator"
+            );
+        }
+        if let Some(method) = entry.lines().find_map(|line| {
+            line.strip_prefix("method = \"")
+                .and_then(|tail| tail.strip_suffix('"'))
+        }) {
+            let (path, heading) = method.split_once('#').unwrap();
+            let text = std::fs::read_to_string(root.join(path)).unwrap();
+            assert!(
+                text.lines().any(|line| {
+                    line.strip_prefix("## ")
+                        .is_some_and(|title| title.to_lowercase().replace("::", "") == heading)
+                }),
+                "{item}: missing method heading"
+            );
+        }
+        if status.starts_with("UNREAD") {
+            assert!(
+                entry.contains("read = \"none\""),
+                "{item}: unread status changed"
+            );
+            let missing = std::fs::read_to_string(root.join("docs/missing-citations.txt")).unwrap();
+            assert!(
+                missing
+                    .lines()
+                    .any(|line| line.starts_with(&format!("{item}\t")))
+            );
+        } else if let Some(base) = status.strip_prefix("same-as ") {
+            assert!(entry.contains(&format!("of = \"{base}\"")));
+            audit_item_bibliography(base, "UNREAD");
+        } else {
+            assert!(
+                entry.contains(&format!("kind = \"{status}\"")),
+                "{item}: kind mismatch"
+            );
+        }
+    } else {
+        assert!(
+            status.starts_with("no entry:"),
+            "{item}: missing bibliography entry"
+        );
+    }
 }
 
 /// Given binding pages, when audited, then each states calls and error kinds.
