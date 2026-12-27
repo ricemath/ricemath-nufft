@@ -16,3 +16,4 @@ The package gate exposed repository-only inputs in the new tests: binding pages 
 The archive tests now perform explicit Rust-doc and fixture replay contracts without source-only tools. The workspace still audits all binding pages and regenerates fixtures. Rechecking the full gate from its start.
 The restarted gate is running after lint and source-contract checks passed. Waiting for package and remaining language checks.
 The restarted gate is running after lint and source-contract checks passed. Waiting for package and remaining language checks.
+The restarted gate passed the workspace suites and 32 Rust doc examples and is testing the archive without Python, Node or Git. Running the explicit timing checks now as an early check of their one-minute bounds.
