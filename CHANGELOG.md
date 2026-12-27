@@ -42,3 +42,7 @@
 - Added `spec/` (one spec file for each public function), `tools/check_specs.py`, and `docs/validation-report.json` made again by `examples/validation_report.rs` in the gate.
 
 - The gate step "Ada: gnatcheck rules" prints each finding (file, line, column and rule text) from `gnatcheck.out` when gnatcheck fails. It deletes the old report first.
+
+## Unreleased
+
+- Compiled packages (wheel, npm package, C archive, Go module) carry the licence texts of the crates they contain in NOTICE; libm is MIT only.
