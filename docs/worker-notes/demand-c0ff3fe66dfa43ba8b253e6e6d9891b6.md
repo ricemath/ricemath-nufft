@@ -5,3 +5,4 @@ min3: workflow steps added (name check + relocated run)
 min4: docs + changelog done; running gate
 min5: gate failed on cargo fmt; formatted; rerunning gate
 min6: restructured test helpers for lint; rerunning gate
+- 2026-12-27T18:14:49Z launcher: no commit for 60 s; 213 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
