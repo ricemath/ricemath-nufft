@@ -1,0 +1,6 @@
+NUFFT-LANGUAGE-PAGES-KOTLIN-PHP-SWIFT-VB: pages, Languages lines and gate steps
+
+Four in-preparation pages, check_pages rule and self-test case, four gate steps,
+.gitignore, AGENTS.md and CHANGELOG.md.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
