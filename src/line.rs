@@ -114,8 +114,29 @@ pub(crate) fn work<T: Float>(
 }
 
 /// Reduce the position before multiplication by a frequency or grid length.
+///
+/// A small position uses the float remainder. A large position uses the exact reduction of the
+/// sine and cosine, because the rounded constant `2 pi` has an error that grows with the position.
 pub(crate) fn angle<T: Float>(x: T) -> f64 {
-    x.to_f64() % core::f64::consts::TAU
+    let v = x.to_f64();
+    if v.abs() < 1.0e5 {
+        v % core::f64::consts::TAU
+    } else {
+        let (sin, cos) = libm::sincos(v);
+        libm::atan2(sin, cos)
+    }
+}
+
+/// Return `Error::Overflow` when an output is not finite.
+pub(crate) fn finite_out<T: Float>(
+    out: &[Complex<T>],
+    function: &'static str,
+) -> Result<(), Error> {
+    if out.iter().all(|c| c.re.is_finite() && c.im.is_finite()) {
+        Ok(())
+    } else {
+        Err(Error::Overflow { function })
+    }
 }
 
 /// The exponential-of-semicircle kernel at a grid distance.
@@ -321,7 +342,7 @@ pub fn nufft1<T: Float>(
     for (i, to) in out.iter_mut().enumerate() {
         *to = coefficient(grid, i, middle, &nodes);
     }
-    Ok(())
+    finite_out(out, "nufft1")
 }
 
 /// Fill the grid with deconvolved modes and take its Fourier sum.
