@@ -27,7 +27,7 @@ test_that("r/README.md is present", {
 
 test_that("the examples of r/README.md run in order", {
   path <- readme_path()
-  skip_if(is.na(path), "r/README.md is missing")
+  if (is.na(path)) fail("r/README.md is missing")
   blocks <- readme_r_blocks(readLines(path, encoding = "UTF-8"))
   expect_gt(length(blocks), 0)
   env <- new.env(parent = globalenv())
