@@ -245,11 +245,12 @@ def audit_fixtures() -> None:
     oracle = load_oracle()
     (ROOT / "target").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="oracle-audit-", dir=ROOT / "target") as temp:
-        oracle.OUT = Path(temp) / "values.tsv"
+        output = Path(temp) / "values.tsv"
+        setattr(oracle, "OUT", output)
         oracle.ROWS.clear()
         oracle.main()
         original = FIXTURES.read_text(encoding="utf-8").splitlines()
-        regenerated = oracle.OUT.read_text(encoding="utf-8").splitlines()
+        regenerated = output.read_text(encoding="utf-8").splitlines()
         if original[1:] != regenerated[1:]:
             message = "fixture header or numeric rows differ"
             raise ValueError(message)

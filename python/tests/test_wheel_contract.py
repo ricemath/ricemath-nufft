@@ -50,14 +50,16 @@ class OfflineWheel(unittest.TestCase):
             # The installed-wheel gate already built the wheel; check that installed artifact.
             dist = importlib.metadata.distribution("pyrmathnufft")
             files = dist.files
-            self.assertIsNotNone(files)
+            if files is None:
+                self.fail("Installed wheel must have a file manifest")
             libraries = [f for f in files if str(f).endswith((".so", ".dylib", ".dll"))]
             self.assertEqual(len(libraries), 1, libraries)
-            self.assertTrue(Path(dist.locate_file(libraries[0])).is_file())
+            self.assertTrue(Path(str(dist.locate_file(libraries[0]))).is_file())
             self.assertEqual(len(pyrmathnufft.nufft1([0.0], [1.0], 3)), 3)
             return
         library = _built()
-        self.assertIsNotNone(library, "C library must be built before wheel tests")
+        if library is None:
+            self.fail("C library must be built before wheel tests")
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp) / "python"
             shutil.copytree(PY, work, ignore=shutil.ignore_patterns("tests", "__pycache__", "*.so", "*.dll", "*.dylib"))
