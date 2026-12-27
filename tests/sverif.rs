@@ -2797,7 +2797,7 @@ fn ne_f32() {
         .collect();
     let want = direct(&p64, &c64, Sign::Plus, 16);
     let err = gap(&o, &want) / l1(&c64);
-    assert!(err <= 10.0 * f64::from(epsf), "f32 1e20 err {err}");
+    assert!(err <= f64::from(epsf), "f32 1e20 err {err} above the spec bound eps");
     // f32 strengths at 3e38 overflow in the sum of two: the call must not give Ok with infinity.
     let huge = [Complex::new(3.0e38_f32, 0.0); 2];
     let r = nufft1(&[0.0, 0.0], &huge, Sign::Plus, epsf, &mut o, &mut sc);
@@ -2843,7 +2843,48 @@ fn ne_single() {
         .unwrap();
         assert!(gap(&o32, &d2) <= 2e-5, "single exponential f32 at {x}");
         assert!(want[0].re.is_finite());
+        // D4.15: the direct sum in f32 and in f64 differ by at most f32 roundoff of |c|.
+        let xf = <f32 as Float>::from_f64(x);
+        let mut df = [Complex::ZERO; 2];
+        nudft1_direct(&[xf], &sf, Sign::Plus, &mut df).unwrap();
+        let x64 = f64::from(xf);
+        let d64 = direct(&[x64], &[Complex::new(0.75, 0.5)], Sign::Plus, 2);
+        let diff = gap(&df, &d64);
+        let bound = 8.0 * f64::from(f32::EPSILON) * 0.9;
+        assert!(diff <= bound, "direct f32 vs f64 at {x}: {diff}");
     }
+}
+
+/// D3.22: both sides of every kernel-width threshold in eps and of every grid-size threshold
+/// in the mode count; the spec bound `eps * l1(strengths)` is unchanged on every side.
+#[cfg(test)]
+fn ne_thresholds() {
+    let (pp, cc) = case(71, 30);
+    let mut seen = 0;
+    for j in 1..=12 {
+        let t = 10.0_f64.powi(-j);
+        for f in [0.999, 0.999_999, 1.0, 1.000_001, 1.001] {
+            let eps = t * f;
+            if !(1e-12..=0.1).contains(&eps) {
+                continue;
+            }
+            let width = nufft_scratch_len(1, eps).unwrap() / 2;
+            let mut ns = vec![1usize, 2, 3];
+            for k in 2..8 {
+                let q = 1usize << k;
+                ns.extend([q - 1, q, q + 1]);
+            }
+            ns.extend([width - 1, width, width + 1, 2 * width]);
+            for n in ns {
+                let got = run1(&pp, &cc, eps, n);
+                let want = direct(&pp, &cc, Sign::Plus, n);
+                let err = gap(&got, &want) / l1(&cc);
+                assert!(err <= eps, "n {n} eps {eps:e} err {err:e}");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 400);
 }
 
 #[cfg(test)]
@@ -2896,6 +2937,7 @@ fn remaining_numeric_edges() {
     ne_f32();
     ne_single();
     ne_geometry();
+    ne_thresholds();
 }
 
 #[cfg(test)]
