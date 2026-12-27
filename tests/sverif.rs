@@ -1560,7 +1560,7 @@ fn um_t2(sign: Sign) {
 
 #[cfg(test)]
 fn um_grid() {
-    let (m, n) = (9, 16);
+    let m = 9;
     let p = mp::<f64>(21, m);
     let eps = 1e-10;
     // grid and type 3: zero and doubled
@@ -2576,7 +2576,8 @@ fn ne_geometry() {
     }
 }
 
-#[cfg(test)]
+/// D3.1 D3.2 D3.6 D3.8 D3.22: remaining numeric edges.
+#[test]
 fn remaining_numeric_edges() {
     ne_subnormal();
     ne_f32();
