@@ -118,7 +118,7 @@ Earlier green gate records below are historical, not a gate result for this head
 | D7.6 | SKIPPED | SVERIF has zero ignored tests. Explicit timing checks pass 2+1 tests, Python passes 24 with no skip, and MATLAB runs every required file with positive counts. No complete gate is run here; the global no-skip assertion remains unproved. F5. |
 | D7.7 | yes | Read every tests/file.rs::test reference in spec/*.yaml: all 19 references resolve to a function in the named file. |
 | D7.8 | yes | tests/line.rs::fast_transforms_match_direct_sums uses crate direct sums; tests/nudft.rs::the_direct_sums_replay_the_fixtures checks the direct sum against oracle rows. |
-| D7.9 | no | The three extreme regressions now assert named Overflow variants. However, tests/line.rs:490-492 and tests/grid.rs:1476 still use only is_err(); ne_f32 also accepts two variants without a name assertion. F5 remains open. |
+| D7.9 | no | The three extreme regressions now assert named Overflow variants. Round 3: tests/line.rs scratch-length checks and tests/grid.rs `nufft_grid_scratch_len([1])` now assert the exact variant and argument or function name, including the f32 extreme (`eps`). ne_f32 still accepts two variants. F5 partly closed. |
 | D7.10 | SKIPPED | Earlier merged-fix reports record GATE GREEN. The full gate is not run for this head, as required by the session budget; factory validation remains pending. This execution limit is separate from F5. |
 
 The remaining limits are grouped in the round 3 follow-ups.
