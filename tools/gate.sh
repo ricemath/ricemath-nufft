@@ -316,8 +316,8 @@ step "C# binding: generated sources, dotnet build with no package source, dotnet
 command -v dotnet >/dev/null 2>&1 || { echo "FAILED: dotnet is not installed; the C# steps cannot run"; exit 1; }
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 python3 -I csharp/tools/gen_csharp.py --check
-dotnet restore csharp/tests/Tests.csproj --configfile csharp/nuget.config
-dotnet build csharp/tests/Tests.csproj -c Release --no-restore -warnaserror
+dotnet restore csharp/tests/Tests.csproj --configfile csharp/nuget.config -p:ArtifactsPath="$PWD/target/csharp"
+dotnet build csharp/tests/Tests.csproj -c Release --no-restore -warnaserror -p:ArtifactsPath="$PWD/target/csharp"
 dotnet format csharp/tests/Tests.csproj --verify-no-changes --no-restore
 dotnet format csharp/src/RiceMath.Nufft.csproj --verify-no-changes --no-restore
 RICEMATH_NUFFT_LIB="$PWD/target/release/libricemath_nufft_capi.so" dotnet target/csharp/bin/Tests/release/RiceMath.Nufft.Tests.dll
@@ -501,6 +501,11 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 python3 -I cobol/tools/gen_cobol.py
 git diff --exit-code -- cobol/copy cobol/tests
 bash cobol/tools/cobol.sh test
+
+step "Python types: pyright --verifytypes reports 100 percent completeness of the public names"
+command -v pyright >/dev/null 2>&1 || { echo "FAILED: pyright is not installed; the Python type step cannot run"; exit 1; }
+PYTHONPATH="$PWD/python" pyright --verifytypes pyrmathnufft --ignoreexternal > "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt" 2>&1 || { cat "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt"; echo "FAILED: pyright --verifytypes"; exit 1; }
+grep -q "Type completeness score: 100" "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt" || { cat "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt"; echo "FAILED: the type completeness is below 100 percent"; exit 1; }
 
 step "Python: build the C library, run the tests of python/tests against target/release"
 command -v python3 >/dev/null 2>&1 || { echo "FAILED: python3 is not installed; the Python step cannot run"; exit 1; }
