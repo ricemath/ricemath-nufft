@@ -3,3 +3,4 @@ min1: wrote capi/tests/soname_linux.rs (red test first)
 min2: added capi/build.rs (soname via cargo:rustc-cdylib-link-arg)
 min3: workflow steps added (name check + relocated run)
 min4: docs + changelog done; running gate
+min5: gate failed on cargo fmt; formatted; rerunning gate

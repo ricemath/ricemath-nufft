@@ -53,7 +53,8 @@ fn a_program_needs_only_the_short_name() {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("temporary directory: {e}"));
     let src = dir.join("main.c");
-    fs::write(&src, "int main(void) { return 0; }\n").unwrap_or_else(|e| panic!("write source: {e}"));
+    fs::write(&src, "int main(void) { return 0; }\n")
+        .unwrap_or_else(|e| panic!("write source: {e}"));
     let exe = dir.join("prog");
     let status = Command::new("cc")
         .arg("-std=c99")
