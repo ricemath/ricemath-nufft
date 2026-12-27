@@ -4,3 +4,4 @@ I will run focused checks, then the declared project gate.
 Reproduced all seven Pyright errors. Added explicit failure branches to narrow optional values, converted the metadata path to text, and kept oracle output in a typed local path.
 Pyright is clean. Focused checks passed: 46 SVERIF tests, 32 doc tests, four wheel tests in 5.415 seconds, and all 128 regenerated oracle rows. The existing F6 ignore remains outside this task. Full gate is running.
 The gate caught Ruff B010 for constant-name setattr. Changed that assignment to the module namespace, with the typed local output retained. No lint baseline was changed.
+The module namespace fix passes Pyright and lint standard v1. Oracle regeneration still matches all numeric rows and metadata. The restarted gate passed its lint stages and is running workspace tests.
