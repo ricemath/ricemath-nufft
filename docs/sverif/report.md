@@ -373,3 +373,13 @@ The MATLAB runner finding is closed: the assessed runner contract is A. This is 
 There is no newly observed implementation failure. No ignored regression is added for missing coverage.
 
 SVERIF: B 2026-12-27 8533b71facb6e4a52f5f12153766a30c8459f90e
+
+## Round 3 fix: binding bit and error evidence
+
+The binding tests now include native Overflow and short-output probes. The probes use the public route of each surface.
+
+- C (`capi/tests/exports.rs::native_overflow_and_short_output_have_kind_name_and_reason`): `rm_nufft_nudft1_direct` with two strengths of the largest finite value gives kind 3, name `nudft1_direct`, reason `the value does not fit`. `rm_nufft_nudft1_direct_u` with a short variance buffer gives kind 2, name `variance`, expected 3, found 2.
+- wasm (`wasm/tests/errors.mjs`): the same sum gives `Overflow`, `nudft1_direct`, `the value does not fit`. The size `2 ** 53` row stays but is labelled as a wrapper rejection, not as a native Overflow.
+- cgo (`go/cgo/nufftcgo_test.go::TestErrorTableKindNameReason`): the same sum gives `OverflowError` with the native text. A short variance buffer gives the same text in Go and cgo.
+- Python (`python/tests/test_errors_threads.py::Errors.test_native_overflow_probe`): the same sum gives `NufftOverflowError`, kind `overflow`, name `nudft1_direct`.
+- Pure Go: the native Overflow probe is not available. `Nudft1Direct` has no check for a non-finite output and returns nil for this sum, while native Rust returns Overflow. This is a code difference that a tests-only task cannot fix; it needs a follow-up task.
