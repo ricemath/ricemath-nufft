@@ -305,3 +305,14 @@ The final polar bound retains the original `1e-3` scale floor and uses machine p
 This keeps the bound tighter than the previous bound for small reference values too.
 The SVERIF suite and its clippy check were rerun after that final tightening.
 Protected fixtures, oracle code and common test helpers match the assigned base.
+
+### Static type recheck
+
+The wheel check uses explicit failure branches for a missing manifest or library.
+The fixture audit sets the module output path through its namespace.
+Pyright reports zero errors and zero warnings for both changed Python files.
+Lint standard v1 passes with its existing baseline.
+The full gate exits 0 and ends with `GATE GREEN`.
+The line timing tests pass in 7.93 seconds; the benchmark passes in 0.53 seconds.
+Python discovery passes 23 tests in 6.757 seconds with no skip.
+Installed-wheel discovery passes 23 tests in 3.411 seconds with no skip.
