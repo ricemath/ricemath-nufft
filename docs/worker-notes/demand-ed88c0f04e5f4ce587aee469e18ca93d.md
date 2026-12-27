@@ -13,3 +13,4 @@ Fix: exact angle reduction for |x|>=1e5 via libm sincos+atan2; finite_out Overfl
 - 2026-12-27T01:00:23Z launcher: no commit for 60 s; 790 s elapsed. Files changed so far: docs/worker-notes/demand-ed88c0f04e5f4ce587aee469e18ca93d.md, src/line.rs, src/nudft.rs, tests/line.rs, tests/sverif.rs.
 - 2026-12-27T01:01:25Z launcher: no commit for 60 s; 851 s elapsed. Files changed so far: docs/worker-notes/demand-ed88c0f04e5f4ce587aee469e18ca93d.md, src/line.rs, src/nudft.rs, tests/line.rs, tests/sverif.rs.
 - 2026-12-27T01:02:26Z launcher: no commit for 60 s; 912 s elapsed. Files changed so far: docs/worker-notes/demand-ed88c0f04e5f4ce587aee469e18ca93d.md, src/line.rs, src/nudft.rs, tests/line.rs, tests/sverif.rs.
+- 2026-12-27T01:03:27Z launcher: no commit for 60 s; 973 s elapsed. Files changed so far: docs/worker-notes/demand-ed88c0f04e5f4ce587aee469e18ca93d.md, src/line.rs, src/nudft.rs, tests/line.rs, tests/sverif.rs.
