@@ -169,7 +169,7 @@ fn replay<T: Float>(eps: T, prefix: &str) -> usize {
                 (got.phase_std_dev.to_f64(), r.value[3]),
             ] {
                 assert!(
-                    (a - b).abs() <= tol * b.abs().max(1.0),
+                    (a - b).abs() <= tol * b.abs().max(1e-3),
                     "polar got {a} want {b}"
                 );
             }

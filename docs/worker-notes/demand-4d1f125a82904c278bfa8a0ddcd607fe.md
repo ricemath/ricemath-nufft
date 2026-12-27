@@ -38,3 +38,5 @@ Go lint passed with zero issues. The gate is running Go race tests and the remai
 Go race tests passed for pure Go in 96.212 seconds and cgo in 39.670 seconds. Benchmarks passed once. The gate is completing cross builds before the final language, timing and wheel stages.
 Go race tests and cross builds passed. The gate is running Ada and the final checks. No new source change or failure is pending.
 Go race tests and cross builds passed. The gate is running Ada and the final checks. No new source change or failure is pending.
+Ada passed 35 tests, COBOL checks passed, and the gate timing checks ran two tests in 8.75 seconds and one in 0.50 seconds with zero ignores. Final review kept the original polar scale floor while tightening its roundoff factor, so even small references get a stricter bound.
+The full gate exited 0 and ended with GATE GREEN. Python source and installed-wheel discovery each passed 23 tests without skips. Recording the result and checking the final stricter polar bound and protected-path diff.

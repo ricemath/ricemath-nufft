@@ -243,7 +243,7 @@ No tolerance was widened. The former fresh replay multiplier of 10 was removed.
 | checks | bound and reason |
 |---|---|
 | Fresh transforms and batch oracle reuse | `eps * scale`; scale is the oracle's strength scale. |
-| Fresh polar | `64 * T::EPSILON * max(abs(reference), 1)`; a roundoff allowance for the derivative and square-root operations, not a transform eps. |
+| Fresh polar | `64 * T::EPSILON * max(abs(reference), 1e-3)`; a roundoff allowance for the derivative and square-root operations, not a transform eps. |
 | `eps_table_f64_and_f32` | `eps * L1(strengths)`, as requested by D2.5. |
 | Uncertainty versus direct variance | `eps * scale`; compares the squared-kernel Fourier sum on its variance scale. |
 | Value-bit and deterministic checks | Exact bit comparisons; no numeric allowance. |
@@ -292,4 +292,16 @@ No package test needs Python, Node or Git.
 - Release `nufft1_time`: one test passed in 0.61 seconds, with zero ignored tests.
 - Focused wheel contract: four tests passed in 3.216 seconds, with no skip.
 
-The full gate result follows after validation.
+### Full gate result
+
+`XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exited 0.
+Its last line was `GATE GREEN`.
+The crate archive passed 135 tests without Python, Node or Git.
+The gate ran both line timing tests in 8.75 seconds and the benchmark test in 0.50 seconds.
+Each timing command reported a positive test count and zero ignored tests.
+Python discovery passed 23 tests in 6.428 seconds with no skip.
+Installed-wheel discovery passed 23 tests in 4.736 seconds with no skip.
+The final polar bound retains the original `1e-3` scale floor and uses machine precision.
+This keeps the bound tighter than the previous bound for small reference values too.
+The SVERIF suite and its clippy check were rerun after that final tightening.
+Protected fixtures, oracle code and common test helpers match the assigned base.
