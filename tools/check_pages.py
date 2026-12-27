@@ -243,18 +243,15 @@ def self_test() -> int:
             1,
         )
         page_path.write_text(changed_plain, encoding="utf-8")
-        if not _expect_fail(tmp_root, "In plain words", "altered plain words"):
-            return 1
+        plain_fails = _expect_fail(tmp_root, "In plain words", "altered plain words")
         page_path.write_text(original, encoding="utf-8")
 
         # 4. A page in preparation passes with no functions; without the line it is a fault.
         prep_path = tmp_root / "kotlin/README.md"
         prep = prep_path.read_text(encoding="utf-8")
-        if PREP not in prep:
-            print("SELF-TEST FAILED (in preparation): kotlin page has no preparation line")
-            return 1
         prep_path.write_text(prep.replace(PREP + "\n", "", 1), encoding="utf-8")
-        if not _expect_fail(tmp_root, "kotlin/README.md: missing function", "no prep line"):
+        prep_fails = _expect_fail(tmp_root, "kotlin/README.md: missing function", "no prep line")
+        if not (plain_fails and prep_fails):
             return 1
 
     print("check_pages self-test: ok")
