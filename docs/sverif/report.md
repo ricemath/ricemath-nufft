@@ -6,7 +6,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 
 - Recheck of F1 to F5 and every former `no` or `SKIPPED` statement. Earlier `yes` entries retain their original evidence unless updated below.
 - `python3 -I -c 'import mpmath; print(mpmath.__version__)'` prints `1.3.0`. The fallback interpreter is not needed. `python3 -I tools/sverif/fresh_points.py` succeeds with the local oracle module at 40 digits. No upstream source is read.
-- `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6. No new test is added.
+- `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6.
 - `cargo test --offline --test sverif periodicity_preserves_output_bits -- --ignored`: 0 passed, 1 failed. The failure is retained without a source change.
 - The current gate passes workspace Rust tests, C export tests, 24 Rust doc examples, six wasm doc examples and 123 packaged-crate tests. No-default-features tests, strict docs and the microcontroller build also pass. Binding checks are still in progress. A partial test does not close a statement that asks for more cases than the test covers.
 - Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. MATLAB B for the observed runner gap. F5 leaves proof gaps in each reviewed surface. The overall grade is B, the lowest grade of the open findings.
@@ -119,10 +119,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D7.9 | no | F5: tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan accepts any error via is_err(), without an error variant or argument assertion. |
 | D7.10 | no | The package check passes 123 tests. The first gate stops at a read-only Go staticcheck cache; a full retry with a writable cache is in progress. |
 
-## Retried proof gaps
-
-The recheck reads the retained tests and documents again. Missing coverage stays
-`SKIPPED`; an available tool alone does not prove a statement.
+Retried proof gaps: the retained tests and documents still leave the limits below. An available tool alone does not prove a statement.
 
 | statements | retained evidence and remaining limit |
 |---|---|
@@ -156,7 +153,7 @@ The recheck reads the retained tests and documents again. Missing coverage stays
 - `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
 - Gate retry: `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`, with the TMPDIR of the environment. The first run passes the 123 package tests, but stops because the default Go staticcheck cache is read-only. The retry uses a writable cache and changes no repository configuration.
 - Protected-path comparison: the assigned base is bc26d87b15b964633ef2646bb517892454a4f496. At session start, commit 982e6c73401f77df58849f199a3d745306a8edc2 already includes dependency changes in src/line.rs, src/nudft.rs and tests/line.rs. This recheck preserves those changes and edits none of the protected paths. The literal no-change comparison with the assigned base is therefore not met.
-- This recheck changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point generator changes only the generated header date; numeric rows are unchanged.
+- This attempt changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point data differ from the assigned base only in the generated header date.
 
 ## Ignored tests
 
