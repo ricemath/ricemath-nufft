@@ -274,4 +274,11 @@ Missing tools, libraries and wheel-build failures now fail rather than skip.
 F6 remains a separately named ignored periodicity regression. It is outside this row.
 D7.6 is therefore not claimed globally closed.
 
+The Rust crate archive excludes binding pages and Python tools.
+In that archive, the documentation contract checks the packaged Rust comments and README.
+The fixture contract checks all 128 packaged rows and replays the batch oracle comparisons.
+Each test prints this source-only audit limit when run with `--nocapture`.
+The workspace run checks the full binding pages and performs actual oracle regeneration.
+No package test needs Python, Node or Git.
+
 Round 2 execution results are recorded below after validation.

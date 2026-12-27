@@ -13,3 +13,4 @@ The tightened argument assertions pass all 46 enabled SVERIF tests in 4.75 secon
 Adding exact NaN argument names exceeded the existing 80-line test lint limit. Factored the shared invalid-argument assertion into a test-only helper and reran clippy; no lint exception was added.
 The shared assertion helper passes clippy. The gate completed line, plan, SVERIF and other workspace suites so far; SVERIF again reports 46 passed. Existing F6 remains explicitly ignored and is documented outside this row.
 The package gate exposed repository-only inputs in the new tests: binding pages and Python tools are absent from the crate archive. Reworking these checks to validate package contracts explicitly while retaining full source-tree audits in the workspace run.
+The archive tests now perform explicit Rust-doc and fixture replay contracts without source-only tools. The workspace still audits all binding pages and regenerates fixtures. Rechecking the full gate from its start.
