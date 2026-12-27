@@ -115,8 +115,14 @@ fn language_pages_keep_build_notes_before_the_footer() {
                 technical = line == "## Technical notes";
                 notes_count += usize::from(technical);
                 assert!(
-                    !["## Status", "## Lint and tests", "## Lint", "## Tests", "## Test"]
-                        .contains(&line),
+                    ![
+                        "## Status",
+                        "## Lint and tests",
+                        "## Lint",
+                        "## Tests",
+                        "## Test"
+                    ]
+                    .contains(&line),
                     "{path}: build section in user text: {line}"
                 );
             }
@@ -126,14 +132,26 @@ fn language_pages_keep_build_notes_before_the_footer() {
             }
             if !technical {
                 for phrase in [
-                    "the gate", "gate.sh", "gate green", "owner step", "owner check",
-                    "the owner", "owner decision", "later task", "later row", "(d54)", "(d55)",
+                    "the gate",
+                    "gate.sh",
+                    "gate green",
+                    "owner step",
+                    "owner check",
+                    "the owner",
+                    "owner decision",
+                    "later task",
+                    "later row",
+                    "(d54)",
+                    "(d55)",
                 ] {
                     assert!(!lower.contains(phrase), "{path}: {line}");
                 }
             }
         }
-        assert_eq!(notes_count, 1, "{path}: one Technical notes section required");
+        assert_eq!(
+            notes_count, 1,
+            "{path}: one Technical notes section required"
+        );
         let (_, tail) = text.split_once("\nCopyright (c)").unwrap();
         let (_, after_copyright) = tail.split_once('\n').unwrap();
         assert_eq!(after_copyright.trim(), "<!-- user-page -->", "{path}");

@@ -8,11 +8,7 @@ The Excel XLL is a Windows add-in file. It gives 20 worksheet functions with the
 
 Do these steps by hand on your computer. The XLL is never signed. Excel and Windows can warn about an unsigned add-in. The build has no signing step and no certificate placeholder.
 
-1. Build the file (see `## Example
-
-The points and strengths are in the Technical notes below. The harness block shows the results.
-
-## Technical notes`). The output is `target/xll/ricemath_nufft.xll`.
+1. Build the file (see [Technical notes](#technical-notes)). The output is `target/xll/ricemath_nufft.xll`.
 2. Copy the file to a trusted folder, for example a folder that only you can write to.
 3. Right-click the file. Choose **Properties**. When you see **Unblock** at the bottom, tick it and choose **OK**. A file that comes from a download has this mark.
 4. In Excel choose **File > Options > Add-ins**. In the box **Manage** choose **Excel Add-ins**. Choose **Go**, then **Browse**, and pick the file.
@@ -1040,7 +1036,7 @@ All numbers are 64-bit floating-point numbers. Excel gives integer arguments as 
 
 ## Accuracy
 
-The XLL gives the same bits as the C function. The fast transforms keep the tolerance `eps` that you give. The direct sums are exact up to rounding. The harness compares every row of the fixture results with the C library, bit for bit.
+The XLL gives the same bits as the C function. The fast transforms keep the tolerance `eps` that you give. The direct sums are exact up to rounding.
 
 ## Release notes
 
@@ -1050,7 +1046,13 @@ The XLL is not published and has no release number. See `CHANGELOG.md` of the re
 
 Open an issue in the repository. Give the formula, the Excel version and the result. See also `docs/c-api.md` and `docs/excel.md`.
 
+## Example
+
+The points and strengths are in the Technical notes below. The harness block shows the results.
+
 ## Technical notes
+
+The harness compares every row of the fixture results with the C library, bit for bit.
 
 **Build.** `tools/gate.sh` builds the file with the Rust target `x86_64-pc-windows-gnu` and mingw-w64. The output is `target/xll/ricemath_nufft.xll`. The step needs `x86_64-w64-mingw32-gcc`, `clang-tidy`, `cppcheck` and `wine`. A missing tool fails the step and names the tool.
 

@@ -1548,10 +1548,6 @@ All inputs go to the C library as double. If one numeric input is of class `sing
 
 The value `eps` is the relative accuracy. It must lie in 1e-12 to 0.1 for double and 1e-5 to 0.1 for single. A smaller `eps` costs more time. The direct functions (`nudft1_direct`, `nudft2_direct`) are exact sums that you can use to check a fast result.
 
-## Bits
-
-The results have the same bits as the Rust core. The test `matlab/tests/test_replay.m` replays every fixture row and compares the bits, the status codes and the detail fields. The test `matlab/tests/test_part1.m` compares bits of results from one Rust run.
-
 ## Release notes
 
 The package is not published. There is no File Exchange upload. The version is the version in `Cargo.toml`.
@@ -1561,6 +1557,10 @@ The package is not published. There is no File Exchange upload. The version is t
 Type `help ricemath.nufft.nufft1` for the text of one function. See `docs/c-api.md` for the C library.
 
 ## Technical notes
+
+### Bits
+
+The results have the same bits as the Rust core. The test `matlab/tests/test_replay.m` replays every fixture row and compares the bits, the status codes and the detail fields. The test `matlab/tests/test_part1.m` compares bits of results from one Rust run.
 
 - Lint: `mh_style`, `mh_lint` and `mh_metric --ci` run over `matlab/`. A lint exception is written as `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`. The gate also compiles `matlab/src/mex_core.c` with strict C warnings and runs the C lint.
 - Generated code: `python3 tools/matlab/gen_mex.py --check` fails when `matlab/generated/` is not the output of the generator. Do not edit that folder by hand.

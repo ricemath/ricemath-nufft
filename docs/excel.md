@@ -77,7 +77,7 @@ The message names the argument and the reason, for example `sign: must be -1 or 
 
 ## Example
 
-The example loads the wasm module from its first argument and shows what a user sees in the cells. The output below is checked by `excel/tests/docs.test.ts`.
+The example loads the wasm module from its first argument and shows what a user sees in the cells.
 
 <!-- expected output of excel/examples/example.ts -->
 
@@ -153,6 +153,8 @@ There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath
 
 ## Technical notes
 
+The output below is checked by `excel/tests/docs.test.ts`.
+
 ### Lint and tests
 
 The gate runs these Excel steps: the check of `functions.json`, `tsc --strict --noEmit`, eslint with typescript-eslint strict, `prettier --check`, the manifest check, the Node tests in `excel/tests/` and the add-in build.
@@ -171,8 +173,7 @@ A lint exception needs a rule and a reason on the same line:
 
 The Node tests need no Excel. Set `RICEMATH_NUFFT_WASM` to the wasm file and run `node --experimental-strip-types --test excel/tests/*.test.ts`.
 
-
-The file `excel/generated/functions.json` is checked to be up to date.
+The gate checks that it is up to date.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -118,7 +118,17 @@ mode 0: 1.000000 1.000000
 mode 1: 0.000000 0.000000
 ```
 
-## Fixture results file
+## Release notes
+
+The C library has the version of the Rust crate. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md).
+
+## Technical notes
+
+The gate fails when  <<cut 29 chars by kit>>
+
+The gate builds and runs this program and compares its output with the block below.
+
+### Fixture results file
 
 The program `wasm/examples/fixture_results.rs` prints the results of the Rust core for the rows of `tests/fixtures/values.tsv`. The replay rows of the other languages compare their result bits with this file.
 
@@ -134,10 +144,6 @@ The fields of a line are separated by tabs. A line is `R`, type, function number
 - The status is the C status number. 0 is success. The detail is the name of the argument that the error names, or `-`.
 
 The program ends with a failure status when a result does not agree with the fixture value.
-
-## Release notes
-
-The C library has the version of the Rust crate. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
