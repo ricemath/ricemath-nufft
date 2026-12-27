@@ -1086,7 +1086,7 @@ fn msd<T: Float>(seed: u64, n: usize, k: f64) -> Vec<Complex<T>> {
 
 /// Every public function and every `Plan1` method, in one precision.
 #[cfg(test)]
-fn matrix<T: Float>(eps: T) {
+fn matrix_line<T: Float>(eps: T) {
     let n = 12;
     let m = 7;
     let p = mp::<T>(3, m);
@@ -1126,6 +1126,13 @@ fn matrix<T: Float>(eps: T) {
     )
     .unwrap();
     assert!(r.amplitude.to_f64() > 1.0);
+}
+
+#[cfg(test)]
+fn matrix_grid<T: Float>(eps: T) {
+    let m = 7;
+    let p = mp::<T>(3, m);
+    let sg = Sign::Plus;
     // grids
     let sh2 = [4usize, 3];
     let sh3 = [3usize, 2, 2];
@@ -1177,6 +1184,15 @@ fn matrix<T: Float>(eps: T) {
     };
     nufft2_3d(&p3, &m3, sh3, sg, eps, &mut ot3, &mut s3).unwrap();
     nufft2_3d_u(&p3, &m3, sh3, g3m, sg, eps, (&mut ot3, &mut vt3), &mut s3).unwrap();
+}
+
+#[cfg(test)]
+fn matrix_t3<T: Float>(eps: T) {
+    let m = 7;
+    let p = mp::<T>(3, m);
+    let c = mc::<T>(4, m);
+    let sd = msd::<T>(6, m, 0.01);
+    let sg = Sign::Plus;
     // type 3
     let t1: Vec<[T; 1]> = mp::<T>(14, 5).iter().map(|x| [*x]).collect();
     let q1: Vec<[T; 1]> = p.iter().map(|x| [*x]).collect();
@@ -1189,6 +1205,30 @@ fn matrix<T: Float>(eps: T) {
         points: &vec![[T::from_f64(0.01); 1]; m],
     };
     nufft3_u(&q1, &c, &t1, g1, sg, eps, (&mut o5, &mut v5), &mut s).unwrap();
+}
+
+#[cfg(test)]
+fn matrix_plan<T: Float>(eps: T) {
+    let n = 12;
+    let m = 7;
+    let p = mp::<T>(3, m);
+    let c = mc::<T>(4, m);
+    let modes = mc::<T>(5, n);
+    let sd = msd::<T>(6, m, 0.01);
+    let psd = vec![T::from_f64(0.01); m];
+    let isd = InputStdDev {
+        strengths: &sd,
+        points: &psd,
+    };
+    let sdm = msd::<T>(15, n, 0.01);
+    let isd2 = InputStdDev {
+        strengths: &sdm,
+        points: &psd,
+    };
+    let mut o = vec![Complex::ZERO; n];
+    let mut v = vec![ComplexVariance::ZERO; n];
+    let mut ot = vec![Complex::ZERO; m];
+    let sg = Sign::Plus;
     // plan and batch
     let mut order = vec![0usize; m];
     let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
@@ -1198,6 +1238,30 @@ fn matrix<T: Float>(eps: T) {
     plan.execute1_u(&c, isd, &mut o, &mut v).unwrap();
     plan.execute2(&modes, &mut ot).unwrap();
     plan.execute2_u(&modes, isd2, &mut ot, &mut vt).unwrap();
+}
+
+#[cfg(test)]
+fn matrix_batch<T: Float>(eps: T) {
+    let n = 12;
+    let m = 7;
+    let p = mp::<T>(3, m);
+    let c = mc::<T>(4, m);
+    let modes = mc::<T>(5, n);
+    let sd = msd::<T>(6, m, 0.01);
+    let psd = vec![T::from_f64(0.01); m];
+    let isd = InputStdDev {
+        strengths: &sd,
+        points: &psd,
+    };
+    let sdm = msd::<T>(15, n, 0.01);
+    let isd2 = InputStdDev {
+        strengths: &sdm,
+        points: &psd,
+    };
+    let mut o = vec![Complex::ZERO; n];
+    let mut v = vec![ComplexVariance::ZERO; n];
+    let mut ot = vec![Complex::ZERO; m];
+    let sg = Sign::Plus;
     let zero = [T::ZERO];
     let bsd = InputStdDev {
         strengths: &sd,
@@ -1265,11 +1329,12 @@ fn matrix<T: Float>(eps: T) {
     .unwrap();
 }
 
+
 /// D1.9: the call matrix compiles and passes in f32 and f64.
 #[test]
 fn public_precision_matrix() {
-    matrix::<f64>(1e-9);
-    matrix::<f32>(1e-5);
+    matrix_all(1e-9_f64);
+    matrix_all(1e-5_f32);
 }
 
 #[cfg(test)]
@@ -2199,4 +2264,13 @@ fn remaining_numeric_edges() {
         assert!(s >= last, "scratch shrinks at n {n}");
         last = s;
     }
+}
+
+#[cfg(test)]
+fn matrix_all<T: Float>(eps: T) {
+    matrix_line(eps);
+    matrix_grid(eps);
+    matrix_t3(eps);
+    matrix_plan(eps);
+    matrix_batch(eps);
 }
