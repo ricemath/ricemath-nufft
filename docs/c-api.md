@@ -61,7 +61,8 @@ A manual start of the workflow builds and tests the archives. It does not publis
 | `nufft1_batch`, `nufft2_batch` | points, `count` vectors, sign, `eps`, `mode_order`, `order_buf`, scratch | `count` results, one after the other |
 | `polar` | a value and its variance | amplitude, phase and their standard uncertainties |
 
-Each function that takes measured samples has a second function with the suffix `_u`. It takes `std_strengths` and `std_points` (pointer and length each) and a `variance` output. Values have the same bits as the function without `_u`.
+Each fast transform and `nudft1_direct` has a second function with the suffix `_u`.
+`nudft2_direct` has no uncertainty form; use `nufft2_u` instead. It takes `std_strengths` and `std_points` (pointer and length each) and a `variance` output. Values have the same bits as the function without `_u`.
 
 ## Uncertainties
 
@@ -74,6 +75,12 @@ Each function that takes measured samples has a second function with the suffix 
 ## Errors
 
 Each function returns an `int32_t`. 0 is success. The other values are `RM_NUFFT_INVALID_INPUT` (1), `RM_NUFFT_LENGTH` (2), `RM_NUFFT_OVERFLOW` (3), `RM_NUFFT_NULL_POINTER` (4) and `RM_NUFFT_INTERNAL` (5). The last argument is `rm_nufft_error *`, or NULL. It gets `kind`, `name` (the argument), `reason`, and for a length error `expected` and `found`. On an error the output buffers are unchanged.
+
+Validation failures leave the value buffers unchanged.
+An error in a later batch vector can leave earlier vectors in `out`.
+After arithmetic overflow, output values are undefined.
+Rust `InvalidInput`, `Length` and `Overflow` map to status values 1, 2 and 3.
+A null required pointer maps to 4; a caught internal failure maps to 5.
 
 ## Example
 

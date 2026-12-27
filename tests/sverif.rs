@@ -434,19 +434,34 @@ fn polar_edges() {
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(matches!(polar(Complex::new(0.0, 0.0), z), Err(Error::InvalidInput { name: "value", .. })));
+    assert!(matches!(
+        polar(Complex::new(0.0, 0.0), z),
+        Err(Error::InvalidInput { name: "value", .. })
+    ));
     let neg = ComplexVariance {
         re: -1.0_f64,
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(matches!(polar(Complex::new(1.0, 1.0), neg), Err(Error::InvalidInput { name: "variance", .. })));
+    assert!(matches!(
+        polar(Complex::new(1.0, 1.0), neg),
+        Err(Error::InvalidInput {
+            name: "variance",
+            ..
+        })
+    ));
     let nan = ComplexVariance {
         re: f64::NAN,
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(matches!(polar(Complex::new(1.0, 1.0), nan), Err(Error::InvalidInput { name: "variance", .. })));
+    assert!(matches!(
+        polar(Complex::new(1.0, 1.0), nan),
+        Err(Error::InvalidInput {
+            name: "variance",
+            ..
+        })
+    ));
     let p = polar(Complex::new(-3.0, 4.0), z).unwrap();
     assert!((p.amplitude - 5.0).abs() < 1e-15 && p.amplitude_std_dev == 0.0);
 }
@@ -514,7 +529,12 @@ fn direct_sum_never_gives_ok_with_nan() {
     let mut out = [Complex::ZERO; 4];
     let r = nudft1_direct(&[f64::MAX], &[Complex::new(1.0, 0.0)], Sign::Plus, &mut out);
     assert!(
-        matches!(r, Err(Error::Overflow { function: "nudft1_direct" })),
+        matches!(
+            r,
+            Err(Error::Overflow {
+                function: "nudft1_direct"
+            })
+        ),
         "{r:?} {out:?}"
     );
 }
@@ -1080,10 +1100,22 @@ fn public_doc_contract() {
                 .copied()
                 .collect::<Vec<_>>()
                 .join("\n");
-            for required in ["# Examples", "```", "# Errors", "f32", "f64", "radians", "mode", "sign"] {
+            for required in [
+                "# Examples",
+                "```",
+                "# Errors",
+                "f32",
+                "f64",
+                "radians",
+                "mode",
+                "sign",
+            ] {
                 assert!(doc.contains(required), "{line}: missing {required}");
             }
-            assert!(doc.contains("error") && (doc.contains("out") || doc.contains("buffer")), "{line}: error output contract");
+            assert!(
+                doc.contains("error") && (doc.contains("out") || doc.contains("buffer")),
+                "{line}: error output contract"
+            );
         }
     }
     assert_eq!(count, 31);
@@ -1093,19 +1125,69 @@ fn public_doc_contract() {
 #[test]
 fn binding_doc_contract() {
     for (page, required) in [
-        (include_str!("../docs/c-api.md"), vec!["nufft1", "nufft2", "nufft3", "polar", "RM_NUFFT_INVALID_INPUT", "RM_NUFFT_LENGTH", "RM_NUFFT_OVERFLOW"]),
-        (include_str!("../docs/go.md"), vec!["Nufft1", "Nufft2", "Nufft3", "NewPolar", "InvalidInputError", "LengthError", "OverflowError"]),
-        (include_str!("../go/README.md"), vec!["Nufft1", "Nufft2", "Nufft3", "NewPolar", "InvalidInputError", "LengthError", "OverflowError"]),
-        (include_str!("../wasm/js/README.md"), vec!["nufft1", "nufft2", "nufft3", "polar", "InvalidInput", "Length", "Overflow"]),
+        (
+            include_str!("../docs/c-api.md"),
+            vec![
+                "nufft1",
+                "nufft2",
+                "nufft3",
+                "polar",
+                "RM_NUFFT_INVALID_INPUT",
+                "RM_NUFFT_LENGTH",
+                "RM_NUFFT_OVERFLOW",
+            ],
+        ),
+        (
+            include_str!("../docs/go.md"),
+            vec![
+                "Nufft1",
+                "Nufft2",
+                "Nufft3",
+                "NewPolar",
+                "InvalidInputError",
+                "LengthError",
+                "OverflowError",
+            ],
+        ),
+        (
+            include_str!("../go/README.md"),
+            vec![
+                "Nufft1",
+                "Nufft2",
+                "Nufft3",
+                "NewPolar",
+                "InvalidInputError",
+                "LengthError",
+                "OverflowError",
+            ],
+        ),
+        (
+            include_str!("../wasm/js/README.md"),
+            vec![
+                "nufft1",
+                "nufft2",
+                "nufft3",
+                "polar",
+                "InvalidInput",
+                "Length",
+                "Overflow",
+            ],
+        ),
     ] {
         for word in required {
             assert!(page.contains(word), "binding page misses {word}");
         }
     }
     let report = include_str!("../docs/sverif/report.md");
-    let sample = report.split("<!-- sentence-sample:start -->").nth(1).unwrap();
+    let sample = report
+        .split("<!-- sentence-sample:start -->")
+        .nth(1)
+        .unwrap();
     let sample = sample.split("<!-- sentence-sample:end -->").next().unwrap();
-    let sentences: Vec<_> = sample.lines().filter(|line| line.starts_with("| S")).collect();
+    let sentences: Vec<_> = sample
+        .lines()
+        .filter(|line| line.starts_with("| S"))
+        .collect();
     assert_eq!(sentences.len(), 20);
     for row in sentences {
         let cells: Vec<_> = row.split('|').collect();
@@ -1121,7 +1203,10 @@ fn binding_doc_contract() {
             other => panic!("unknown sample page {other}"),
         };
         let normalized = page.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(normalized.contains(sentence), "sample is not verbatim: {row}");
+        assert!(
+            normalized.contains(sentence),
+            "sample is not verbatim: {row}"
+        );
     }
 }
 
@@ -1133,7 +1218,11 @@ fn fixture_oracle_contract() {
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("numeric rows match: 128"), "{text}");
     assert!(text.contains("batch-named rows: 0"), "{text}");
@@ -1148,16 +1237,31 @@ fn batch_oracle_rows<T: Float>(eps: T) {
         let rows = common::rows(name);
         assert!(!rows.is_empty());
         for row in rows {
-            let sign = if row.args[0] == "1" { Sign::Plus } else { Sign::Minus };
+            let sign = if row.args[0] == "1" {
+                Sign::Plus
+            } else {
+                Sign::Minus
+            };
             let n: usize = row.args[1].parse().unwrap();
-            let points: Vec<T> = common::list::<f64>(row.args[2]).into_iter().map(T::from_f64).collect();
+            let points: Vec<T> = common::list::<f64>(row.args[2])
+                .into_iter()
+                .map(T::from_f64)
+                .collect();
             let data = cplx::<T>(&common::list::<f64>(row.args[3]));
             let expected = cplx::<f64>(&common::list::<f64>(row.value));
             let mut out = vec![Complex::ZERO; 2 * expected.len()];
             let mut order = vec![0; points.len()];
             let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
-            let setup = BatchSetup { count: 2, sign, eps, mode_order: ModeOrder::Rising };
-            let memory = Memory { order: &mut order, scratch: &mut scratch };
+            let setup = BatchSetup {
+                count: 2,
+                sign,
+                eps,
+                mode_order: ModeOrder::Rising,
+            };
+            let memory = Memory {
+                order: &mut order,
+                scratch: &mut scratch,
+            };
             let input = [data.as_slice(), data.as_slice()].concat();
             if name == "type1_1d" {
                 nufft1_batch(&points, &input, setup, &mut out, memory).unwrap();

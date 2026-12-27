@@ -300,7 +300,7 @@ pub(crate) fn coefficient<T: Float>(
 /// exponential-of-semicircle kernel.
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
@@ -404,7 +404,7 @@ pub(crate) fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> 
 /// Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform) of type 2.
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
@@ -483,7 +483,7 @@ pub(crate) fn output_len(found: usize, expected: usize, name: &'static str) -> R
 /// series](https://en.wikipedia.org/wiki/Fourier_series) evaluated at one point.
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// The general algorithm uses the caller's type, f32 or f64.
 /// No published coefficient table is used.
@@ -588,7 +588,7 @@ fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
 /// [`nufft2_u`](crate::nufft2_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
@@ -709,7 +709,7 @@ pub fn nufft1_u<T: Float>(
 /// [`nufft1_u`](crate::nufft1_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.

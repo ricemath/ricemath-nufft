@@ -75,9 +75,10 @@ Each variant of the Rust `Error` has a sentinel value and an error type.
 | `ErrInvalidInput` | `*InvalidInputError` | `<name>: <reason>` |
 | `ErrLength` | `*LengthError` | `<name>: length <found>, expected <expected>` |
 | `ErrOverflow` | `*OverflowError` | `<function>: the value does not fit` |
-| `ErrWrite` | `*WriteError` | `the writer reported an error` |
 
-Use `errors.Is(err, nufft.ErrInvalidInput)` to test the kind. Use `errors.As` to read the fields of the type. A function that returns an error leaves its output unchanged.
+Use `errors.Is(err, nufft.ErrInvalidInput)` to test the kind. Use `errors.As` to read the fields of the type. Validation errors leave output buffers unchanged. A later batch error can leave earlier vectors in the output.
+The legacy `ErrWrite` and `WriteError` have no Rust counterpart and are not returned by transforms.
+Arithmetic overflow can leave output values undefined.
 
 ## Results and bits
 

@@ -43,7 +43,7 @@ fn unit<T: Float>(k: T, x: T, exponent: Sign) -> Complex<T> {
 /// Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_discrete_Fourier_transform).
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// The general algorithm uses the caller's type, f32 or f64.
 /// No published coefficient table is used.
@@ -140,7 +140,7 @@ pub struct InputStdDev<'a, T> {
 /// [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
-/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
 /// The general algorithm uses the caller's type, f32 or f64.
 /// No published coefficient table is used.

@@ -13,6 +13,27 @@ There is no release yet. Use the folder `go/` of the repository. See [INSTALL.md
 See [the Go page](../docs/go.md) for each function and a complete program with its printed output.
 See [the function page](https://github.com/ricemath/ricemath-nufft/blob/main/docs/pages/functions.md) for plain-word explanations.
 
+## Calls and errors
+
+Use `Nufft1`, `Nufft2` and `Nufft3` for fast transforms.
+Use `Nudft1Direct` and `Nudft2Direct` for direct sums.
+Grid calls cover two and three dimensions.
+Use `Plan1` or `Nufft1Batch` and `Nufft2Batch` to reuse points.
+The `U` forms propagate uncertainties; `NewPolar` returns amplitude and phase.
+Scratch length functions size the caller's work buffers.
+These calls support `float32` and `float64`.
+The `cgo` package exposes the C calls with the same Go value types.
+
+`InvalidInputError` maps Rust `InvalidInput`; its fields are `Name` and `Reason`.
+`LengthError` maps Rust `Length`; its fields are `Name`, `Expected` and `Found`.
+`OverflowError` maps Rust `Overflow`; its field is `Function`.
+Use `errors.Is` with `ErrInvalidInput`, `ErrLength` or `ErrOverflow` to test a kind.
+Use `errors.As` to read the fields.
+The legacy `WriteError` has no transform call that returns it.
+The cgo layer maps invalid input, length and overflow to these same types.
+Null and internal C failures map to `InvalidInputError` in cgo.
+See [the Go page](../docs/go.md) for the full call list and precision limits.
+
 ## Release notes
 
 There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/go/CHANGELOG.md) for the changes of the Go package.

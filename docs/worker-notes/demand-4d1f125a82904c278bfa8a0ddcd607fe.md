@@ -3,3 +3,4 @@ I will first run the relevant tests, then fix gaps within the permitted files.
 I will regenerate oracle data only in temporary storage and leave committed fixtures unchanged.
 I will run the focused checks and the project gate, and record their results.
 Added the three named audit contracts before production changes; the initial run is compiling. The audit found missing per-function precision text and missing plan-method examples.
+The initial three contract tests failed for the expected missing examples, API text and oracle audit option. Added fixes, exact overflow assertions and explicit timing gate commands; the full SVERIF suite is running.
