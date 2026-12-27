@@ -45,6 +45,13 @@ class Errors(unittest.TestCase):
             with self.subTest(label):
                 self.check(name, kind, call)
 
+    def test_native_overflow_probe(self) -> None:
+        """A sum that is not finite reaches the native Overflow (not the wrapper size check)."""
+        with self.assertRaises(OverflowError) as ctx:
+            nufft.nudft1_direct([0.0, 0.0], [1.7e308, 1.7e308], 3)
+        self.assertEqual(getattr(ctx.exception, "kind", ""), "overflow")
+        self.assertEqual(getattr(ctx.exception, "name", ""), "nudft1_direct")
+
     def test_length_error_has_the_lengths(self) -> None:
         with self.assertRaises(nufft.NufftError) as ctx:
             nufft.nudft1_direct([0.0], [], 3)
