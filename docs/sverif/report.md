@@ -9,7 +9,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 - `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6. No new test is added.
 - `cargo test --offline --test sverif periodicity_preserves_output_bits -- --ignored`: 0 passed, 1 failed. The failure is retained without a source change.
 - The current gate passes workspace Rust tests, C export tests, 24 Rust doc examples, six wasm doc examples and 123 packaged-crate tests. No-default-features tests, strict docs and the microcontroller build also pass. Binding checks are still in progress. A partial test does not close a statement that asks for more cases than the test covers.
-- Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. F5 leaves proof gaps in each surface. The overall grade is B, the lowest grade of the open findings.
+- Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. MATLAB B for the observed runner gap. F5 leaves proof gaps in each reviewed surface. The overall grade is B, the lowest grade of the open findings.
 
 ## Statements
 
@@ -145,7 +145,7 @@ The recheck reads the retained tests and documents again. Missing coverage stays
 - F2 (closed; former grade C, D3.5): `very_large_point_matches_direct_sum` passes for 1e300 and four modes.
 - F3 (closed; former grade C, D3.1, D3.5): `direct_sum_never_gives_ok_with_nan` passes for f64::MAX. D3.1 still needs the full NaN matrix under F5.
 - F4 (closed; former grade B, D1.11, D3.16, D5.1): PLAN.md lists excluded upstream calls and the C Plan1 limit. src/error.rs has no Write variant. Function coverage reports 64 C functions.
-- F5 (open, grade B): the remaining `SKIPPED` statements in the table have partial evidence only. D6.2, D7.6 and D7.9 are `no` with concrete file evidence. No tool shortage is used to hide these gaps: mpmath and the oracle import work. Follow-ups group the remaining proof by Rust numerics, bindings and documentation.
+- F5 (open, grade B): the remaining SKIPPED statements have partial evidence only. D6.2, D7.6 and D7.9 are no with concrete evidence. The MATLAB runner also accepts missing replay and shape tests as 0 of 0 passed. Follow-ups 1, 2, 3 and 5 cover the remaining proof and test gaps. mpmath and the oracle import work.
 - F6 (open, grade B, D4.4): exact periodic output bits fail after floating-point addition of rounded `2 pi`. The first real output is -1.1816826290704698 versus -1.181682629070467. The existing tolerance test passes. This is a stronger statement than numerical periodicity. The ignored regression `periodicity_preserves_output_bits` preserves the literal D4.4 check. This row makes no library change.
 
 - F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The earlier failure came from placing TMPDIR inside the repository. No gate repair is needed.
