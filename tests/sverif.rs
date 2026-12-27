@@ -1829,15 +1829,11 @@ fn inv(e: Result<(), Error>, what: &str) {
 }
 
 #[cfg(test)]
-fn nf_line(bad: f64) {
+fn nf_line_pts(bad: f64) {
     let eps = 1e-6;
     let mut sc = vec![Complex::ZERO; 1 << 17];
     let n = 4;
     let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
-    let cb = [
-        [Complex::new(bad, 0.0), Complex::new(0.0, bad)],
-        [Complex::new(0.5, 0.0), Complex::new(bad, bad)],
-    ];
     let modes = mc::<f64>(41, n);
     let sdm = vec![Complex::new(0.01, 0.01); n];
     let sds = vec![Complex::new(0.01, 0.01); 2];
@@ -1845,7 +1841,6 @@ fn nf_line(bad: f64) {
     let mut v = vec![ComplexVariance::ZERO; n];
     let mut ot = vec![Complex::ZERO; 2];
     let mut vt = vec![ComplexVariance::ZERO; 2];
-    let good = [0.1, 0.2];
     // line
     for pts in [[bad, 0.2], [0.1, bad]] {
         inv(
@@ -1889,6 +1884,20 @@ fn nf_line(bad: f64) {
             "nufft2_u points",
         );
     }
+}
+
+#[cfg(test)]
+fn nf_line_vals(bad: f64) {
+    let eps = 1e-6;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    let good = [0.1, 0.2];
+    let sds = vec![Complex::new(0.01, 0.01); 2];
+    let cb = [
+        [Complex::new(bad, 0.0), Complex::new(0.0, bad)],
+        [Complex::new(0.5, 0.0), Complex::new(bad, bad)],
+    ];
+    let mut o = vec![Complex::ZERO; 4];
+    let mut v = vec![ComplexVariance::ZERO; 4];
     for s in cb {
         inv(
             nufft1(&good, &s, Sign::Plus, eps, &mut o, &mut sc),
@@ -1911,6 +1920,16 @@ fn nf_line(bad: f64) {
             "nufft1_u strengths",
         );
     }
+}
+
+#[cfg(test)]
+fn nf_line_modes(bad: f64) {
+    let eps = 1e-6;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    let good = [0.1, 0.2];
+    let mut ot = vec![Complex::ZERO; 2];
+    let mut vt = vec![ComplexVariance::ZERO; 2];
+    let sdm = vec![Complex::new(0.01, 0.01); 4];
     let mb = [
         Complex::new(bad, 0.0),
         Complex::new(0.0, bad),
@@ -1937,6 +1956,21 @@ fn nf_line(bad: f64) {
         ),
         "nufft2_u modes",
     );
+}
+
+#[cfg(test)]
+fn nf_line_std(bad: f64) {
+    let eps = 1e-6;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    let good = [0.1, 0.2];
+    let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
+    let sds = vec![Complex::new(0.01, 0.01); 2];
+    let sdm = vec![Complex::new(0.01, 0.01); 4];
+    let modes = mc::<f64>(41, 4);
+    let mut o = vec![Complex::ZERO; 4];
+    let mut v = vec![ComplexVariance::ZERO; 4];
+    let mut ot = vec![Complex::ZERO; 2];
+    let mut vt = vec![ComplexVariance::ZERO; 2];
     let sb = [Complex::new(bad, 0.01), Complex::new(0.01, bad)];
     inv(
         nufft1_u(
@@ -2006,6 +2040,14 @@ fn nf_line(bad: f64) {
 }
 
 #[cfg(test)]
+fn nf_line(bad: f64) {
+    nf_line_pts(bad);
+    nf_line_vals(bad);
+    nf_line_modes(bad);
+    nf_line_std(bad);
+}
+
+#[cfg(test)]
 fn nf_grid(bad: f64) {
     let eps = 1e-6;
     let mut sc = vec![Complex::ZERO; 1 << 17];
@@ -2021,10 +2063,6 @@ fn nf_grid(bad: f64) {
     let sh3 = [2usize, 2, 1];
     let mut o4 = vec![Complex::ZERO; 4];
     let m4 = mc::<f64>(42, 4);
-    let sd4 = vec![Complex::new(0.01, 0.01); 4];
-    let sd2 = vec![Complex::new(0.01, 0.01); 2];
-    let zp2 = vec![[0.0; 2]; 2];
-    let zp3 = vec![[0.0; 3]; 2];
     let bp2 = [[bad, 0.0], [0.0, bad]];
     let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
     inv(
@@ -2070,11 +2108,9 @@ fn nf_grid(bad: f64) {
 }
 
 #[cfg(test)]
-fn nf_grid_u(bad: f64) {
+fn nf_grid_u1(bad: f64) {
     let eps = 1e-6;
     let mut sc = vec![Complex::ZERO; 1 << 17];
-    let mut ot = vec![Complex::ZERO; 2];
-    let mut vt = vec![ComplexVariance::ZERO; 2];
     let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
     let g2 = [[0.1, 0.2], [0.3, 0.4]];
     let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
@@ -2123,6 +2159,57 @@ fn nf_grid_u(bad: f64) {
     u!(nufft1_2d_u, &g2, &c, sh2, &sd2, &bq2, o4, v4, "1_2d_u pstd");
     u!(nufft1_3d_u, &g3, &c, sh3, &sb2, &zp3, o4, v4, "1_3d_u std");
     u!(nufft1_3d_u, &g3, &c, sh3, &sd2, &bq3, o4, v4, "1_3d_u pstd");
+}
+
+#[cfg(test)]
+fn nf_grid_u2(bad: f64) {
+    let eps = 1e-6;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    let mut ot = vec![Complex::ZERO; 2];
+    let mut vt = vec![ComplexVariance::ZERO; 2];
+    let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
+    let g2 = [[0.1, 0.2], [0.3, 0.4]];
+    let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
+    let sh2 = [2usize, 2];
+    let sh3 = [2usize, 2, 1];
+    let mut o4 = vec![Complex::ZERO; 4];
+    let mut v4 = vec![ComplexVariance::ZERO; 4];
+    let m4 = mc::<f64>(42, 4);
+    let sd4 = vec![Complex::new(0.01, 0.01); 4];
+    let sd2 = vec![Complex::new(0.01, 0.01); 2];
+    let zp2 = vec![[0.0; 2]; 2];
+    let zp3 = vec![[0.0; 3]; 2];
+    let bp2 = [[bad, 0.0], [0.0, bad]];
+    let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
+    let mb4 = [
+        Complex::new(bad, 0.0),
+        Complex::new(0.0, bad),
+        Complex::new(0.5, 0.5),
+        Complex::new(0.5, 0.5),
+    ];
+    let sb4 = vec![Complex::new(0.01, bad); 4];
+    let bq2 = vec![[bad, 0.0]; 2];
+    let bq3 = vec![[0.0, bad, 0.0]; 2];
+    macro_rules! u {
+        ($f:ident, $pts:expr, $vals:expr, $sh:expr, $sdv:expr, $pst:expr, $out:expr, $v:expr, $w:expr) => {
+            inv(
+                $f(
+                    $pts,
+                    $vals,
+                    $sh,
+                    GridStdDev {
+                        strengths: $sdv,
+                        points: $pst,
+                    },
+                    Sign::Plus,
+                    eps,
+                    (&mut $out, &mut $v),
+                    &mut sc,
+                ),
+                $w,
+            );
+        };
+    }
     u!(nufft2_2d_u, &g2, &m4, sh2, &sb4, &zp2, ot, vt, "2_2d_u std");
     u!(
         nufft2_2d_u,
@@ -2191,6 +2278,12 @@ fn nf_grid_u(bad: f64) {
         vt,
         "2_2d_u modes"
     );
+}
+
+#[cfg(test)]
+fn nf_grid_u(bad: f64) {
+    nf_grid_u1(bad);
+    nf_grid_u2(bad);
 }
 
 #[cfg(test)]
