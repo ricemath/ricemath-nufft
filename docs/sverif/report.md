@@ -459,7 +459,7 @@ The available mpmath is 1.3.0; the fallback interpreter is not needed.
 
 ### Retained passing evidence
 
-- `python3 -I tools/sverif/fresh_points.py`: exit 0; the generated file is unchanged from the base.
+- `python3 -I tools/sverif/fresh_points.py`: exit 0; regeneration leaves the existing generated file unchanged.
 - `python3 -I tools/sverif/fresh_points.py --audit-fixtures`: 128 numeric rows match; metadata and manifest digests match; zero batch-named rows.
 - `python3 -I tools/check_fixtures.py`: fixtures: OK.
 - `cargo test --offline --test sverif`: initially 53 passed, zero failed, zero ignored in 3.05 seconds.
@@ -474,7 +474,10 @@ The available mpmath is 1.3.0; the fallback interpreter is not needed.
 - `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo doc --offline --locked --workspace --no-deps`: exit 0.
 - `timeout 60s cargo test --offline --locked --release --test line measure_million_points -- --ignored --nocapture`: two passed in 6.73 seconds.
 - `timeout 60s cargo test --offline --locked --release --test nufft_bench nufft1_time -- --ignored --nocapture`: one passed in 0.52 seconds.
+- Final `cargo test --offline --test sverif`: 53 passed, zero failed, one ignored in 3.36 seconds. The sole ignore names F8.
+- `cargo clippy --offline --locked --test sverif -- -D warnings`: exit 0.
 - `cargo fmt --all --check`, lint standard v1, bibliography, page coverage and language-function coverage: exit 0.
+- MATLAB gate build and runner commands: exit 0. test_docs 3/3, test_errors 6/6, test_part1 8/8, test_pkg 1/1, test_replay 2/2, test_runner 3/3 and test_shapes 29/29. Replay: 128 lines, zero differences in 11.0 seconds. Package path warnings and missing/empty-test messages occur in the runner probes; all required files report positive passing counts.
 
 ### Open findings and reproducible counterexample
 
@@ -533,6 +536,13 @@ The previously repaired MATLAB runner is rechecked separately; it is not a full 
 Four round 4 follow-up rows replace the round 3 rows.
 The overall grade is the lowest open finding: C.
 Implementation paths, manifests, fixtures, common helpers, oracle modules and the plan stay unchanged.
+The protected-path diff against the assigned base is empty.
+The checkout already includes the round 3 dependency merges.
+Those merges account for the earlier additions in tests/line.rs, tests/grid.rs,
+tools/sverif/fresh_points.py, generated fresh rows and the existing SVERIF audit helpers.
+This recheck preserves those additions. It adds only the F8 regression and updates these reports and worker notes.
+The structural check retains all 103 statement ids, findings F1 to F8,
+one ignored regression linked to open F8, four valid round 4 blocks and the final grade stamp.
 The full gate remains reserved for the factory by the session budget.
 
 SVERIF: C 2026-12-27 358964f709b5d9b053af750f824260d187d6fd6d
