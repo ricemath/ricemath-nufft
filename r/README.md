@@ -19,12 +19,19 @@ The library can also give the variance of each result when you give the uncertai
 
 ## Install
 
-You need R 4.0 or later and a C compiler. The package calls the C library `ricemath_nufft_capi`.
-Install it from the folder of the package. Tell the installer where the library and its header `ricemath_nufft.h` are:
+You need R 4.0 or later, a C compiler and Rust (cargo). The package calls the C library `ricemath_nufft_capi`, which you build first.
 
+Run these commands in a shell. They work in a fresh clone, from the first command to the last:
+
+```bash
+git clone https://github.com/ricemath/ricemath-nufft.git
+cd ricemath-nufft
+(cd capi && cargo build --release)
+RM_NUFFT_LIBDIR="$PWD/target/release" RM_NUFFT_INCLUDE="$PWD/capi/include" R CMD INSTALL r
 ```
-RM_NUFFT_LIBDIR=/path/to/lib RM_NUFFT_INCLUDE=/path/to/include R CMD INSTALL r
-```
+
+The first command downloads the source. The second builds the C library into `target/release`.
+The third installs the R package. It tells the installer where the library and its header `ricemath_nufft.h` are.
 
 Then load it with `library(ricemathnufft)`.
 If the library is not in a system folder, set `LD_LIBRARY_PATH` (Linux), `DYLD_LIBRARY_PATH` (macOS) or `PATH` (Windows) to its folder when you start R.
