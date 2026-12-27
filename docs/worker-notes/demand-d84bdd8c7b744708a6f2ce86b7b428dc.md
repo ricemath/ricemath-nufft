@@ -1,0 +1,5 @@
+# Worker notes demand-d84bdd8c7b744708a6f2ce86b7b428dc
+- Goal: R page r/README.md install block works in fresh clone; add testthat test running README examples.
+- Plan: read AGENTS.md, r/README.md, r/src/Makevars, r/tests/testthat/, then edit.
+- Not running full gate (time limit); run only focused R/cargo checks if available.
+- Install: edit r/README.md Install section; test: new r/tests/testthat/test-readme-examples.R; building capi in bg (/tmp/capi_build.log)
