@@ -3586,3 +3586,48 @@ fn fresh_direct_uncertainty() {
         }
     }
 }
+
+/// F8: the pure Go direct sum must report the native overflow instead of success.
+#[test]
+#[ignore = "F8: pure Go returns success with a non-finite direct sum"]
+fn pure_go_direct_overflow_is_named() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let folder = root.join("target/sverif-go-overflow");
+    std::fs::create_dir_all(&folder).unwrap();
+    let source = folder.join("main.go");
+    std::fs::write(
+        &source,
+        r#"package main
+import (
+    "fmt"
+    "math"
+    n "ricemath.com/nufft"
+)
+func main() {
+    points := []float64{0, 0}
+    values := []n.Complex[float64]{{Re: math.MaxFloat64}, {Re: math.MaxFloat64}}
+    out := make([]n.Complex[float64], 3)
+    err := n.Nudft1Direct(points, values, n.SignPlus, out)
+    fmt.Println(err)
+}
+"#,
+    )
+    .unwrap();
+    let output = std::process::Command::new("go")
+        .arg("run")
+        .arg(&source)
+        .current_dir(root.join("go"))
+        .env("GOPROXY", "off")
+        .env("GOTOOLCHAIN", "local")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        "nudft1_direct: the value does not fit"
+    );
+}
