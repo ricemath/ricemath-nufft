@@ -502,6 +502,11 @@ python3 -I cobol/tools/gen_cobol.py
 git diff --exit-code -- cobol/copy cobol/tests
 bash cobol/tools/cobol.sh test
 
+step "Python types: pyright --verifytypes reports 100 percent completeness of the public names"
+command -v pyright >/dev/null 2>&1 || { echo "FAILED: pyright is not installed; the Python type step cannot run"; exit 1; }
+PYTHONPATH="$PWD/python" pyright --verifytypes pyrmathnufft --ignoreexternal > "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt" 2>&1 || { cat "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt"; echo "FAILED: pyright --verifytypes"; exit 1; }
+grep -q "Type completeness score: 100" "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt" || { cat "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt"; echo "FAILED: the type completeness is below 100 percent"; exit 1; }
+
 step "Python: build the C library, run the tests of python/tests against target/release"
 command -v python3 >/dev/null 2>&1 || { echo "FAILED: python3 is not installed; the Python step cannot run"; exit 1; }
 python3 -c 'import setuptools' 2>/dev/null || { echo "FAILED: python3 setuptools is not installed; the Python step cannot run"; exit 1; }
