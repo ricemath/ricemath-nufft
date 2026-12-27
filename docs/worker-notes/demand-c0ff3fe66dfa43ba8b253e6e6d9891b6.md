@@ -26,3 +26,4 @@ min6: restructured test helpers for lint; rerunning gate
 - 2026-12-27T18:33:05Z launcher: no commit for 60 s; 1309 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
 min8: gate running (Ada step); waiting
 - 2026-12-27T18:34:37Z launcher: no commit for 60 s; 1401 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
+- 2026-12-27T18:35:37Z launcher: no commit for 60 s; 1461 s elapsed. Files changed so far: .github/workflows/c-release.yml, CHANGELOG.md, capi/build.rs, capi/tests/soname_linux.rs, docs/c-api.md, docs/worker-notes/demand-c0ff3fe66dfa43ba8b253e6e6d9891b6.md.
