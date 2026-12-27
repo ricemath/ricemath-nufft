@@ -349,9 +349,9 @@ fn eps_edges() {
     let q = [0.5_f32];
     let t = [Complex::new(1.0_f32, 0.0)];
     let mut o32 = [Complex::ZERO; 4];
-    let mut s32 = vec![Complex::ZERO; 4096];
-    nufft1(&q, &t, Sign::Plus, 1e-5, &mut o32, &mut s32).unwrap();
-    let e = nufft1(&q, &t, Sign::Plus, 1e-6_f32, &mut o32, &mut s32);
+    let mut sf = vec![Complex::ZERO; 4096];
+    nufft1(&q, &t, Sign::Plus, 1e-5, &mut o32, &mut sf).unwrap();
+    let e = nufft1(&q, &t, Sign::Plus, 1e-6_f32, &mut o32, &mut sf);
     assert!(
         matches!(e, Err(Error::InvalidInput { name: "eps", .. })),
         "{e:?}"
@@ -928,19 +928,19 @@ fn plan_matches_single_calls_and_is_deterministic() {
     let n = 12;
     let mut order = vec![0_usize; p.len()];
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
-    let mut plan = Plan1::new(n, 1e-9, Sign::Plus, ModeOrder::Rising, &mut order, &mut sc).unwrap();
-    plan.set_points(&p).unwrap();
+    let mut pl = Plan1::new(n, 1e-9, Sign::Plus, ModeOrder::Rising, &mut order, &mut sc).unwrap();
+    pl.set_points(&p).unwrap();
     let mut a = vec![Complex::ZERO; n];
     let mut b = vec![Complex::ZERO; n];
-    plan.execute1(&c, &mut a).unwrap();
-    plan.execute1(&c, &mut b).unwrap();
+    pl.execute1(&c, &mut a).unwrap();
+    pl.execute1(&c, &mut b).unwrap();
     assert!(same_bits(&a, &b));
     assert!(gap(&a, &run1(&p, &c, 1e-9, n)) <= 1e-9 * l1(&c));
     let modes = &c[..n];
     let mut x = vec![Complex::ZERO; p.len()];
     let mut y = vec![Complex::ZERO; p.len()];
-    plan.execute2(modes, &mut x).unwrap();
-    plan.execute2(modes, &mut y).unwrap();
+    pl.execute2(modes, &mut x).unwrap();
+    pl.execute2(modes, &mut y).unwrap();
     assert!(same_bits(&x, &y));
     let mut single = vec![Complex::ZERO; p.len()];
     let mut sc2 = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
@@ -1228,16 +1228,17 @@ fn matrix_plan<T: Float>(eps: T) {
     let mut o = vec![Complex::ZERO; n];
     let mut v = vec![ComplexVariance::ZERO; n];
     let mut ot = vec![Complex::ZERO; m];
+    let mut vt = vec![ComplexVariance::ZERO; m];
     let sg = Sign::Plus;
     // plan and batch
     let mut order = vec![0usize; m];
     let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
-    let mut plan = Plan1::new(n, eps, sg, ModeOrder::Rising, &mut order, &mut psc).unwrap();
-    plan.set_points(&p).unwrap();
-    plan.execute1(&c, &mut o).unwrap();
-    plan.execute1_u(&c, isd, &mut o, &mut v).unwrap();
-    plan.execute2(&modes, &mut ot).unwrap();
-    plan.execute2_u(&modes, isd2, &mut ot, &mut vt).unwrap();
+    let mut pl = Plan1::new(n, eps, sg, ModeOrder::Rising, &mut order, &mut psc).unwrap();
+    pl.set_points(&p).unwrap();
+    pl.execute1(&c, &mut o).unwrap();
+    pl.execute1_u(&c, isd, &mut o, &mut v).unwrap();
+    pl.execute2(&modes, &mut ot).unwrap();
+    pl.execute2_u(&modes, isd2, &mut ot, &mut vt).unwrap();
 }
 
 #[cfg(test)]
@@ -1248,19 +1249,11 @@ fn matrix_batch<T: Float>(eps: T) {
     let c = mc::<T>(4, m);
     let modes = mc::<T>(5, n);
     let sd = msd::<T>(6, m, 0.01);
-    let psd = vec![T::from_f64(0.01); m];
-    let isd = InputStdDev {
-        strengths: &sd,
-        points: &psd,
-    };
     let sdm = msd::<T>(15, n, 0.01);
-    let isd2 = InputStdDev {
-        strengths: &sdm,
-        points: &psd,
-    };
     let mut o = vec![Complex::ZERO; n];
     let mut v = vec![ComplexVariance::ZERO; n];
     let mut ot = vec![Complex::ZERO; m];
+    let mut vt = vec![ComplexVariance::ZERO; m];
     let sg = Sign::Plus;
     let zero = [T::ZERO];
     let bsd = InputStdDev {
@@ -1442,11 +1435,11 @@ fn uncertainty_matrix() {
         // plan execute1_u gives the same value and variance as the line call
         let mut order = vec![0usize; m];
         let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
-        let mut plan = Plan1::new(n, eps, sign, ModeOrder::Rising, &mut order, &mut psc).unwrap();
-        plan.set_points(&p).unwrap();
+        let mut pl = Plan1::new(n, eps, sign, ModeOrder::Rising, &mut order, &mut psc).unwrap();
+        pl.set_points(&p).unwrap();
         let mut po = vec![Complex::ZERO; n];
         let mut pv = vec![ComplexVariance::ZERO; n];
-        plan.execute1_u(
+        pl.execute1_u(
             &c,
             InputStdDev {
                 strengths: &sd,
@@ -1457,7 +1450,7 @@ fn uncertainty_matrix() {
         )
         .unwrap();
         let mut pp = vec![Complex::ZERO; n];
-        plan.execute1(&c, &mut pp).unwrap();
+        pl.execute1(&c, &mut pp).unwrap();
         assert!(vbits(&po, &pp), "plan value bits");
         vclose(&pv, &v1, 1e-12, "plan variance");
         // type 2
@@ -1501,7 +1494,7 @@ fn uncertainty_matrix() {
             z.iter()
                 .all(|x| x.re == 0.0 && x.im == 0.0 && x.covariance == 0.0)
         );
-        let sdm2: Vec<_> = sdm
+        let sdq: Vec<_> = sdm
             .iter()
             .map(|q| Complex::new(2.0 * q.re, 2.0 * q.im))
             .collect();
@@ -1510,7 +1503,7 @@ fn uncertainty_matrix() {
             &p,
             &modes,
             InputStdDev {
-                strengths: &sdm2,
+                strengths: &sdq,
                 points: &psd2,
             },
             sign,
@@ -1674,20 +1667,21 @@ fn uncertainty_matrix() {
     vclose(&b, &a4, 1e-9, "type 3 doubled");
 }
 
-/// D2.14: exact scratch sizes succeed; one element less gives the named `scratch` error.
-#[test]
-fn scratch_size_matrix() {
+#[cfg(test)]
+fn short_err(e: Result<(), Error>, need: usize) {
+    assert_eq!(
+        e,
+        Err(Error::Length {
+            name: "scratch",
+            expected: need,
+            found: need - 1
+        })
+    );
+}
+
+#[cfg(test)]
+fn scratch_line() {
     let eps = 1e-8;
-    let is_short = |e: Result<(), Error>, need: usize| {
-        assert_eq!(
-            e,
-            Err(Error::Length {
-                name: "scratch",
-                expected: need,
-                found: need - 1
-            })
-        );
-    };
     let p = mp::<f64>(31, 6);
     let c = mc::<f64>(32, 6);
     let n = 8;
@@ -1695,17 +1689,24 @@ fn scratch_size_matrix() {
     let mut o = vec![Complex::ZERO; n];
     let mut ok = vec![Complex::ZERO; need];
     nufft1(&p, &c, Sign::Plus, eps, &mut o, &mut ok).unwrap();
-    is_short(
+    short_err(
         nufft1(&p, &c, Sign::Plus, eps, &mut o, &mut ok[..need - 1]),
         need,
     );
     let modes = mc::<f64>(33, n);
     let mut ot = vec![Complex::ZERO; 6];
     nufft2(&p, &modes, Sign::Plus, eps, &mut ot, &mut ok).unwrap();
-    is_short(
+    short_err(
         nufft2(&p, &modes, Sign::Plus, eps, &mut ot, &mut ok[..need - 1]),
         need,
     );
+}
+
+#[cfg(test)]
+fn scratch_grid() {
+    let eps = 1e-8;
+    let p = mp::<f64>(31, 6);
+    let c = mc::<f64>(32, 6);
     // grids
     let p2: Vec<[f64; 2]> = p.chunks_exact(2).map(|w| [w[0], w[1]]).collect();
     let c2 = &c[..3];
@@ -1715,7 +1716,7 @@ fn scratch_size_matrix() {
     let mut o2 = vec![Complex::ZERO; 16];
     let mut s2 = vec![Complex::ZERO; need2];
     nufft1_2d(&p2, c2, [4, 4], Sign::Plus, eps, &mut o2, &mut s2).unwrap();
-    is_short(
+    short_err(
         nufft1_2d(
             &p2,
             c2,
@@ -1730,7 +1731,7 @@ fn scratch_size_matrix() {
     let m2 = mc::<f64>(34, 16);
     let mut t2 = vec![Complex::ZERO; 3];
     nufft2_2d(&p2, &m2, [4, 4], Sign::Plus, eps, &mut t2, &mut s2).unwrap();
-    is_short(
+    short_err(
         nufft2_2d(
             &p2,
             &m2,
@@ -1746,7 +1747,7 @@ fn scratch_size_matrix() {
     let mut o3 = vec![Complex::ZERO; 16];
     let mut s3 = vec![Complex::ZERO; need3];
     nufft1_3d(&p3, c3, [4, 2, 2], Sign::Plus, eps, &mut o3, &mut s3).unwrap();
-    is_short(
+    short_err(
         nufft1_3d(
             &p3,
             c3,
@@ -1761,7 +1762,7 @@ fn scratch_size_matrix() {
     let m3 = mc::<f64>(35, 16);
     let mut t3 = vec![Complex::ZERO; 2];
     nufft2_3d(&p3, &m3, [4, 2, 2], Sign::Plus, eps, &mut t3, &mut s3).unwrap();
-    is_short(
+    short_err(
         nufft2_3d(
             &p3,
             &m3,
@@ -1773,6 +1774,17 @@ fn scratch_size_matrix() {
         ),
         need3,
     );
+}
+
+#[cfg(test)]
+fn scratch_t3() {
+    let eps = 1e-8;
+    let p = mp::<f64>(31, 6);
+    let c = mc::<f64>(32, 6);
+    let p2: Vec<[f64; 2]> = p.chunks_exact(2).map(|w| [w[0], w[1]]).collect();
+    let c2 = &c[..3];
+    let p3: Vec<[f64; 3]> = p.chunks_exact(3).map(|w| [w[0], w[1], w[2]]).collect();
+    let c3 = &c[..2];
     // type 3, in 1, 2 and 3 dimensions
     let q1: Vec<[f64; 1]> = p.iter().map(|x| [*x]).collect();
     let t1: Vec<[f64; 1]> = vec![[0.5], [-1.5], [2.0]];
@@ -1780,7 +1792,7 @@ fn scratch_size_matrix() {
     let mut o = vec![Complex::ZERO; 3];
     let mut s = vec![Complex::ZERO; n1];
     nufft3(&q1, &c, &t1, Sign::Plus, eps, &mut o, &mut s).unwrap();
-    is_short(
+    short_err(
         nufft3(&q1, &c, &t1, Sign::Plus, eps, &mut o, &mut s[..n1 - 1]),
         n1,
     );
@@ -1789,7 +1801,7 @@ fn scratch_size_matrix() {
     let mut o = vec![Complex::ZERO; 2];
     let mut s = vec![Complex::ZERO; n2];
     nufft3(&p2, c2, &t2p, Sign::Plus, eps, &mut o, &mut s).unwrap();
-    is_short(
+    short_err(
         nufft3(&p2, c2, &t2p, Sign::Plus, eps, &mut o, &mut s[..n2 - 1]),
         n2,
     );
@@ -1797,10 +1809,18 @@ fn scratch_size_matrix() {
     let n3 = nufft3_scratch_len(&p3, &t3p, eps).unwrap();
     let mut s = vec![Complex::ZERO; n3];
     nufft3(&p3, c3, &t3p, Sign::Plus, eps, &mut o, &mut s).unwrap();
-    is_short(
+    short_err(
         nufft3(&p3, c3, &t3p, Sign::Plus, eps, &mut o, &mut s[..n3 - 1]),
         n3,
     );
+}
+
+/// D2.14: exact scratch sizes succeed; one element less gives the named `scratch` error.
+#[test]
+fn scratch_size_matrix() {
+    scratch_line();
+    scratch_grid();
+    scratch_t3();
 }
 
 /// D3.1, D3.2: every twelve float-input function returns `InvalidInput` for NaN and signed
@@ -2179,10 +2199,10 @@ fn remaining_numeric_edges() {
         .iter()
         .map(|z| Complex::new(z.re * 1e20, z.im * 1e20))
         .collect();
-    let eps32 = 1e-5_f32;
+    let epsf = 1e-5_f32;
     let mut o = vec![Complex::ZERO; 16];
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(16, eps32).unwrap()];
-    nufft1(&p32, &c32, Sign::Plus, eps32, &mut o, &mut sc).unwrap();
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(16, epsf).unwrap()];
+    nufft1(&p32, &c32, Sign::Plus, epsf, &mut o, &mut sc).unwrap();
     let p64: Vec<f64> = p32.iter().map(|x| f64::from(*x)).collect();
     let c64: Vec<Complex<f64>> = c32
         .iter()
@@ -2190,10 +2210,10 @@ fn remaining_numeric_edges() {
         .collect();
     let want = direct(&p64, &c64, Sign::Plus, 16);
     let err = gap(&o, &want) / l1(&c64);
-    assert!(err <= 10.0 * f64::from(eps32), "f32 1e20 err {err}");
+    assert!(err <= 10.0 * f64::from(epsf), "f32 1e20 err {err}");
     // f32 strengths at 3e38 overflow in the sum of two: the call must not give Ok with infinity.
     let huge = [Complex::new(3.0e38_f32, 0.0); 2];
-    let r = nufft1(&[0.0, 0.0], &huge, Sign::Plus, eps32, &mut o, &mut sc);
+    let r = nufft1(&[0.0, 0.0], &huge, Sign::Plus, epsf, &mut o, &mut sc);
     match r {
         Ok(()) => assert!(o.iter().all(|v| v.re.is_finite() && v.im.is_finite())),
         Err(e) => assert!(
@@ -2220,8 +2240,8 @@ fn remaining_numeric_edges() {
         assert!(gap(&got, &d2) <= 1e-12 * 1.25);
         let mut o32 = [Complex::ZERO; 2];
         let mut sc32 = vec![Complex::ZERO; nufft_scratch_len(2, 1e-5_f32).unwrap()];
-        let s32 = [Complex::new(0.75_f32, 0.5)];
-        nufft1(&[x as f32], &s32, Sign::Plus, 1e-5_f32, &mut o32, &mut sc32).unwrap();
+        let sf = [Complex::new(0.75_f32, 0.5)];
+        nufft1(&[<f32 as Float>::from_f64(x)], &sf, Sign::Plus, 1e-5_f32, &mut o32, &mut sc32).unwrap();
         assert!(gap(&o32, &d2) <= 2e-5, "single exponential f32 at {x}");
         assert!(want[0].re.is_finite());
     }
