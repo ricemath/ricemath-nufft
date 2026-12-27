@@ -1442,7 +1442,6 @@ fn um_plan(sign: Sign) {
         .collect();
     let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
     let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
-    let zs = vec![Complex::ZERO; m];
     let zp = vec![0.0; m];
     let eps = 1e-10;
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
@@ -1466,6 +1465,7 @@ fn um_plan(sign: Sign) {
     let mut pp = vec![Complex::ZERO; n];
     pl.execute1(&c, &mut pp).unwrap();
     assert!(vbits(&po, &pp), "plan value bits");
+    vclose(&pv, &v1, 1e-12, "plan variance");
 }
 
 #[cfg(test)]
@@ -1564,7 +1564,6 @@ fn um_grid() {
     let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
     let zp = vec![0.0; m];
     let eps = 1e-10;
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     // grid and type 3: zero and doubled
     let pg: Vec<[f64; 2]> = p.chunks_exact(2).map(|w| [w[0], w[1]]).collect();
     let cg = mc::<f64>(27, pg.len());
@@ -1644,6 +1643,7 @@ fn um_grid() {
 
 #[cfg(test)]
 fn um_t3() {
+    let m = 9;
     let p = mp::<f64>(21, m);
     let c = mc::<f64>(22, m);
     let sd = msd::<f64>(24, m, 0.02);
