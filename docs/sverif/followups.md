@@ -1,64 +1,54 @@
-KEY_TAIL: SVERIF-FIX-R2-1-RUST-PROOF
-TITLE: Nufft SVERIF round 2: complete the Rust numerical proof
+KEY_TAIL: SVERIF-FIX-R3-1-RUST-PROOF
+TITLE: Nufft SVERIF round 3: complete uncertainty and numeric edge proof
 SIZE: m
 DEPENDS_ON: none
-TEXT: Close the Rust numerical part of F5: D1.9, D2.8, D2.9, D2.10, D2.14, D3.1, D3.2, D3.6, D3.8, D3.22, D4.11 and D4.15. There is no ignored F5 test to turn on. Add retained tests for the missing cases; do not describe partial coverage as complete. Generate fresh uncertainty and edge oracle values with mpmath. Each new test must run in less than 5 seconds, and all tests must run in less than 1 minute. Split expensive dimensions into separate tests.
+TEXT: Close the numerical part of F5: D2.8, D2.9, D2.10, D3.8, D3.22, D4.11 and D4.15. No ignored test exists for these coverage gaps. Keep all 52 current SVERIF tests enabled. The call matrix proves calls compile and run; it does not prove bit equality or variance accuracy. Add oracle rows through the fresh generator. Do not type digits by hand. If a stricter check finds wrong code, retain the regression with an F5 reason and report the failure for a separate fix.
 Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given each Rust public function and Plan1 method, when f32 and f64 calls compile, then the complete call matrix passes (tests/sverif.rs::public_precision_matrix).
-2. Given every uncertainty entry point, when value bits and all three variance components are checked, then values match plain calls and variance matches fresh oracle sums; zero and doubled uncertainty include covariance (tests/sverif.rs::uncertainty_matrix).
-3. Given line, grid and type 3 scratch sizes, when exact and one-short buffers are supplied, then exact sizes succeed and short sizes return the named error (tests/sverif.rs::scratch_size_matrix).
-4. Given the twelve explicit line/grid float-input functions and signed infinities in all input classes, when called, then each invalid input returns the named variant without a panic (tests/sverif.rs::nonfinite_input_matrix).
-5. Given subnormal inputs, f32 strengths near 1e20, single-exponential precision pairs and both sides of every geometry switch, when compared with the oracle or a justified direct sum, then the stated error bound holds or the specified overflow is returned (tests/sverif.rs::remaining_numeric_edges).
+1. Given every uncertainty entry point, including both plan methods and both batches, when both precisions run, then each value matches the plain call bit for bit (tests/sverif.rs::uncertainty_matrix).
+2. Given every uncertainty entry point, when all three variance components are compared with independent sums, then the spec-scaled bound holds and zero and doubled uncertainties include covariance (tests/sverif.rs::uncertainty_matrix).
+3. Given ten fresh direct-uncertainty cases from the 40-digit oracle, when both signs are replayed, then values and all variance components meet the stated bound (tests/sverif.rs::fresh_direct_uncertainty).
+4. Given f32 strengths near 1e20 and direct single-exponential precision pairs, when compared with independent references, then the transform meets its spec bound, or gives the named overflow, and the direct precision difference is within f32 roundoff (tests/sverif.rs::remaining_numeric_edges).
+5. Given every kernel-width and grid-size threshold, when immediate neighbors in eps and mode count are checked, then both sides meet the unchanged spec bound (tests/sverif.rs::remaining_numeric_edges).
 
-KEY_TAIL: SVERIF-FIX-R2-2-BINDING-PROOF
-TITLE: Nufft SVERIF round 2: retain fresh binding and error evidence
+KEY_TAIL: SVERIF-FIX-R3-2-BINDING-PROOF
+TITLE: Nufft SVERIF round 3: complete binding bit and error evidence
 SIZE: m
 DEPENDS_ON: none
-TEXT: Close the binding part of F5: D5.5, D5.7, D5.8, D5.11, D5.12 and D5.18. There is no ignored F5 test to turn on. Existing fixture replays are partial evidence for fresh-point requirements. Reuse generated oracle digits and retain native/wasm bit comparisons. Do not change a binding implementation in this row. Each new test must run in less than 5 seconds; tests must run in less than 1 minute.
-Files it may change: capi/tests/exports.rs, capi/tests/example.c, wasm/tests/fixtures.mjs, wasm/tests/errors.mjs, wasm/tests/common.mjs, go/targets_test.go, go/cgo/nufftcgo_test.go, python/tests/test_errors_threads.py, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md.
+TEXT: Close the binding part of F5: D5.5, D5.7, D5.8, D5.11 and D5.18. There is no ignored test to turn on. Retain the existing fresh replay and exact error tables. Add the missing native Overflow, short-output and error-byte evidence. A wrapper rejecting a size before the native call does not prove the native Overflow mapping. Test each surface's supported public route and state any unavailable probe. Keep generated digits independent of the crate.
+Files it may change: capi/tests/exports.rs, wasm/tests/fixtures.mjs, wasm/tests/errors.mjs, wasm/tests/common.mjs, go/targets_test.go, go/cgo/nufftcgo_test.go, python/tests/test_errors_threads.py, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given fresh generated points for both precisions, when C, wasm, Go and cgo replay them, then each result meets the oracle tolerance and the C/wasm Rust bit comparisons pass (capi/tests/exports.rs::fresh_points_match_rust, wasm/tests/fixtures.mjs, go/targets_test.go::TestFreshOracle, go/cgo/nufftcgo_test.go::TestFreshOracle).
-2. Given the pure Go API and cgo wrappers, when names, precisions and errors are compared, then every expected wrapper is called and checked (go/cgo/nufftcgo_test.go::TestPublicPrecisionMatrix).
-3. Given NaN, bad eps, short output, overflow and null-pointer probes where supported, when every binding runs the same cases, then a retained table checks error kind, name and reason, including wasm error bytes (capi/tests/exports.rs, wasm/tests/errors.mjs, go/cgo/nufftcgo_test.go, python/tests/test_errors_threads.py).
+1. Given C, wasm and cgo fixture and fresh rows in both precisions, when replayed at the route tolerance, then outputs meet the bound and C and wasm keep their native Rust bit comparisons (capi/tests/exports.rs::fresh_points_match_rust; wasm/tests/fixtures.mjs; go/cgo/nufftcgo_test.go::TestFreshOracle).
+2. Given pure Go and native Rust outputs for identical represented inputs, when fixture and fresh rows run in both precisions, then every required component has equal bits (go/targets_test.go::TestFreshOracle; go/cgo/nufftcgo_test.go::TestFreshOracle).
+3. Given InvalidInput, Length and native Overflow probes, when wasm error bytes are decoded, then kind, name and reason equal the native reference text (wasm/tests/errors.mjs).
+4. Given NaN, bad eps, short output and native overflow probes, when C, wasm, pure Go, cgo and Python run equivalent cases, then the retained table proves their mapped kinds and applicable names and reasons (capi/tests/exports.rs::error_table_has_kind_name_and_reason; wasm/tests/errors.mjs; go/cgo/nufftcgo_test.go::TestErrorTableKindNameReason; python/tests/test_errors_threads.py::Errors.test_retained_probe_table).
 
-KEY_TAIL: SVERIF-FIX-R2-3-DOC-AND-TEST-AUDIT
-TITLE: Nufft SVERIF round 2: close documentation and fixture audit gaps
+KEY_TAIL: SVERIF-FIX-R3-3-DOC-PROOF
+TITLE: Nufft SVERIF round 3: finish the public item contract audit
 SIZE: m
 DEPENDS_ON: none
-TEXT: Close the documentation and test-audit part of F5: D6.1 to D6.5, D6.8, D6.9, D7.4, D7.5, D7.6 and D7.9. There is no ignored F5 test to turn on. The two batch uncertainty functions have no direct doc example. The extreme-input checks currently accept any error. Regenerate fixtures into temporary storage without changing tests/fixtures or tools/oracle. Record missing batch-named fixture coverage honestly. Do not weaken tolerances to make a test pass. Tests must run in less than 1 minute.
-Files it may change: src/plan.rs, src/line.rs, src/grid.rs, src/targets.rs, src/nudft.rs, src/uncertainty.rs, tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md, docs/c-api.md, docs/go.md, go/README.md, wasm/js/README.md, tests/line.rs, tests/nufft_bench.rs, python/tests/test_wheel_contract.py.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given public doc comments, when each function is audited and doc tests run, then examples, angle units, mode/sign rules, f32 rules and output-on-error behavior are explicit where applicable (tests/sverif.rs::public_doc_contract, cargo test --doc).
-2. Given the binding pages and a reproducible 20-sentence sample, when read, then supported calls and error mappings are stated and sampled sentences meet the stated length rule (tests/sverif.rs::binding_doc_contract).
-3. Given temporary oracle regeneration, when compared with the committed fixtures, then numeric rows match and any metadata difference is explained; batch reuse is explicitly traced to oracle rows (tests/sverif.rs::fixture_oracle_contract).
-4. Given spec validation tolerances and error tests, when audited, then every numeric bound is justified and every error case checks the intended variant and argument where applicable (tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan and finite_extreme_strengths_never_give_ok_with_nan_f32).
-5. Given the required timing and wheel checks, when the gate runs, then each check executes a positive number of tests without a silent skip and finishes under one minute (tests/line.rs, tests/nufft_bench.rs, python/tests/test_wheel_contract.py).
-
-KEY_TAIL: SVERIF-FIX-R2-4-PERIODICITY-CLAIM
-TITLE: Nufft SVERIF round 2: reconcile periodicity with input rounding
-SIZE: m
-DEPENDS_ON: none
-TEXT: Resolve F6 and D4.4. The ignored test to turn on is tests/sverif.rs::periodicity_preserves_output_bits. It fails for rounded points shifted by rounded 2 pi, while the tolerance test passes. Derive the error caused by representing shifted inputs. Keep exact bit claims only for input pairs for which that claim is justified. Document the distinction and replace the failing claim with a test of the justified contract. Do not alter library arithmetic to force unrelated floating-point inputs to have identical outputs. Each new test must run in less than 5 seconds, and tests must run in less than 1 minute.
-Files it may change: tests/sverif.rs, docs/sverif/dod.md, docs/sverif/report.md.
-Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
-CRITERIA:
-1. Given rounded periodic input pairs, when tested against a bound that includes representation error, then the retained regression is enabled and passes without weakening the transform tolerance (tests/sverif.rs::periodicity_preserves_output_bits).
-2. Given D4.4 and the regression, when read, then the statement distinguishes real periodicity, rounded input error and any justified exact-bit case (docs/sverif/dod.md, tests/sverif.rs::periodicity_gives_same_result).
-
-KEY_TAIL: SVERIF-FIX-R2-5-MATLAB-TEST-RUNNER
-TITLE: Nufft SVERIF round 2: run every MATLAB test after package installation
-SIZE: m
-DEPENDS_ON: none
-TEXT: Close the MATLAB part of F5 and D7.6. There is no ignored Rust test to turn on. The gate reports test_replay and test_shapes missing after test_pkg, with 0 of 0 passed. run_tests accepts these empty results. Preserve the test path across the package test, and reject missing tests or empty discovery.
-Files it may change: matlab/tests/run_tests.m, matlab/tests/test_pkg.m, matlab/tests/test_runner.m, docs/sverif/report.md.
+TEXT: Close D6.1 in F5. There is no ignored test to turn on. public_doc_contract checks 31 functions for selected words, examples and errors. Audit every public re-exported item for applicable units, ranges, citations and precision rules. Keep unread and missing citation limits explicit. Use only permitted sources already read; do not add an unsupported citation or paid standard.
+Files it may change: tests/sverif.rs, docs/sverif/report.md.
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given test_pkg runs before the replay and shape tests, when the complete MATLAB runner executes, then test_replay and test_shapes each report a positive test count and no failures (matlab/tests/run_tests.m, matlab/tests/test_runner.m).
-2. Given a missing test or empty discovery, when the runner totals the results, then it reports a positive failure count instead of accepting zero tests (matlab/tests/test_runner.m).
+1. Given every public re-exported item, when its contract and bibliography entry are read, then a retained per-item audit names the applicable units, range, precision rule and read citation or explicit missing-source reason (tests/sverif.rs::public_doc_contract).
+2. Given the complete public-item audit, when Rust documentation and examples run, then missing-doc warnings are errors and every current example still passes (tests/sverif.rs::public_doc_contract; cargo test --offline --doc).
+
+KEY_TAIL: SVERIF-FIX-R3-4-TEST-AUDIT
+TITLE: Nufft SVERIF round 3: resolve remaining fixture and test contract gaps
+SIZE: m
+DEPENDS_ON: none
+TEXT: Close D7.4, D7.5, D7.6 and D7.9 in F5. There is no ignored regression to turn on. Keep the repaired MATLAB runner and explicit timing commands. The unchanged fixture generator has zero batch-named rows. Establish whether existing line rows fully satisfy each batch spec fixture mapping, with an explicit trace rather than renaming data. Do not change protected fixture values or the oracle. If a literal requirement still needs a fixture-generator row, report that limit for an owner-scoped continuation. Audit actual test bounds and exact errors without widening tolerances.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md, tests/line.rs, tests/grid.rs, tests/plan.rs, tests/targets.rs, wasm/tests/fixtures.mjs, go/cgo/nufftcgo_test.go.
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given the batch spec fixture mappings and all fixture function names, when the retained batch trace is audited, then each batch value and uncertainty requirement has independent oracle evidence or a precisely named unresolved fixture gap (tests/sverif.rs::fixture_oracle_contract; tests/sverif.rs::batch_oracle_reuse).
+2. Given every numeric assertion in the audited suites, when its bound is compared with the spec, then each transform check uses the spec scale and tolerance and each property bound has a separate derivation (tests/sverif.rs::fixture_oracle_contract; tests/sverif.rs::uncertainty_matrix; wasm/tests/fixtures.mjs).
+3. Given every error assertion in the audited suites, when invalid inputs run, then the intended variant and argument or function name are asserted, including the f32 extreme case (tests/sverif.rs::remaining_numeric_edges; tests/line.rs; tests/grid.rs).
+4. Given the complete gate, when required timing, wheel and MATLAB tests execute, then each reports a positive test count, each new test runs under one minute and no required check silently skips (tests/sverif.rs::fixture_oracle_contract; tools/gate.sh output).
