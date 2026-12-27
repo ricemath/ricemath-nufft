@@ -1967,6 +1967,60 @@ fn um_refs<T: Float>(
     (r1, r1z, ref_var2(&pf, &sd_modes64, n, sign))
 }
 
+/// Batch forms of both transforms: bits equal the plain batch call; variance meets the bound.
+#[cfg(test)]
+fn um_batch<T: Float>(
+    p: &[T],
+    c: &[Complex<T>],
+    modes: &[Complex<T>],
+    (oz, o2): (InputStdDev<'_, T>, InputStdDev<'_, T>),
+    (r1z, r2): (&[ComplexVariance<f64>], &[ComplexVariance<f64>]),
+    sign: Sign,
+    eps: T,
+) {
+    let (m, n) = (p.len(), modes.len());
+    let e = eps.to_f64();
+    let bound = |got: &[ComplexVariance<T>], want: &[ComplexVariance<f64>], what: &str| {
+        vclose(&var64(got), want, 10.0 * e, what);
+        assert!(vmax(want) > 0.0, "{what}: reference is zero");
+    };
+    let setup = BatchSetup {
+        count: 1,
+        sign,
+        eps,
+        mode_order: ModeOrder::Rising,
+    };
+    let mut border = vec![0usize; m];
+    let mut bsc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    let (mut o, mut v) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    let (mut b1, mut b2) = (vec![Complex::ZERO; n], vec![Complex::ZERO; m]);
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft1_batch(p, c, setup, &mut b1, mem).unwrap();
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft2_batch(p, modes, setup, &mut b2, mem).unwrap();
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft1_batch_u(p, c, oz, setup, &mut o, &mut v, mem).unwrap();
+    assert!(vbits(&o, &b1), "nufft1_batch_u bits");
+    bound(&v, r1z, "nufft1_batch_u");
+    let (mut o, mut v) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
+    let mem = Memory {
+        order: &mut border,
+        scratch: &mut bsc,
+    };
+    nufft2_batch_u(p, modes, o2, setup, &mut o, &mut v, mem).unwrap();
+    assert!(vbits(&o, &b2), "nufft2_batch_u bits");
+    bound(&v, r2, "nufft2_batch_u");
+}
+
 /// D2.8, D2.9, D4.11: every uncertainty entry point, in one precision: value bits equal the plain
 /// call; variance meets 10 eps of its largest component against an independent f64 sum; zero and
 /// doubled uncertainties give zero and four times, covariance included.
@@ -2033,42 +2087,7 @@ fn um_all<T: Float>(eps: T) {
         pl.execute2(&modes, &mut pp).unwrap();
         assert!(vbits(&o, &pp), "execute2_u bits");
         bound(&v, &r2, "execute2_u");
-        // batch forms, both
-        let setup = BatchSetup {
-            count: 1,
-            sign,
-            eps,
-            mode_order: ModeOrder::Rising,
-        };
-        let mut border = vec![0usize; m];
-        let mut bsc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
-        let (mut o, mut v) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
-        let (mut b1, mut b2) = (vec![Complex::ZERO; n], vec![Complex::ZERO; m]);
-        let mem = Memory {
-            order: &mut border,
-            scratch: &mut bsc,
-        };
-        nufft1_batch(&p, &c, setup, &mut b1, mem).unwrap();
-        let mem = Memory {
-            order: &mut border,
-            scratch: &mut bsc,
-        };
-        nufft2_batch(&p, &modes, setup, &mut b2, mem).unwrap();
-        let mem = Memory {
-            order: &mut border,
-            scratch: &mut bsc,
-        };
-        nufft1_batch_u(&p, &c, oz, setup, &mut o, &mut v, mem).unwrap();
-        assert!(vbits(&o, &b1), "nufft1_batch_u bits");
-        bound(&v, &r1z, "nufft1_batch_u");
-        let (mut o, mut v) = (vec![Complex::ZERO; m], vec![ComplexVariance::ZERO; m]);
-        let mem = Memory {
-            order: &mut border,
-            scratch: &mut bsc,
-        };
-        nufft2_batch_u(&p, &modes, o2, setup, &mut o, &mut v, mem).unwrap();
-        assert!(vbits(&o, &b2), "nufft2_batch_u bits");
-        bound(&v, &r2, "nufft2_batch_u");
+        um_batch(&p, &c, &modes, (oz, o2), (&r1z, &r2), sign, eps);
         um_zero_double(eps, sign);
     }
 }
