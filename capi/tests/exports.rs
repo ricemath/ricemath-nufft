@@ -449,13 +449,13 @@ fn error_table_has_kind_name_and_reason() {
             "must be between the precision limit and 0.1",
         ),
         (
-            "short output",
+            "short scratch",
             &ok,
             1e-6,
             1,
             2,
-            "out",
-            "length 2, expected 3",
+            "scratch",
+            "wrong length",
         ),
     ];
     for (label, points, eps, scratch_len, kind, name, reason) in table {
