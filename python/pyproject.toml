@@ -9,7 +9,7 @@ description = "Non-uniform fast Fourier transform with uncertainties, over the r
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 dependencies = []
 
 [tool.setuptools]
