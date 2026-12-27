@@ -4,3 +4,5 @@ I will regenerate oracle data only in temporary storage and leave committed fixt
 I will run the focused checks and the project gate, and record their results.
 Added the three named audit contracts before production changes; the initial run is compiling. The audit found missing per-function precision text and missing plan-method examples.
 The initial three contract tests failed for the expected missing examples, API text and oracle audit option. Added fixes, exact overflow assertions and explicit timing gate commands; the full SVERIF suite is running.
+SVERIF now passes 45 tests except the sentence-sample contract, whose report text was not yet written. Added the sample and honest audit limits; tightened fresh transform bounds to eps and polar bounds to machine-roundoff scale.
+Started the complete offline project gate with a writable cache. The report distinguishes closed local contracts from the missing literal batch rows and global F6/tolerance limits.
