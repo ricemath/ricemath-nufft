@@ -60,6 +60,11 @@ pub(crate) fn geometry<T: Float>(n: usize, eps: T) -> Result<(usize, usize), Err
 /// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len); for type 3 use
 /// [`nufft3_scratch_len`](crate::nufft3_scratch_len).
 ///
+/// The result counts complex buffer items, not bytes.
+/// There is no mode order or sign argument; angles, where present, are in radians.
+/// For f32 and f64, geometry is computed in f64; no transform sum is computed.
+/// No output buffer is changed on error.
+///
 /// # Errors
 /// An error names `eps` for a non-finite value or a value outside `[1e-12, 0.1]`
 /// for f64 or `[1e-5, 0.1]` for f32. Zero modes and integer overflow are errors.
@@ -294,10 +299,19 @@ pub(crate) fn coefficient<T: Float>(
 /// transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform) of type 1 with an
 /// exponential-of-semicircle kernel.
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave `out` unchanged.
+/// After arithmetic `Error::Overflow`, `out` is not defined.
+///
 /// # Errors
 /// Errors name `strengths`, `points`, `out`, `eps` or `scratch` for a wrong
 /// length, non-finite input, unsupported tolerance or short work buffer.
-/// On error `out` is unchanged. See [`nufft_scratch_len`] for tolerance limits.
+/// On validation error `out` is unchanged. See [`nufft_scratch_len`] for tolerance limits.
 ///
 /// # Examples
 /// ```
@@ -389,6 +403,14 @@ pub(crate) fn interpolate<T: Float>(x: T, grid: &[Complex<T>], width: usize) -> 
 /// for many vectors use [`nufft2_batch`](crate::nufft2_batch). The method is a [non-uniform fast
 /// Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform) of type 2.
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
+///
 /// # Errors
 /// Errors name `out`, `points`, `modes`, `eps` or `scratch` for a wrong length,
 /// non-finite input, empty modes, unsupported tolerance or short scratch.
@@ -459,6 +481,13 @@ pub(crate) fn output_len(found: usize, expected: usize, name: &'static str) -> R
 /// The fast version is [`nufft2`](crate::nufft2). The type 1 direct sum is
 /// [`nudft1_direct`](crate::nudft1_direct). Each output is like a [Fourier
 /// series](https://en.wikipedia.org/wiki/Fourier_series) evaluated at one point.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// The general algorithm uses the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// Errors name `out`, `points` or `modes` for a wrong length, non-finite value,
@@ -558,9 +587,19 @@ fn deviation<S: Copy>(values: &[S], i: usize, zero: S) -> S {
 /// [`nudft1_direct_u`](crate::nudft1_direct_u). The type 2 partner is
 /// [`nufft2_u`](crate::nufft2_u). Use [`polar`](crate::polar) for amplitude and phase.
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave `out` unchanged.
+/// After arithmetic `Error::Overflow`, `out` is not defined.
+/// If the value transform overflows, `variance` has not yet been written.
+///
 /// # Errors
 /// The errors of [`nufft1`], plus errors naming `std_dev` for invalid uncertainties
-/// or their lengths, and `variance` for a wrong output length. Outputs are unchanged.
+/// or their lengths, and `variance` for a wrong output length. Validation errors leave outputs unchanged.
 ///
 /// # Examples
 /// ```
@@ -668,6 +707,14 @@ pub fn nufft1_u<T: Float>(
 ///
 /// The plain form is [`nufft2`](crate::nufft2). The type 1 partner is
 /// [`nufft1_u`](crate::nufft1_u). Use [`polar`](crate::polar) for amplitude and phase.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// The errors of [`nufft2`], plus `std_dev` for invalid uncertainties or lengths,

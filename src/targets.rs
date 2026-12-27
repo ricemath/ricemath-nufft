@@ -258,6 +258,11 @@ fn geometry<T: Float, const D: usize>(
 /// [`nufft_scratch_len`](crate::nufft_scratch_len) or
 /// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
+/// The result counts complex buffer items, not bytes.
+/// There is no mode order or sign argument; angles, where present, are in radians.
+/// For f32 and f64, geometry is computed in f64; no transform sum is computed.
+/// No output buffer is changed on error.
+///
 /// # Errors
 /// Names `points` or `targets` for non-finite coordinates or unsupported
 /// dimensions. Names `targets` if the grid reaches 2^32 cells or a phase
@@ -443,6 +448,14 @@ fn validate<T: Float, const D: usize>(
 /// is the better choice. The method is a type 3 [non-uniform fast Fourier
 /// transform](https://en.wikipedia.org/wiki/Non-uniform_fast_Fourier_transform).
 ///
+/// The dot product of points and targets is a phase in radians.
+/// Coordinates are not reduced; output follows target order, with no integer mode order.
+/// `Sign::Plus` uses `exp(+i phase)`; `Sign::Minus` uses `exp(-i phase)`.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
+///
 /// # Errors
 /// Errors name `points`, `strengths`, `targets`, `eps`, `out` or `scratch` for
 /// invalid coordinates, lengths, tolerance or grid size. See the scratch
@@ -627,6 +640,14 @@ fn position_variance<T: Float, const D: usize>(
 ///
 /// The plain form is [`nufft3`](crate::nufft3). Use [`polar`](crate::polar) for amplitude and
 /// phase. The scratch size is the one from [`nufft3_scratch_len`](crate::nufft3_scratch_len).
+///
+/// The dot product of points and targets is a phase in radians.
+/// Coordinates are not reduced; output follows target order, with no integer mode order.
+/// `Sign::Plus` uses `exp(+i phase)`; `Sign::Minus` uses `exp(-i phase)`.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// The same rules as [`nufft3`] apply. A malformed, negative or non-finite

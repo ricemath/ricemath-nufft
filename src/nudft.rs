@@ -42,6 +42,14 @@ fn unit<T: Float>(k: T, x: T, exponent: Sign) -> Complex<T> {
 /// [`nudft2_direct`](crate::nudft2_direct). The sum is the type 1 case of the [non-uniform discrete
 /// Fourier transform](https://en.wikipedia.org/wiki/Non-uniform_discrete_Fourier_transform).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// The general algorithm uses the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave `out` unchanged.
+/// After arithmetic `Error::Overflow`, `out` is not defined.
+///
 /// # Errors
 /// [`Error::Length`] when `strengths` does not have the length of `points`, or when `out` is empty
 /// or has more than `2^32 - 1` items; [`Error::InvalidInput`] when an input is not finite;
@@ -131,10 +139,19 @@ pub struct InputStdDev<'a, T> {
 /// and its variance into amplitude and phase. The first-derivative rule for the positions is
 /// [propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// The general algorithm uses the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave `out` unchanged.
+/// After arithmetic `Error::Overflow`, `out` is not defined.
+/// If the value transform overflows, `variance` has not yet been written.
+///
 /// # Errors
 /// The errors of [`nudft1_direct`], and an error that names `std_dev`, `point_std_dev` or
 /// `variance` when a length is wrong or a value is negative or not finite. The outputs are then
-/// unchanged.
+/// unchanged on validation errors.
 ///
 /// # Examples
 /// ```
