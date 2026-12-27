@@ -281,4 +281,13 @@ Each test prints this source-only audit limit when run with `--nocapture`.
 The workspace run checks the full binding pages and performs actual oracle regeneration.
 No package test needs Python, Node or Git.
 
-Round 2 execution results are recorded below after validation.
+### Focused execution results
+
+- `cargo test --offline --test sverif`: 46 passed; the separate F6 regression remains ignored.
+- `cargo test --offline --doc`: 32 passed, with no ignored doc example.
+- `python3 -I tools/sverif/fresh_points.py --audit-fixtures`: 128 numeric rows match; generator metadata matches; zero batch-named rows.
+- Release line measurements: two tests passed in 6.99 seconds, with zero ignored tests.
+- Release `nufft1_time`: one test passed in 0.61 seconds, with zero ignored tests.
+- Focused wheel contract: four tests passed in 3.216 seconds, with no skip.
+
+The full gate result follows after validation.
