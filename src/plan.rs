@@ -81,7 +81,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Examples
     /// ```
-    /// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
     /// let eps = 1e-5_f32;
     /// let mut order = [0; 1];
     /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -138,7 +138,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Examples
     /// ```
-    /// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
     /// let eps = 1e-5_f32;
     /// let mut order = [0; 1];
     /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -194,7 +194,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Examples
     /// ```
-    /// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
     /// let eps = 1e-5_f32;
     /// let mut order = [0; 1];
     /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -270,7 +270,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Examples
     /// ```
-    /// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
     /// let eps = 1e-5_f32;
     /// let mut order = [0; 1];
     /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -342,7 +342,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Examples
     /// ```
-    /// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+    /// use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, ModeOrder, Plan1, Sign, nufft_scratch_len};
     /// let eps = 1e-5_f32;
     /// let mut order = [0; 1];
     /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -411,7 +411,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// # Examples
     /// ```
-    /// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+    /// use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, ModeOrder, Plan1, Sign, nufft_scratch_len};
     /// let eps = 1e-5_f32;
     /// let mut order = [0; 1];
     /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -683,7 +683,7 @@ fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
 ///
 /// # Examples
 /// ```
-/// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+/// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Sign, nufft1_batch_u, nufft_scratch_len};
 /// let eps = 1e-5_f32;
 /// let mut order = [0; 1];
 /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
@@ -774,7 +774,7 @@ pub fn nufft1_batch_u<T: Float>(
 ///
 /// # Examples
 /// ```
-/// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Plan1, Sign, nufft_scratch_len, nufft1_batch_u, nufft2_batch_u};
+/// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Sign, nufft2_batch_u, nufft_scratch_len};
 /// let eps = 1e-5_f32;
 /// let mut order = [0; 1];
 /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];

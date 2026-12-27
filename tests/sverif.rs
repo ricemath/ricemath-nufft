@@ -1178,6 +1178,12 @@ fn binding_doc_contract() {
             assert!(page.contains(word), "binding page misses {word}");
         }
     }
+    binding_sentence_sample();
+}
+
+/// Check the retained prose sample against its pages and the 25-word limit.
+#[cfg(test)]
+fn binding_sentence_sample() {
     let report = include_str!("../docs/sverif/report.md");
     let sample = report
         .split("<!-- sentence-sample:start -->")

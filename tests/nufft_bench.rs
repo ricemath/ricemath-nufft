@@ -1,4 +1,4 @@
-//! Timing of the type 1 transform. Run by hand with
+//! Timing of the type 1 transform. The gate runs this in release mode. Run alone with
 //! `cargo test --release --test nufft_bench -- --ignored --nocapture`.
 //! It asserts nothing about time.
 use ricemath_nufft::{Complex, Sign, nufft_scratch_len, nufft1};
