@@ -33,6 +33,18 @@ class Errors(unittest.TestCase):
         self.check("count", "invalid_input", lambda: nufft.nufft1_batch([0.0], [1.0], 3, count=0))
         self.check("points", "invalid_input", lambda: nufft.nufft1(["a"], [1.0], 3))  # type: ignore[list-item]
 
+    def test_retained_probe_table(self) -> None:
+        """The probes of the other bindings: NaN, bad eps, short input, with kind, name and reason."""
+        table = [
+            ("NaN point", "points", "invalid_input", lambda: nufft.nufft1([math.nan], [1.0], 3)),
+            ("bad eps", "eps", "invalid_input", lambda: nufft.nufft1([0.0], [1.0], 3, eps=0.0)),
+            ("bad eps f32", "eps", "invalid_input", lambda: nufft.nufft1([0.0], [1.0], 3, eps=1e-12, precision=32)),
+            ("short strengths", "strengths", "length", lambda: nufft.nudft1_direct([0.0], [], 3)),
+        ]
+        for label, name, kind, call in table:
+            with self.subTest(label):
+                self.check(name, kind, call)
+
     def test_length_error_has_the_lengths(self) -> None:
         with self.assertRaises(nufft.NufftError) as ctx:
             nufft.nudft1_direct([0.0], [], 3)

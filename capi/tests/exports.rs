@@ -448,15 +448,7 @@ fn error_table_has_kind_name_and_reason() {
             "eps",
             "must be between the precision limit and 0.1",
         ),
-        (
-            "short scratch",
-            &ok,
-            1e-6,
-            1,
-            2,
-            "scratch",
-            "wrong length",
-        ),
+        ("short scratch", &ok, 1e-6, 1, 2, "scratch", "wrong length"),
     ];
     for (label, points, eps, scratch_len, kind, name, reason) in table {
         let mut e = blank();
