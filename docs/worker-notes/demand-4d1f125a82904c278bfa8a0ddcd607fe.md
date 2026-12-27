@@ -37,3 +37,4 @@ Go lint passed with zero issues. The gate is running Go race tests and the remai
 Go lint passed with zero issues. The gate is running Go race tests and the remaining checks; required focused doc, oracle, timing and wheel tests have already passed.
 Go race tests passed for pure Go in 96.212 seconds and cgo in 39.670 seconds. Benchmarks passed once. The gate is completing cross builds before the final language, timing and wheel stages.
 Go race tests and cross builds passed. The gate is running Ada and the final checks. No new source change or failure is pending.
+Go race tests and cross builds passed. The gate is running Ada and the final checks. No new source change or failure is pending.
