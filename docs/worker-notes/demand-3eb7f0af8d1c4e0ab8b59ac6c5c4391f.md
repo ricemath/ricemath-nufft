@@ -8,3 +8,5 @@ The new audit requirement fails as expected. Added 43 retained rows for exports 
 The audit checks declaration comments, export coverage, method coverage, and bibliography status in the source tree.
 Export coverage caught an omitted GridStdDev row. Added it and the field-doc reader; the retained audit now has 44 rows.
 Added checks for unread reference locators and method headings without reading any new outside source.
+The contract test passes in 0.04 seconds; all 52 SVERIF tests and all 32 doc examples pass.
+Workspace rustdoc passes with warnings and missing docs denied. Updated D6.1 and retained F5 source limits in the report.

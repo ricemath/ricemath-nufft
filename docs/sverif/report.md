@@ -101,7 +101,7 @@ Earlier green gate records below are historical, not a gate result for this head
 | D5.17 | yes | `ls`: capi, wasm, go, go/cgo, python present; pyo3 and SIMD absent, not findings |
 | D5.18 | SKIPPED | Retained tables cover NaN and bad eps, but differ for short inputs. C and Go use short scratch; wasm and Python use short strengths. No shared native overflow/short-output matrix across all five surfaces. F5. |
 | D5.19 | yes | `grep -niE later PLAN.md` prints nothing |
-| D6.1 | SKIPPED | Missing-docs workspace build and public_doc_contract pass. The latter checks selected contract words on 31 functions, not units, valid ranges, citations and precision rules for every re-exported public type and item. F5. |
+| D6.1 | yes | `public_doc_contract` retains 44 audit rows: all 37 public re-exports and seven inherent functions. Each row names units, range, precision and bibliography status. Export and method coverage, contract excerpts, source status and method headings are checked. Missing-doc warnings are errors. Unread sources remain explicit; see the round 3 audit below. |
 | D6.2 | yes | `public_doc_contract` checks examples on all 31 functions in the six modules; `cargo test --offline --locked --doc`: 32 passed, 0 ignored, including both batch uncertainty examples. |
 | D6.3 | yes | `public_doc_contract` passes. The comments state f64 geometry/kernel computation before conversion and caller-type transform arithmetic, or caller-type direct/polar arithmetic. |
 | D6.4 | yes | `public_doc_contract` passes units, mode and sign checks for all 31 functions; scratch and polar comments state which transform conventions do not apply. |
@@ -373,3 +373,59 @@ The MATLAB runner finding is closed: the assessed runner contract is A. This is 
 There is no newly observed implementation failure. No ignored regression is added for missing coverage.
 
 SVERIF: B 2026-12-27 8533b71facb6e4a52f5f12153766a30c8459f90e
+
+## Round 3 fix: public item contract audit
+
+D6.1 is closed for the retained contract audit.
+`tests/sverif.rs::public_doc_contract` retains one row for each public re-export.
+It also retains rows for `Complex::new` and all six `Plan1` methods.
+The table has 44 rows: 37 re-exports and seven inherent functions.
+Each row names units, the accepted range, the precision rule and source status.
+A final column gives excerpts checked against the declaration's rustdoc.
+Type comments include their field, variant and trait-member comments.
+The test compares the table with the exports in `src/lib.rs`.
+It also compares all current inherent public functions with the table.
+An omitted item or a duplicate row fails the test.
+The first test run failed for an absent audit.
+A later run caught an omitted `GridStdDev` row.
+
+The table defines the shared EPS, FAST and U rules above its rows.
+EPS gives the documented f32 and f64 tolerance intervals.
+FAST gives the documented f64 geometry and coefficient conversion rule.
+Transform arithmetic uses the caller's type.
+U distinguishes linear strength propagation from first-derivative position propagation.
+The rows retain plan order limits, shared batch variances and zero batch position deviations.
+They distinguish sample units, squared variance units, radians, mode counts and scratch element counts.
+Discrete choices and error records have no numerical precision rule.
+`Complex::new` stores any components, including non-finite ones, without validation.
+It has no fallible result or current doc example.
+The original example and error-section checks on the other 31 functions remain enabled.
+
+Source status is a limit of this proof.
+No new external source was read or added.
+Algorithm entries still have `read = "none"` and `locator = "missing"` for every reference.
+The test checks those facts against `docs/bibliography/functions.toml`.
+It checks each listed method path and heading.
+It checks that unread algorithms stay in `docs/missing-citations.txt`.
+Uncertainty wrappers retain their `same-as` link to the unread base algorithm.
+Definitions and derivations keep their existing register kinds.
+Their optional see-also references are also unread; they are not read citations.
+Types with no register entry have an explicit reason and name the related function where applicable.
+`Float` is a sealed operation interface. This audit gives no new libm accuracy bound.
+No paid standard or unverified paper is used as evidence.
+
+The crate archive excludes the bibliography and this report.
+Its tests still retain all 44 rows and check exports and contract excerpts.
+The source-tree test also checks the register and method files.
+This is a contract audit, not a new numerical error proof or a repair of each source gap.
+F5 remains open for its other listed evidence gaps.
+The earlier grade stamp is not raised by this change.
+The full gate is reserved for factory validation under the session budget.
+No current-head `GATE GREEN` result is claimed here.
+
+Focused validation:
+
+- `cargo test --offline --locked --test sverif`: 52 passed, zero failed and zero ignored in 3.54 seconds.
+- `public_doc_contract` alone: one passed in 0.04 seconds.
+- `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo test --offline --locked --doc`: 32 passed, zero failed and zero ignored.
+- `RUSTDOCFLAGS='-D warnings -D missing_docs' cargo doc --offline --locked --workspace --no-deps`: exit 0.
