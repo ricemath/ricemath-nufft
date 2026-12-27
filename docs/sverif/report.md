@@ -129,7 +129,7 @@ Route X still has no permitted local upstream source. Oracle and property routes
 
 - F1 (closed; former grade C, D3.7): both finite-extreme-strength regression tests pass with no ignore. No `Ok` with non-finite output in these cases.
 - F2 (closed; former grade C, D3.5): `very_large_point_matches_direct_sum` passes for 1e300 and four modes.
-- F3 (closed; former grade C, D3.1, D3.5): `direct_sum_never_gives_ok_with_nan` passes for f64::MAX. D3.1 still needs the full NaN matrix under F5.
+- F3 (closed; former grade C, D3.1, D3.5): `direct_sum_never_gives_ok_with_nan` passes for f64::MAX. The enabled nonfinite_input_matrix also passes the retained NaN and signed-infinity probes.
 - F4 (closed; former grade B, D1.11, D3.16, D5.1): PLAN.md lists excluded upstream calls and the C Plan1 limit. src/error.rs has no Write variant. Function coverage reports 64 C functions.
 - F5 (open, grade B): D5.5, D5.8, D7.4, D7.5 and D7.9 still need binding tolerance, fixture and assertion evidence. D5.18 also lacks equivalent short-output probes. The uncertainty and public-item audits pass. Round 4 follow-ups retain the remaining limits.
 - F6 (closed, D4.4): rounded periodic inputs need not have identical output bits. The pre-correction explicit run reproduces the failure. D4.4 now separates real periodicity, representation error and a sufficient condition for exact bits. The enabled `periodicity_preserves_output_bits` retains the rounded-input check with the derived bound, then checks exact bits for distinct inputs with identical remainder bits. `periodicity_gives_same_result` covers both precisions. There is no library arithmetic change.
@@ -477,6 +477,7 @@ The available mpmath is 1.3.0; the fallback interpreter is not needed.
 - Final `cargo test --offline --test sverif`: 53 passed, zero failed, one ignored in 3.36 seconds. The sole ignore names F8.
 - `cargo clippy --offline --locked --test sverif -- -D warnings`: exit 0.
 - `cargo fmt --all --check`, lint standard v1, bibliography, page coverage and language-function coverage: exit 0.
+- `cargo test --offline --locked --test user_pages`: five passed, zero failed, zero ignored in 0.10 seconds.
 - MATLAB gate build and runner commands: exit 0. test_docs 3/3, test_errors 6/6, test_part1 8/8, test_pkg 1/1, test_replay 2/2, test_runner 3/3 and test_shapes 29/29. Replay: 128 lines, zero differences in 11.0 seconds. Package path warnings and missing/empty-test messages occur in the runner probes; all required files report positive passing counts.
 
 ### Open findings and reproducible counterexample
