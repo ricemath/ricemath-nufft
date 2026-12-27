@@ -227,7 +227,7 @@ private fun page() {
     val tsv = File(TSV_PATH).readLines().filter { !it.startsWith("#") && it.isNotBlank() }.map { it.substringBefore('\t') }
     for (c in headerNames(File(HEADER_PATH).readText())) {
         val name = camel(c)
-        check(text.contains("`$name") || c in tsv) { "the page has no line for $c ($name)" }
+        check(Regex("`" + name + "\\b").containsMatchIn(text) || c in tsv) { "the page has no line for $c ($name)" }
     }
     println("page ok")
 }
