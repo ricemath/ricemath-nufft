@@ -173,5 +173,6 @@ It checks both signs and all three mode counts.
 - `cargo test --offline --locked --test sverif periodicity`: 2 passed, 0 failed, 0 ignored in 0.05 seconds.
 - `cargo test --offline --locked --test sverif`: 43 passed, 0 failed, 0 ignored in 3.17 seconds.
 - `cargo clippy --offline --locked --test sverif -- -D warnings`: exit 0.
+- `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`: exit 0; last line `GATE GREEN`. The unpacked crate passes 124 tests. The existing F5 skip and missing-test gaps remain open.
 
 SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
