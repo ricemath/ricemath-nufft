@@ -1850,7 +1850,8 @@ fn ref_var2(p: &[f64], sd: &[Complex<f64>], n: usize, sign: Sign) -> Vec<Complex
         .map(|&x| {
             let mut v = ComplexVariance::<f64>::ZERO;
             for (i, s) in sd.iter().enumerate() {
-                let k = i as f64 - (n / 2) as f64;
+                let k =
+                    f64::from(i32::try_from(i).unwrap()) - f64::from(i32::try_from(n / 2).unwrap());
                 let (wi, wr) = (sg * k * x).sin_cos();
                 let (a, b) = (s.re * s.re, s.im * s.im);
                 v.re += a * wr * wr + b * wi * wi;
@@ -1880,6 +1881,92 @@ fn var64<T: Float>(v: &[ComplexVariance<T>]) -> Vec<ComplexVariance<f64>> {
         .collect()
 }
 
+/// Zero uncertainty gives zero variance; doubled strength uncertainty gives four times.
+#[cfg(test)]
+fn um_zero_double<T: Float>(eps: T, sign: Sign) {
+    let (m, n) = (9, 16);
+    let e = eps.to_f64();
+    let p = mp::<T>(21, m);
+    let c = mc::<T>(22, m);
+    let sd = msd::<T>(24, m, 0.02);
+    let zero = [T::ZERO];
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    let oz = InputStdDev {
+        strengths: &sd,
+        points: &zero,
+    };
+    // zero gives zero, doubled gives four times (covariance included)
+    let zs = vec![Complex::ZERO; m];
+    let zi = InputStdDev {
+        strengths: &zs,
+        points: &zero,
+    };
+    let (mut o, mut z) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    nufft1_u(&p, &c, zi, sign, eps, &mut o, &mut z, &mut sc).unwrap();
+    assert!(
+        z.iter()
+            .all(|x| x.re == T::ZERO && x.im == T::ZERO && x.covariance == T::ZERO)
+    );
+    let sd2: Vec<_> = sd
+        .iter()
+        .map(|q| Complex::new(q.re + q.re, q.im + q.im))
+        .collect();
+    let (mut o, mut w) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    let doubled = InputStdDev {
+        strengths: &sd2,
+        points: &zero,
+    };
+    nufft1_u(&p, &c, doubled, sign, eps, &mut o, &mut w, &mut sc).unwrap();
+    let (mut o, mut w1) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
+    nufft1_u(&p, &c, oz, sign, eps, &mut o, &mut w1, &mut sc).unwrap();
+    let four: Vec<_> = var64(&w1)
+        .iter()
+        .map(|x| ComplexVariance {
+            re: 4.0 * x.re,
+            im: 4.0 * x.im,
+            covariance: 4.0 * x.covariance,
+        })
+        .collect();
+    vclose(&var64(&w), &four, 10.0 * e, "doubled");
+}
+
+/// Independent f64 reference variances: type 1 with point uncertainty, type 1 without, type 2.
+#[cfg(test)]
+type Refs = (
+    Vec<ComplexVariance<f64>>,
+    Vec<ComplexVariance<f64>>,
+    Vec<ComplexVariance<f64>>,
+);
+
+#[cfg(test)]
+fn um_refs<T: Float>(
+    p: &[T],
+    c: &[Complex<T>],
+    sd: &[Complex<T>],
+    psd: &[T],
+    sdm: &[Complex<T>],
+    sign: Sign,
+) -> Refs {
+    let n = sdm.len();
+    let pf: Vec<f64> = p.iter().map(|v| v.to_f64()).collect();
+    let (cf, sdf, sd_modes64) = (to64(c), to64(sd), to64(sdm));
+    let psdf: Vec<f64> = psd.iter().map(|v| v.to_f64()).collect();
+    let mut d1 = vec![Complex::ZERO; n];
+    let mut r1 = vec![ComplexVariance::ZERO; n];
+    let sdi = InputStdDev {
+        strengths: &sdf,
+        points: &psdf,
+    };
+    nudft1_direct_u(&pf, &cf, sdi, sign, &mut d1, &mut r1).unwrap();
+    let mut r1z = vec![ComplexVariance::ZERO; n];
+    let sdi = InputStdDev {
+        strengths: &sdf,
+        points: &[0.0],
+    };
+    nudft1_direct_u(&pf, &cf, sdi, sign, &mut d1, &mut r1z).unwrap();
+    (r1, r1z, ref_var2(&pf, &sd_modes64, n, sign))
+}
+
 /// D2.8, D2.9, D4.11: every uncertainty entry point, in one precision: value bits equal the plain
 /// call; variance meets 10 eps of its largest component against an independent f64 sum; zero and
 /// doubled uncertainties give zero and four times, covariance included.
@@ -1897,36 +1984,13 @@ fn um_all<T: Float>(eps: T) {
         .map(|v| T::from_f64(0.01 * (0.1 + v)))
         .collect();
     let zero = [T::ZERO];
-    let (pf, cf, sdf) = (
-        p.iter().map(|v| v.to_f64()).collect::<Vec<_>>(),
-        to64(&c),
-        to64(&sd),
-    );
-    let psdf: Vec<f64> = psd.iter().map(|v| v.to_f64()).collect();
-    let sdmf = to64(&sdm);
     for sign in [Sign::Plus, Sign::Minus] {
         let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * n + 1, eps).unwrap()];
         let mut plain1 = vec![Complex::ZERO; n];
         nufft1(&p, &c, sign, eps, &mut plain1, &mut sc).unwrap();
         let mut plain2 = vec![Complex::ZERO; m];
         nufft2(&p, &modes, sign, eps, &mut plain2, &mut sc).unwrap();
-        let mut d1 = vec![Complex::ZERO; n];
-        let mut r1 = vec![ComplexVariance::ZERO; n];
-        let sdi = InputStdDev {
-            strengths: &sdf,
-            points: &psdf,
-        };
-        nudft1_direct_u(&pf, &cf, sdi, sign, &mut d1, &mut r1).unwrap();
-        let r1z = {
-            let sdi = InputStdDev {
-                strengths: &sdf,
-                points: &[0.0],
-            };
-            let mut v = vec![ComplexVariance::ZERO; n];
-            nudft1_direct_u(&pf, &cf, sdi, sign, &mut d1, &mut v).unwrap();
-            v
-        };
-        let r2 = ref_var2(&pf, &sdmf, n, sign);
+        let (r1, r1z, r2) = um_refs(&p, &c, &sd, &psd, &sdm, sign);
         let one = InputStdDev {
             strengths: &sd,
             points: &psd,
@@ -2005,39 +2069,7 @@ fn um_all<T: Float>(eps: T) {
         nufft2_batch_u(&p, &modes, o2, setup, &mut o, &mut v, mem).unwrap();
         assert!(vbits(&o, &b2), "nufft2_batch_u bits");
         bound(&v, &r2, "nufft2_batch_u");
-        // zero gives zero, doubled gives four times (covariance included)
-        let zs = vec![Complex::ZERO; m];
-        let zi = InputStdDev {
-            strengths: &zs,
-            points: &zero,
-        };
-        let (mut o, mut z) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
-        nufft1_u(&p, &c, zi, sign, eps, &mut o, &mut z, &mut sc).unwrap();
-        assert!(
-            z.iter()
-                .all(|x| x.re == T::ZERO && x.im == T::ZERO && x.covariance == T::ZERO)
-        );
-        let sd2: Vec<_> = sd
-            .iter()
-            .map(|q| Complex::new(q.re + q.re, q.im + q.im))
-            .collect();
-        let (mut o, mut w) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
-        let doubled = InputStdDev {
-            strengths: &sd2,
-            points: &zero,
-        };
-        nufft1_u(&p, &c, doubled, sign, eps, &mut o, &mut w, &mut sc).unwrap();
-        let (mut o, mut w1) = (vec![Complex::ZERO; n], vec![ComplexVariance::ZERO; n]);
-        nufft1_u(&p, &c, oz, sign, eps, &mut o, &mut w1, &mut sc).unwrap();
-        let four: Vec<_> = var64(&w1)
-            .iter()
-            .map(|x| ComplexVariance {
-                re: 4.0 * x.re,
-                im: 4.0 * x.im,
-                covariance: 4.0 * x.covariance,
-            })
-            .collect();
-        vclose(&var64(&w), &four, 10.0 * e, "doubled");
+        um_zero_double(eps, sign);
     }
 }
 
