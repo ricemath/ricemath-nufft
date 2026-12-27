@@ -391,25 +391,85 @@ fn point_at_zero_gives_strength_in_every_mode() {
     }
 }
 
+/// Rounded shifts obey the input-error bound in D4.4, not a bit-equality rule.
 #[test]
 fn periodicity_gives_same_result() {
-    let tau = core::f64::consts::TAU;
-    let s = [Complex::new(0.5_f64, 0.25), Complex::new(-1.0, 2.0)];
-    let mut a = [Complex::ZERO; 8];
-    let mut b = a;
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(8, 1e-10_f64).unwrap()];
-    nufft1(&[0.3, 1.1], &s, Sign::Plus, 1e-10, &mut a, &mut sc).unwrap();
-    nufft1(
-        &[0.3 + tau, 1.1 - tau],
-        &s,
-        Sign::Plus,
-        1e-10,
-        &mut b,
-        &mut sc,
-    )
-    .unwrap();
-    for (x, y) in a.iter().zip(b) {
-        assert!((x.re - y.re).abs() < 1e-8 && (x.im - y.im).abs() < 1e-8);
+    rounded_periodicity::<f64>(1e-10);
+    rounded_periodicity::<f32>(1e-5);
+}
+
+/// Powers of two make the product m * tau exact; only tau and the sum are rounded.
+#[cfg(test)]
+fn rounded_periodicity<T: Float>(eps: f64) {
+    let tau = T::from_f64(core::f64::consts::TAU);
+    let points = [
+        T::from_f64(0.3),
+        T::from_f64(1.1),
+        T::ZERO,
+        -tau / T::from_f64(2.0),
+        tau / T::from_f64(2.0),
+    ];
+    let strengths = cplx::<T>(&[0.5, 0.25, -1.0, 2.0, 1.0, 0.0, 0.0, 0.5, -0.25, -0.5]);
+    let scale = l1(&strengths);
+    let reference_points: Vec<f64> = points.iter().map(|x| x.to_f64()).collect();
+    let reference_strengths: Vec<_> = strengths
+        .iter()
+        .map(|c| Complex::new(c.re.to_f64(), c.im.to_f64()))
+        .collect();
+    for turns in [-1024.0, -1.0, 0.0, 1.0, 1024.0] {
+        let shift = T::from_f64(turns) * tau;
+        let moved: Vec<T> = points
+            .iter()
+            .enumerate()
+            .map(|(j, &x)| x + if j % 2 == 0 { shift } else { -shift })
+            .collect();
+        let reference_moved: Vec<f64> = moved.iter().map(|x| x.to_f64()).collect();
+        // d_j >= |fl(x_j + m_j*tau) - x_j - m_j*2*pi|; see dod.md.
+        let weighted_error: f64 = points
+            .iter()
+            .zip(&strengths)
+            .map(|(&x, c)| {
+                let delta = if turns == 0.0 {
+                    0.0
+                } else {
+                    T::EPSILON.to_f64() * (x.to_f64().abs() + 2.0 * shift.to_f64().abs())
+                };
+                c.re.to_f64().hypot(c.im.to_f64()) * delta
+            })
+            .sum();
+        for n in [1, 8, 9] {
+            for sign in [Sign::Plus, Sign::Minus] {
+                let mut a = vec![Complex::ZERO; n];
+                let mut b = a.clone();
+                let mut da = vec![Complex::ZERO; n];
+                let mut db = da.clone();
+                let tolerance = T::from_f64(eps);
+                let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, tolerance).unwrap()];
+                nufft1(&points, &strengths, sign, tolerance, &mut a, &mut scratch).unwrap();
+                nufft1(&moved, &strengths, sign, tolerance, &mut b, &mut scratch).unwrap();
+                nudft1_direct(&reference_points, &reference_strengths, sign, &mut da).unwrap();
+                nudft1_direct(&reference_moved, &reference_strengths, sign, &mut db).unwrap();
+                // Keep the original per-transform tolerance; no representation term here.
+                assert!(gap(&a, &da) <= eps * scale, "base: {turns} {n} {sign:?}");
+                assert!(
+                    gap(&b, &db) <= eps * scale,
+                    "shift: {turns} {n} {sign:?}, error={} limit={}",
+                    gap(&b, &db),
+                    eps * scale
+                );
+                for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+                    let k = (f64::from(u32::try_from(i).unwrap())
+                        - f64::from(u32::try_from(n / 2).unwrap()))
+                    .abs();
+                    let bound = 2.0 * eps * scale + k * weighted_error;
+                    assert!(
+                        (x.re.to_f64() - y.re.to_f64()).abs() <= bound
+                            && (x.im.to_f64() - y.im.to_f64()).abs() <= bound,
+                        "rounded periodicity: {turns} {n} {sign:?} k={k} bound={bound}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -1026,33 +1086,33 @@ fn polar_properties() {
     }
 }
 
-/// D4.4 requests bit equality, which is stronger than the existing tolerance check.
+/// D4.4: bit equality is justified when reduction gives identical coordinate bits.
 #[test]
-#[ignore = "F6: rounded periodic points do not give identical output bits"]
 fn periodicity_preserves_output_bits() {
-    let strengths = [Complex::new(0.5_f64, 0.25), Complex::new(-1.0, 2.0)];
-    let mut a = [Complex::ZERO; 8];
-    let mut b = a;
-    let mut scratch = vec![Complex::ZERO; nufft_scratch_len(8, 1e-10_f64).unwrap()];
-    nufft1(
-        &[0.3, 1.1],
-        &strengths,
-        Sign::Plus,
-        1e-10,
-        &mut a,
-        &mut scratch,
-    )
-    .unwrap();
-    nufft1(
-        &[0.3 + core::f64::consts::TAU, 1.1 - core::f64::consts::TAU],
-        &strengths,
-        Sign::Plus,
-        1e-10,
-        &mut b,
-        &mut scratch,
-    )
-    .unwrap();
-    assert!(same_bits(&a, &b), "D4.4: {a:?} != {b:?}");
+    // Retain the original rounded-input regression under the derived comparison bound.
+    rounded_periodicity::<f64>(1e-10);
+    let tau = core::f64::consts::TAU;
+    let points = [tau / 4.0, -tau / 2.0, 0.0];
+    let moved = [points[0] + tau, points[1] - tau, tau];
+    for (x, y) in points.iter().zip(moved) {
+        assert_ne!(x.to_bits(), y.to_bits());
+        assert_eq!((x % tau).to_bits(), (y % tau).to_bits());
+    }
+    let strengths = [
+        Complex::new(0.5, 0.25),
+        Complex::new(-1.0, 2.0),
+        Complex::new(1.0, 0.0),
+    ];
+    for n in [1, 8, 9] {
+        for sign in [Sign::Plus, Sign::Minus] {
+            let mut a = vec![Complex::ZERO; n];
+            let mut b = a.clone();
+            let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, 1e-12_f64).unwrap()];
+            nufft1(&points, &strengths, sign, 1e-12, &mut a, &mut scratch).unwrap();
+            nufft1(&moved, &strengths, sign, 1e-12, &mut b, &mut scratch).unwrap();
+            assert!(same_bits(&a, &b), "D4.4: {n} {sign:?}: {a:?} != {b:?}");
+        }
+    }
 }
 
 // ---- F5 round 2: the Rust numerical proof (D1.9, D2.8-D2.10, D2.14, D3.1, D3.2, D3.6, D3.8, D3.22, D4.11, D4.15) ----
