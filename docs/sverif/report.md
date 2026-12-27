@@ -159,3 +159,10 @@ The explicit ignored run fails in less than one second: 0 passed, 1 failed, 42 f
 F5 is an evidence gap and has no ignored regression. F7 is closed by the package check and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
 
 SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
+
+## Round 2 fix: MATLAB runner
+
+- `matlab/tests/run_tests.m` now adds one failure for each missing required test file (test_pkg, test_replay, test_shapes), for each file with zero tests, and for an empty discovery. It puts the test folder on the path before each test.
+- `matlab/tests/test_pkg.m` restores the path when it ends.
+- `matlab/tests/test_runner.m` proves that the runner rejects a missing test and an empty discovery.
+- The full gate was not run in this session: no MEX file was built.

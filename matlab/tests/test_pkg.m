@@ -16,6 +16,8 @@ end
 %!endfunction
 
 %!test
+%! saved_path = path();
+%! path_guard = onCleanup(@() path(saved_path));
 %! mex_file = which('ricemath_nufft_mex');
 %! assert(~isempty(mex_file));
 %! matlab_dir = fileparts(fileparts(which('test_pkg')));
