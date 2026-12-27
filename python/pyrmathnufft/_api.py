@@ -546,7 +546,7 @@ class Plan1:
         nufft_scratch_len(modes, eps, precision=precision)
         _mode_order(mode_order)
         _sign(sign)
-        self.modes = _size(modes, "modes")
+        self.modes: int = _size(modes, "modes")
         self._opt: dict[str, Any] = {"sign": sign, "eps": eps, "mode_order": mode_order, "precision": precision}
         self._points: list[float] = []
 
