@@ -9,3 +9,4 @@ Started the complete offline project gate with a writable cache. The report dist
 All 46 enabled SVERIF tests and all 32 doc examples pass. Temporary regeneration matches all 128 numeric rows and the generator metadata. The gate found one 84-line test over the 80-line lint limit; split out the sentence helper and restarted.
 The gate passed Rust clippy, then rejected new Python lint findings in the audit helper. Fixed import ordering, line length and exception-message construction without changing lint baselines; restarted the gate.
 The gate passed all lint stages and entered workspace tests. Tightened the remaining SVERIF length, shape and NaN assertions to name their arguments; running those tests and the wheel contract.
+The tightened argument assertions pass all 46 enabled SVERIF tests in 4.75 seconds. The focused wheel contract executes four tests in 3.216 seconds with no skip. The full gate is running the existing workspace suites.
