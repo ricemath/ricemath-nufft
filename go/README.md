@@ -31,7 +31,7 @@ Use `errors.Is` with `ErrInvalidInput`, `ErrLength` or `ErrOverflow` to test a k
 Use `errors.As` to read the fields.
 The legacy `WriteError` has no transform call that returns it.
 The cgo layer maps invalid input, length and overflow to these same types.
-Null and internal C failures map to `InvalidInputError` in cgo.
+Null and internal C failures return formatted Go errors with the C status name.
 See [the Go page](../docs/go.md) for the full call list and precision limits.
 
 ## Release notes

@@ -161,7 +161,7 @@ fn replay<T: Float>(eps: T, prefix: &str) -> usize {
                 covariance: T::from_f64(r.data[2]),
             };
             let got = polar(v, var).unwrap();
-            let tol = 1e-3_f64.max(100.0 * eps.to_f64());
+            let tol = 64.0 * T::EPSILON.to_f64();
             for (a, b) in [
                 (got.amplitude.to_f64(), r.value[0]),
                 (got.amplitude_std_dev.to_f64(), r.value[1]),
@@ -169,7 +169,7 @@ fn replay<T: Float>(eps: T, prefix: &str) -> usize {
                 (got.phase_std_dev.to_f64(), r.value[3]),
             ] {
                 assert!(
-                    (a - b).abs() <= tol * b.abs().max(1e-3),
+                    (a - b).abs() <= tol * b.abs().max(1.0),
                     "polar got {a} want {b}"
                 );
             }
@@ -698,7 +698,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
     let scale = 40.0 * (0.3_f64 * 0.3 + 0.2 * 0.2);
     for (a, b) in var.iter().zip(&dvar) {
         for (x, y) in [(a.re, b.re), (a.im, b.im), (a.covariance, b.covariance)] {
-            assert!((x - y).abs() <= 10.0 * eps * scale, "{x} {y}");
+            assert!((x - y).abs() <= eps * scale, "{x} {y}");
         }
         assert!(a.re * a.im >= a.covariance * a.covariance - 1e-12, "D4.12");
     }
