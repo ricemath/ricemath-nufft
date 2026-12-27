@@ -64,17 +64,16 @@ await describe("docs/excel.md", async (): Promise<void> => {
 
   await it("has the sections and no TODO", (): void => {
     for (const title of [
-      "Status",
       "Functions",
       "Errors",
       "How it works",
-      "Build and sideload",
-      "Lint and tests",
+      "Install",
+      "Technical notes",
       "Example",
     ]) {
       assert.ok(doc.includes(`\n## ${title}\n`), `section ${title} is missing`);
     }
-    assert.ok(doc.includes("owner steps"));
+    assert.ok(doc.includes("by hand on your computer"));
     assert.ok(!doc.includes("TODO"));
   });
 });

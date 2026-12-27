@@ -461,17 +461,19 @@ NufftError: size: must not be negative
 
 `NufftOverflowError` means a size is too large for the library.
 
-## Tests
+## Release notes
+
+There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for the changes of the library.
+
+## Technical notes
+
+### Tests
 
 `tools/gate.sh` builds the C library and runs all tests of `python/tests/` against `target/release`. To run them by hand, from `python/`:
 
 ```sh
 RICEMATH_NUFFT_LIB=../target/release/libricemath_nufft_capi.so python3 -I -m unittest discover -s tests -t .
 ```
-
-## Release notes
-
-There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for the changes of the library.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
