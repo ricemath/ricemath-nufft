@@ -8,7 +8,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 - `python3 -I -c 'import mpmath; print(mpmath.__version__)'` prints `1.3.0`. The fallback interpreter is not needed. `python3 -I tools/sverif/fresh_points.py` succeeds with the local oracle module at 40 digits. No upstream source is read.
 - `cargo test --offline --test sverif`: 42 passed, 0 failed, 1 ignored in 4.40 seconds. The four regressions for F1 to F3 are enabled and pass. The existing ignored test records F6.
 - `cargo test --offline --test sverif periodicity_preserves_output_bits -- --ignored`: 0 passed, 1 failed. The failure is retained without a source change.
-- The current gate passes workspace Rust tests, C export tests, 24 Rust doc examples, six wasm doc examples and 123 packaged-crate tests. No-default-features tests, strict docs and the microcontroller build also pass. Binding checks are still in progress. A partial test does not close a statement that asks for more cases than the test covers.
+- The full gate retry exits 0 and ends with GATE GREEN. It passes workspace tests, 24 Rust doc examples, six wasm doc examples and 123 packaged-crate tests. The skip and missing-test limits remain in F5; a green gate does not close them.
 - Grades: Rust B; C B; wasm B; Go pure B; Go cgo B; Python B. MATLAB B for the observed runner gap. F5 leaves proof gaps in each reviewed surface. The overall grade is B, the lowest grade of the open findings.
 
 ## Statements
@@ -95,7 +95,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D5.13 | yes | The gate Go race tests pass: pure Go in 114.583s and cgo in 45.610s. The cgo suite compares line, grid, type 3, polar and batch fixtures. |
 | D5.14 | yes | `grep -n "^def \|^class " python/pyrmathnufft/_api.py`: all names present |
 | D5.15 | yes | python/pyrmathnufft/_api.py::_KINDS maps codes 1 to 5; _call reads name, reason and lengths. NufftOverflowError inherits OverflowError. |
-| D5.16 | yes | Python unittest discovery: 23 tests run in 3.716s, OK (skipped=1). FixtureReplay.test_transforms_replay_the_fixtures passes for f32 and f64; the skip is the wheel build, not fixture replay. |
+| D5.16 | yes | Gate Python discovery: 23 tests in 3.735s, OK (skipped=1). Installed-wheel discovery: 23 tests in 3.433s, OK (skipped=1). The skips are nested wheel-build checks; fixture replays pass for both precisions. |
 | D5.17 | yes | `ls`: capi, wasm, go, go/cgo, python present; pyo3 and SIMD absent, not findings |
 | D5.18 | SKIPPED | Each binding has error tests; a common five-probe table across all five surfaces is not retained. F5 remains open. |
 | D5.19 | yes | `grep -niE later PLAN.md` prints nothing |
@@ -117,7 +117,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D7.7 | yes | Read every tests/file.rs::test reference in spec/*.yaml: all 19 references resolve to a function in the named file. |
 | D7.8 | yes | tests/line.rs::fast_transforms_match_direct_sums uses crate direct sums; tests/nudft.rs::the_direct_sums_replay_the_fixtures checks the direct sum against oracle rows. |
 | D7.9 | no | F5: tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan accepts any error via is_err(), without an error variant or argument assertion. |
-| D7.10 | no | The package check passes 123 tests. The first gate stops at a read-only Go staticcheck cache; a full retry with a writable cache is in progress. |
+| D7.10 | yes | `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exits 0; its last line is GATE GREEN. TMPDIR stays in the environment temporary directory. |
 
 Retried proof gaps: the retained tests and documents still leave the limits below. An available tool alone does not prove a statement.
 
@@ -142,13 +142,13 @@ Retried proof gaps: the retained tests and documents still leave the limits belo
 - F5 (open, grade B): the remaining SKIPPED statements have partial evidence only. D6.2, D7.6 and D7.9 are no with concrete evidence. The MATLAB runner also accepts missing replay and shape tests as 0 of 0 passed. Follow-ups 1, 2, 3 and 5 cover the remaining proof and test gaps. mpmath and the oracle import work.
 - F6 (open, grade B, D4.4): exact periodic output bits fail after floating-point addition of rounded `2 pi`. The first real output is -1.1816826290704698 versus -1.181682629070467. The existing tolerance test passes. This is a stronger statement than numerical periodicity. The ignored regression `periodicity_preserves_output_bits` preserves the literal D4.4 check. This row makes no library change.
 
-- F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The earlier failure came from placing TMPDIR inside the repository. No gate repair is needed.
+- F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The full gate exits 0 and ends with GATE GREEN. The earlier package failure came from placing TMPDIR inside the repository. No gate repair is needed.
 
 ## Tools and checks
 
 - Upstream source for route X is still absent. PROVENANCE.md lists methods as `read: none`. No download is attempted in this offline row. Oracle and property routes remain available.
 - `cargo public-api` is not needed for the retained tests or bibliography check. Complete API precision coverage remains an explicit F5 gap.
-- Gate retry: `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`, with the TMPDIR of the environment. The first run passes the 123 package tests, but stops because the default Go staticcheck cache is read-only. The retry uses a writable cache and changes no repository configuration.
+- Successful command: `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`, with the TMPDIR of the environment. Exit 0; final line GATE GREEN; package tests passed: 123. The first run stops at a read-only Go staticcheck cache. A writable cache resolves that environment error without a gate or configuration-file change.
 - Protected-path comparison: the assigned base is bc26d87b15b964633ef2646bb517892454a4f496. At session start, commit 982e6c73401f77df58849f199a3d745306a8edc2 already includes dependency changes in src/line.rs, src/nudft.rs and tests/line.rs. This recheck preserves those changes and edits none of the protected paths. The literal no-change comparison with the assigned base is therefore not met.
 - This attempt changes no library, gate, manifest, tests/fixtures, oracle or task-plan file. The fresh-point data differ from the assigned base only in the generated header date.
 
