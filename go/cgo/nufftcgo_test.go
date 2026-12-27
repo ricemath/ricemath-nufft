@@ -802,3 +802,71 @@ func rowLimit(u bool) int {
 	}
 	return 0
 }
+
+// freshRows gives the 1D rows of the generated fresh points: fields of one tab row.
+func freshRows(t testing.TB) [][]string {
+	t.Helper()
+	tab, err := fixture.Read("../../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatalf("fresh points: %v", err)
+	}
+	var found [][]string
+	for _, c := range tab.Rows {
+		if c[0] == "type1_1d" || c[0] == "type2_1d" {
+			found = append(found, c)
+		}
+	}
+	if len(found) == 0 {
+		t.Fatal("no fresh 1D rows")
+	}
+	return found
+}
+
+// freshReplay runs every fresh row through Go and cgo: each must meet 10*eps*scale.
+func freshReplay[T nufft.Float](t *testing.T, eps T) {
+	t.Helper()
+	for n, c := range freshRows(t) {
+		scale, err := strconv.ParseFloat(c[7], 64)
+		if err != nil {
+			scale = 1
+		}
+		limit := 10 * float64(eps) * scale
+		want := list(t, c[6])
+		one := c[0] == "type1_1d"
+		points, values := reals[T](t, c[3]), complexes[T](t, c[4])
+		size := atoi(t, c[2])
+		outLen := size
+		if !one {
+			outLen = len(points)
+		}
+		for _, useC := range []bool{false, true} {
+			fn := nufft.Nufft1[T]
+			fnC := pick[lineFn[T], T](Nufft1, Nufft1F32)
+			if !one {
+				fn, fnC = nufft.Nufft2[T], pick[lineFn[T], T](Nufft2, Nufft2F32)
+			}
+			scratch, err := scratchOf(useC, size, eps)
+			if err != nil {
+				t.Fatalf("row %d scratch: %v", n, err)
+			}
+			out := make([]cx[T], outLen)
+			if err := sel(useC, fn, fnC)(points, values, signOf(c[1]), eps, out, scratch); err != nil {
+				t.Fatalf("row %d (cgo %v): %v", n, useC, err)
+			}
+			got := flatC(out)
+			if len(got) != len(want) {
+				t.Fatalf("row %d: length %d, want %d", n, len(got), len(want))
+			}
+			for i := range got {
+				if math.Abs(float64(got[i])-want[i]) > limit {
+					t.Errorf("row %d (cgo %v) item %d: %v, want %v, limit %v", n, useC, i, got[i], want[i], limit)
+				}
+			}
+		}
+	}
+}
+
+func TestFreshOracle(t *testing.T) {
+	freshReplay(t, 1e-12)
+	freshReplay[float32](t, 1e-5)
+}
