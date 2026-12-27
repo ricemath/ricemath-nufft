@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add pages for Kotlin, PHP, Swift and Visual Basic (packages in preparation), their Languages lines and a gate step for each.
 - The shared C library names itself by its file name, not by the build folder, so a program that links with it still starts on another computer.
 - Add the language line, footer and release notes to each user page, `tools/check_pages.py --user-pages` and a gate step for it.
 - The platform workflow's Alpine job finds the `.crate` file with `set +f` (the star is expanded), and only the split of `EXTRA_ARGS` runs under `set -f`; a missing `.crate` file prints the reason and exits 1.
