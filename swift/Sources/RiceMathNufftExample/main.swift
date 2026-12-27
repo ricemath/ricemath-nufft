@@ -1,19 +1,11 @@
 import RiceMathNufft
 
-func round6(_ x: Double) -> Double {
-    (x * 1e6).rounded() / 1e6 + 0.0
-}
-
+// Writes a number with 6 digits after the point.
 func show(_ x: Double) -> String {
-    let v = round6(x)
-    let scaled = Int((abs(v) * 1e6).rounded())
-    return (v < 0 && scaled != 0 ? "-" : "") + "\(scaled / 1_000_000)." + String(scaled % 1_000_000).leftPad(6)
-}
-
-extension String {
-    func leftPad(_ n: Int) -> String {
-        String(repeating: "0", count: max(0, n - count)) + self
-    }
+    let scaled = Int(x * 1e6 + (x < 0 ? -0.5 : 0.5))
+    let a = scaled < 0 ? -scaled : scaled
+    let frac = String(a % 1_000_000)
+    return (scaled < 0 ? "-" : "") + "\(a / 1_000_000)." + String(repeating: "0", count: 6 - frac.count) + frac
 }
 
 do {
