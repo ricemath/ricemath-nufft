@@ -437,7 +437,7 @@ fn error_table_has_kind_name_and_reason() {
     let mut out = [Complex::ZERO; 3];
     let mut scratch = vec![Complex::ZERO; ricemath_nufft::nufft_scratch_len(3, 1e-6).unwrap()];
     // (label, points, eps, scratch length, kind, name, reason)
-    let table: [(&str, &[f64], f64, usize, i32, &str, &str); 3] = [
+    let table = [
         ("NaN point", &nan, 1e-6, 3, 1, "points", "must be finite"),
         (
             "bad eps",
