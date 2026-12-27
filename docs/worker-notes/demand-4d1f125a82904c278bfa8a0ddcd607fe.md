@@ -35,3 +35,4 @@ C# tests and the local package replay passed. The existing MATLAB runner still r
 - 2026-12-27T06:12:55Z launcher: no commit for 60 s; 1554 s elapsed. Files changed so far: docs/c-api.md, docs/go.md, docs/sverif/report.md, docs/worker-notes/demand-4d1f125a82904c278bfa8a0ddcd607fe.md, go/README.md, python/tests/test_wheel_contract.py, src/grid.rs, src/line.rs, src/nudft.rs, src/plan.rs, src/targets.rs, src/uncertainty.rs.
 Go lint passed with zero issues. The gate is running Go race tests and the remaining checks; required focused doc, oracle, timing and wheel tests have already passed.
 Go lint passed with zero issues. The gate is running Go race tests and the remaining checks; required focused doc, oracle, timing and wheel tests have already passed.
+Go race tests passed for pure Go in 96.212 seconds and cgo in 39.670 seconds. Benchmarks passed once. The gate is completing cross builds before the final language, timing and wheel stages.
