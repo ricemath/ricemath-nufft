@@ -101,10 +101,10 @@ def emit(name, names):
     if "out" in has:
         if "shape" in has and "strengths" in has:
             base = "nCells"
-        elif "strengths" in has:
-            base = "nModes"
         elif "targets" in has:
             base = "nTargets"
+        elif "strengths" in has:
+            base = "nModes"
         else:
             base = "nPoints"
         pre.append(f"let nOutOne = {base}")

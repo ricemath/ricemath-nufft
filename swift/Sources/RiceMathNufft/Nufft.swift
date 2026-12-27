@@ -764,7 +764,7 @@ public enum Nufft {
         let pPoints = a.copy(points)
         let pStrengths = a.copy(strengths)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen1d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Double>.stride)
@@ -789,7 +789,7 @@ public enum Nufft {
         let pStdStrengths = a.copy(stdStrengths)
         let pStdPoints = a.copy(stdPoints)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen1d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Double>.stride)
@@ -826,7 +826,7 @@ public enum Nufft {
         let pPoints = a.copy(points)
         let pStrengths = a.copy(strengths)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen1d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Float>.stride)
@@ -851,7 +851,7 @@ public enum Nufft {
         let pStdStrengths = a.copy(stdStrengths)
         let pStdPoints = a.copy(stdPoints)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen1d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Float>.stride)
@@ -888,7 +888,7 @@ public enum Nufft {
         let pPoints = a.copy(points)
         let pStrengths = a.copy(strengths)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen2d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Double>.stride)
@@ -913,7 +913,7 @@ public enum Nufft {
         let pStdStrengths = a.copy(stdStrengths)
         let pStdPoints = a.copy(stdPoints)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen2d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Double>.stride)
@@ -950,7 +950,7 @@ public enum Nufft {
         let pPoints = a.copy(points)
         let pStrengths = a.copy(strengths)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen2d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Float>.stride)
@@ -975,7 +975,7 @@ public enum Nufft {
         let pStdStrengths = a.copy(stdStrengths)
         let pStdPoints = a.copy(stdPoints)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen2d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Float>.stride)
@@ -1012,7 +1012,7 @@ public enum Nufft {
         let pPoints = a.copy(points)
         let pStrengths = a.copy(strengths)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen3d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Double>.stride)
@@ -1037,7 +1037,7 @@ public enum Nufft {
         let pStdStrengths = a.copy(stdStrengths)
         let pStdPoints = a.copy(stdPoints)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen3d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Double>.stride)
@@ -1074,7 +1074,7 @@ public enum Nufft {
         let pPoints = a.copy(points)
         let pStrengths = a.copy(strengths)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen3d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Float>.stride)
@@ -1099,7 +1099,7 @@ public enum Nufft {
         let pStdStrengths = a.copy(stdStrengths)
         let pStdPoints = a.copy(stdPoints)
         let pTargets = a.copy(targets)
-        let nOutOne = nModes
+        let nOutOne = nTargets
         let nOut = nOutOne
         let nScratch = try nufft3ScratchLen3d(points: points, targets: targets, eps: eps)
         let pOut = try a.zeros(nOut, 2 * MemoryLayout<Float>.stride)
