@@ -4,3 +4,5 @@ Change only the verification test and report, with this required work record.
 Run focused Rust checks and documentation checks; the factory runs the full gate.
 The old check omits types and Complex::new; all algorithm references remain unread.
 Added a failing audit requirement before writing the retained per-item audit.
+The new audit requirement fails as expected. Added 43 retained rows for exports and inherent functions.
+The audit checks declaration comments, export coverage, method coverage, and bibliography status in the source tree.
