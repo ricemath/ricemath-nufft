@@ -10,7 +10,13 @@ package nufftcgo
 import (
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"math"
+	"os"
+	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -869,4 +875,91 @@ func freshReplay[T nufft.Float](t *testing.T, eps T) {
 func TestFreshOracle(t *testing.T) {
 	freshReplay(t, 1e-12)
 	freshReplay[float32](t, 1e-5)
+}
+
+// exportedFuncs gives the exported function names of the non-test files of a folder.
+func exportedFuncs(t *testing.T, dir string) map[string]bool {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		parsed, err := parser.ParseFile(token.NewFileSet(), f, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range parsed.Decls {
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.IsExported() {
+				found[fn.Name.Name] = true
+			}
+		}
+	}
+	return found
+}
+
+func TestPublicPrecisionMatrix(t *testing.T) {
+	wrappers := exportedFuncs(t, ".")
+	pure := exportedFuncs(t, "..")
+	var tests strings.Builder
+	files, _ := filepath.Glob("*_test.go")
+	for _, f := range files {
+		text, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tests.Write(text)
+	}
+	source := tests.String()
+	if len(wrappers) < 40 {
+		t.Fatalf("only %d cgo wrappers found", len(wrappers))
+	}
+	for name := range wrappers {
+		base := strings.TrimSuffix(name, "F32")
+		if !wrappers[base] || !wrappers[base+"F32"] {
+			t.Errorf("%s: no float64/float32 pair in the cgo package", name)
+		}
+		if !pure[base] {
+			t.Errorf("%s: no function %s in the pure Go package", name, base)
+		}
+		// Every wrapper is named in a call or a precision pick of the tests.
+		if !regexp.MustCompile(`\b` + name + `\b`).MatchString(source) {
+			t.Errorf("%s: no test calls this wrapper", name)
+		}
+	}
+}
+
+// TestErrorTableKindNameReason: NaN, bad eps and short scratch give the same kind, name and text in Go and cgo.
+func TestErrorTableKindNameReason(t *testing.T) {
+	one := []cx[float64]{{Re: 1}}
+	out := make([]cx[float64], 3)
+	scratch := make([]cx[float64], 64)
+	table := []struct {
+		label, name string
+		goErr, cErr error
+	}{
+		{"NaN point", "points",
+			nufft.Nufft1([]float64{math.NaN()}, one, nufft.SignPlus, 1e-6, out, scratch),
+			Nufft1([]float64{math.NaN()}, one, nufft.SignPlus, 1e-6, out, scratch)},
+		{"bad eps", "eps",
+			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 0, out, scratch),
+			Nufft1([]float64{0}, one, nufft.SignPlus, 0, out, scratch)},
+		{"short scratch", "scratch",
+			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
+			Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1])},
+	}
+	for _, c := range table {
+		if c.goErr == nil || c.cErr == nil {
+			t.Errorf("%s: expected an error, got Go %v, cgo %v", c.label, c.goErr, c.cErr)
+			continue
+		}
+		if c.goErr.Error() != c.cErr.Error() || !strings.Contains(c.cErr.Error(), c.name) {
+			t.Errorf("%s: Go %q, cgo %q, name %q", c.label, c.goErr, c.cErr, c.name)
+		}
+		sameError(t, c.label, c.goErr, c.cErr)
+	}
 }
