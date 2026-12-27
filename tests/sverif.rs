@@ -2020,7 +2020,6 @@ fn nf_grid(bad: f64) {
     let sh2 = [2usize, 2];
     let sh3 = [2usize, 2, 1];
     let mut o4 = vec![Complex::ZERO; 4];
-    let mut v4 = vec![ComplexVariance::ZERO; 4];
     let m4 = mc::<f64>(42, 4);
     let sd4 = vec![Complex::new(0.01, 0.01); 4];
     let sd2 = vec![Complex::new(0.01, 0.01); 2];
