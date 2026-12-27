@@ -1159,9 +1159,19 @@ fn public_doc_contract() {
 /// Given binding pages, when audited, then each states calls and error kinds.
 #[test]
 fn binding_doc_contract() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        // The crate archive contains Rust docs, rather than binding pages.
+        println!(
+            "package contract: Rust documentation checked; binding pages are source-tree only"
+        );
+        public_doc_contract();
+        assert!(include_str!("../README.md").contains("nudft1_direct"));
+        return;
+    }
     for (page, required) in [
         (
-            include_str!("../docs/c-api.md"),
+            std::fs::read_to_string(root.join("docs/c-api.md")).unwrap(),
             vec![
                 "nufft1",
                 "nufft2",
@@ -1173,7 +1183,7 @@ fn binding_doc_contract() {
             ],
         ),
         (
-            include_str!("../docs/go.md"),
+            std::fs::read_to_string(root.join("docs/go.md")).unwrap(),
             vec![
                 "Nufft1",
                 "Nufft2",
@@ -1185,7 +1195,7 @@ fn binding_doc_contract() {
             ],
         ),
         (
-            include_str!("../go/README.md"),
+            std::fs::read_to_string(root.join("go/README.md")).unwrap(),
             vec![
                 "Nufft1",
                 "Nufft2",
@@ -1197,7 +1207,7 @@ fn binding_doc_contract() {
             ],
         ),
         (
-            include_str!("../wasm/js/README.md"),
+            std::fs::read_to_string(root.join("wasm/js/README.md")).unwrap(),
             vec![
                 "nufft1",
                 "nufft2",
@@ -1219,7 +1229,8 @@ fn binding_doc_contract() {
 /// Check the retained prose sample against its pages and the 25-word limit.
 #[cfg(test)]
 fn binding_sentence_sample() {
-    let report = include_str!("../docs/sverif/report.md");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let report = std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
     let sample = report
         .split("<!-- sentence-sample:start -->")
         .nth(1)
@@ -1236,11 +1247,11 @@ fn binding_sentence_sample() {
         let words = sentence.split_whitespace().count();
         assert!((1..=25).contains(&words), "{row}: {words} words");
         let page = match cells[2].trim() {
-            "README.md" => include_str!("../README.md"),
-            "docs/go.md" => include_str!("../docs/go.md"),
-            "docs/c-api.md" => include_str!("../docs/c-api.md"),
-            "wasm/js/README.md" => include_str!("../wasm/js/README.md"),
-            "go/README.md" => include_str!("../go/README.md"),
+            "README.md" => include_str!("../README.md").to_owned(),
+            "docs/go.md" => std::fs::read_to_string(root.join("docs/go.md")).unwrap(),
+            "docs/c-api.md" => std::fs::read_to_string(root.join("docs/c-api.md")).unwrap(),
+            "wasm/js/README.md" => std::fs::read_to_string(root.join("wasm/js/README.md")).unwrap(),
+            "go/README.md" => std::fs::read_to_string(root.join("go/README.md")).unwrap(),
             other => panic!("unknown sample page {other}"),
         };
         let normalized = page.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1254,6 +1265,19 @@ fn binding_sentence_sample() {
 /// Given temporary oracle regeneration, when compared, then all numeric rows agree.
 #[test]
 fn fixture_oracle_contract() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        // Validate packaged data without an interpreter or the source-only generator.
+        println!("package contract: fixture rows checked; oracle regeneration is source-tree only");
+        let data = include_str!("fixtures/values.tsv");
+        assert!(data.starts_with("# generator: tools/oracle/gen_fixtures.py"));
+        assert_eq!(data.lines().skip(2).count(), 128);
+        for line in data.lines().skip(2) {
+            assert_eq!(line.split('\t').count(), 5);
+        }
+        batch_oracle_reuse();
+        return;
+    }
     let output = std::process::Command::new("python3")
         .args(["-I", "tools/sverif/fresh_points.py", "--audit-fixtures"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
