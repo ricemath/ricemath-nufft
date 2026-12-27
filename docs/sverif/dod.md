@@ -170,7 +170,7 @@ For a grid sum, replace `|k| d_j` by `sum_d |k_d| d_jd`.
 These are consequences of the same defining exponential. The retained regression tests type 1 in one dimension.
 This statement makes no periodicity claim for type 3 with arbitrary real targets.
 
-Exact output bits require a separate condition. In the small-position branch of
+The exact-bit guarantee has a separate sufficient condition. In the small-position branch of
 `src/line.rs::angle`, reduction is `x % core::f64::consts::TAU` after conversion to f64.
 The enabled bit regression uses distinct f64 inputs made from quarter and half periods,
 plus zero and one period. It first checks equality of the remainder bits, including the sign of zero.

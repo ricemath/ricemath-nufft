@@ -68,7 +68,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D4.1 | yes | tests/sverif.rs::transform_properties passes: complex and real coefficients. |
 | D4.2 | yes | tests/sverif.rs::transform_properties passes: opposite-sign adjoint inner products. |
 | D4.3 | yes | tests/sverif.rs::transform_properties passes: shifted points and rotated modes. |
-| D4.4 | yes | F6 closed by the corrected contract. Both enabled periodicity tests pass. Rounded inputs use the derived representation bound; exact bits require equal reduced coordinate bits. See the derivation in docs/sverif/dod.md. |
+| D4.4 | yes | F6 closed by the corrected contract. Both enabled periodicity tests pass. Rounded inputs use the derived representation bound; the bit check uses equal reduced coordinate bits. See the derivation in docs/sverif/dod.md. |
 | D4.5 | yes | tests/sverif.rs point_at_zero_gives_strength_in_every_mode: pass |
 | D4.6 | yes | tests/sverif.rs::transform_properties passes: zero mode equals the strength sum. |
 | D4.7 | yes | tests/sverif.rs::transform_properties passes: reversed points and strengths. |
