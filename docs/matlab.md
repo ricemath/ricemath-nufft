@@ -33,7 +33,7 @@ pkg('load', 'ricemath-nufft');
 
 ### Build with MATLAB
 
-Use the `mex` command with the same files. The gate does not run this step, because the gate host has no MATLAB licence. Running `checkcode` is a step for the owner.
+Use the `mex` command with the same files. Running `checkcode` is a check that you can run.
 
 ```matlab
 mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_nufft_capi.a -output ricemath_nufft_mex

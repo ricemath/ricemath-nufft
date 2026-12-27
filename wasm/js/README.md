@@ -16,8 +16,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_nufft_wasm.wasm wasm/js/nufft.
 npm install ./wasm/js
 ```
 
-The Rust wasm target must be installed first. The gate builds the same file and
-runs the examples, types and fixture checks. The package version matches Cargo.
+The Rust wasm target must be installed first. The package version matches Cargo.
 The licences are MIT OR Apache-2.0. Both licence texts are in this package.
 
 ## Example
@@ -120,6 +119,11 @@ not negative. Rust argument names stay in snake_case in errors.
 ## Release notes
 
 There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for the changes of the library.
+
+## Technical notes
+
+The gate builds the same file and
+runs the examples, types and fixture checks.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -6,9 +6,13 @@ The Excel XLL is a Windows add-in file. It gives 20 worksheet functions with the
 
 ## Install
 
-These steps are for the owner of the computer. The XLL is never signed (owner decision D55). Excel and Windows can warn about an unsigned add-in. The build has no signing step and no certificate placeholder.
+Do these steps by hand on your computer. The XLL is never signed. Excel and Windows can warn about an unsigned add-in. The build has no signing step and no certificate placeholder.
 
-1. Build the file (see `## Technical notes`). The output is `target/xll/ricemath_nufft.xll`.
+1. Build the file (see `## Example
+
+The points and strengths are in the Technical notes below. The harness block shows the results.
+
+## Technical notes`). The output is `target/xll/ricemath_nufft.xll`.
 2. Copy the file to a trusted folder, for example a folder that only you can write to.
 3. Right-click the file. Choose **Properties**. When you see **Unblock** at the bottom, tick it and choose **OK**. A file that comes from a download has this mark.
 4. In Excel choose **File > Options > Add-ins**. In the box **Manage** choose **Excel Add-ins**. Choose **Go**, then **Browse**, and pick the file.
@@ -1063,10 +1067,6 @@ NUFFT.NUDFT1_DIRECT(points, strengths, 1, 2) -> 3.42557415098, 1.92777040424; 1.
 NUFFT.NUFFT1(points, strengths, 1, 1E-6, 4, scratch) -> 3.91763751168, 2.65352518126; 3.42557415098, 1.92777040424; 1.5, 1; -0.941942148961, 0.712734103789
 NUFFT.POLAR({3,4}, {-1,0.02,0.003}) -> #NUM!
 ```
-
-## Example
-
-The points and strengths are in the Technical notes above. The harness block shows the results.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

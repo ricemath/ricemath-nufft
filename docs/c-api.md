@@ -77,7 +77,7 @@ Each function returns an `int32_t`. 0 is success. The other values are `RM_NUFFT
 
 ## Example
 
-The gate builds and runs this program and compares its output with the block below.
+This program prints the output in the block below.
 
 ```c
 #include <stdio.h>
