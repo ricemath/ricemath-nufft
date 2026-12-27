@@ -497,3 +497,80 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		t.Errorf("Rust functions %v, Go functions %v", rust, want)
 	}
 }
+
+// TestFreshOracle replays the generated fresh 1D points in both precisions.
+func TestFreshOracle(t *testing.T) {
+	text, err := os.ReadFile("../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, line := range strings.Split(strings.TrimSpace(string(text)), "\n")[2:] {
+		c := strings.Split(line, "\t")
+		if c[0] != "type1_1d" && c[0] != "type2_1d" {
+			continue
+		}
+		freshRow[float64](t, c, 1e-12)
+		freshRow[float32](t, c, 1e-5)
+		count++
+	}
+	if count == 0 {
+		t.Fatal("no fresh 1D rows")
+	}
+}
+
+func freshFloats[T Float](t *testing.T, s string) []T {
+	t.Helper()
+	var out []T
+	for _, item := range strings.Split(s, ",") {
+		if item == "" {
+			continue
+		}
+		v, err := strconv.ParseFloat(item, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, T(v))
+	}
+	return out
+}
+
+func freshRow[T Float](t *testing.T, c []string, eps T) {
+	t.Helper()
+	scale, err := strconv.ParseFloat(c[7], 64)
+	if err != nil {
+		scale = 1
+	}
+	limit := 10 * float64(eps) * scale
+	size, _ := strconv.Atoi(c[2])
+	points, flat := freshFloats[T](t, c[3]), freshFloats[T](t, c[4])
+	values := make([]Complex[T], len(flat)/2)
+	for i := range values {
+		values[i] = NewComplex(flat[2*i], flat[2*i+1])
+	}
+	sign := SignMinus
+	if c[1] == "1" {
+		sign = SignPlus
+	}
+	n, run := size, Nufft1[T]
+	if c[0] == "type2_1d" {
+		n, run = len(points), Nufft2[T]
+	}
+	scratch, err := ScratchLen(size, eps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := make([]Complex[T], n)
+	if err := run(points, values, sign, eps, out, make([]Complex[T], scratch)); err != nil {
+		t.Fatal(err)
+	}
+	want := freshFloats[float64](t, c[6])
+	if len(want) != 2*n {
+		t.Fatalf("%s: length %d, want %d", c[0], 2*n, len(want))
+	}
+	for i, g := range out {
+		if math.Abs(float64(g.Re)-want[2*i]) > limit || math.Abs(float64(g.Im)-want[2*i+1]) > limit {
+			t.Errorf("%s item %d: %v, want %v %v, limit %v", c[0], i, g, want[2*i], want[2*i+1], limit)
+		}
+	}
+}

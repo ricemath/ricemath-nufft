@@ -33,6 +33,18 @@ for (let i = 0; i < 100; i++) {
   assert.equal(api.nudft1Direct([0], [1, 0], 3).length, 6);
   assert.equal(b.retained(), 0, 'storage released after success');
 }
+// Retained table: kind, name and reason for the shared probes; the error bytes arrive as kind<TAB>name<TAB>reason.
+const table = [
+  ['NaN point', () => api.nufft1([NaN], [1, 0], 3), 'InvalidInput', 'points', 'must be finite'],
+  ['bad eps', () => api.nufft1([0], [1, 0], 3, { eps: 0 }), 'InvalidInput', 'eps', 'must be between the precision limit and 0.1'],
+  ['bad eps f32', () => api.nufft1([0], [1, 0], 3, { eps: 1e-12, precision: 32 }), 'InvalidInput', 'eps', 'must be between the precision limit and 0.1'],
+  ['short strengths', () => api.nudft1Direct([0], [], 3), 'Length', 'strengths', 'length 0, expected 1'],
+  ['overflow', () => api.nufft1([0], [1, 0], 2 ** 53), 'InvalidInput', 'size', 'must be an integer from 0 through 4294967295'],
+];
+for (const [label, call, kind, name, reason] of table) {
+  assert.throws(call, e => e instanceof NufftError && e.kind === kind && e.argument === name && e.reason === reason && e.message.includes(name), label);
+  assert.equal(b.retained(), 0, label);
+}
 const other = await createNufft(bytes);
 assert.deepEqual(other.nudft1Direct([0], [1, 0], 3), api.nudft1Direct([0], [1, 0], 3));
 console.log('Argument errors and buffer release: PASS');

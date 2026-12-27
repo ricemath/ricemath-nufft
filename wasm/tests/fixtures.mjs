@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { api, rows, list, record, compareNative, close } from './common.mjs';
 let count = 0;
 for (const row of rows) {
@@ -36,6 +37,22 @@ for (const row of rows.filter(row => row.name === 'polar')) {
   close(result, row.value, 1e-14, 'polar');
   record(9, 1, [], [re, im], [vr, vi, cov], 0, {}, result);
 }
+// Fresh generated points: one-dimensional rows in both precisions, with native bit comparison.
+const fresh = readFileSync(new URL('../../tests/sverif/generated/fresh_points.tsv', import.meta.url), 'utf8').trimEnd().split('\n').slice(2);
+let freshCount = 0;
+for (const line of fresh) {
+  const [name, sign, shape, p, v, , value, scale] = line.split('\t');
+  if (name !== 'type1_1d' && name !== 'type2_1d') continue;
+  const points = list(p), values = list(v), n = name === 'type1_1d' ? Number(shape) : points.length;
+  for (const precision of [32, 64]) {
+    const options = { sign: Number(sign), precision, eps: precision === 32 ? 1e-5 : 1e-12 };
+    const result = name === 'type1_1d' ? api.nufft1(points, values, n, options) : api.nufft2(points, values, options);
+    close(result, list(value), 10 * options.eps * Number(scale || 1), 'fresh ' + name);
+    record(name === 'type1_1d' ? 2 : 3, 1, points, values, [], n, options, result);
+    freshCount++;
+  }
+}
+assert.ok(freshCount > 0);
 assert.ok(count > 0);
 compareNative('fixtures');
 console.log(`Node fixture replay: ${count} cases PASS`);
