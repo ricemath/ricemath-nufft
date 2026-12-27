@@ -107,6 +107,11 @@ fn geometry<T: Float, const D: usize>(shape: [usize; D], eps: T) -> Result<Geome
 /// [`nufft1_3d`](crate::nufft1_3d), [`nufft2_3d`](crate::nufft2_3d) and their `_u` forms. For one
 /// dimension use [`nufft_scratch_len`](crate::nufft_scratch_len).
 ///
+/// The result counts complex buffer items, not bytes.
+/// There is no mode order or sign argument; angles, where present, are in radians.
+/// For f32 and f64, geometry is computed in f64; no transform sum is computed.
+/// No output buffer is changed on error.
+///
 /// # Errors
 /// Reject zero axes, dimensions other than two or three, and size overflow.
 /// `eps` must be finite and in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
@@ -529,6 +534,14 @@ fn positions_two<T: Float, const D: usize>(
 /// [`nufft1_3d`](crate::nufft1_3d). Get `scratch` from
 /// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
+///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
 /// incorrect input or output lengths, and short scratch. `eps` must be finite
@@ -593,6 +606,14 @@ pub fn nufft1_2d<T: Float>(
 ///
 /// The plain form is [`nufft1_2d`](crate::nufft1_2d). The type 2 partner is
 /// [`nufft2_2d_u`](crate::nufft2_2d_u). Use [`polar`](crate::polar) for amplitude and phase.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
@@ -668,6 +689,14 @@ pub fn nufft1_2d_u<T: Float>(
 /// [`nufft2_3d`](crate::nufft2_3d). Get `scratch` from
 /// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
+///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,
 /// incorrect input or output lengths, and short scratch. `eps` must be finite
@@ -724,6 +753,14 @@ pub fn nufft2_2d<T: Float>(
 ///
 /// The plain form is [`nufft2_2d`](crate::nufft2_2d). The type 1 partner is
 /// [`nufft1_2d_u`](crate::nufft1_2d_u). Use [`polar`](crate::polar) for amplitude and phase.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,
@@ -789,6 +826,14 @@ pub fn nufft2_2d_u<T: Float>(
 /// [`nufft1_2d`](crate::nufft1_2d). Get `scratch` from
 /// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
+///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
 /// incorrect input or output lengths, and short scratch. `eps` must be finite
@@ -853,6 +898,14 @@ pub fn nufft1_3d<T: Float>(
 ///
 /// The plain form is [`nufft1_3d`](crate::nufft1_3d). The type 2 partner is
 /// [`nufft2_3d_u`](crate::nufft2_3d_u). Use [`polar`](crate::polar) for amplitude and phase.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// Reject non-finite points or strengths, zero shape axes, size overflow,
@@ -928,6 +981,14 @@ pub fn nufft1_3d_u<T: Float>(
 /// [`nufft2_2d`](crate::nufft2_2d). Get `scratch` from
 /// [`nufft_grid_scratch_len`](crate::nufft_grid_scratch_len).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
+///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,
 /// incorrect input or output lengths, and short scratch. `eps` must be finite
@@ -984,6 +1045,14 @@ pub fn nufft2_3d<T: Float>(
 ///
 /// The plain form is [`nufft2_3d`](crate::nufft2_3d). The type 1 partner is
 /// [`nufft1_3d_u`](crate::nufft1_3d_u). Use [`polar`](crate::polar) for amplitude and phase.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors leave output buffers unchanged.
 ///
 /// # Errors
 /// Reject non-finite points or modes, zero shape axes, size overflow,

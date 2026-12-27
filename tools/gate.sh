@@ -506,6 +506,10 @@ python3 -I cobol/tools/gen_cobol.py
 git diff --exit-code -- cobol/copy cobol/tests
 bash cobol/tools/cobol.sh test
 
+step "line and type 1 timing checks (explicit ignored tests, each command under one minute)"
+timeout 60s cargo test --offline --locked $J --release --test line measure_million_points -- --ignored --nocapture
+timeout 60s cargo test --offline --locked $J --release --test nufft_bench nufft1_time -- --ignored --nocapture
+
 step "Python types: pyright --verifytypes reports 100 percent completeness of the public names"
 command -v pyright >/dev/null 2>&1 || { echo "FAILED: pyright is not installed; the Python type step cannot run"; exit 1; }
 PYTHONPATH="$PWD/python" pyright --verifytypes pyrmathnufft --ignoreexternal > "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt" 2>&1 || { cat "${TMPDIR:-/tmp}/pyrmathnufft-verifytypes.txt"; echo "FAILED: pyright --verifytypes"; exit 1; }

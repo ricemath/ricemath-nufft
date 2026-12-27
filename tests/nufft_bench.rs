@@ -1,11 +1,11 @@
-//! Timing of the type 1 transform. Run by hand with
+//! Timing of the type 1 transform. The gate runs this in release mode. Run alone with
 //! `cargo test --release --test nufft_bench -- --ignored --nocapture`.
 //! It asserts nothing about time.
 use ricemath_nufft::{Complex, Sign, nufft_scratch_len, nufft1};
 use std::time::Instant;
 
 #[test]
-#[ignore = "timing by hand only"]
+#[ignore = "run explicitly in release mode by tools/gate.sh"]
 fn nufft1_time() {
     for &(points_n, modes) in &[(1_000_usize, 4096_usize), (100_000, 1024)] {
         let mut seed = 12345_u64;

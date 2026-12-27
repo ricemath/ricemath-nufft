@@ -1,6 +1,13 @@
 # SVERIF recheck 1 report with periodicity correction
 
+This report also holds the round 2 documentation and fixture audit.
+
 Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: docs/sverif/dod.md.
+
+## Round 2 audit
+
+This audit uses base d813358e0ac10aa9ef74e19d579a8da4ba7532ea.
+The earlier recheck below remains historical evidence.
 
 ## Method
 
@@ -176,6 +183,158 @@ It checks both signs and all three mode counts.
 - `XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`: exit 0; last line `GATE GREEN`. The unpacked crate passes 124 tests. The existing F5 skip and missing-test gaps remain open.
 
 SVERIF: B 2026-12-27 bc26d87b15b964633ef2646bb517892454a4f496
+
+## Round 2 retained contracts
+
+`public_doc_contract` checks all 31 public functions in the six named modules.
+Each has a running example, an error section and explicit precision and convention text.
+The eight new examples cover six plan methods and both batch uncertainty calls.
+Angles use radians. Type 3 phases use point-target dot products.
+Type 3 output follows target order. Other transforms state integer mode order and exponent sign.
+Scratch queries and polar state where mode order or sign does not apply.
+Geometry and kernel coefficients use f64 before conversion. Transform arithmetic uses the caller's type.
+Direct sums and polar use the caller's type. No published coefficient table is used.
+The bibliography register retains unread-source limits; this row adds no source or formula.
+Validation failures preserve output. Arithmetic overflow and later batch failures have separate rules.
+
+`binding_doc_contract` checks the four named pages and the sample below.
+The pages list supported calls and map invalid input, length and overflow errors.
+C adds null-pointer and internal status values. JavaScript exposes `kind`, `argument` and `reason`.
+Go retains legacy write-error types without a transform that returns them.
+The cgo null and internal cases return formatted errors, rather than a typed transform error.
+
+### Reproducible sentence sample
+
+The sample selects prose from the README and the four audited binding pages.
+Each row quotes one sentence verbatim after whitespace normalization.
+The length rule is at most 25 whitespace-separated words per sampled sentence.
+The contract verifies the source text, count of 20 sentences and each length.
+This sample checks sentence length, not every ASD-STE100 vocabulary rule.
+
+<!-- sentence-sample:start -->
+| id | page | sentence |
+|---|---|---|
+| S01 | README.md | This program adds up two points with equal strength at three modes. |
+| S02 | docs/go.md | It uses the Go standard library only. |
+| S03 | docs/go.md | It has no state and does not allocate in the transforms: you give the scratch memory. |
+| S04 | docs/go.md | An exported Go name does not start with the package name. |
+| S05 | docs/go.md | The doc comment of each Go function names the Rust function. |
+| S06 | docs/go.md | Angles are in radians. |
+| S07 | docs/c-api.md | It has no state, no allocation and no thread-local data. |
+| S08 | docs/c-api.md | No panic goes through the C boundary. |
+| S09 | docs/c-api.md | The header is `capi/include/ricemath_nufft.h`. |
+| S10 | docs/c-api.md | You do not need a Rust toolchain. |
+| S11 | docs/c-api.md | The licences are in the top folder. |
+| S12 | wasm/js/README.md | Non-uniform Fourier transforms for web pages and Node. |
+| S13 | wasm/js/README.md | The package uses the Rust library through WebAssembly. |
+| S14 | wasm/js/README.md | It has no wasm-bindgen or runtime dependency. |
+| S15 | wasm/js/README.md | The Rust wasm target must be installed first. |
+| S16 | wasm/js/README.md | Each instance has its own memory. |
+| S17 | go/README.md | It is written in Go and uses the standard library only. |
+| S18 | go/README.md | There is no release yet. |
+| S19 | go/README.md | Use the folder `go/` of the repository. |
+| S20 | go/README.md | Use `errors.As` to read the fields. |
+<!-- sentence-sample:end -->
+
+### Oracle regeneration and batch trace
+
+Run `python3 -I tools/sverif/fresh_points.py --audit-fixtures`.
+It runs the unchanged oracle generator in temporary storage under `target/`.
+It compares the column header and all 128 numeric rows, then verifies committed manifest hashes.
+The generated manifest uses the temporary output path; that path is expected to differ.
+The generator header can differ only in its Python or mpmath version metadata.
+The command prints both headers if that happens. Numeric differences fail the command.
+Neither `tests/fixtures/` nor `tools/oracle/` is changed.
+
+There are zero batch-named fixture rows. Literal D7.4 remains a coverage gap.
+`batch_oracle_reuse` traces both batches directly to `type1_1d` and `type2_1d` oracle rows.
+It repeats each vector twice, checks both signs, and runs with f64 and f32.
+`tests/plan.rs::fixtures_f64_and_f32` separately replays `type1_1d` rows through plans.
+Shared batch uncertainty uses the line uncertainty path; no batch-named variance oracle row is claimed.
+
+### Numeric bound audit
+
+The spec `validation` entries name tests, but give no numeric tolerance constants.
+The transform `range_note` entries define accepted eps ranges, not an extra error multiplier.
+The audit therefore uses eps times the oracle scale for the new transform and batch replays.
+No tolerance was widened. The former fresh replay multiplier of 10 was removed.
+
+| checks | bound and reason |
+|---|---|
+| Fresh transforms and batch oracle reuse | `eps * scale`; scale is the oracle's strength scale. |
+| Fresh polar | `64 * T::EPSILON * max(abs(reference), 1e-3)`; a roundoff allowance for the derivative and square-root operations, not a transform eps. |
+| `eps_table_f64_and_f32` | `eps * L1(strengths)`, as requested by D2.5. |
+| Uncertainty versus direct variance | `eps * scale`; compares the squared-kernel Fourier sum on its variance scale. |
+| Value-bit and deterministic checks | Exact bit comparisons; no numeric allowance. |
+| Linearity, adjoint, shift and permutation | Multiple approximate transforms accumulate error; bounds include coefficient and input norms. They do not define a single-transform accuracy limit. |
+| Monotonic error check | `last * 1.0000001 + 1e-15` allows roundoff when comparing measured errors near machine precision. |
+| Periodicity and extreme-position probes | Existing absolute bounds remain; these probe coordinate reduction, rather than establish a sharper global eps claim. |
+| Polar identities and zero-mode probes | Existing roundoff bounds remain for fixed exact identities. |
+| Monte Carlo tests in module suites | Sampling bounds measure statistical agreement; they are not deterministic transform tolerances. |
+
+Existing module fixtures use `10 * eps`; wasm fixtures use `12 * eps`.
+Those multipliers are not specified by the YAML validation entries.
+A green gate does not prove the global literal D7.5 assertion for every existing suite.
+This row records that limit and adds stricter retained oracle checks.
+
+### Error and execution audit
+
+Both finite-extreme tests now require `Error::Overflow { function: "nufft1" }`.
+The direct-sum extreme test requires `Overflow` naming `nudft1_direct`.
+`Overflow` has a function field rather than an argument field.
+Polar edge cases require `InvalidInput` naming `value` or `variance`.
+No `is_err()` error assertion remains in `tests/sverif.rs`.
+
+The gate explicitly runs both million-point line measurements and `nufft1_time` in release mode.
+Each command has a 60-second timeout; timing values remain measurements, not speed requirements.
+The Python source check builds a wheel offline and loads only its extracted library.
+The installed-wheel check verifies the installed distribution and executes its transform.
+Missing tools, libraries and wheel-build failures now fail rather than skip.
+F6 remains a separately named ignored periodicity regression. It is outside this row.
+D7.6 is therefore not claimed globally closed.
+The existing MATLAB runner also still reports zero tests for `test_replay` and `test_shapes`.
+That separate runner gap is outside this row.
+
+The Rust crate archive excludes binding pages and Python tools.
+In that archive, the documentation contract checks the packaged Rust comments and README.
+The fixture contract checks all 128 packaged rows and replays the batch oracle comparisons.
+Each test prints this source-only audit limit when run with `--nocapture`.
+The workspace run checks the full binding pages and performs actual oracle regeneration.
+No package test needs Python, Node or Git.
+
+### Focused execution results
+
+- `cargo test --offline --test sverif`: 46 passed; the separate F6 regression remains ignored.
+- `cargo test --offline --doc`: 32 passed, with no ignored doc example.
+- `python3 -I tools/sverif/fresh_points.py --audit-fixtures`: 128 numeric rows match; generator metadata matches; zero batch-named rows.
+- Release line measurements: two tests passed in 6.99 seconds, with zero ignored tests.
+- Release `nufft1_time`: one test passed in 0.61 seconds, with zero ignored tests.
+- Focused wheel contract: four tests passed in 3.216 seconds, with no skip.
+
+### Full gate result
+
+`XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exited 0.
+Its last line was `GATE GREEN`.
+The crate archive passed 135 tests without Python, Node or Git.
+The gate ran both line timing tests in 8.75 seconds and the benchmark test in 0.50 seconds.
+Each timing command reported a positive test count and zero ignored tests.
+Python discovery passed 23 tests in 6.428 seconds with no skip.
+Installed-wheel discovery passed 23 tests in 4.736 seconds with no skip.
+The final polar bound retains the original `1e-3` scale floor and uses machine precision.
+This keeps the bound tighter than the previous bound for small reference values too.
+The SVERIF suite and its clippy check were rerun after that final tightening.
+Protected fixtures, oracle code and common test helpers match the assigned base.
+
+### Static type recheck
+
+The wheel check uses explicit failure branches for a missing manifest or library.
+The fixture audit sets the module output path through its namespace.
+Pyright reports zero errors and zero warnings for both changed Python files.
+Lint standard v1 passes with its existing baseline.
+The full gate exits 0 and ends with `GATE GREEN`.
+The line timing tests pass in 7.93 seconds; the benchmark passes in 0.53 seconds.
+Python discovery passes 23 tests in 6.757 seconds with no skip.
+Installed-wheel discovery passes 23 tests in 3.411 seconds with no skip.
 
 ## Round 2 fix: MATLAB runner
 

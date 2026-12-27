@@ -115,6 +115,11 @@ Catch `NufftError`. It has `kind`, `argument` and `reason` strings.
 For example, `api.nufft1([0], [1, 0], 3, { stdDev: -1 })` throws with
 `argument === 'std_dev'` and a reason that says the value must be finite and
 not negative. Rust argument names stay in snake_case in errors.
+Rust `InvalidInput`, `Length` and `Overflow` keep those names in `kind`.
+`argument` names the invalid input, wrong-length buffer or overflowing function.
+`reason` gives the rule; length errors also describe expected and found sizes.
+Wrapper failures use `Internal`.
+Errors throw before a result is returned; call buffers are released.
 
 ## Release notes
 

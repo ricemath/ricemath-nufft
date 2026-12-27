@@ -60,7 +60,7 @@ fn pts<T: Float, const D: usize>(flat: &[f64]) -> Vec<[T; D]> {
 
 #[cfg(test)]
 fn check<T: Float>(got: &[Complex<T>], r: &Fresh, eps: T) {
-    let limit = 10.0 * eps.to_f64() * r.scale;
+    let limit = eps.to_f64() * r.scale;
     assert_eq!(got.len() * 2, r.value.len(), "{}", r.name);
     for (i, g) in got.iter().enumerate() {
         for (a, b) in [
@@ -162,7 +162,7 @@ fn replay<T: Float>(eps: T, prefix: &str) -> usize {
                 covariance: T::from_f64(r.data[2]),
             };
             let got = polar(v, var).unwrap();
-            let tol = 1e-3_f64.max(100.0 * eps.to_f64());
+            let tol = 64.0 * T::EPSILON.to_f64();
             for (a, b) in [
                 (got.amplitude.to_f64(), r.value[0]),
                 (got.amplitude_std_dev.to_f64(), r.value[1]),
@@ -370,14 +370,31 @@ fn length_and_overflow_variants() {
         &mut out,
         &mut short,
     );
-    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::Length {
+                name: "scratch",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     let e = nufft_grid_scratch_len([usize::MAX, 2], 1e-6_f64);
     assert!(
-        matches!(e, Err(Error::Overflow { .. } | Error::InvalidInput { .. })),
+        matches!(
+            e,
+            Err(Error::Overflow {
+                function: "nufft_grid_scratch_len"
+            })
+        ),
         "{e:?}"
     );
     let e = nufft_grid_scratch_len([0, 2], 1e-6_f64);
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { name: "shape", .. })),
+        "{e:?}"
+    );
 }
 
 #[test]
@@ -495,19 +512,34 @@ fn polar_edges() {
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(polar(Complex::new(0.0, 0.0), z).is_err());
+    assert!(matches!(
+        polar(Complex::new(0.0, 0.0), z),
+        Err(Error::InvalidInput { name: "value", .. })
+    ));
     let neg = ComplexVariance {
         re: -1.0_f64,
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(polar(Complex::new(1.0, 1.0), neg).is_err());
+    assert!(matches!(
+        polar(Complex::new(1.0, 1.0), neg),
+        Err(Error::InvalidInput {
+            name: "variance",
+            ..
+        })
+    ));
     let nan = ComplexVariance {
         re: f64::NAN,
         im: 0.0,
         covariance: 0.0,
     };
-    assert!(polar(Complex::new(1.0, 1.0), nan).is_err());
+    assert!(matches!(
+        polar(Complex::new(1.0, 1.0), nan),
+        Err(Error::InvalidInput {
+            name: "variance",
+            ..
+        })
+    ));
     let p = polar(Complex::new(-3.0, 4.0), z).unwrap();
     assert!((p.amplitude - 5.0).abs() < 1e-15 && p.amplitude_std_dev == 0.0);
 }
@@ -527,7 +559,7 @@ fn finite_extreme_strengths_never_give_ok_with_nan() {
         &mut sc,
     );
     assert!(
-        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        matches!(r, Err(Error::Overflow { function: "nufft1" })),
         "{r:?} {out:?}"
     );
 }
@@ -547,7 +579,7 @@ fn finite_extreme_strengths_never_give_ok_with_nan_f32() {
         &mut sc,
     );
     assert!(
-        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        matches!(r, Err(Error::Overflow { function: "nufft1" })),
         "{r:?} {out:?}"
     );
 }
@@ -575,7 +607,12 @@ fn direct_sum_never_gives_ok_with_nan() {
     let mut out = [Complex::ZERO; 4];
     let r = nudft1_direct(&[f64::MAX], &[Complex::new(1.0, 0.0)], Sign::Plus, &mut out);
     assert!(
-        r.is_err() || out.iter().all(|c| c.re.is_finite() && c.im.is_finite()),
+        matches!(
+            r,
+            Err(Error::Overflow {
+                function: "nudft1_direct"
+            })
+        ),
         "{r:?} {out:?}"
     );
 }
@@ -739,7 +776,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
     let scale = 40.0 * (0.3_f64 * 0.3 + 0.2 * 0.2);
     for (a, b) in var.iter().zip(&dvar) {
         for (x, y) in [(a.re, b.re), (a.im, b.im), (a.covariance, b.covariance)] {
-            assert!((x - y).abs() <= 10.0 * eps * scale, "{x} {y}");
+            assert!((x - y).abs() <= eps * scale, "{x} {y}");
         }
         assert!(a.re * a.im >= a.covariance * a.covariance - 1e-12, "D4.12");
     }
@@ -786,7 +823,16 @@ fn std_dev_edges_and_scaling() {
         );
     }
     let e = call(&[Complex::new(0.1, 0.1); 3], &mut var);
-    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    assert!(
+        matches!(
+            e,
+            Err(Error::Length {
+                name: "std_dev",
+                ..
+            })
+        ),
+        "{e:?}"
+    );
     call(&[Complex::new(0.0, 0.0)], &mut var).unwrap();
     assert!(
         var.iter()
@@ -801,6 +847,15 @@ fn std_dev_edges_and_scaling() {
     }
 }
 
+/// Require a validation failure to name its exact input argument.
+#[cfg(test)]
+fn assert_invalid_argument(result: Result<(), Error>, argument: &str) {
+    assert!(
+        matches!(result, Err(Error::InvalidInput { name, .. }) if name == argument),
+        "{result:?}"
+    );
+}
+
 /// D3.1: a NaN in strengths or in modes gives `InvalidInput`.
 #[test]
 fn nan_in_values_is_invalid_input() {
@@ -808,10 +863,10 @@ fn nan_in_values_is_invalid_input() {
     let mut out = [Complex::ZERO; 4];
     let mut sc = vec![Complex::ZERO; 4096];
     let e = nufft1(&[0.5], &[nan], Sign::Plus, 1e-6, &mut out, &mut sc);
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert_invalid_argument(e, "strengths");
     let mut o1 = [Complex::ZERO; 1];
     let e = nufft2(&[0.5], &[nan; 4], Sign::Plus, 1e-6, &mut o1, &mut sc);
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert_invalid_argument(e, "modes");
     let e = nufft1_2d(
         &[[0.5, 0.5]],
         &[nan],
@@ -821,7 +876,7 @@ fn nan_in_values_is_invalid_input() {
         &mut out,
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert_invalid_argument(e, "strengths");
     let e = nufft1_3d(
         &[[0.5; 3]],
         &[nan],
@@ -831,7 +886,7 @@ fn nan_in_values_is_invalid_input() {
         &mut [Complex::ZERO; 8],
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert_invalid_argument(e, "strengths");
     let e = nufft2_2d(
         &[[0.5, 0.5]],
         &[nan; 4],
@@ -841,7 +896,7 @@ fn nan_in_values_is_invalid_input() {
         &mut o1,
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert_invalid_argument(e, "modes");
     let e = nufft2_3d(
         &[[0.5; 3]],
         &[nan; 8],
@@ -851,7 +906,7 @@ fn nan_in_values_is_invalid_input() {
         &mut o1,
         &mut sc,
     );
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{e:?}");
+    assert_invalid_argument(e, "modes");
 }
 
 #[cfg(test)]
@@ -939,7 +994,7 @@ fn batch_equals_single_calls_and_edges() {
             scratch: &mut sc,
         },
     );
-    assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
+    assert!(matches!(e, Err(Error::Length { name: "out", .. })), "{e:?}");
 }
 
 /// D2.6: `nufft2_batch` equals `nufft2` for each vector.
@@ -2652,4 +2707,243 @@ fn matrix_all<T: Float>(eps: T) {
     matrix_t3(eps);
     matrix_plan(eps);
     matrix_batch(eps);
+}
+
+/// Given public functions, when their comments are read, then each contract is explicit.
+#[test]
+fn public_doc_contract() {
+    let sources = [
+        include_str!("../src/plan.rs"),
+        include_str!("../src/line.rs"),
+        include_str!("../src/grid.rs"),
+        include_str!("../src/targets.rs"),
+        include_str!("../src/nudft.rs"),
+        include_str!("../src/uncertainty.rs"),
+    ];
+    let mut count = 0;
+    for source in sources {
+        let lines: Vec<_> = source.lines().collect();
+        for (i, line) in lines.iter().enumerate() {
+            if !line.trim_start().starts_with("pub fn ") {
+                continue;
+            }
+            count += 1;
+            let doc = lines[..i]
+                .iter()
+                .rev()
+                .take_while(|s| s.trim_start().starts_with("///"))
+                .copied()
+                .collect::<Vec<_>>()
+                .join("\n");
+            for required in [
+                "# Examples",
+                "```",
+                "# Errors",
+                "f32",
+                "f64",
+                "radians",
+                "mode",
+                "sign",
+            ] {
+                assert!(doc.contains(required), "{line}: missing {required}");
+            }
+            assert!(
+                doc.contains("error") && (doc.contains("out") || doc.contains("buffer")),
+                "{line}: error output contract"
+            );
+        }
+    }
+    assert_eq!(count, 31);
+}
+
+/// Given binding pages, when audited, then each states calls and error kinds.
+#[test]
+fn binding_doc_contract() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        // The crate archive contains Rust docs, rather than binding pages.
+        println!(
+            "package contract: Rust documentation checked; binding pages are source-tree only"
+        );
+        public_doc_contract();
+        assert!(include_str!("../README.md").contains("nudft1_direct"));
+        return;
+    }
+    for (page, required) in [
+        (
+            std::fs::read_to_string(root.join("docs/c-api.md")).unwrap(),
+            vec![
+                "nufft1",
+                "nufft2",
+                "nufft3",
+                "polar",
+                "RM_NUFFT_INVALID_INPUT",
+                "RM_NUFFT_LENGTH",
+                "RM_NUFFT_OVERFLOW",
+            ],
+        ),
+        (
+            std::fs::read_to_string(root.join("docs/go.md")).unwrap(),
+            vec![
+                "Nufft1",
+                "Nufft2",
+                "Nufft3",
+                "NewPolar",
+                "InvalidInputError",
+                "LengthError",
+                "OverflowError",
+            ],
+        ),
+        (
+            std::fs::read_to_string(root.join("go/README.md")).unwrap(),
+            vec![
+                "Nufft1",
+                "Nufft2",
+                "Nufft3",
+                "NewPolar",
+                "InvalidInputError",
+                "LengthError",
+                "OverflowError",
+            ],
+        ),
+        (
+            std::fs::read_to_string(root.join("wasm/js/README.md")).unwrap(),
+            vec![
+                "nufft1",
+                "nufft2",
+                "nufft3",
+                "polar",
+                "InvalidInput",
+                "Length",
+                "Overflow",
+            ],
+        ),
+    ] {
+        for word in required {
+            assert!(page.contains(word), "binding page misses {word}");
+        }
+    }
+    binding_sentence_sample();
+}
+
+/// Check the retained prose sample against its pages and the 25-word limit.
+#[cfg(test)]
+fn binding_sentence_sample() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let report = std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
+    let sample = report
+        .split("<!-- sentence-sample:start -->")
+        .nth(1)
+        .unwrap();
+    let sample = sample.split("<!-- sentence-sample:end -->").next().unwrap();
+    let sentences: Vec<_> = sample
+        .lines()
+        .filter(|line| line.starts_with("| S"))
+        .collect();
+    assert_eq!(sentences.len(), 20);
+    for row in sentences {
+        let cells: Vec<_> = row.split('|').collect();
+        let sentence = cells[3].trim();
+        let words = sentence.split_whitespace().count();
+        assert!((1..=25).contains(&words), "{row}: {words} words");
+        let page = match cells[2].trim() {
+            "README.md" => include_str!("../README.md").to_owned(),
+            "docs/go.md" => std::fs::read_to_string(root.join("docs/go.md")).unwrap(),
+            "docs/c-api.md" => std::fs::read_to_string(root.join("docs/c-api.md")).unwrap(),
+            "wasm/js/README.md" => std::fs::read_to_string(root.join("wasm/js/README.md")).unwrap(),
+            "go/README.md" => std::fs::read_to_string(root.join("go/README.md")).unwrap(),
+            other => panic!("unknown sample page {other}"),
+        };
+        let normalized = page.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            normalized.contains(sentence),
+            "sample is not verbatim: {row}"
+        );
+    }
+}
+
+/// Given temporary oracle regeneration, when compared, then all numeric rows agree.
+#[test]
+fn fixture_oracle_contract() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/gate.sh").is_file() {
+        // Validate packaged data without an interpreter or the source-only generator.
+        println!("package contract: fixture rows checked; oracle regeneration is source-tree only");
+        let data = include_str!("fixtures/values.tsv");
+        assert!(data.starts_with("# generator: tools/oracle/gen_fixtures.py"));
+        assert_eq!(data.lines().skip(2).count(), 128);
+        for line in data.lines().skip(2) {
+            assert_eq!(line.split('\t').count(), 5);
+        }
+        batch_oracle_reuse();
+        return;
+    }
+    let output = std::process::Command::new("python3")
+        .args(["-I", "tools/sverif/fresh_points.py", "--audit-fixtures"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("numeric rows match: 128"), "{text}");
+    assert!(text.contains("batch-named rows: 0"), "{text}");
+    assert!(text.contains("metadata:"), "{text}");
+    assert!(text.contains("batch_oracle_reuse"));
+}
+
+/// Batch vectors reuse each plain line oracle row, for both signs and precisions.
+#[cfg(test)]
+fn batch_oracle_rows<T: Float>(eps: T) {
+    for name in ["type1_1d", "type2_1d"] {
+        let rows = common::rows(name);
+        assert!(!rows.is_empty());
+        for row in rows {
+            let sign = if row.args[0] == "1" {
+                Sign::Plus
+            } else {
+                Sign::Minus
+            };
+            let n: usize = row.args[1].parse().unwrap();
+            let points: Vec<T> = common::list::<f64>(row.args[2])
+                .into_iter()
+                .map(T::from_f64)
+                .collect();
+            let data = cplx::<T>(&common::list::<f64>(row.args[3]));
+            let expected = cplx::<f64>(&common::list::<f64>(row.value));
+            let mut out = vec![Complex::ZERO; 2 * expected.len()];
+            let mut order = vec![0; points.len()];
+            let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+            let setup = BatchSetup {
+                count: 2,
+                sign,
+                eps,
+                mode_order: ModeOrder::Rising,
+            };
+            let memory = Memory {
+                order: &mut order,
+                scratch: &mut scratch,
+            };
+            let input = [data.as_slice(), data.as_slice()].concat();
+            if name == "type1_1d" {
+                nufft1_batch(&points, &input, setup, &mut out, memory).unwrap();
+            } else {
+                nufft2_batch(&points, &input, setup, &mut out, memory).unwrap();
+            }
+            let limit = eps.to_f64() * row.scale.parse::<f64>().unwrap();
+            for (got, want) in out.iter().zip(expected.iter().cycle()) {
+                assert!((got.re.to_f64() - want.re).abs() <= limit, "{name}");
+                assert!((got.im.to_f64() - want.im).abs() <= limit, "{name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn batch_oracle_reuse() {
+    batch_oracle_rows(1e-12_f64);
+    batch_oracle_rows(1e-5_f32);
 }

@@ -66,9 +66,33 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// often as you like. The batch functions [`nufft1_batch`](crate::nufft1_batch) and
     /// [`nufft2_batch`](crate::nufft2_batch) do these steps for you.
     ///
+    /// Points and position uncertainties are in radians, with point period `2 pi`.
+    /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+    /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+    /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+    /// No published coefficient table is used.
+    /// Use `eps` in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
+    /// On error no plan is returned and the buffers are unchanged.
+    ///
     /// # Errors
     /// An error names `modes` for `n` = 0, `eps` for a tolerance out of range, and `scratch`
     /// when it is shorter than [`crate::nufft_scratch_len`]`(n, eps)`.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
+    /// let eps = 1e-5_f32;
+    /// let mut order = [0; 1];
+    /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+    /// let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Rising, &mut order, &mut scratch)?;
+    /// plan.set_points(&[0.0])?;
+    /// let mut out = [Complex::ZERO; 3];
+    /// plan.execute1(&[Complex::new(1.0, 0.0)], &mut out)?;
+    /// assert!((out[1].re - 1.0).abs() < eps);
+    /// # Ok::<(), ricemath_nufft::Error>(())
+    /// ```
+    ///
     pub fn new(
         n: usize,
         eps: T,
@@ -99,9 +123,33 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// [`Plan1::execute1`](crate::Plan1::execute1), [`Plan1::execute2`](crate::Plan1::execute2) and the
     /// `_u` forms.
     ///
+    /// Points and position uncertainties are in radians, with point period `2 pi`.
+    /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+    /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+    /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+    /// No published coefficient table is used.
+    /// Points must be finite and fit the order buffer.
+    /// On error the old points and buffers are unchanged.
+    ///
     /// # Errors
     /// An error names `points` when a point is not finite, and `order` when the order buffer
     /// is shorter than `points`. On error the old points stay.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
+    /// let eps = 1e-5_f32;
+    /// let mut order = [0; 1];
+    /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+    /// let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Rising, &mut order, &mut scratch)?;
+    /// plan.set_points(&[0.0])?;
+    /// let mut out = [Complex::ZERO; 3];
+    /// plan.execute1(&[Complex::new(1.0, 0.0)], &mut out)?;
+    /// assert!((out[1].re - 1.0).abs() < eps);
+    /// # Ok::<(), ricemath_nufft::Error>(())
+    /// ```
+    ///
     pub fn set_points(&mut self, points: &'a [T]) -> Result<(), Error> {
         if !points.iter().all(|x| x.is_finite()) {
             return Err(invalid("points", "must be finite"));
@@ -132,9 +180,32 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// [`Plan1::execute1_u`](crate::Plan1::execute1_u). Type 2:
     /// [`Plan1::execute2`](crate::Plan1::execute2).
     ///
+    /// Points and position uncertainties are in radians, with point period `2 pi`.
+    /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+    /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+    /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+    /// No published coefficient table is used.
+    /// Validation errors leave output buffers unchanged.
+    ///
     /// # Errors
     /// An error names `strengths` or `out` for a wrong length, and `strengths` for a value
     /// that is not finite. On error `out` is unchanged.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
+    /// let eps = 1e-5_f32;
+    /// let mut order = [0; 1];
+    /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+    /// let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Rising, &mut order, &mut scratch)?;
+    /// plan.set_points(&[0.0])?;
+    /// let mut out = [Complex::ZERO; 3];
+    /// plan.execute1(&[Complex::new(1.0, 0.0)], &mut out)?;
+    /// assert!((out[1].re - 1.0).abs() < eps);
+    /// # Ok::<(), ricemath_nufft::Error>(())
+    /// ```
+    ///
     /// <!-- bibliography:begin -->
     ///
     /// # References
@@ -185,9 +256,32 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// [`Plan1::execute2_u`](crate::Plan1::execute2_u). Type 1:
     /// [`Plan1::execute1`](crate::Plan1::execute1).
     ///
+    /// Points and position uncertainties are in radians, with point period `2 pi`.
+    /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+    /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+    /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+    /// No published coefficient table is used.
+    /// Validation errors leave output buffers unchanged.
+    ///
     /// # Errors
     /// An error names `modes` or `out` for a wrong length or a value that is not finite.
     /// On error `out` is unchanged.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_nufft::{Complex, ModeOrder, Plan1, Sign, nufft_scratch_len};
+    /// let eps = 1e-5_f32;
+    /// let mut order = [0; 1];
+    /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+    /// let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Rising, &mut order, &mut scratch)?;
+    /// plan.set_points(&[0.0])?;
+    /// let mut out = [Complex::ZERO; 1];
+    /// plan.execute2(&[Complex::new(1.0, 0.0); 3], &mut out)?;
+    /// assert!((out[0].re - 3.0).abs() < eps);
+    /// # Ok::<(), ricemath_nufft::Error>(())
+    /// ```
+    ///
     /// <!-- bibliography:begin -->
     ///
     /// # References
@@ -233,8 +327,36 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// The type 2 partner is [`Plan1::execute2_u`](crate::Plan1::execute2_u). The plain form is
     /// [`Plan1::execute1`](crate::Plan1::execute1).
     ///
+    /// Points and position uncertainties are in radians, with point period `2 pi`.
+    /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+    /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+    /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+    /// No published coefficient table is used.
+    /// Validation errors leave `out` unchanged.
+    /// After arithmetic `Error::Overflow`, `out` is not defined.
+    /// If the value transform overflows, `variance` has not yet been written.
+    ///
     /// # Errors
-    /// The errors of [`crate::nufft1_u`]. On error `out` and `variance` are unchanged.
+    /// The errors of [`crate::nufft1_u`]. Validation errors leave `out` and `variance` unchanged.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, ModeOrder, Plan1, Sign, nufft_scratch_len};
+    /// let eps = 1e-5_f32;
+    /// let mut order = [0; 1];
+    /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+    /// let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Rising, &mut order, &mut scratch)?;
+    /// plan.set_points(&[0.0])?;
+    /// let sd = InputStdDev { strengths: &[Complex::new(0.1, 0.1)], points: &[0.0] };
+    /// let mut out = [Complex::ZERO; 3];
+    /// let mut variance = [ComplexVariance::ZERO; 3];
+    /// plan.execute1_u(&[Complex::new(1.0, 0.0)], sd, &mut out, &mut variance)?;
+    /// assert!((variance[1].re - 0.01).abs() < eps);
+    /// assert!((out[1].re - 1.0).abs() < eps);
+    /// # Ok::<(), ricemath_nufft::Error>(())
+    /// ```
+    ///
     /// <!-- bibliography:begin -->
     ///
     /// # References
@@ -276,8 +398,34 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// The type 1 partner is [`Plan1::execute1_u`](crate::Plan1::execute1_u). The plain form is
     /// [`Plan1::execute2`](crate::Plan1::execute2).
     ///
+    /// Points and position uncertainties are in radians, with point period `2 pi`.
+    /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+    /// The mode order must be `ModeOrder::Rising`; `Fft` gives an error naming `mode_order`.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+    /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+    /// No published coefficient table is used.
+    /// Validation errors leave output buffers unchanged.
+    ///
     /// # Errors
     /// The errors of [`crate::nufft2_u`]. An error names `mode_order` for `Fft` order.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_nufft::{Complex, ComplexVariance, InputStdDev, ModeOrder, Plan1, Sign, nufft_scratch_len};
+    /// let eps = 1e-5_f32;
+    /// let mut order = [0; 1];
+    /// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+    /// let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Rising, &mut order, &mut scratch)?;
+    /// plan.set_points(&[0.0])?;
+    /// let sd = InputStdDev { strengths: &[Complex::new(0.1, 0.1)], points: &[0.0] };
+    /// let mut out = [Complex::ZERO; 1];
+    /// let mut variance = [ComplexVariance::ZERO; 1];
+    /// plan.execute2_u(&[Complex::new(1.0, 0.0); 3], sd, &mut out, &mut variance)?;
+    /// assert!((variance[0].re - 0.03).abs() < eps);
+    /// assert!((out[0].re - 3.0).abs() < eps);
+    /// # Ok::<(), ricemath_nufft::Error>(())
+    /// ```
+    ///
     /// <!-- bibliography:begin -->
     ///
     /// # References
@@ -356,6 +504,16 @@ fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Res
 /// [`nufft1_batch_u`](crate::nufft1_batch_u). For one vector use [`nufft1`](crate::nufft1). It
 /// builds a [`Plan1`](crate::Plan1) inside.
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors before execution leave output buffers unchanged.
+/// An error in a later vector can leave earlier vectors in `out`.
+/// After arithmetic overflow, `out` is not defined.
+///
 /// # Errors
 /// An error names `strengths` or `out` for a length that does not fit `count`, `count` = 0,
 /// and the errors of [`Plan1`].
@@ -419,6 +577,16 @@ pub fn nufft1_batch<T: Float>(
 /// The type 1 form is [`nufft1_batch`](crate::nufft1_batch). With uncertainties use
 /// [`nufft2_batch_u`](crate::nufft2_batch_u). For one vector use [`nufft2`](crate::nufft2). It
 /// builds a [`Plan1`](crate::Plan1) inside.
+///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors before execution leave output buffers unchanged.
+/// An error in a later vector can leave earlier vectors in `out`.
+/// After arithmetic overflow, `out` is not defined.
 ///
 /// # Errors
 /// An error names `modes` or `out` for a length that does not fit `count`, `count` = 0,
@@ -499,9 +667,38 @@ fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
 /// [`nufft1_batch`](crate::nufft1_batch). The first vector uses
 /// [`Plan1::execute1_u`](crate::Plan1::execute1_u).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors before execution leave output buffers unchanged.
+/// An error in a later vector can leave earlier vectors in `out`.
+/// After arithmetic overflow, `out` is not defined.
+///
 /// # Errors
 /// The errors of [`nufft1_batch`], and `std_dev` for a bad list or a point uncertainty that is
 /// not zero.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Sign, nufft1_batch_u, nufft_scratch_len};
+/// let eps = 1e-5_f32;
+/// let mut order = [0; 1];
+/// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+/// let setup = BatchSetup { count: 2, sign: Sign::Plus, eps, mode_order: ModeOrder::Rising };
+/// let memory = Memory { order: &mut order, scratch: &mut scratch };
+/// let sd = InputStdDev { strengths: &[Complex::new(0.1, 0.1)], points: &[0.0] };
+/// let mut out = [Complex::ZERO; 6];
+/// let mut variance = [ComplexVariance::ZERO; 3];
+/// nufft1_batch_u(&[0.0], &[Complex::new(1.0, 0.0); 2], sd, setup, &mut out, &mut variance, memory)?;
+/// assert!((out[1].re - 1.0).abs() < eps);
+/// assert!((variance[1].re - 0.01).abs() < eps);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+///
+/// [`Error::Length`] names `variance` when its length is not the shared result length.
 /// <!-- bibliography:begin -->
 ///
 /// # References
@@ -562,9 +759,38 @@ pub fn nufft1_batch_u<T: Float>(
 /// [`nufft2_batch`](crate::nufft2_batch). The first vector uses
 /// [`Plan1::execute2_u`](crate::Plan1::execute2_u).
 ///
+/// Points and position uncertainties are in radians, with point period `2 pi`.
+/// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
+/// The mode order must be `ModeOrder::Rising`; `Fft` gives an error naming `mode_order`.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
+/// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// Validation errors before execution leave output buffers unchanged.
+/// An error in a later vector can leave earlier vectors in `out`.
+/// After arithmetic overflow, `out` is not defined.
+///
 /// # Errors
 /// The errors of [`nufft2_batch`], and `std_dev` for a bad list or a point uncertainty that is
 /// not zero.
+///
+/// # Examples
+/// ```
+/// use ricemath_nufft::{BatchSetup, Complex, ComplexVariance, InputStdDev, Memory, ModeOrder, Sign, nufft2_batch_u, nufft_scratch_len};
+/// let eps = 1e-5_f32;
+/// let mut order = [0; 1];
+/// let mut scratch = vec![Complex::ZERO; nufft_scratch_len(7, eps)?];
+/// let setup = BatchSetup { count: 2, sign: Sign::Plus, eps, mode_order: ModeOrder::Rising };
+/// let memory = Memory { order: &mut order, scratch: &mut scratch };
+/// let sd = InputStdDev { strengths: &[Complex::new(0.1, 0.1)], points: &[0.0] };
+/// let mut out = [Complex::ZERO; 2];
+/// let mut variance = [ComplexVariance::ZERO; 1];
+/// nufft2_batch_u(&[0.0], &[Complex::new(1.0, 0.0); 6], sd, setup, &mut out, &mut variance, memory)?;
+/// assert!((out[0].re - 3.0).abs() < eps);
+/// assert!((variance[0].re - 0.03).abs() < eps);
+/// # Ok::<(), ricemath_nufft::Error>(())
+/// ```
+///
+/// [`Error::Length`] names `variance` when its length is not the shared result length.
 /// <!-- bibliography:begin -->
 ///
 /// # References

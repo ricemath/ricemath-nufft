@@ -51,6 +51,12 @@ pub struct Polar<T> {
 /// uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty)); the phase comes from
 /// [atan2](https://en.wikipedia.org/wiki/Atan2).
 ///
+/// Phase and its uncertainty are in radians; phase lies in `[-pi, pi]`.
+/// There is no mode order or transform sign argument.
+/// The general algorithm uses the caller's type, f32 or f64.
+/// No published coefficient table is used.
+/// There is no output buffer; an error returns no result.
+///
 /// # Errors
 /// [`Error::InvalidInput`] when `value` or `variance` is not finite, when a variance is
 /// negative, and when `value` is zero within its uncertainty: its squared amplitude is not above

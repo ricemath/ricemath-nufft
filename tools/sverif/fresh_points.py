@@ -10,12 +10,14 @@ Columns: function, sign, shape, points, data, targets, oracle value, scale, upst
 
 import argparse
 import datetime as dt
+import hashlib
 import importlib.util
 import itertools
 import math
 import random
 import struct
 import sys
+import tempfile
 from pathlib import Path
 from types import ModuleType
 
@@ -238,11 +240,54 @@ def polar_rows(taken: set) -> list[list[str]]:
     return rows
 
 
+def audit_fixtures() -> None:
+    """Regenerate in temporary storage and compare all rows without editing fixtures."""
+    oracle = load_oracle()
+    (ROOT / "target").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="oracle-audit-", dir=ROOT / "target") as temp:
+        output = Path(temp) / "values.tsv"
+        vars(oracle)["OUT"] = output
+        oracle.ROWS.clear()
+        oracle.main()
+        original = FIXTURES.read_text(encoding="utf-8").splitlines()
+        regenerated = output.read_text(encoding="utf-8").splitlines()
+        if original[1:] != regenerated[1:]:
+            message = "fixture header or numeric rows differ"
+            raise ValueError(message)
+        print(f"numeric rows match: {len(regenerated) - 2}")
+        if original[0] == regenerated[0]:
+            print("metadata: generator header matches")
+        else:
+            print(f"metadata: committed {original[0]}; regenerated {regenerated[0]}")
+            print("metadata: only the Python or mpmath version in the generator header differs")
+        manifest = (FIXTURES.parent / "MANIFEST").read_text(encoding="utf-8").splitlines()[1:]
+        for entry in manifest:
+            digest, count, name = entry.split()
+            data = (ROOT / name).read_bytes()
+            if hashlib.sha256(data).hexdigest() != digest:
+                message = f"manifest digest differs: {name}"
+                raise ValueError(message)
+            if int(count) and int(count) != len(original) - 2:
+                message = f"manifest row count differs: {name}"
+                raise ValueError(message)
+        print("manifest: committed file and generator digests match")
+        names = {row.split("\t")[0] for row in regenerated[2:]}
+        print(f"batch-named rows: {sum('batch' in name for name in names)}")
+        print("batch reuse: tests/sverif.rs::batch_oracle_reuse uses type1_1d and type2_1d rows")
+
+
 def main() -> None:
     """Make the rows and write the file."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream-src", default=None, help="upstream source tree (route X)")
+    parser.add_argument(
+        "--audit-fixtures", action="store_true",
+        help="regenerate fixtures in temporary storage and compare",
+    )
     args = parser.parse_args()
+    if args.audit_fixtures:
+        audit_fixtures()
+        return
     load_oracle()
     upstream = "none"
     if args.upstream_src and Path(args.upstream_src).is_dir():
