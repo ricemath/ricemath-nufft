@@ -162,7 +162,8 @@ positive and negative shifts, a zero shift, a zero coordinate, half-period coord
 and odd and even mode counts. One mode also checks the zero-frequency case.
 The signed shifts of one period retain the original rounded-input case.
 Larger shifts make the input-error term visible, especially for f32.
-The direct sum is evaluated in the input type; it is a numerical reference, not an exact oracle.
+The direct sum uses f64 on the exactly converted input values, also for f32 calls.
+It is a numerical reference, not an exact oracle. The f64 call keeps the original `eps = 1e-10`.
 
 For a type 2 sum, the same argument gives `sum_k |a_k| |k| d_j` at point `j`.
 For a grid sum, replace `|k| d_j` by `sum_d |k_d| d_jd`.

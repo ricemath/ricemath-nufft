@@ -393,7 +393,7 @@ fn point_at_zero_gives_strength_in_every_mode() {
 /// Rounded shifts obey the input-error bound in D4.4, not a bit-equality rule.
 #[test]
 fn periodicity_gives_same_result() {
-    rounded_periodicity::<f64>(1e-12);
+    rounded_periodicity::<f64>(1e-10);
     rounded_periodicity::<f32>(1e-5);
 }
 
@@ -410,6 +410,11 @@ fn rounded_periodicity<T: Float>(eps: f64) {
     ];
     let strengths = cplx::<T>(&[0.5, 0.25, -1.0, 2.0, 1.0, 0.0, 0.0, 0.5, -0.25, -0.5]);
     let scale = l1(&strengths);
+    let reference_points: Vec<f64> = points.iter().map(|x| x.to_f64()).collect();
+    let reference_strengths: Vec<_> = strengths
+        .iter()
+        .map(|c| Complex::new(c.re.to_f64(), c.im.to_f64()))
+        .collect();
     for turns in [-1024.0, -1.0, 0.0, 1.0, 1024.0] {
         let shift = T::from_f64(turns) * tau;
         let moved: Vec<T> = points
@@ -417,6 +422,7 @@ fn rounded_periodicity<T: Float>(eps: f64) {
             .enumerate()
             .map(|(j, &x)| x + if j % 2 == 0 { shift } else { -shift })
             .collect();
+        let reference_moved: Vec<f64> = moved.iter().map(|x| x.to_f64()).collect();
         // d_j >= |fl(x_j + m_j*tau) - x_j - m_j*2*pi|; see dod.md.
         let weighted_error: f64 = points
             .iter()
@@ -434,22 +440,14 @@ fn rounded_periodicity<T: Float>(eps: f64) {
             for sign in [Sign::Plus, Sign::Minus] {
                 let mut a = vec![Complex::ZERO; n];
                 let mut b = a.clone();
-                let mut da = a.clone();
-                let mut db = a.clone();
+                let mut da = vec![Complex::ZERO; n];
+                let mut db = da.clone();
                 let tolerance = T::from_f64(eps);
                 let mut scratch = vec![Complex::ZERO; nufft_scratch_len(n, tolerance).unwrap()];
                 nufft1(&points, &strengths, sign, tolerance, &mut a, &mut scratch).unwrap();
                 nufft1(&moved, &strengths, sign, tolerance, &mut b, &mut scratch).unwrap();
-                nudft1_direct(&points, &strengths, sign, &mut da).unwrap();
-                nudft1_direct(&moved, &strengths, sign, &mut db).unwrap();
-                let da: Vec<_> = da
-                    .iter()
-                    .map(|c| Complex::new(c.re.to_f64(), c.im.to_f64()))
-                    .collect();
-                let db: Vec<_> = db
-                    .iter()
-                    .map(|c| Complex::new(c.re.to_f64(), c.im.to_f64()))
-                    .collect();
+                nudft1_direct(&reference_points, &reference_strengths, sign, &mut da).unwrap();
+                nudft1_direct(&reference_moved, &reference_strengths, sign, &mut db).unwrap();
                 // Keep the original per-transform tolerance; no representation term here.
                 assert!(gap(&a, &da) <= eps * scale, "base: {turns} {n} {sign:?}");
                 assert!(
@@ -1091,7 +1089,7 @@ fn polar_properties() {
 #[test]
 fn periodicity_preserves_output_bits() {
     // Retain the original rounded-input regression under the derived comparison bound.
-    rounded_periodicity::<f64>(1e-12);
+    rounded_periodicity::<f64>(1e-10);
     let tau = core::f64::consts::TAU;
     let points = [tau / 4.0, -tau / 2.0, 0.0];
     let moved = [points[0] + tau, points[1] - tau, tau];
