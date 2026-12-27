@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gate of the PHP package: build the C library, then run the plain test programs and the example of the page.
 set -euo pipefail
-cd "${BASH_SOURCE[0]%/*}/.."
+here="${BASH_SOURCE[0]%/*}"; [ "$here" = "${BASH_SOURCE[0]}" ] && here=.
+cd "$here/.."
 
 command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
 
