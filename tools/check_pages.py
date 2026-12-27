@@ -24,7 +24,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 PAGES = [
     "python/README.md",
+    "kotlin/README.md",
+    "php/README.md",
+    "swift/README.md",
+    "vb/README.md",
 ]
+PREP = "<!-- package: in preparation -->"
 
 MARK = "<!-- user-page -->"
 NEEDED = ("README.md", "docs/pages/functions.md", "docs/pages/under-construction.md")
