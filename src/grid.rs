@@ -537,7 +537,7 @@ fn positions_two<T: Float, const D: usize>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -610,7 +610,7 @@ pub fn nufft1_2d<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -692,7 +692,7 @@ pub fn nufft1_2d_u<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -757,7 +757,7 @@ pub fn nufft2_2d<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -829,7 +829,7 @@ pub fn nufft2_2d_u<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -902,7 +902,7 @@ pub fn nufft1_3d<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -984,7 +984,7 @@ pub fn nufft1_3d_u<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -1049,7 +1049,7 @@ pub fn nufft2_3d<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// Each mode axis rises from `-floor(n/2)`; the last grid axis varies fastest.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.

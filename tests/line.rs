@@ -833,7 +833,7 @@ fn monte_carlo_close(
 
 /// A one-dimensional measurement run explicitly by the gate in release mode.
 #[test]
-#[ignore = "run with --release --ignored --nocapture for the performance report"]
+#[ignore = "run explicitly in release mode by tools/gate.sh"]
 fn measure_million_points_type1() {
     let mut seed = 601;
     let points: Vec<_> = (0..1_000_000).map(|_| 3.0 * random(&mut seed)).collect();
@@ -875,7 +875,7 @@ fn measure_million_points_type1() {
 
 /// A type 2 measurement run by the gate, with direct checks at five output points.
 #[test]
-#[ignore = "run with --release --ignored --nocapture for the performance report"]
+#[ignore = "run explicitly in release mode by tools/gate.sh"]
 fn measure_million_points_type2() {
     use ricemath_nufft::nudft2_direct;
     let mut seed = 601;

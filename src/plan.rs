@@ -69,7 +69,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// Points and position uncertainties are in radians, with point period `2 pi`.
     /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
     /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-    /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
     /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
     /// No published coefficient table is used.
     /// Use `eps` in `[1e-12, 0.1]` for f64 or `[1e-5, 0.1]` for f32.
@@ -126,7 +126,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// Points and position uncertainties are in radians, with point period `2 pi`.
     /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
     /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-    /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
     /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
     /// No published coefficient table is used.
     /// Points must be finite and fit the order buffer.
@@ -183,7 +183,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// Points and position uncertainties are in radians, with point period `2 pi`.
     /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
     /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-    /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
     /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
     /// No published coefficient table is used.
     /// Validation errors leave output buffers unchanged.
@@ -259,7 +259,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// Points and position uncertainties are in radians, with point period `2 pi`.
     /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
     /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-    /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
     /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
     /// No published coefficient table is used.
     /// Validation errors leave output buffers unchanged.
@@ -330,7 +330,7 @@ impl<'a, T: Float> Plan1<'a, T> {
     /// Points and position uncertainties are in radians, with point period `2 pi`.
     /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
     /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-    /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
     /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
     /// No published coefficient table is used.
     /// Validation errors leave `out` unchanged.
@@ -400,8 +400,8 @@ impl<'a, T: Float> Plan1<'a, T> {
     ///
     /// Points and position uncertainties are in radians, with point period `2 pi`.
     /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
-    /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-    /// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+    /// The mode order must be `ModeOrder::Rising`; `Fft` gives an error naming `mode_order`.
+    /// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
     /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
     /// No published coefficient table is used.
     /// Validation errors leave output buffers unchanged.
@@ -507,7 +507,7 @@ fn batch_len(count: usize, each: usize, found: usize, name: &'static str) -> Res
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors before execution leave output buffers unchanged.
@@ -581,7 +581,7 @@ pub fn nufft1_batch<T: Float>(
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors before execution leave output buffers unchanged.
@@ -670,7 +670,7 @@ fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
 /// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors before execution leave output buffers unchanged.
@@ -698,6 +698,7 @@ fn shared<T: Float>(std_dev: InputStdDev<'_, T>) -> Result<(), Error> {
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
 ///
+/// [`Error::Length`] names `variance` when its length is not the shared result length.
 /// <!-- bibliography:begin -->
 ///
 /// # References
@@ -760,8 +761,8 @@ pub fn nufft1_batch_u<T: Float>(
 ///
 /// Points and position uncertainties are in radians, with point period `2 pi`.
 /// The sign convention: `Sign::Plus` uses `exp(+i k x)`; `Sign::Minus` uses `exp(-i k x)`.
-/// The mode order is `ModeOrder::Rising` or `ModeOrder::Fft`, as selected for the plan or batch.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// The mode order must be `ModeOrder::Rising`; `Fft` gives an error naming `mode_order`.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors before execution leave output buffers unchanged.
@@ -789,6 +790,7 @@ pub fn nufft1_batch_u<T: Float>(
 /// # Ok::<(), ricemath_nufft::Error>(())
 /// ```
 ///
+/// [`Error::Length`] names `variance` when its length is not the shared result length.
 /// <!-- bibliography:begin -->
 ///
 /// # References

@@ -451,7 +451,7 @@ fn validate<T: Float, const D: usize>(
 /// The dot product of points and targets is a phase in radians.
 /// Coordinates are not reduced; output follows target order, with no integer mode order.
 /// The sign convention: `Sign::Plus` uses `exp(+i phase)`; `Sign::Minus` uses `exp(-i phase)`.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
@@ -644,7 +644,7 @@ fn position_variance<T: Float, const D: usize>(
 /// The dot product of points and targets is a phase in radians.
 /// Coordinates are not reduced; output follows target order, with no integer mode order.
 /// The sign convention: `Sign::Plus` uses `exp(+i phase)`; `Sign::Minus` uses `exp(-i phase)`.
-/// For f32, geometry and kernel coefficients are computed in f64 and rounded at conversion.
+/// For f32, geometry and kernel coefficients are computed in f64 and rounded once at conversion.
 /// Transform sums and FFT arithmetic use the caller's type, f32 or f64.
 /// No published coefficient table is used.
 /// Validation errors leave output buffers unchanged.
