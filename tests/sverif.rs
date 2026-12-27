@@ -2867,7 +2867,7 @@ fn item_doc(source: &str, name: &str) -> String {
             })
         })
         .unwrap_or_else(|| panic!("missing public declaration {name}"));
-    lines[..at]
+    let mut doc = lines[..at]
         .iter()
         .rev()
         .take_while(|line| {
@@ -2876,7 +2876,16 @@ fn item_doc(source: &str, name: &str) -> String {
         })
         .copied()
         .collect::<Vec<_>>()
-        .join("\n")
+        .join("\n");
+    if !lines[at].contains("fn ") {
+        for line in lines[at + 1..].iter().take_while(|line| **line != "}") {
+            if line.trim_start().starts_with("///") {
+                doc.push('\n');
+                doc.push_str(line);
+            }
+        }
+    }
+    doc
 }
 
 #[cfg(test)]
