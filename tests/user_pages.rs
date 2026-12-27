@@ -80,3 +80,80 @@ fn check_pages_passes_for_the_repository() {
     );
     assert!(String::from_utf8_lossy(&out.stdout).contains("user pages: ok"));
 }
+
+#[test]
+fn language_pages_keep_build_notes_before_the_footer() {
+    // Given the language pages, when read as Markdown, then build notes stay in their section.
+    for path in [
+        "docs/c-api.md",
+        "docs/excel-xll.md",
+        "docs/excel.md",
+        "docs/matlab.md",
+        "python/README.md",
+        "wasm/js/README.md",
+    ] {
+        let text = fs::read_to_string(path).unwrap();
+        let mut fenced = false;
+        let mut technical = false;
+        let mut notes_count = 0;
+        let mut footer = false;
+        for line in text.lines() {
+            if line.starts_with("```") {
+                fenced = !fenced;
+                continue;
+            }
+            if fenced {
+                continue;
+            }
+            if line == "---" {
+                assert!(technical, "{path}: footer must follow Technical notes");
+                footer = true;
+            }
+            if line.starts_with("## ") {
+                assert!(!footer, "{path}: section after footer: {line}");
+                assert!(!technical, "{path}: section after Technical notes: {line}");
+                technical = line == "## Technical notes";
+                notes_count += usize::from(technical);
+                assert!(
+                    ![
+                        "## Status",
+                        "## Lint and tests",
+                        "## Lint",
+                        "## Tests",
+                        "## Test"
+                    ]
+                    .contains(&line),
+                    "{path}: build section in user text: {line}"
+                );
+            }
+            let lower = line.to_lowercase();
+            if line.starts_with('#') {
+                assert!(!lower.contains("(owner steps)"), "{path}: {line}");
+            }
+            if !technical {
+                for phrase in [
+                    "the gate",
+                    "gate.sh",
+                    "gate green",
+                    "owner step",
+                    "owner check",
+                    "the owner",
+                    "owner decision",
+                    "later task",
+                    "later row",
+                    "(d54)",
+                    "(d55)",
+                ] {
+                    assert!(!lower.contains(phrase), "{path}: {line}");
+                }
+            }
+        }
+        assert_eq!(
+            notes_count, 1,
+            "{path}: one Technical notes section required"
+        );
+        let (_, tail) = text.split_once("\nCopyright (c)").unwrap();
+        let (_, after_copyright) = tail.split_once('\n').unwrap();
+        assert_eq!(after_copyright.trim(), "<!-- user-page -->", "{path}");
+    }
+}

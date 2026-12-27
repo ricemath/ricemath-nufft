@@ -4,9 +4,14 @@
 
 The Excel add-in gives the functions of the library as custom functions in the namespace `NUFFT`. It uses Office.js. The add-in runs the same wasm module as the JavaScript wrapper in `wasm/js/`. No Excel is necessary to test it.
 
-## Status
+## Install
 
-Nothing is published. The add-in is not in AppSource and not in npm. The XLL chain (the native add-in for desktop Excel) follows in the next rows.
+Nothing is published. The add-in is not in AppSource and not in npm. Do these steps by hand on your computer. The URLs in the manifest are placeholders.
+
+1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
+2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
+3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
+4. The online `office-addin-manifest validate` is a check that you can run.
 
 ## Functions
 
@@ -67,39 +72,12 @@ The message names the argument and the reason, for example `sign: must be -1 or 
 ## How it works
 
 - One shared runtime page (`functions.html`) loads the wasm module one time. It calls `setEngine` and associates every function with its name.
-- The file `excel/generated/functions.json` is generated from the JSDoc of `excel/src/functions.ts`. The gate checks that it is up to date.
+- The file `excel/generated/functions.json` is generated from the JSDoc of `excel/src/functions.ts`.
 - The mathematics is in the Rust bits of the wasm module. The TypeScript code only changes the form of the arguments and the errors.
-
-## Build and sideload
-
-These steps are owner steps. The gate does not run them. The URLs in the manifest are placeholders.
-
-1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
-2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.
-3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
-4. The online `office-addin-manifest validate` is an owner check. The gate does not run it.
-
-## Lint and tests
-
-The gate runs these Excel steps: the check of `functions.json`, `tsc --strict --noEmit`, eslint with typescript-eslint strict, `prettier --check`, the manifest check, the Node tests in `excel/tests/` and the add-in build.
-
-Install the host tools one time:
-
-```
-npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
-```
-
-A lint exception needs a rule and a reason on the same line:
-
-```
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the reason
-```
-
-The Node tests need no Excel. Set `RICEMATH_NUFFT_WASM` to the wasm file and run `node --experimental-strip-types --test excel/tests/*.test.ts`.
 
 ## Example
 
-The example loads the wasm module from its first argument and shows what a user sees in the cells. The output below is checked by `excel/tests/docs.test.ts`.
+The example loads the wasm module from its first argument and shows what a user sees in the cells.
 
 <!-- expected output of excel/examples/example.ts -->
 
@@ -172,6 +150,30 @@ The add-in has no `_f32` form: a cell number is a 64-bit double. See `docs/langu
 ## Release notes
 
 There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for the changes of the library.
+
+## Technical notes
+
+The example output is checked by `excel/tests/docs.test.ts`.
+
+### Lint and tests
+
+The gate runs these Excel steps: the check of `functions.json`, `tsc --strict --noEmit`, eslint with typescript-eslint strict, `prettier --check`, the manifest check, the Node tests in `excel/tests/` and the add-in build.
+
+Install the host tools one time:
+
+```
+npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
+```
+
+A lint exception needs a rule and a reason on the same line:
+
+```
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the reason
+```
+
+The Node tests need no Excel. Set `RICEMATH_NUFFT_WASM` to the wasm file and run `node --experimental-strip-types --test excel/tests/*.test.ts`.
+
+The gate checks that `excel/generated/functions.json` is up to date.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -11,7 +11,7 @@ cargo build --release --manifest-path capi/Cargo.toml
 gcc -std=c99 -I capi/include prog.c target/release/libricemath_nufft_capi.a -ldl -lpthread -lm
 ```
 
-The build gives `libricemath_nufft_capi.a` (static) and `libricemath_nufft_capi.so` (shared) in `target/release/`. The header is `capi/include/ricemath_nufft.h`. `tools/gen_capi.py` writes it from `capi/src/exports.rs`. The gate fails when the committed header differs.
+The build gives `libricemath_nufft_capi.a` (static) and `libricemath_nufft_capi.so` (shared) in `target/release/`. The header is `capi/include/ricemath_nufft.h`. `tools/gen_capi.py` writes it from `capi/src/exports.rs`.
 
 ## Download a prebuilt archive
 
@@ -77,7 +77,7 @@ Each function returns an `int32_t`. 0 is success. The other values are `RM_NUFFT
 
 ## Example
 
-The gate builds and runs this program and compares its output with the block below.
+This program prints the output in the block below.
 
 ```c
 #include <stdio.h>
@@ -118,7 +118,17 @@ mode 0: 1.000000 1.000000
 mode 1: 0.000000 0.000000
 ```
 
-## Fixture results file
+## Release notes
+
+The C library has the version of the Rust crate. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md).
+
+## Technical notes
+
+The gate fails when the committed header differs.
+
+The gate builds and runs the example program and compares its output with the Example section.
+
+### Fixture results file
 
 The program `wasm/examples/fixture_results.rs` prints the results of the Rust core for the rows of `tests/fixtures/values.tsv`. The replay rows of the other languages compare their result bits with this file.
 
@@ -134,10 +144,6 @@ The fields of a line are separated by tabs. A line is `R`, type, function number
 - The status is the C status number. 0 is success. The detail is the name of the argument that the error names, or `-`.
 
 The program ends with a failure status when a result does not agree with the fixture value.
-
-## Release notes
-
-The C library has the version of the Rust crate. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md).
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
