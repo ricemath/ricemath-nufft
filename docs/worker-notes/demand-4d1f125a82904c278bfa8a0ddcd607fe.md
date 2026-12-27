@@ -31,3 +31,4 @@ All 32 latest doc examples and all three source audit contracts pass after the f
 The XLL harness passed 335 checks with zero failures. Latest doc examples and audit contracts remain green, and the gate has moved to C# before Go, MATLAB, Ada, COBOL and the final timing and Python checks.
 The full gate is still running through its remaining language checks after XLL and the C# build passed. No new failure has been reported.
 The full gate is still running through its remaining language checks after XLL and the C# build passed. No new failure has been reported.
+C# tests and the local package replay passed. The existing MATLAB runner still reports zero tests for replay and shapes; that remains an explicit report limit outside this row. Go lint and tests are the current gate stage.

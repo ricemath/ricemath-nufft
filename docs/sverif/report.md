@@ -273,6 +273,8 @@ The installed-wheel check verifies the installed distribution and executes its t
 Missing tools, libraries and wheel-build failures now fail rather than skip.
 F6 remains a separately named ignored periodicity regression. It is outside this row.
 D7.6 is therefore not claimed globally closed.
+The existing MATLAB runner also still reports zero tests for `test_replay` and `test_shapes`.
+That separate runner gap is outside this row.
 
 The Rust crate archive excludes binding pages and Python tools.
 In that archive, the documentation contract checks the packaged Rust comments and README.
