@@ -1306,3 +1306,164 @@ fn uncertainty_matrix() {
     let a4: Vec<_> = a.iter().map(|x| ComplexVariance { re: 4.0 * x.re, im: 4.0 * x.im, covariance: 4.0 * x.covariance }).collect();
     vclose(&b, &a4, 1e-9, "type 3 doubled");
 }
+
+/// D2.14: exact scratch sizes succeed; one element less gives the named `scratch` error.
+#[test]
+fn scratch_size_matrix() {
+    let eps = 1e-8;
+    let is_short = |e: Result<(), Error>, need: usize| {
+        assert_eq!(e, Err(Error::Length { name: "scratch", expected: need, found: need - 1 }));
+    };
+    let p = mp::<f64>(31, 6);
+    let c = mc::<f64>(32, 6);
+    let n = 8;
+    let need = nufft_scratch_len(n, eps).unwrap();
+    let mut o = vec![Complex::ZERO; n];
+    let mut ok = vec![Complex::ZERO; need];
+    nufft1(&p, &c, Sign::Plus, eps, &mut o, &mut ok).unwrap();
+    is_short(nufft1(&p, &c, Sign::Plus, eps, &mut o, &mut ok[..need - 1]), need);
+    let modes = mc::<f64>(33, n);
+    let mut ot = vec![Complex::ZERO; 6];
+    nufft2(&p, &modes, Sign::Plus, eps, &mut ot, &mut ok).unwrap();
+    is_short(nufft2(&p, &modes, Sign::Plus, eps, &mut ot, &mut ok[..need - 1]), need);
+    // grids
+    let p2: Vec<[f64; 2]> = p.chunks_exact(2).map(|w| [w[0], w[1]]).collect();
+    let c2 = &c[..3];
+    let p3: Vec<[f64; 3]> = p.chunks_exact(3).map(|w| [w[0], w[1], w[2]]).collect();
+    let c3 = &c[..2];
+    let need2 = nufft_grid_scratch_len([4usize, 4], eps).unwrap();
+    let mut o2 = vec![Complex::ZERO; 16];
+    let mut s2 = vec![Complex::ZERO; need2];
+    nufft1_2d(&p2, c2, [4, 4], Sign::Plus, eps, &mut o2, &mut s2).unwrap();
+    is_short(nufft1_2d(&p2, c2, [4, 4], Sign::Plus, eps, &mut o2, &mut s2[..need2 - 1]), need2);
+    let m2 = mc::<f64>(34, 16);
+    let mut t2 = vec![Complex::ZERO; 3];
+    nufft2_2d(&p2, &m2, [4, 4], Sign::Plus, eps, &mut t2, &mut s2).unwrap();
+    is_short(nufft2_2d(&p2, &m2, [4, 4], Sign::Plus, eps, &mut t2, &mut s2[..need2 - 1]), need2);
+    let need3 = nufft_grid_scratch_len([4usize, 2, 2], eps).unwrap();
+    let mut o3 = vec![Complex::ZERO; 16];
+    let mut s3 = vec![Complex::ZERO; need3];
+    nufft1_3d(&p3, c3, [4, 2, 2], Sign::Plus, eps, &mut o3, &mut s3).unwrap();
+    is_short(nufft1_3d(&p3, c3, [4, 2, 2], Sign::Plus, eps, &mut o3, &mut s3[..need3 - 1]), need3);
+    let m3 = mc::<f64>(35, 16);
+    let mut t3 = vec![Complex::ZERO; 2];
+    nufft2_3d(&p3, &m3, [4, 2, 2], Sign::Plus, eps, &mut t3, &mut s3).unwrap();
+    is_short(nufft2_3d(&p3, &m3, [4, 2, 2], Sign::Plus, eps, &mut t3, &mut s3[..need3 - 1]), need3);
+    // type 3, in 1, 2 and 3 dimensions
+    let q1: Vec<[f64; 1]> = p.iter().map(|x| [*x]).collect();
+    let t1: Vec<[f64; 1]> = vec![[0.5], [-1.5], [2.0]];
+    let n1 = nufft3_scratch_len(&q1, &t1, eps).unwrap();
+    let mut o = vec![Complex::ZERO; 3];
+    let mut s = vec![Complex::ZERO; n1];
+    nufft3(&q1, &c, &t1, Sign::Plus, eps, &mut o, &mut s).unwrap();
+    is_short(nufft3(&q1, &c, &t1, Sign::Plus, eps, &mut o, &mut s[..n1 - 1]), n1);
+    let t2p: Vec<[f64; 2]> = vec![[0.5, 1.0], [-1.5, 0.25]];
+    let n2 = nufft3_scratch_len(&p2, &t2p, eps).unwrap();
+    let mut o = vec![Complex::ZERO; 2];
+    let mut s = vec![Complex::ZERO; n2];
+    nufft3(&p2, c2, &t2p, Sign::Plus, eps, &mut o, &mut s).unwrap();
+    is_short(nufft3(&p2, c2, &t2p, Sign::Plus, eps, &mut o, &mut s[..n2 - 1]), n2);
+    let t3p: Vec<[f64; 3]> = vec![[0.5, 1.0, -1.0], [-1.5, 0.25, 0.5]];
+    let n3 = nufft3_scratch_len(&p3, &t3p, eps).unwrap();
+    let mut s = vec![Complex::ZERO; n3];
+    nufft3(&p3, c3, &t3p, Sign::Plus, eps, &mut o, &mut s).unwrap();
+    is_short(nufft3(&p3, c3, &t3p, Sign::Plus, eps, &mut o, &mut s[..n3 - 1]), n3);
+}
+
+/// D3.1, D3.2: every twelve float-input function returns `InvalidInput` for NaN and signed
+/// infinity in points, values and both deviations; no call panics.
+#[test]
+fn nonfinite_input_matrix() {
+    let eps = 1e-6;
+    let bads = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+    let inv = |e: Result<(), Error>, what: &str| {
+        assert!(matches!(e, Err(Error::InvalidInput { .. })), "{what}: {e:?}");
+    };
+    let n = 4;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    for bad in bads {
+        let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
+        let cb = [[Complex::new(bad, 0.0), Complex::new(0.0, bad)], [Complex::new(0.5, 0.0), Complex::new(bad, bad)]];
+        let modes = mc::<f64>(41, n);
+        let sdm = vec![Complex::new(0.01, 0.01); n];
+        let sds = vec![Complex::new(0.01, 0.01); 2];
+        let mut o = vec![Complex::ZERO; n];
+        let mut v = vec![ComplexVariance::ZERO; n];
+        let mut ot = vec![Complex::ZERO; 2];
+        let mut vt = vec![ComplexVariance::ZERO; 2];
+        let good = [0.1, 0.2];
+        // line
+        for pts in [[bad, 0.2], [0.1, bad]] {
+            inv(nufft1(&pts, &c, Sign::Plus, eps, &mut o, &mut sc), "nufft1 points");
+            inv(nufft1_u(&pts, &c, InputStdDev { strengths: &sds, points: &[0.0] }, Sign::Plus, eps, &mut o, &mut v, &mut sc), "nufft1_u points");
+            inv(nufft2(&pts, &modes, Sign::Plus, eps, &mut ot, &mut sc), "nufft2 points");
+            inv(nufft2_u(&pts, &modes, InputStdDev { strengths: &sdm, points: &[0.0] }, Sign::Plus, eps, &mut ot, &mut vt, &mut sc), "nufft2_u points");
+        }
+        for s in cb {
+            inv(nufft1(&good, &s, Sign::Plus, eps, &mut o, &mut sc), "nufft1 strengths");
+            inv(nufft1_u(&good, &s, InputStdDev { strengths: &sds, points: &[0.0] }, Sign::Plus, eps, &mut o, &mut v, &mut sc), "nufft1_u strengths");
+        }
+        let mb = [Complex::new(bad, 0.0), Complex::new(0.0, bad), Complex::new(0.5, 0.5), Complex::new(0.5, 0.5)];
+        inv(nufft2(&good, &mb, Sign::Plus, eps, &mut ot, &mut sc), "nufft2 modes");
+        inv(nufft2_u(&good, &mb, InputStdDev { strengths: &sdm, points: &[0.0] }, Sign::Plus, eps, &mut ot, &mut vt, &mut sc), "nufft2_u modes");
+        let sb = [Complex::new(bad, 0.01), Complex::new(0.01, bad)];
+        inv(nufft1_u(&good, &c, InputStdDev { strengths: &sb, points: &[0.0] }, Sign::Plus, eps, &mut o, &mut v, &mut sc), "nufft1_u std");
+        inv(nufft1_u(&good, &c, InputStdDev { strengths: &sds, points: &[bad, 0.0] }, Sign::Plus, eps, &mut o, &mut v, &mut sc), "nufft1_u pstd");
+        let sbm = [Complex::new(bad, 0.01); 4];
+        inv(nufft2_u(&good, &modes, InputStdDev { strengths: &sbm, points: &[0.0] }, Sign::Plus, eps, &mut ot, &mut vt, &mut sc), "nufft2_u std");
+        inv(nufft2_u(&good, &modes, InputStdDev { strengths: &sdm, points: &[bad, 0.0] }, Sign::Plus, eps, &mut ot, &mut vt, &mut sc), "nufft2_u pstd");
+        // grids, 2-D and 3-D
+        let g2 = [[0.1, 0.2], [0.3, 0.4]];
+        let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
+        let sh2 = [2usize, 2];
+        let sh3 = [2usize, 2, 1];
+        let mut o4 = vec![Complex::ZERO; 4];
+        let mut v4 = vec![ComplexVariance::ZERO; 4];
+        let m4 = mc::<f64>(42, 4);
+        let sd4 = vec![Complex::new(0.01, 0.01); 4];
+        let sd2 = vec![Complex::new(0.01, 0.01); 2];
+        let zp2 = vec![[0.0; 2]; 2];
+        let zp3 = vec![[0.0; 3]; 2];
+        let bp2 = [[bad, 0.0], [0.0, bad]];
+        let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
+        inv(nufft1_2d(&bp2, &c, sh2, Sign::Plus, eps, &mut o4, &mut sc), "1_2d points");
+        inv(nufft1_3d(&bp3, &c, sh3, Sign::Plus, eps, &mut o4, &mut sc), "1_3d points");
+        inv(nufft2_2d(&bp2, &m4, sh2, Sign::Plus, eps, &mut ot, &mut sc), "2_2d points");
+        inv(nufft2_3d(&bp3, &m4, sh3, Sign::Plus, eps, &mut ot, &mut sc), "2_3d points");
+        for s in cb {
+            inv(nufft1_2d(&g2, &s, sh2, Sign::Plus, eps, &mut o4, &mut sc), "1_2d strengths");
+            inv(nufft1_3d(&g3, &s, sh3, Sign::Plus, eps, &mut o4, &mut sc), "1_3d strengths");
+        }
+        let mb4 = [Complex::new(bad, 0.0), Complex::new(0.0, bad), Complex::new(0.5, 0.5), Complex::new(0.5, 0.5)];
+        inv(nufft2_2d(&g2, &mb4, sh2, Sign::Plus, eps, &mut ot, &mut sc), "2_2d modes");
+        inv(nufft2_3d(&g3, &mb4, sh3, Sign::Plus, eps, &mut ot, &mut sc), "2_3d modes");
+        let sb2 = vec![Complex::new(bad, 0.01); 2];
+        let sb4 = vec![Complex::new(0.01, bad); 4];
+        let bq2 = vec![[bad, 0.0]; 2];
+        let bq3 = vec![[0.0, bad, 0.0]; 2];
+        macro_rules! u {
+            ($f:ident, $pts:expr, $vals:expr, $sh:expr, $sdv:expr, $pst:expr, $out:expr, $v:expr, $w:expr) => {
+                inv($f($pts, $vals, $sh, GridStdDev { strengths: $sdv, points: $pst }, Sign::Plus, eps, (&mut $out, &mut $v), &mut sc), $w);
+            };
+        }
+        u!(nufft1_2d_u, &g2, &c, sh2, &sb2, &zp2, o4, v4, "1_2d_u std");
+        u!(nufft1_2d_u, &g2, &c, sh2, &sd2, &bq2, o4, v4, "1_2d_u pstd");
+        u!(nufft1_3d_u, &g3, &c, sh3, &sb2, &zp3, o4, v4, "1_3d_u std");
+        u!(nufft1_3d_u, &g3, &c, sh3, &sd2, &bq3, o4, v4, "1_3d_u pstd");
+        u!(nufft2_2d_u, &g2, &m4, sh2, &sb4, &zp2, ot, vt, "2_2d_u std");
+        u!(nufft2_2d_u, &g2, &m4, sh2, &sd4, &bq2, ot, vt, "2_2d_u pstd");
+        u!(nufft2_3d_u, &g3, &m4, sh3, &sb4, &zp3, ot, vt, "2_3d_u std");
+        u!(nufft2_3d_u, &g3, &m4, sh3, &sd4, &bq3, ot, vt, "2_3d_u pstd");
+        u!(nufft1_2d_u, &bp2, &c, sh2, &sd2, &zp2, o4, v4, "1_2d_u points");
+        u!(nufft2_3d_u, &bp3, &m4, sh3, &sd4, &zp3, ot, vt, "2_3d_u points");
+        u!(nufft1_3d_u, &g3, &cb[0], sh3, &sd2, &zp3, o4, v4, "1_3d_u strengths");
+        u!(nufft2_2d_u, &g2, &mb4, sh2, &sd4, &zp2, ot, vt, "2_2d_u modes");
+        // type 3 targets and points
+        let q: Vec<[f64; 1]> = vec![[0.1], [0.2]];
+        let tb: Vec<[f64; 1]> = vec![[bad], [1.0]];
+        let mut o2 = vec![Complex::ZERO; 2];
+        inv(nufft3(&q, &c, &tb, Sign::Plus, eps, &mut o2, &mut sc), "type 3 targets");
+        inv(nufft3(&tb, &c, &q, Sign::Plus, eps, &mut o2, &mut sc), "type 3 points");
+        assert!(nufft3_scratch_len(&tb, &q, eps).is_err());
+    }
+}
