@@ -908,7 +908,7 @@ func TestPublicPrecisionMatrix(t *testing.T) {
 	var tests strings.Builder
 	files, _ := filepath.Glob("*_test.go")
 	for _, f := range files {
-		text, err := os.ReadFile(f)
+		text, err := os.ReadFile(f) // #nosec G304 -- f comes from Glob of the package directory
 		if err != nil {
 			t.Fatal(err)
 		}
