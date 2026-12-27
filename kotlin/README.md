@@ -64,12 +64,15 @@ import com.ricemath.nufft.kotlin.Sign
 import kotlin.math.PI
 import kotlin.math.round
 
+/** Six decimals. The sum with 0.0 turns -0.0 into 0.0. */
+fun show(x: Double): String = "%.6f".format(round(x * 1e6) / 1e6 + 0.0)
+
 fun main() {
     val points = doubleArrayOf(0.0, PI / 2)
     val strengths = doubleArrayOf(1.0, 0.0, 0.0, 1.0) // 1 and i
     val modes = Nufft.nufft1(points = points, strengths = strengths, nModes = 3, sign = Sign.PLUS, eps = 1e-9)
     for (k in 0 until 3) {
-        println("mode ${k - 1}: ${"%.6f".format(round(modes[2 * k] * 1e6) / 1e6)} ${"%.6f".format(round(modes[2 * k + 1] * 1e6) / 1e6)}")
+        println("mode ${k - 1}: ${show(modes[2 * k])} ${show(modes[2 * k + 1])}")
     }
     try {
         Nufft.nufft1(points = points, strengths = strengths, nModes = 3, eps = 5.0)
@@ -83,7 +86,10 @@ fun main() {
 Output:
 
 ```
-OUTPUT
+mode -1: 2.000000 0.000000
+mode 0: 1.000000 1.000000
+mode 1: 0.000000 0.000000
+INVALID_INPUT eps: must be between the precision limit and 0.1
 ```
 
 ## Arrays and units
