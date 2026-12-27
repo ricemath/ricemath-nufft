@@ -113,7 +113,7 @@ Base: bc26d87b15b964633ef2646bb517892454a4f496. Date: 2026-12-27. Statements: do
 | D7.3 | yes | tools/oracle/gen_fixtures.py:37 `mp.mp.dps = 40` |
 | D7.4 | SKIPPED | The function-column scan finds polar, type1_1d_u and types 1/2/3 in all dimensions, but no batch-named oracle row. tests/plan.rs reuses line fixtures; literal coverage remains unresolved in F5. |
 | D7.5 | SKIPPED | The recheck reads 10*eps in tests/sverif.rs and 12*eps in wasm fixture tests. No complete comparison against every spec validation tolerance is established. F5 remains open. |
-| D7.6 | no | F5: all Rust ignores have reasons, including F6. The gate skips two timing tests in tests/line.rs, tests/nufft_bench.rs::nufft1_time and the F6 regression. Python wheel tests can also skip missing build tools. The first gate also reports missing MATLAB test_replay and test_shapes with 0 of 0 passed. The literal no-skipped-tests clause is not met. |
+| D7.6 | no | F5: all Rust ignores have reasons, including F6. The gate skips two timing tests in tests/line.rs, tests/nufft_bench.rs::nufft1_time and the F6 regression. Python wheel tests can also skip missing build tools. Both gate runs report missing MATLAB test_replay and test_shapes with 0 of 0 passed. The literal no-skipped-tests clause is not met. |
 | D7.7 | yes | Read every tests/file.rs::test reference in spec/*.yaml: all 19 references resolve to a function in the named file. |
 | D7.8 | yes | tests/line.rs::fast_transforms_match_direct_sums uses crate direct sums; tests/nudft.rs::the_direct_sums_replay_the_fixtures checks the direct sum against oracle rows. |
 | D7.9 | no | F5: tests/sverif.rs::finite_extreme_strengths_never_give_ok_with_nan accepts any error via is_err(), without an error variant or argument assertion. |
@@ -126,12 +126,9 @@ Retried proof gaps: the retained tests and documents still leave the limits belo
 | D1.9, D2.8, D2.9 | Generic fixture replays and tests/plan.rs cover both precisions and uncertainty calls. Plan uncertainty comparisons use equality rather than a complete bit matrix. |
 | D2.10, D3.6, D3.8 | tools/sverif/fresh_points.py defines line/grid, type 3 and polar rows. It has no fresh direct-uncertainty, subnormal or near-1e20 precision-pair rows. |
 | D2.14, D3.1, D3.2 | Module error tests and tests/sverif.rs::nan_in_values_is_invalid_input give partial coverage. The latter calls six plain transforms, not the required twelve-function matrix. |
-| D3.22 | tests/sverif.rs::eps_table_f64_and_f32 passes. Its fixed eps list does not enumerate both immediate sides of every geometry switch. |
-| D4.11, D4.15 | tests/sverif.rs::std_dev_edges_and_scaling omits the covariance scaling assertion. direct_sums_agree_with_each_other_for_one_point uses f64 only. Both pass. |
 | D5.5, D5.8, D5.11 | C, wasm and Go fixture replays use tests/fixtures/values.tsv. They do not replay tests/sverif/generated/fresh_points.tsv. |
 | D5.7, D5.12, D5.18 | wasm/tests/errors.mjs checks argument, nonempty kind/reason and released storage. Go cgo tests compare fixture values. Neither establishes the complete requested error/API matrix across surfaces. |
 | D6.1, D6.3, D6.4, D6.5 | Missing-docs compilation passes again. This checks comment presence, not every required unit, range, precision rule or output-on-error statement. |
-| D6.2 | src/plan.rs::nufft1_batch_u and nufft2_batch_u still have no example block in their doc comments. |
 | D6.8, D6.9 | Page coverage checks API names. It does not prove every error mapping or a repeatable 20-sentence language sample. |
 | D7.4, D7.5 | The oracle generator defines no batch-named row. wasm/tests/fixtures.mjs uses 12*eps and the Rust fresh replay uses 10*eps; a complete spec-bound audit is still missing. |
 | D7.6, D7.9 | The F6 ignore has a reason. python/tests/test_wheel_contract.py can skip an unavailable wheel build. The extreme-strength regressions still accept any error with is_err(). MATLAB run_tests accepts missing test_replay and test_shapes with 0 of 0 passed. |
