@@ -504,19 +504,29 @@ fn native_overflow_and_short_output_have_kind_name_and_reason() {
         (3, "nudft1_direct".to_string(), "the value does not fit".to_string())
     );
     let mut e = blank();
-    // SAFETY: all buffers are live; the output length 2 is the probe (3 modes are needed).
+    let mut var = [ComplexVariance::ZERO; 2];
+    // SAFETY: all buffers are live; the variance length 2 is the probe (3 modes are needed).
     let status = unsafe {
-        rm_nufft_nudft1_direct(
+        rm_nufft_nudft1_direct_u(
             points.as_ptr(),
             1,
             huge.as_ptr(),
             1,
+            huge.as_ptr(),
+            1,
+            points.as_ptr(),
+            1,
             1,
             out.as_mut_ptr(),
+            3,
+            var.as_mut_ptr(),
             2,
             &raw mut e,
         )
     };
-    assert_eq!(status, e.kind);
-    assert_eq!((e.kind, text(&e.name)), (2, "out".to_string()));
+    assert_eq!(status, 2);
+    assert_eq!(
+        (e.kind, text(&e.name), text(&e.reason), e.expected, e.found),
+        (2, "variance".to_string(), "wrong length".to_string(), 3, 2)
+    );
 }
