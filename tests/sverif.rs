@@ -658,7 +658,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
         strengths: &sd,
         points: &[0.0],
     };
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(n, eps).unwrap()];
     let mut out = vec![Complex::ZERO; n];
     let mut var = vec![ComplexVariance::ZERO; n];
     nufft1_u(
@@ -684,7 +684,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
         assert!(a.re * a.im >= a.covariance * a.covariance - 1e-12, "D4.12");
     }
     let modes = &c[..n];
-    let mut sc2 = vec![Complex::ZERO; nufft_scratch_len(n, eps).unwrap()];
+    let mut sc2 = vec![Complex::ZERO; 4 * nufft_scratch_len(n, eps).unwrap()];
     let mut plain = vec![Complex::ZERO; p.len()];
     nufft2(&p, modes, Sign::Plus, eps, &mut plain, &mut sc2).unwrap();
     let mut o2 = vec![Complex::ZERO; p.len()];
@@ -702,7 +702,7 @@ fn u_forms_keep_bits_and_match_direct_variance() {
 fn std_dev_edges_and_scaling() {
     let (p, c) = case(17, 10);
     let n = 8;
-    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-6_f64).unwrap()];
+    let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(n, 1e-6_f64).unwrap()];
     let mut out = vec![Complex::ZERO; n];
     let mut var = vec![ComplexVariance::ZERO; n];
     let mut call = |sd: &[Complex<f64>], v: &mut [ComplexVariance<f64>]| {
@@ -819,11 +819,6 @@ fn batch_equals_single_calls_and_edges() {
     let mut order = vec![0_usize; p.len()];
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
     let mut out = vec![Complex::ZERO; count * n];
-    let mem = || Memory {
-        order: &mut [],
-        scratch: &mut [],
-    };
-    let _ = mem;
     nufft1_batch(
         &p,
         &strengths,
