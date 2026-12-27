@@ -355,6 +355,15 @@ Additional focused checks on this base:
 - `python3 -I tools/check_pages.py`: check_pages: ok.
 - `python3 -I tools/check_language_functions.py`: check_language_functions: ok.
 
+The final document check retains all 103 statement ids from docs/sverif/dod.md.
+It verifies F1 to F7, the final grade stamp and all four follow-up blocks.
+Each block has two to six Given/When/Then criteria and the required pass condition.
+The final SVERIF rerun passes 52 tests with zero ignored tests in 4.67 seconds.
+User-page tests pass five tests; the page checker passes all 17 pages.
+A diff against the assigned base confirms every protected path is unchanged.
+Only this report, the follow-up document and the required worker notes are changed.
+The full gate remains pending at the factory; no current-head GATE GREEN is claimed.
+
 F1, F2 and F3 remain closed by their enabled regressions.
 F4 remains closed by the explicit scope and removed Rust Write variant.
 F6 remains closed by both enabled periodicity tests.
