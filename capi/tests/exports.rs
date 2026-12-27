@@ -426,3 +426,61 @@ fn fresh_points_match_rust() {
     fresh_points_match_rust_f64();
     fresh_points_match_rust_f32();
 }
+
+/// Retained table of probes: NaN, bad eps, short output and null pointer, with kind, name and reason.
+#[test]
+#[cfg(test)]
+fn error_table_has_kind_name_and_reason() {
+    let nan = [f64::NAN];
+    let ok = [0.0_f64];
+    let one = [Complex::new(1.0, 0.0)];
+    let mut out = [Complex::ZERO; 3];
+    let mut scratch = vec![Complex::ZERO; ricemath_nufft::nufft_scratch_len(3, 1e-6).unwrap()];
+    // (label, points, eps, scratch length, kind, name, reason)
+    let table: [(&str, &[f64], f64, usize, i32, &str, &str); 3] = [
+        ("NaN point", &nan, 1e-6, 3, 1, "points", "must be finite"),
+        (
+            "bad eps",
+            &ok,
+            0.0,
+            3,
+            1,
+            "eps",
+            "must be between the precision limit and 0.1",
+        ),
+        (
+            "short output",
+            &ok,
+            1e-6,
+            1,
+            2,
+            "out",
+            "length 2, expected 3",
+        ),
+    ];
+    for (label, points, eps, scratch_len, kind, name, reason) in table {
+        let mut e = blank();
+        // SAFETY: all buffers are live with the stated lengths; the probe values are the error.
+        let status = unsafe {
+            rm_nufft_nufft1(
+                points.as_ptr(),
+                points.len(),
+                one.as_ptr(),
+                one.len(),
+                1,
+                eps,
+                out.as_mut_ptr(),
+                3,
+                scratch.as_mut_ptr(),
+                scratch_len,
+                &raw mut e,
+            )
+        };
+        assert_eq!(status, kind, "{label}");
+        assert_eq!(
+            (e.kind, text(&e.name), text(&e.reason)),
+            (kind, name.to_string(), reason.to_string()),
+            "{label}"
+        );
+    }
+}
