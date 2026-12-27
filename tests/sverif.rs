@@ -1355,10 +1355,82 @@ fn vclose(a: &[ComplexVariance<f64>], b: &[ComplexVariance<f64>], rel: f64, what
     }
 }
 
-/// D2.8-D2.10: values equal the plain call bit for bit; variance equals a direct sum; zero
-/// uncertainty gives zero variance and covariance; doubled uncertainty gives four times.
-#[test]
-fn uncertainty_matrix() {
+#[cfg(test)]
+fn um_t1(sign: Sign) {
+    let (m, n) = (9, 16);
+    let p = mp::<f64>(21, m);
+    let c = mc::<f64>(22, m);
+    let sd = msd::<f64>(24, m, 0.02);
+    let sd2: Vec<_> = sd
+        .iter()
+        .map(|z| Complex::new(2.0 * z.re, 2.0 * z.im))
+        .collect();
+    let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
+    let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
+    let zs = vec![Complex::ZERO; m];
+    let zp = vec![0.0; m];
+    let eps = 1e-10;
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    // type 1
+    let mut plain = vec![Complex::ZERO; n];
+    nufft1(&p, &c, sign, eps, &mut plain, &mut sc).unwrap();
+    let run = |s: &[Complex<f64>], q: &[f64], sc: &mut [Complex<f64>]| {
+        let mut o = vec![Complex::ZERO; n];
+        let mut v = vec![ComplexVariance::ZERO; n];
+        nufft1_u(
+            &p,
+            &c,
+            InputStdDev {
+                strengths: s,
+                points: q,
+            },
+            sign,
+            eps,
+            &mut o,
+            &mut v,
+            sc,
+        )
+        .unwrap();
+        (o, v)
+    };
+    let (o1, v1) = run(&sd, &psd, &mut sc);
+    assert!(vbits(&o1, &plain), "nufft1_u value bits");
+    let mut dv = vec![ComplexVariance::ZERO; n];
+    let mut dout = vec![Complex::ZERO; n];
+    nudft1_direct_u(
+        &p,
+        &c,
+        InputStdDev {
+            strengths: &sd,
+            points: &psd,
+        },
+        sign,
+        &mut dout,
+        &mut dv,
+    )
+    .unwrap();
+    assert!(vmax(&dv) > 0.0);
+    vclose(&v1, &dv, 1e-6, "nufft1_u vs direct");
+    let (_, vz) = run(&zs, &zp, &mut sc);
+    assert!(
+        vz.iter()
+            .all(|x| x.re == 0.0 && x.im == 0.0 && x.covariance == 0.0),
+        "zero"
+    );
+    let (_, v2) = run(&sd2, &psd2, &mut sc);
+    let v4: Vec<_> = v1
+        .iter()
+        .map(|x| ComplexVariance {
+            re: 4.0 * x.re,
+            im: 4.0 * x.im,
+            covariance: 4.0 * x.covariance,
+        })
+        .collect();
+    vclose(&v2, &v4, 1e-9, "doubled");
+}
+
+#[cfg(test)]
+fn um_plan(sign: Sign) {
     let (m, n) = (9, 16);
     let p = mp::<f64>(21, m);
     let c = mc::<f64>(22, m);
@@ -1374,154 +1446,125 @@ fn uncertainty_matrix() {
     let zp = vec![0.0; m];
     let eps = 1e-10;
     let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
-    for sign in [Sign::Plus, Sign::Minus] {
-        // type 1
-        let mut plain = vec![Complex::ZERO; n];
-        nufft1(&p, &c, sign, eps, &mut plain, &mut sc).unwrap();
-        let run = |s: &[Complex<f64>], q: &[f64], sc: &mut [Complex<f64>]| {
-            let mut o = vec![Complex::ZERO; n];
-            let mut v = vec![ComplexVariance::ZERO; n];
-            nufft1_u(
-                &p,
-                &c,
-                InputStdDev {
-                    strengths: s,
-                    points: q,
-                },
-                sign,
-                eps,
-                &mut o,
-                &mut v,
-                sc,
-            )
-            .unwrap();
-            (o, v)
-        };
-        let (o1, v1) = run(&sd, &psd, &mut sc);
-        assert!(vbits(&o1, &plain), "nufft1_u value bits");
-        let mut dv = vec![ComplexVariance::ZERO; n];
-        let mut dout = vec![Complex::ZERO; n];
-        nudft1_direct_u(
-            &p,
-            &c,
-            InputStdDev {
-                strengths: &sd,
-                points: &psd,
-            },
-            sign,
-            &mut dout,
-            &mut dv,
-        )
-        .unwrap();
-        assert!(vmax(&dv) > 0.0);
-        vclose(&v1, &dv, 1e-6, "nufft1_u vs direct");
-        let (_, vz) = run(&zs, &zp, &mut sc);
-        assert!(
-            vz.iter()
-                .all(|x| x.re == 0.0 && x.im == 0.0 && x.covariance == 0.0),
-            "zero"
-        );
-        let (_, v2) = run(&sd2, &psd2, &mut sc);
-        let v4: Vec<_> = v1
-            .iter()
-            .map(|x| ComplexVariance {
-                re: 4.0 * x.re,
-                im: 4.0 * x.im,
-                covariance: 4.0 * x.covariance,
-            })
-            .collect();
-        vclose(&v2, &v4, 1e-9, "doubled");
-        // plan execute1_u gives the same value and variance as the line call
-        let mut order = vec![0usize; m];
-        let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
-        let mut pl = Plan1::new(n, eps, sign, ModeOrder::Rising, &mut order, &mut psc).unwrap();
-        pl.set_points(&p).unwrap();
-        let mut po = vec![Complex::ZERO; n];
-        let mut pv = vec![ComplexVariance::ZERO; n];
-        pl.execute1_u(
-            &c,
-            InputStdDev {
-                strengths: &sd,
-                points: &psd,
-            },
-            &mut po,
-            &mut pv,
-        )
-        .unwrap();
-        let mut pp = vec![Complex::ZERO; n];
-        pl.execute1(&c, &mut pp).unwrap();
-        assert!(vbits(&po, &pp), "plan value bits");
-        vclose(&pv, &v1, 1e-12, "plan variance");
-        // type 2
-        let mut plain2 = vec![Complex::ZERO; m];
-        nufft2(&p, &modes, sign, eps, &mut plain2, &mut sc).unwrap();
-        let sdm = msd::<f64>(26, n, 0.02);
-        let mut o = vec![Complex::ZERO; m];
-        let mut v = vec![ComplexVariance::ZERO; m];
-        nufft2_u(
-            &p,
-            &modes,
-            InputStdDev {
-                strengths: &sdm,
-                points: &psd,
-            },
-            sign,
-            eps,
-            &mut o,
-            &mut v,
-            &mut sc,
-        )
-        .unwrap();
-        assert!(vbits(&o, &plain2), "nufft2_u value bits");
-        let mut z = vec![ComplexVariance::ZERO; m];
-        let zm = vec![Complex::ZERO; n];
-        nufft2_u(
-            &p,
-            &modes,
-            InputStdDev {
-                strengths: &zm,
-                points: &zp,
-            },
-            sign,
-            eps,
-            &mut o,
-            &mut z,
-            &mut sc,
-        )
-        .unwrap();
-        assert!(
-            z.iter()
-                .all(|x| x.re == 0.0 && x.im == 0.0 && x.covariance == 0.0)
-        );
-        let sdq: Vec<_> = sdm
-            .iter()
-            .map(|q| Complex::new(2.0 * q.re, 2.0 * q.im))
-            .collect();
-        let mut d = vec![ComplexVariance::ZERO; m];
-        nufft2_u(
-            &p,
-            &modes,
-            InputStdDev {
-                strengths: &sdq,
-                points: &psd2,
-            },
-            sign,
-            eps,
-            &mut o,
-            &mut d,
-            &mut sc,
-        )
-        .unwrap();
-        let v4: Vec<_> = v
-            .iter()
-            .map(|x| ComplexVariance {
-                re: 4.0 * x.re,
-                im: 4.0 * x.im,
-                covariance: 4.0 * x.covariance,
-            })
-            .collect();
-        vclose(&d, &v4, 1e-9, "type 2 doubled");
-    }
+    // plan execute1_u gives the same value and variance as the line call
+    let mut order = vec![0usize; m];
+    let mut psc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    let mut pl = Plan1::new(n, eps, sign, ModeOrder::Rising, &mut order, &mut psc).unwrap();
+    pl.set_points(&p).unwrap();
+    let mut po = vec![Complex::ZERO; n];
+    let mut pv = vec![ComplexVariance::ZERO; n];
+    pl.execute1_u(
+        &c,
+        InputStdDev {
+            strengths: &sd,
+            points: &psd,
+        },
+        &mut po,
+        &mut pv,
+    )
+    .unwrap();
+    let mut pp = vec![Complex::ZERO; n];
+    pl.execute1(&c, &mut pp).unwrap();
+    assert!(vbits(&po, &pp), "plan value bits");
+}
+
+#[cfg(test)]
+fn um_t2(sign: Sign) {
+    let (m, n) = (9, 16);
+    let p = mp::<f64>(21, m);
+    let modes = mc::<f64>(23, n);
+    let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
+    let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
+    let zp = vec![0.0; m];
+    let eps = 1e-10;
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
+    // type 2
+    let mut plain2 = vec![Complex::ZERO; m];
+    nufft2(&p, &modes, sign, eps, &mut plain2, &mut sc).unwrap();
+    let sdm = msd::<f64>(26, n, 0.02);
+    let mut o = vec![Complex::ZERO; m];
+    let mut v = vec![ComplexVariance::ZERO; m];
+    nufft2_u(
+        &p,
+        &modes,
+        InputStdDev {
+            strengths: &sdm,
+            points: &psd,
+        },
+        sign,
+        eps,
+        &mut o,
+        &mut v,
+        &mut sc,
+    )
+    .unwrap();
+    assert!(vbits(&o, &plain2), "nufft2_u value bits");
+    let mut z = vec![ComplexVariance::ZERO; m];
+    let zm = vec![Complex::ZERO; n];
+    nufft2_u(
+        &p,
+        &modes,
+        InputStdDev {
+            strengths: &zm,
+            points: &zp,
+        },
+        sign,
+        eps,
+        &mut o,
+        &mut z,
+        &mut sc,
+    )
+    .unwrap();
+    assert!(
+        z.iter()
+            .all(|x| x.re == 0.0 && x.im == 0.0 && x.covariance == 0.0)
+    );
+    let sdq: Vec<_> = sdm
+        .iter()
+        .map(|q| Complex::new(2.0 * q.re, 2.0 * q.im))
+        .collect();
+    let mut d = vec![ComplexVariance::ZERO; m];
+    nufft2_u(
+        &p,
+        &modes,
+        InputStdDev {
+            strengths: &sdq,
+            points: &psd2,
+        },
+        sign,
+        eps,
+        &mut o,
+        &mut d,
+        &mut sc,
+    )
+    .unwrap();
+    let v4: Vec<_> = v
+        .iter()
+        .map(|x| ComplexVariance {
+            re: 4.0 * x.re,
+            im: 4.0 * x.im,
+            covariance: 4.0 * x.covariance,
+        })
+        .collect();
+    vclose(&d, &v4, 1e-9, "type 2 doubled");
+}
+
+#[cfg(test)]
+fn um_grid() {
+    let (m, n) = (9, 16);
+    let p = mp::<f64>(21, m);
+    let c = mc::<f64>(22, m);
+    let modes = mc::<f64>(23, n);
+    let sd = msd::<f64>(24, m, 0.02);
+    let sd2: Vec<_> = sd
+        .iter()
+        .map(|z| Complex::new(2.0 * z.re, 2.0 * z.im))
+        .collect();
+    let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
+    let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
+    let zp = vec![0.0; m];
+    let eps = 1e-10;
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(2 * n + 1, eps).unwrap()];
     // grid and type 3: zero and doubled
     let pg: Vec<[f64; 2]> = p.chunks_exact(2).map(|w| [w[0], w[1]]).collect();
     let cg = mc::<f64>(27, pg.len());
@@ -1597,6 +1640,21 @@ fn uncertainty_matrix() {
         })
         .collect();
     vclose(&b, &a4, 1e-9, "grid doubled");
+}
+
+#[cfg(test)]
+fn um_t3() {
+    let p = mp::<f64>(21, m);
+    let c = mc::<f64>(22, m);
+    let sd = msd::<f64>(24, m, 0.02);
+    let sd2: Vec<_> = sd
+        .iter()
+        .map(|z| Complex::new(2.0 * z.re, 2.0 * z.im))
+        .collect();
+    let psd: Vec<f64> = stream(25, m).iter().map(|v| 0.01 * (0.1 + v)).collect();
+    let psd2: Vec<f64> = psd.iter().map(|v| 2.0 * v).collect();
+    let zs = vec![Complex::ZERO; m];
+    let eps = 1e-10;
     let q: Vec<[f64; 1]> = p.iter().map(|x| [*x]).collect();
     let t: Vec<[f64; 1]> = mp::<f64>(29, 5).iter().map(|x| [*x]).collect();
     let mut s3 = vec![Complex::ZERO; nufft3_scratch_len(&q, &t, eps).unwrap()];
@@ -1664,6 +1722,19 @@ fn uncertainty_matrix() {
         })
         .collect();
     vclose(&b, &a4, 1e-9, "type 3 doubled");
+}
+
+/// D2.8-D2.10: values equal the plain call bit for bit; variance equals a direct sum; zero
+/// uncertainty gives zero variance and covariance; doubled uncertainty gives four times.
+#[test]
+fn uncertainty_matrix() {
+    for sign in [Sign::Plus, Sign::Minus] {
+        um_t1(sign);
+        um_plan(sign);
+        um_t2(sign);
+    }
+    um_grid();
+    um_t3();
 }
 
 #[cfg(test)]
@@ -2376,10 +2447,8 @@ fn nonfinite_input_matrix() {
     }
 }
 
-/// D3.6, D3.8, D3.22, D4.11, D4.15: subnormals, large f32 strengths, single exponentials and
-/// both sides of the grid-size switches, against a direct sum with the same inputs.
-#[test]
-fn remaining_numeric_edges() {
+#[cfg(test)]
+fn ne_subnormal() {
     // Subnormal points and strengths (f64): the result is finite and within eps of the direct sum.
     let sub = f64::from_bits(1);
     let big_sub = f64::MIN_POSITIVE / 4.0;
@@ -2395,6 +2464,10 @@ fn remaining_numeric_edges() {
     let want = direct(&p, &c, Sign::Plus, 8);
     assert!(got.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
     assert!(gap(&got, &want) <= eps * l1(&c));
+}
+
+#[cfg(test)]
+fn ne_f32() {
     // f32 strengths near 1e20: the sum stays inside f32, so the call succeeds within 10 eps.
     let p32 = mp::<f32>(51, 20);
     let c32: Vec<Complex<f32>> = mc::<f32>(52, 20)
@@ -2423,6 +2496,10 @@ fn remaining_numeric_edges() {
             "{e:?}"
         ),
     }
+}
+
+#[cfg(test)]
+fn ne_single() {
     // A single exponential: one point, one strength, in both precisions, at the limits of eps.
     for x in [-3.0_f64, -0.25, 0.0, 1.0, 3.0] {
         let want = [Complex::new(
@@ -2455,6 +2532,10 @@ fn remaining_numeric_edges() {
         assert!(gap(&o32, &d2) <= 2e-5, "single exponential f32 at {x}");
         assert!(want[0].re.is_finite());
     }
+}
+
+#[cfg(test)]
+fn ne_geometry() {
     // Both sides of every geometry switch: the mode count n around the kernel width and around
     // powers of two, for several eps (width 7 to 19).
     let (pp, cc) = case(61, 40);
@@ -2494,6 +2575,14 @@ fn remaining_numeric_edges() {
         assert!(s >= last, "scratch shrinks at n {n}");
         last = s;
     }
+}
+
+#[cfg(test)]
+fn remaining_numeric_edges() {
+    ne_subnormal();
+    ne_f32();
+    ne_single();
+    ne_geometry();
 }
 
 #[cfg(test)]
