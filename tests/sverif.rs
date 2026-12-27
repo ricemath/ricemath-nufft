@@ -2947,3 +2947,70 @@ fn batch_oracle_reuse() {
     batch_oracle_rows(1e-12_f64);
     batch_oracle_rows(1e-5_f32);
 }
+
+/// D2.10: ten fresh direct-uncertainty rows (five cases, both signs) from the 40-digit oracle.
+/// The direct sum meets 64 f64 epsilons of the row scale; the fast form meets 10 eps of it.
+#[test]
+fn fresh_direct_uncertainty() {
+    let rows: Vec<Fresh> = fresh_rows()
+        .into_iter()
+        .filter(|r| r.name == "direct_u_1d")
+        .collect();
+    assert_eq!(rows.len(), 10);
+    assert!(rows.iter().any(|r| matches!(r.sign, Sign::Plus)));
+    assert!(rows.iter().any(|r| matches!(r.sign, Sign::Minus)));
+    for r in &rows {
+        let (n, m) = (r.shape[0], r.shape[1]);
+        let c: Vec<Complex<f64>> = r.data[..2 * n]
+            .chunks_exact(2)
+            .map(|p| Complex::new(p[0], p[1]))
+            .collect();
+        let sd: Vec<Complex<f64>> = r.data[2 * n..4 * n]
+            .chunks_exact(2)
+            .map(|p| Complex::new(p[0], p[1]))
+            .collect();
+        let sp = &r.data[4 * n..5 * n];
+        let std_dev = InputStdDev {
+            strengths: &sd,
+            points: sp,
+        };
+        let vscale = r.value[2 * m..]
+            .iter()
+            .fold(1.0_f64, |a, v| a.max(v.abs()));
+        let mut out = vec![Complex::ZERO; m];
+        let mut var = vec![ComplexVariance::ZERO; m];
+        nudft1_direct_u(&r.points, &c, std_dev, r.sign, &mut out, &mut var).unwrap();
+        let tol = 64.0 * f64::EPSILON;
+        for (k, (o, v)) in out.iter().zip(&var).enumerate() {
+            for (got, want, s) in [
+                (o.re, r.value[2 * k], r.scale),
+                (o.im, r.value[2 * k + 1], r.scale),
+                (v.re, r.value[2 * m + 3 * k], vscale),
+                (v.im, r.value[2 * m + 3 * k + 1], vscale),
+                (v.covariance, r.value[2 * m + 3 * k + 2], vscale),
+            ] {
+                assert!((got - want).abs() <= tol * s, "mode {k}: {got} vs {want}");
+            }
+        }
+        // The fast form: values at the spec bound, variance at the same relative bound.
+        let eps = 1e-10;
+        let mut sc = vec![Complex::ZERO; 4 * nufft_scratch_len(2 * m + 1, eps).unwrap()];
+        let mut fo = vec![Complex::ZERO; m];
+        let mut fv = vec![ComplexVariance::ZERO; m];
+        nufft1_u(&r.points, &c, std_dev, r.sign, eps, &mut fo, &mut fv, &mut sc).unwrap();
+        for (k, (o, v)) in fo.iter().zip(&fv).enumerate() {
+            for (got, want, s) in [
+                (o.re, r.value[2 * k], r.scale),
+                (o.im, r.value[2 * k + 1], r.scale),
+                (v.re, r.value[2 * m + 3 * k], vscale),
+                (v.im, r.value[2 * m + 3 * k + 1], vscale),
+                (v.covariance, r.value[2 * m + 3 * k + 2], vscale),
+            ] {
+                assert!(
+                    (got - want).abs() <= 10.0 * eps * s,
+                    "fast mode {k}: {got} vs {want}"
+                );
+            }
+        }
+    }
+}
