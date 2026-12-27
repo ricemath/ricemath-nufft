@@ -8,12 +8,11 @@ use std::{env, fs};
 const SHORT: &str = "libricemath_nufft_capi.so";
 
 fn built_library() -> PathBuf {
-    let exe = env::current_exe().expect("test binary");
-    let dir = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("target directory");
-    let lib = dir.join(SHORT);
+    // The gate builds this crate with --release into the workspace target folder.
+    let target = env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"));
+    let lib = target.join("release").join(SHORT);
     assert!(
         lib.is_file(),
         "{} is missing: build capi first",
