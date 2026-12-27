@@ -546,7 +546,7 @@ fn stream(seed: u64, n: usize) -> Vec<f64> {
             s = s
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
-            (s >> 11) as f64 / (1_u64 << 53) as f64
+            f64::from(u32::try_from(s >> 32).unwrap_or(0)) / 4_294_967_296.0
         })
         .collect()
 }
@@ -602,10 +602,10 @@ fn eps_table_f64_and_f32() {
         let err = gap(&run1(&p, &c, eps, 32), &want) / scale;
         assert!(err <= eps, "f64 eps {eps} err {err}");
     }
-    let p32: Vec<f32> = p.iter().map(|&v| v as f32).collect();
+    let p32: Vec<f32> = p.iter().map(|&v| f32::from_f64(v)).collect();
     let c32: Vec<Complex<f32>> = c
         .iter()
-        .map(|v| Complex::new(v.re as f32, v.im as f32))
+        .map(|v| Complex::new(f32::from_f64(v.re), f32::from_f64(v.im)))
         .collect();
     let back: Vec<f64> = p32.iter().map(|&v| f64::from(v)).collect();
     let cb: Vec<Complex<f64>> = c32
@@ -633,7 +633,10 @@ fn error_is_monotone_in_eps() {
         let mut sc = vec![Complex::ZERO; nufft_scratch_len(32, eps).unwrap()];
         nufft1(&p, &c, Sign::Minus, eps, &mut out, &mut sc).unwrap();
         let err = gap(&out, &want);
-        assert!(err <= last * 1.0000001 + 1e-15, "eps {eps}: {err} > {last}");
+        assert!(
+            err <= last * 1.000_000_1 + 1e-15,
+            "eps {eps}: {err} > {last}"
+        );
         last = err;
     }
 }
@@ -812,8 +815,9 @@ fn batch_equals_single_calls_and_edges() {
     let count = 3;
     let strengths: Vec<Complex<f64>> = (0..count)
         .flat_map(|k| {
-            c.iter()
-                .map(move |v| Complex::new(v.re * (k + 1) as f64, v.im))
+            c.iter().map(move |v| {
+                Complex::new(v.re * f64::from(u32::try_from(k + 1).unwrap_or(1)), v.im)
+            })
         })
         .collect();
     let mut order = vec![0_usize; p.len()];
@@ -879,8 +883,17 @@ fn batch_equals_single_calls_and_edges() {
         },
     );
     assert!(matches!(e, Err(Error::Length { .. })), "{e:?}");
-    // nufft2_batch equals nufft2 for each vector
-    let modes: Vec<Complex<f64>> = strengths[..count * n].to_vec();
+}
+
+/// D2.6: `nufft2_batch` equals `nufft2` for each vector.
+#[test]
+fn batch2_equals_single_calls() {
+    let (p, c) = case(19, 20);
+    let n = 12;
+    let count = 3;
+    let mut order = vec![0_usize; p.len()];
+    let mut sc = vec![Complex::ZERO; nufft_scratch_len(n, 1e-9_f64).unwrap()];
+    let modes: Vec<Complex<f64>> = c.iter().cycle().take(count * n).copied().collect();
     let mut o2 = vec![Complex::ZERO; count * p.len()];
     nufft2_batch(
         &p,
@@ -976,7 +989,8 @@ fn transform_properties() {
     let moved: Vec<f64> = p.iter().map(|v| v + d).collect();
     let fm = run1(&moved, &x, eps, n);
     for (i, (m, f)) in fm.iter().zip(&fx).enumerate() {
-        let k = i as f64 - (n / 2) as f64;
+        let k =
+            f64::from(u32::try_from(i).unwrap_or(0)) - f64::from(u32::try_from(n / 2).unwrap_or(0));
         let rot = Complex::new((k * d).cos(), (k * d).sin());
         let w2 = rot * *f;
         assert!((m.re - w2.re).hypot(m.im - w2.im) <= tol, "mode {k}");
