@@ -1322,7 +1322,6 @@ fn matrix_batch<T: Float>(eps: T) {
     .unwrap();
 }
 
-
 /// D1.9: the call matrix compiles and passes in f32 and f64.
 #[test]
 fn public_precision_matrix() {
@@ -1825,7 +1824,10 @@ fn scratch_size_matrix() {
 
 #[cfg(test)]
 fn inv(e: Result<(), Error>, what: &str) {
-    assert!(matches!(e, Err(Error::InvalidInput { .. })), "{what}: {e:?}");
+    assert!(
+        matches!(e, Err(Error::InvalidInput { .. })),
+        "{what}: {e:?}"
+    );
 }
 
 #[cfg(test)]
@@ -2203,26 +2205,11 @@ fn nf_grid_u2b(bad: f64) {
     let mut sc = vec![Complex::ZERO; 1 << 17];
     let mut ot = vec![Complex::ZERO; 2];
     let mut vt = vec![ComplexVariance::ZERO; 2];
-    let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
-    let g2 = [[0.1, 0.2], [0.3, 0.4]];
     let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
-    let sh2 = [2usize, 2];
     let sh3 = [2usize, 2, 1];
-    let mut o4 = vec![Complex::ZERO; 4];
-    let mut v4 = vec![ComplexVariance::ZERO; 4];
     let m4 = mc::<f64>(42, 4);
     let sd4 = vec![Complex::new(0.01, 0.01); 4];
-    let sd2 = vec![Complex::new(0.01, 0.01); 2];
-    let zp2 = vec![[0.0; 2]; 2];
     let zp3 = vec![[0.0; 3]; 2];
-    let bp2 = [[bad, 0.0], [0.0, bad]];
-    let bp3 = [[bad, 0.0, 0.0], [0.0, 0.0, bad]];
-    let mb4 = [
-        Complex::new(bad, 0.0),
-        Complex::new(0.0, bad),
-        Complex::new(0.5, 0.5),
-        Complex::new(0.5, 0.5),
-    ];
     let sb4 = vec![Complex::new(0.01, bad); 4];
     let bq3 = vec![[0.0, bad, 0.0]; 2];
     macro_rules! u {
@@ -2257,6 +2244,46 @@ fn nf_grid_u2b(bad: f64) {
         vt,
         "2_3d_u pstd"
     );
+}
+
+#[cfg(test)]
+fn nf_grid_u2c(bad: f64) {
+    let eps = 1e-6;
+    let mut sc = vec![Complex::ZERO; 1 << 17];
+    let mut ot = vec![Complex::ZERO; 2];
+    let mut vt = vec![ComplexVariance::ZERO; 2];
+    let c = [Complex::new(1.0, 0.5), Complex::new(-0.5, 0.25)];
+    let g2 = [[0.1, 0.2], [0.3, 0.4]];
+    let g3 = [[0.1, 0.2, 0.3], [0.3, 0.4, 0.5]];
+    let (sh2, sh3) = ([2usize, 2], [2usize, 2, 1]);
+    let mut o4 = vec![Complex::ZERO; 4];
+    let mut v4 = vec![ComplexVariance::ZERO; 4];
+    let m4 = mc::<f64>(42, 4);
+    let sd4 = vec![Complex::new(0.01, 0.01); 4];
+    let sd2 = vec![Complex::new(0.01, 0.01); 2];
+    let (zp2, zp3) = (vec![[0.0; 2]; 2], vec![[0.0; 3]; 2]);
+    let (bp2, bp3) = ([[bad; 2]; 2], [[bad; 3]; 2]);
+    let mb4 = [Complex::new(bad, bad); 4];
+    macro_rules! u {
+        ($f:ident, $pts:expr, $vals:expr, $sh:expr, $sdv:expr, $pst:expr, $out:expr, $v:expr, $w:expr) => {
+            inv(
+                $f(
+                    $pts,
+                    $vals,
+                    $sh,
+                    GridStdDev {
+                        strengths: $sdv,
+                        points: $pst,
+                    },
+                    Sign::Plus,
+                    eps,
+                    (&mut $out, &mut $v),
+                    &mut sc,
+                ),
+                $w,
+            );
+        };
+    }
     u!(
         nufft1_2d_u,
         &bp2,
@@ -2307,6 +2334,7 @@ fn nf_grid_u2b(bad: f64) {
 fn nf_grid_u2(bad: f64) {
     nf_grid_u2a(bad);
     nf_grid_u2b(bad);
+    nf_grid_u2c(bad);
 }
 
 #[cfg(test)]
@@ -2415,7 +2443,15 @@ fn remaining_numeric_edges() {
         let mut o32 = [Complex::ZERO; 2];
         let mut sc32 = vec![Complex::ZERO; nufft_scratch_len(2, 1e-5_f32).unwrap()];
         let sf = [Complex::new(0.75_f32, 0.5)];
-        nufft1(&[<f32 as Float>::from_f64(x)], &sf, Sign::Plus, 1e-5_f32, &mut o32, &mut sc32).unwrap();
+        nufft1(
+            &[<f32 as Float>::from_f64(x)],
+            &sf,
+            Sign::Plus,
+            1e-5_f32,
+            &mut o32,
+            &mut sc32,
+        )
+        .unwrap();
         assert!(gap(&o32, &d2) <= 2e-5, "single exponential f32 at {x}");
         assert!(want[0].re.is_finite());
     }
