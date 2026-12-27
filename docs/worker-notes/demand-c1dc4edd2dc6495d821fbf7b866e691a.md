@@ -1,0 +1,2 @@
+start: read AGENTS, java pkg, write kotlin wrapper+tests+gate+page
+note: kotlin removed from check_pages PAGES (java not there either), self-test step4 -> php
