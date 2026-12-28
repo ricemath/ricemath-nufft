@@ -11,7 +11,7 @@ from itertools import starmap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "java/tools"))
-from gen_java import camel  # noqa: E402
+from gen_java import camel  # pyright: ignore[reportMissingImports]
 
 HEADER = ROOT / "capi/include/ricemath_nufft.h"
 OUT = ROOT / "swift/Sources/RiceMathNufft/Nufft.swift"
@@ -178,8 +178,10 @@ def result_lines(c):
         return ["return outLen"]
     if c.is_u:
         return [
-            f"return WithVariance(values: a.read(pOut, 2 * nOut, {c.t}.self), "
-            f"variances: a.read(pVariance, 3 * nOutOne, {c.t}.self))"
+            (
+                f"return WithVariance(values: a.read(pOut, 2 * nOut, {c.t}.self), "
+                f"variances: a.read(pVariance, 3 * nOutOne, {c.t}.self))"
+            )
         ]
     return [f"return a.read(pOut, 2 * nOut, {c.t}.self)"]
 
