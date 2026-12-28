@@ -1,0 +1,5 @@
+module CRiceMathNufft [system] {
+    header "../../../capi/include/ricemath_nufft.h"
+    link "ricemath_nufft_capi"
+    export *
+}
