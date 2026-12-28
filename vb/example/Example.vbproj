@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>RiceMath.Nufft.Vb.Example</AssemblyName>
+    <RootNamespace>RiceMath.Nufft.Vb.Example</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../csharp/src/RiceMath.Nufft.csproj" />
+  </ItemGroup>
+</Project>
