@@ -7,16 +7,16 @@ fn read(path: &str) -> String {
 }
 
 #[test]
-fn nuget_workflow_publishes_only_for_a_tag_and_pins_actions() {
+fn nuget_workflow_uploads_the_artifact_and_publishes_nothing() {
     let text = read(".github/workflows/nuget.yml");
     assert!(text.contains("workflow_dispatch:"));
-    assert!(text.contains("environment: nuget"));
-    let (before, publish) = text.split_once("\n  publish:").expect("publish job");
-    assert!(publish.contains("startsWith(github.ref, 'refs/tags/v')"));
-    assert!(publish.contains("is not set"));
-    assert!(publish.contains("already on NuGet"));
-    assert_eq!(text.matches("nuget push").count(), 1, "one push");
-    assert!(!before.contains("nuget push"));
+    assert!(text.contains("name: nuget-package"));
+    assert!(text.contains("target/csharp/pkg/*.nupkg"));
+    assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
+    assert!(!text.contains("nuget push"));
+    assert!(!text.contains("publish:"));
+    assert!(!text.contains("secrets."));
+    assert!(!text.contains("environment:"));
     for line in text
         .lines()
         .filter(|l| l.trim_start().starts_with("- uses:") || l.trim_start().starts_with("uses:"))
