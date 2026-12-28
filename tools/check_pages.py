@@ -246,10 +246,10 @@ def self_test() -> int:
         page_path.write_text(original, encoding="utf-8")
 
         # 4. A page in preparation passes with no functions; without the line it is a fault.
-        prep_path = tmp_root / "php/README.md"
+        prep_path = tmp_root / "swift/README.md"
         prep = prep_path.read_text(encoding="utf-8")
         prep_path.write_text(prep.replace(PREP + "\n", "", 1), encoding="utf-8")
-        prep_fails = _expect_fail(tmp_root, "php/README.md: missing function", "no prep line")
+        prep_fails = _expect_fail(tmp_root, "swift/README.md: missing function", "no prep line")
         if not (plain_fails and prep_fails):
             return 1
 
