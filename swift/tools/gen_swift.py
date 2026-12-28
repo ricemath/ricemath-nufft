@@ -7,8 +7,12 @@ Use --check to compare the file on disk with the output (no write).
 import pathlib
 import re
 import sys
+from itertools import starmap
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "java/tools"))
+from gen_java import camel  # noqa: E402
+
 HEADER = ROOT / "capi/include/ricemath_nufft.h"
 OUT = ROOT / "swift/Sources/RiceMathNufft/Nufft.swift"
 
@@ -22,180 +26,178 @@ public enum Nufft {
 """
 
 
-def camel(core):
-    parts = core.split("_")
-    return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
-
-
 def cap(name):
     c = camel(name)
     return c[0].upper() + c[1:]
 
 
+def _need(m):
+    if m is None:
+        raise SystemExit("gen_swift: header line not understood")
+    return m
+
+
 def parse():
     text = HEADER.read_text(encoding="utf-8")
-    out = []
-    for m in re.finditer(r"int32_t (rm_nufft_\w+)\(([^)]*)\);", text):
-        names = []
-        for p in m.group(2).split(","):
-            names.append(re.search(r"(\w+)\s*$", p.strip()).group(1))
-        out.append((m.group(1), names))
-    return out
+    return [
+        (m.group(1), [_need(re.search(r"(\w+)\s*$", p.strip())).group(1) for p in m.group(2).split(",")])
+        for m in re.finditer(r"int32_t (rm_nufft_\w+)\(([^)]*)\);", text)
+    ]
+
+
+class Ctx:
+    """Facts about one C function that the parts of the emitter share."""
+
+    def __init__(self, name, names):
+        core = name[len("rm_nufft_"):]
+        self.f32 = core.endswith("_f32")
+        self.core = core[:-4] if self.f32 else core
+        self.name = name
+        self.names = names
+        self.t = "Float" if self.f32 else "Double"
+        self.has = set(names)
+        dm = re.search(r"_(\d)d(?:_|$)", self.core)
+        self.d = int(dm.group(1)) if dm else 1
+        self.is_u = "variance" in self.has
+        self.batch = "count" in self.has
+        self.scratch_fn = "out_len" in self.has
+        h = self.has
+        self.type1_1d = "strengths" in h and not ({"shape", "targets"} & h) and not self.scratch_fn
+
+
+SIG_FLAGS = (
+    ("shape", "shape: [Int]"), ("count", "count: Int"), ("sign_flag", "sign: Sign"),
+    ("mode_order", "modeOrder: ModeOrder"),
+)
+
+
+def signature(c):
+    sig = [f"{camel(n)}: [{c.t}]" for n in ("points", "strengths", "modes", "std_strengths", "std_points", "targets") if n in c.has]
+    extra = []
+    if "shape" in c.has:
+        extra.append("shape: [Int]")
+    if c.type1_1d:
+        extra.append("nModes: Int")
+    if c.scratch_fn and "points" not in c.has and "shape" not in c.has:
+        extra.append("n: Int")
+    extra += [text for key, text in SIG_FLAGS[1:3] if key in c.has]
+    if "eps" in c.has:
+        extra.append(f"eps: {c.t}")
+    if "mode_order" in c.has:
+        extra.append("modeOrder: ModeOrder")
+    return sig + extra
+
+
+def return_type(c):
+    if c.scratch_fn:
+        return "Int"
+    return f"WithVariance<{c.t}>" if c.is_u else f"[{c.t}]"
+
+
+def out_base(c):
+    if "shape" in c.has and "strengths" in c.has:
+        return "nCells"
+    for key, base in (("targets", "nTargets"), ("strengths", "nModes")):
+        if key in c.has:
+            return base
+    return "nPoints"
+
+
+def scratch_expr(c):
+    if "shape" in c.has:
+        return f"try gridScratchLen{c.d}d(shape: shape, eps: eps)"
+    if "targets" in c.has:
+        return f"try nufft3ScratchLen{c.d}d(points: points, targets: targets, eps: eps)"
+    m = "(nModes / max(count, 1))" if "modes" in c.has and c.batch else "nModes"
+    return f"try scratchLen(n: {'2 * ' + m + ' + 1' if c.is_u else m}, eps: eps)"
+
+
+def setup(c):
+    pre = ["let a = Arena()", "defer { a.free() }"]
+    pre += [f'let n{cap(n)} = try rows({camel(n)}, {c.d}, "{n}")' for n in ("points", "std_points", "targets") if n in c.has]
+    pre += [f'let n{cap(n)} = try pairs({camel(n)}, "{n}")' for n in ("strengths", "modes", "std_strengths") if n in c.has]
+    if "shape" in c.has:
+        used = "strengths" in c.has and not c.scratch_fn
+        pre.append(f"let nCells = try cells(shape, {c.d})" if used else f"_ = try cells(shape, {c.d})")
+    pre += [f"let p{cap(n)} = a.copy({camel(n)})" for n in ("points", "strengths", "modes", "std_strengths", "std_points", "targets", "shape") if n in c.has]
+    if "out" in c.has:
+        pre.append(f"let nOutOne = {out_base(c)}")
+        pre.append('let nOut = try mul(nOutOne, count, "n_out")' if c.batch else "let nOut = nOutOne")
+    if "scratch" in c.has:
+        pre.append(f"let nScratch = {scratch_expr(c)}")
+    return pre
+
+
+def buffers(c):
+    sz = f"MemoryLayout<{c.t}>.stride"
+    pre = []
+    if "out" in c.has:
+        pre.append(f"let pOut = try a_zeros(nOut, 2 * {sz})")
+    if "variance" in c.has:
+        pre.append(f"let pVariance = try a_zeros(nOutOne, 3 * {sz})")
+    if "order_buf" in c.has:
+        pre.append("let pOrder = try a_zeros(nPoints, MemoryLayout<Int>.stride)")
+    if "scratch" in c.has:
+        pre.append(f"let pScratch = try a_zeros(nScratch, 2 * {sz})")
+    pre = [x.replace("a_zeros", "a.zeros") for x in pre]
+    if c.scratch_fn:
+        pre.append("var outLen = 0")
+    pre.append("var err = rm_nufft_error()")
+    return pre
+
+
+FIXED_ARGS = {
+    "shape": "pShape.assumingMemoryBound(to: Int.self)",
+    "order_buf": "pOrder.assumingMemoryBound(to: Int.self)",
+    "sign_flag": "sign.rawValue", "mode_order": "modeOrder.rawValue",
+    "out_len": "&outLen", "error": "&err", "n_out": "nOut", "n_variance": "nOutOne",
+    "n_order": "nPoints", "n_scratch": "nScratch",
+}
+
+
+def one_arg(c, n):
+    sfx = "_f32" if c.f32 else ""
+    cplx = f"rm_nufft_complex{sfx}"
+    if n in FIXED_ARGS:
+        return FIXED_ARGS[n]
+    if n in ("points", "std_points", "targets"):
+        return f"p{cap(n)}.assumingMemoryBound(to: {c.t}.self)"
+    if n in ("strengths", "modes", "std_strengths", "scratch", "out"):
+        return f"p{cap(n)}.assumingMemoryBound(to: {cplx}.self)"
+    if n == "variance":
+        return f"pVariance.assumingMemoryBound(to: rm_nufft_complex_variance{sfx}.self)"
+    if n in ("eps", "count", "n"):
+        return n
+    if n.startswith("n_"):
+        return "n" + cap(n[2:])
+    raise SystemExit(f"gen_swift: unknown parameter {n} of {c.name}")
+
+
+def result_lines(c):
+    if c.scratch_fn:
+        return ["return outLen"]
+    if c.is_u:
+        return [
+            f"return WithVariance(values: a.read(pOut, 2 * nOut, {c.t}.self), "
+            f"variances: a.read(pVariance, 3 * nOutOne, {c.t}.self))"
+        ]
+    return [f"return a.read(pOut, 2 * nOut, {c.t}.self)"]
 
 
 def emit(name, names):
-    core = name[len("rm_nufft_"):]
-    f32 = core.endswith("_f32")
-    if f32:
-        core = core[:-4]
-    t = "Float" if f32 else "Double"
-    sfx = "_f32" if f32 else ""
-    has = set(names)
-    dm = re.search(r"_(\d)d(?:_|$)", core)
-    d = int(dm.group(1)) if dm else 1
-    is_u = "variance" in has
-    batch = "count" in has
-    scratch_fn = "out_len" in has
-    type1_1d = "strengths" in has and "shape" not in has and "targets" not in has and not scratch_fn
-    sig = []
-    for n in ("points", "strengths", "modes", "std_strengths", "std_points", "targets"):
-        if n in has:
-            sig.append(f"{camel(n)}: [{t}]")
-    if "shape" in has:
-        sig.append("shape: [Int]")
-    if type1_1d:
-        sig.append("nModes: Int")
-    if scratch_fn and "points" not in has and "shape" not in has:
-        sig.append("n: Int")
-    if batch:
-        sig.append("count: Int")
-    if "sign_flag" in has:
-        sig.append("sign: Sign")
-    if "eps" in has:
-        sig.append(f"eps: {t}")
-    if "mode_order" in has:
-        sig.append("modeOrder: ModeOrder")
-    if scratch_fn:
-        ret = "Int"
-    elif is_u:
-        ret = f"WithVariance<{t}>"
-    else:
-        ret = f"[{t}]"
-    L = [
+    c = Ctx(name, names)
+    args = ", ".join(one_arg(c, n) for n in names)
+    body = setup(c) + buffers(c) + [f"let status = {name}({args})", "try check(status, err)"] + result_lines(c)
+    head = [
         f"    /// Calls `{name}`. Throws `NufftError` for a bad input.",
-        f"    public static func {camel(core)}({', '.join(sig)}) throws -> {ret} {{",
+        f"    public static func {camel(c.core)}({', '.join(signature(c))}) throws -> {return_type(c)} {{",
     ]
-    pre = ["let a = Arena()", "defer { a.free() }"]
-    for n in ("points", "std_points", "targets"):
-        if n in has:
-            pre.append(f'let n{cap(n)} = try rows({camel(n)}, {d}, "{n}")')
-    for n in ("strengths", "modes", "std_strengths"):
-        if n in has:
-            pre.append(f'let n{cap(n)} = try pairs({camel(n)}, "{n}")')
-    if "shape" in has:
-        used = "strengths" in has and not scratch_fn
-        pre.append(f"let nCells = try cells(shape, {d})" if used else f"_ = try cells(shape, {d})")
-    for n in ("points", "strengths", "modes", "std_strengths", "std_points", "targets", "shape"):
-        if n in has:
-            pre.append(f"let p{cap(n)} = a.copy({camel(n)})")
-    if "out" in has:
-        if "shape" in has and "strengths" in has:
-            base = "nCells"
-        elif "targets" in has:
-            base = "nTargets"
-        elif "strengths" in has:
-            base = "nModes"
-        else:
-            base = "nPoints"
-        pre.append(f"let nOutOne = {base}")
-        if batch:
-            pre.append('let nOut = try mul(nOutOne, count, "n_out")')
-        else:
-            pre.append("let nOut = nOutOne")
-    if "scratch" in has:
-        if "shape" in has:
-            sc = f"try gridScratchLen{d}d(shape: shape, eps: eps)"
-        elif "targets" in has:
-            sc = f"try nufft3ScratchLen{d}d(points: points, targets: targets, eps: eps)"
-        else:
-            m = "nModes"
-            if "modes" in has and batch:
-                m = "(nModes / max(count, 1))"
-            if is_u:
-                m = f"2 * {m} + 1"
-            sc = f"try scratchLen(n: {m}, eps: eps)"
-        pre.append(f"let nScratch = {sc}")
-    sz = f"MemoryLayout<{t}>.stride"
-    if "out" in has:
-        pre.append(f"let pOut = try a.zeros(nOut, 2 * {sz})")
-    if "variance" in has:
-        pre.append(f"let pVariance = try a.zeros(nOutOne, 3 * {sz})")
-    if "order_buf" in has:
-        pre.append("let pOrder = try a.zeros(nPoints, MemoryLayout<Int>.stride)")
-    if "scratch" in has:
-        pre.append(f"let pScratch = try a.zeros(nScratch, 2 * {sz})")
-    if scratch_fn:
-        pre.append("var outLen = 0")
-    pre.append("var err = rm_nufft_error()")
-    cplx = f"rm_nufft_complex{sfx}"
-    cvar = f"rm_nufft_complex_variance{sfx}"
-    args = []
-    for n in names:
-        if n in ("points", "std_points", "targets"):
-            args.append(f"p{cap(n)}.assumingMemoryBound(to: {t}.self)")
-        elif n in ("strengths", "modes", "std_strengths"):
-            args.append(f"p{cap(n)}.assumingMemoryBound(to: {cplx}.self)")
-        elif n == "shape":
-            args.append("pShape.assumingMemoryBound(to: Int.self)")
-        elif n == "out":
-            args.append(f"pOut.assumingMemoryBound(to: {cplx}.self)")
-        elif n == "variance":
-            args.append(f"pVariance.assumingMemoryBound(to: {cvar}.self)")
-        elif n == "order_buf":
-            args.append("pOrder.assumingMemoryBound(to: Int.self)")
-        elif n == "scratch":
-            args.append(f"pScratch.assumingMemoryBound(to: {cplx}.self)")
-        elif n == "sign_flag":
-            args.append("sign.rawValue")
-        elif n == "mode_order":
-            args.append("modeOrder.rawValue")
-        elif n == "out_len":
-            args.append("&outLen")
-        elif n == "error":
-            args.append("&err")
-        elif n in ("eps", "count", "n"):
-            args.append(n)
-        elif n == "n_out":
-            args.append("nOut")
-        elif n == "n_variance":
-            args.append("nOutOne")
-        elif n == "n_order":
-            args.append("nPoints")
-        elif n == "n_scratch":
-            args.append("nScratch")
-        elif n.startswith("n_"):
-            args.append("n" + cap(n[2:]))
-        else:
-            raise SystemExit(f"gen_swift: unknown parameter {n} of {name}")
-    pre.append(f"let status = {name}({', '.join(args)})")
-    pre.append("try check(status, err)")
-    if scratch_fn:
-        pre.append("return outLen")
-    elif is_u:
-        pre.append(
-            f"return WithVariance(values: a.read(pOut, 2 * nOut, {t}.self), "
-            f"variances: a.read(pVariance, 3 * nOutOne, {t}.self))"
-        )
-    else:
-        pre.append(f"return a.read(pOut, 2 * nOut, {t}.self)")
-    L += ["        " + x for x in pre]
-    L.append("    }")
-    return "\n".join(L)
+    return "\n".join(head + ["        " + x for x in body] + ["    }"])
 
 
 def render():
     funcs = [f for f in parse() if not f[0].startswith("rm_nufft_polar")]
-    return HEAD + "\n\n".join(emit(n, p) for n, p in funcs) + "\n}\n"
+    return HEAD + "\n\n".join(starmap(emit, funcs)) + "\n}\n"
 
 
 def main(argv):
