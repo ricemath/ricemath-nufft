@@ -45,6 +45,6 @@ done
 
 export RICEMATH_NUFFT_LIB="$PWD/target/release/$LIB"
 dotnet "$OUT/bin/RiceMath.Nufft.Vb.Tests/release/RiceMath.Nufft.Vb.Tests.dll"
-dotnet "$OUT/bin/RiceMath.Nufft.Vb.Example/release/RiceMath.Nufft.Vb.Example.dll" > "$OUT/example-check/actual.txt"
+dotnet "$OUT/bin/Example/release/RiceMath.Nufft.Vb.Example.dll" > "$OUT/example-check/actual.txt"
 diff -u "$OUT/example-check/expected.txt" "$OUT/example-check/actual.txt"
 echo "Visual Basic: all tests and the example passed"
