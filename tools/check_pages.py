@@ -246,7 +246,7 @@ def self_test() -> int:
         page_path.write_text(original, encoding="utf-8")
 
         # 4. A page in preparation passes with no functions; without the line it is a fault.
-        # No shipped page is in preparation now, so the test makes one from a copy of a finished page.
+        # No shipped page is in preparation now: make one from a copy of a finished page.
         prep_path = tmp_root / PAGES[-1]
         prep = prep_path.read_text(encoding="utf-8")
         bare = re.sub(r"(?ms)^### .*?(?=^## |\Z)", "", prep)
