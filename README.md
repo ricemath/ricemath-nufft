@@ -24,6 +24,16 @@ Technical summary: non-uniform fast Fourier transform of types 1, 2 and 3 in one
 cargo add ricemath-nufft
 ```
 
+For a system without the standard library, put this line in `Cargo.toml` instead:
+
+```toml
+ricemath-nufft = { version = "0.1.0", default-features = false }
+```
+
+The feature `std` is on by default. In this version no code in `src/` depends on it, so the crate is `no_std` with or without it.
+
+The crate has no other feature that you can select.
+
 ## Quick start
 
 This program adds up two points with equal strength at three modes.

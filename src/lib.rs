@@ -7,6 +7,18 @@
 //! Type 1 and type 2 sums in one dimension include direct reference sums and
 //! independent input uncertainty propagation. `PLAN.md` lists the other functions.
 //!
+//! # Without the standard library
+//!
+//! For a system without the standard library, put this line in `Cargo.toml`:
+//!
+//! ```toml
+//! ricemath-nufft = { version = "0.1.0", default-features = false }
+//! ```
+//!
+//! The feature `std` is on by default. In this version no code in `src/` depends on it, so the crate is `no_std` with or without it.
+//!
+//! The crate has no other feature that you can select.
+//!
 //! # How it fits
 //!
 //! Start with [`nufft_scratch_len`] and [`nufft1`] (one dimension), [`nufft_grid_scratch_len`] and
