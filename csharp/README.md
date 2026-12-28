@@ -45,7 +45,7 @@ The package is not on NuGet yet. Until then, build it from the source. You need 
 
 4. Set the environment variable `RICEMATH_NUFFT_LIB` to the C library file, for example `target/release/libricemath_nufft_capi.so` on Linux.
 
-When the package is on NuGet, this command installs it:
+When the package is on NuGet, this command installs it. The workflow `.github/workflows/nuget.yml` and `csharp/pack.sh` only build and test the package; another repository uploads it:
 
 ```
 dotnet add package RiceMath.Nufft
