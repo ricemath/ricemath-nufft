@@ -246,10 +246,22 @@ def self_test() -> int:
         page_path.write_text(original, encoding="utf-8")
 
         # 4. A page in preparation passes with no functions; without the line it is a fault.
-        prep_path = tmp_root / "swift/README.md"
+        # No shipped page is in preparation now, so the test makes one from a copy of a finished page.
+        prep_path = tmp_root / PAGES[-1]
         prep = prep_path.read_text(encoding="utf-8")
-        prep_path.write_text(prep.replace(PREP + "\n", "", 1), encoding="utf-8")
-        prep_fails = _expect_fail(tmp_root, "swift/README.md: missing function", "no prep line")
+        bare = re.sub(r"(?ms)^### .*?(?=^## |\Z)", "", prep)
+        bare = NOT_IN_LANG_RE.sub("", bare)
+        with_line = bare.replace("\n\n", "\n\n" + PREP + "\n\n", 1)
+        prep_path.write_text(with_line, encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            prep_code = run(tmp_root, quiet=True)
+        if prep_code != 0:
+            print(f"SELF-TEST FAILED (page in preparation): {buf.getvalue()}")
+            return 1
+        prep_path.write_text(bare, encoding="utf-8")
+        prep_fails = _expect_fail(tmp_root, f"{PAGES[-1]}: missing function", "no prep line")
+        prep_path.write_text(prep, encoding="utf-8")
         if not (plain_fails and prep_fails):
             return 1
 
