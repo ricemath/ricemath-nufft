@@ -1,0 +1,1 @@
+- The check of language functions compares each language with the C header, lists the gaps in `tools/language_gaps.txt`, and compares the header with the names of the compiled C library.
