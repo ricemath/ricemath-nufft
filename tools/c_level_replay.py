@@ -13,6 +13,7 @@ import ctypes
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 # Linux names of the features of each level (the level before it is included in the test).
 LINUX_FLAGS = {
@@ -26,8 +27,7 @@ def machine_has(level):
     if level == "baseline":
         return True
     if sys.platform.startswith("linux"):
-        with open("/proc/cpuinfo", encoding="utf-8") as handle:
-            text = handle.read()
+        text = Path("/proc/cpuinfo").read_text(encoding="utf-8")
         flags = set()
         for line in text.splitlines():
             if line.startswith("flags"):
@@ -48,8 +48,8 @@ def machine_has(level):
 
 def results(target, flags, folder):
     """Build and run the fixture program; return its output."""
-    env = dict(os.environ, RUSTFLAGS=flags, CARGO_TARGET_DIR=folder)
-    os.makedirs(folder, exist_ok=True)
+    env = os.environ | {"RUSTFLAGS": flags, "CARGO_TARGET_DIR": folder}
+    Path(folder).mkdir(parents=True, exist_ok=True)
     command = [
         "cargo", "run", "--offline", "--locked", "--quiet", "--release",
         "--target", target, "-p", "ricemath-nufft-wasm", "--example", "fixture_results",
