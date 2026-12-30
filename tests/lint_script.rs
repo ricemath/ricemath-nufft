@@ -29,8 +29,12 @@ fn tool(bin: &Path, name: &str, body: &str) {
 }
 
 /// Makes a clone of a one-commit repository that has the script and the folders `go` and `wasm`.
-fn setup(name: &str) -> (PathBuf, PathBuf) {
+fn setup(name: &str) -> Option<(PathBuf, PathBuf)> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools").is_dir() {
+        eprintln!("no tools/ folder (unpacked crate file): test skipped");
+        return None;
+    }
     let base = std::env::temp_dir().join(format!("lint-script-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     let origin = base.join("origin");
@@ -56,7 +60,7 @@ fn setup(name: &str) -> (PathBuf, PathBuf) {
     );
     tool(&bin, "node", "exit 0");
     tool(&bin, "tsc", "exit 0");
-    (work, bin)
+    Some((work, bin))
 }
 
 fn run(work: &Path, bin: &Path, args: &[&str]) -> (Output, String) {
@@ -78,7 +82,7 @@ fn run(work: &Path, bin: &Path, args: &[&str]) -> (Output, String) {
 
 #[test]
 fn clean_branch_names_no_language() {
-    let (work, bin) = setup("clean");
+    let Some((work, bin)) = setup("clean") else { return };
     let (out, text) = run(&work, &bin, &[]);
     assert!(out.status.success(), "{text}");
     assert!(!text.contains("lint:"), "{text}");
@@ -86,7 +90,7 @@ fn clean_branch_names_no_language() {
 
 #[test]
 fn new_file_lints_only_its_language() {
-    let (work, bin) = setup("new");
+    let Some((work, bin)) = setup("new") else { return };
     fs::write(work.join("wasm/b.js"), "\n").expect("new file");
     let (out, text) = run(&work, &bin, &[]);
     assert!(out.status.success(), "{text}");
@@ -96,7 +100,7 @@ fn new_file_lints_only_its_language() {
 
 #[test]
 fn finding_exits_one_and_names_the_language() {
-    let (work, bin) = setup("finding");
+    let Some((work, bin)) = setup("finding") else { return };
     fs::write(work.join("go/bad"), "").expect("marker");
     let (out, text) = run(&work, &bin, &["go"]);
     assert_eq!(out.status.code(), Some(1), "{text}");
@@ -105,7 +109,7 @@ fn finding_exits_one_and_names_the_language() {
 
 #[test]
 fn missing_tool_fails() {
-    let (work, bin) = setup("missing");
+    let Some((work, bin)) = setup("missing") else { return };
     fs::remove_file(bin.join("golangci-lint")).expect("remove tool");
     let (out, text) = run(&work, &bin, &["go"]);
     assert_eq!(out.status.code(), Some(1), "{text}");
