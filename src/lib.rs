@@ -45,8 +45,8 @@ mod uncertainty;
 pub use complex::Complex;
 pub use error::Error;
 pub use float::Float;
-pub use number::{ExactNumber, Fraction};
 pub use nudft::{InputStdDev, Sign, nudft1_direct, nudft1_direct_u};
+pub use number::{ExactNumber, Fraction};
 pub use uncertainty::{ComplexVariance, Polar, polar};
 
 pub use line::{nudft2_direct, nufft_scratch_len, nufft1, nufft1_u, nufft2, nufft2_u};
