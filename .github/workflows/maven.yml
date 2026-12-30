@@ -87,13 +87,11 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: java/native
-      - name: Select a JDK of version 22 or later
-        run: |
-          # The runner image holds several JDKs. Pick the highest that the image names.
-          home=$(env | sed -n 's/^JAVA_HOME_\(2[2-9]\|[3-9][0-9]\)_[A-Za-z0-9]*=//p' | tail -n 1)
-          test -n "$home" || { echo "::error::no JDK 22 or later on this runner"; exit 1; }
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Check the version and the library set
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
@@ -129,12 +127,11 @@ jobs:
         with:
           name: maven-jar
           path: jar
-      - name: Select a JDK of version 22 or later
-        run: |
-          home=$(env | sed -n 's/^JAVA_HOME_\(2[2-9]\|[3-9][0-9]\)_[A-Za-z0-9]*=//p' | tail -n 1)
-          test -n "$home" || { echo "::error::no JDK 22 or later on this runner"; exit 1; }
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Run the Java replay from the jar with no library property and no library path
         run: |
           sep=":"
@@ -185,13 +182,12 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: java/native
-      - name: Select a JDK of version 22 or later
+      - name: Set up Java
         if: env.SKIP != 'true'
-        run: |
-          home=$(env | sed -n 's/^JAVA_HOME_\(2[2-9]\|[3-9][0-9]\)_[A-Za-z0-9]*=//p' | tail -n 1)
-          test -n "$home" || { echo "::error::no JDK 22 or later on this runner"; exit 1; }
-          echo "JAVA_HOME=$home" >> "$GITHUB_ENV"
-          echo "$home/bin" >> "$GITHUB_PATH"
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and publish
         if: env.SKIP != 'true'
         run: |
