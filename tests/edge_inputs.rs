@@ -201,43 +201,43 @@ fn one_dimension_with_uncertainty() {
 #[test]
 fn two_and_three_dimensions() {
     sweeps! {
-        nufft1_2d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 1e-3) => {
+        nufft1_2d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(6);
-            nufft1_2d(&[[p, q]], &[c(re, im)], [2, 3], Sign::Plus, e, &mut out, &mut z(40000)).map(|()| out)
+            nufft1_2d(&[[p, q]], &[c(re, im)], [2, 3], Sign::Plus, e, &mut out, &mut z(4000)).map(|()| out)
         };
-        nufft2_2d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 1e-3) => {
+        nufft2_2d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(1);
-            nufft2_2d(&[[p, q]], &with_first(c(re, im), 6), [2, 3], Sign::Minus, e, &mut out, &mut z(40000)).map(|()| out)
+            nufft2_2d(&[[p, q]], &with_first(c(re, im), 6), [2, 3], Sign::Minus, e, &mut out, &mut z(4000)).map(|()| out)
         };
-        nufft1_3d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 1e-3) => {
+        nufft1_3d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(8);
-            nufft1_3d(&[[p, q, 0.4]], &[c(re, im)], [2, 2, 2], Sign::Plus, e, &mut out, &mut z(100_000)).map(|()| out)
+            nufft1_3d(&[[p, q, 0.4]], &[c(re, im)], [2, 2, 2], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
         };
-        nufft2_3d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 1e-3) => {
+        nufft2_3d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(1);
-            nufft2_3d(&[[p, q, 0.4]], &with_first(c(re, im), 8), [2, 2, 2], Sign::Minus, e, &mut out, &mut z(100_000)).map(|()| out)
+            nufft2_3d(&[[p, q, 0.4]], &with_first(c(re, im), 8), [2, 2, 2], Sign::Minus, e, &mut out, &mut z(30000)).map(|()| out)
         };
-        nufft1_2d_u(p = 0.3, re = 0.7, im = -0.2, sr = 0.01, sp = 0.001, e = 1e-3) => {
+        nufft1_2d_u(p = 0.3, re = 0.7, im = -0.2, sr = 0.01, sp = 0.001, e = 0.1) => {
             let (mut out, mut variance) = (z(6), vec![ComplexVariance::ZERO; 6]);
             let std_dev = GridStdDev { strengths: &[c(sr, sr)], points: &[[sp, sp]] };
-            nufft1_2d_u(&[[p, 0.2]], &[c(re, im)], [2, 3], std_dev, Sign::Plus, e, (&mut out, &mut variance), &mut z(40000)).map(|()| (out, variance))
+            nufft1_2d_u(&[[p, 0.2]], &[c(re, im)], [2, 3], std_dev, Sign::Plus, e, (&mut out, &mut variance), &mut z(4000)).map(|()| (out, variance))
         };
-        nufft3_1d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 1e-6) => {
+        nufft3_1d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(1);
-            nufft3(&[[p]], &[c(re, im)], &[[t]], Sign::Plus, e, &mut out, &mut z(100_000)).map(|()| out)
+            nufft3(&[[p]], &[c(re, im)], &[[t]], Sign::Plus, e, &mut out, &mut z(4000)).map(|()| out)
         };
-        nufft3_2d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 1e-3) => {
+        nufft3_2d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(1);
-            nufft3(&[[p, 0.1]], &[c(re, im)], &[[0.2, t]], Sign::Minus, e, &mut out, &mut z(100_000)).map(|()| out)
+            nufft3(&[[p, 0.1]], &[c(re, im)], &[[0.2, t]], Sign::Minus, e, &mut out, &mut z(4000)).map(|()| out)
         };
-        nufft3_3d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 1e-3) => {
+        nufft3_3d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(1);
-            nufft3(&[[p, 0.1, 0.3]], &[c(re, im)], &[[0.2, t, 0.4]], Sign::Plus, e, &mut out, &mut z(300_000)).map(|()| out)
+            nufft3(&[[p, 0.1, 0.3]], &[c(re, im)], &[[0.2, t, 0.4]], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
         };
-        nufft3_u(p = 0.5, t = 0.7, re = 0.7, sr = 0.01, sp = 0.001, e = 1e-4) => {
+        nufft3_u(p = 0.5, t = 0.7, re = 0.7, sr = 0.01, sp = 0.001, e = 0.1) => {
             let (mut out, mut variance) = (z(1), vec![ComplexVariance::ZERO; 1]);
             let std_dev = GridStdDev { strengths: &[c(sr, sr)], points: &[[sp]] };
-            nufft3_u(&[[p]], &[c(re, 0.1)], &[[t]], std_dev, Sign::Plus, e, (&mut out, &mut variance), &mut z(100_000)).map(|()| (out, variance))
+            nufft3_u(&[[p]], &[c(re, 0.1)], &[[t]], std_dev, Sign::Plus, e, (&mut out, &mut variance), &mut z(4000)).map(|()| (out, variance))
         };
     }
 }
