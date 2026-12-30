@@ -60,20 +60,34 @@ fn check_triggers_and_publish(text: &str, release: &str) {
 
 #[cfg(test)]
 fn check_targets(build: &str, release: &str) {
-    assert_eq!(build.matches("- target: ").count(), 6);
+    // Six baseline entries and four level entries.
+    assert_eq!(build.matches("- target: ").count(), 10);
+    assert_eq!(build.matches("level: baseline").count(), 6);
     for target in TARGETS {
         assert!(build.contains(&format!("- target: {target}")), "{target}");
         assert!(release.contains(target), "{target}");
     }
+    assert!(build.contains("os: windows-11-arm\n            shared: dll\n            static: lib\n            level: baseline"));
+    for target in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
+        for level in ["x86-64-v3", "x86-64-v4"] {
+            let flags = format!("rustflags: \"-C target-cpu={level} -C target-feature=-fma\"");
+            assert!(build.contains(&flags), "{flags}");
+            assert!(build.contains(&format!("level: {level}\n")), "{level}");
+            assert!(release.contains(&format!("-${{target}}-${{level}}")), "{target} {level}");
+        }
+    }
+    assert_eq!(build.matches("level: x86-64-v").count(), 4);
+    assert!(!build.contains("native"));
+    assert!(build.contains("package=\"${package}-${LEVEL}\""));
+    assert!(build.contains("tools/c_level_replay.py"));
 }
 
 #[cfg(test)]
 fn check_vs_arch(build: &str) {
-    // Windows on ARM builds with the arm64 Visual Studio setting, the x64 target with x64.
-    assert!(build.contains("os: windows-11-arm\n            shared: dll\n            static: lib\n            vsarch: arm64"));
-    assert!(build.contains("os: windows-2025\n            shared: dll\n            static: lib\n            vsarch: x64"));
-    assert!(build.contains("-arch=${{ matrix.vsarch }}"));
-    assert_eq!(build.matches("vsarch: ").count(), 2);
+    // The Visual Studio architecture comes from the target: arm64 for aarch64, else x64.
+    assert!(build.contains("$vsarch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }"));
+    assert!(build.contains("-arch=$vsarch"));
+    assert!(!build.contains("vsarch: "));
 }
 
 #[test]
@@ -99,4 +113,6 @@ fn c_api_doc_has_download_steps_and_platforms() {
         assert!(doc.contains(target), "{target}");
     }
     assert!(doc.contains("Windows aarch64"));
+    assert!(doc.contains("x86-64-v3") && doc.contains("x86-64-v4"));
+    assert!(doc.contains("## Archives and processor levels"));
 }
