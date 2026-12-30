@@ -19,6 +19,7 @@ PUB_FN = re.compile(r"^\s*pub (?:const )?fn (\w+)")
 IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(?:\w+\s+for\s+)?(\w+)")
 BEGIN, END = "/// <!-- bibliography:begin -->", "/// <!-- bibliography:end -->"
 SAME = "same-as"
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 
 
 def load(root: Path, rel: str) -> dict:
@@ -208,7 +209,8 @@ def check(root: Path) -> list[str]:
     ]
     out += spec_problems(root, works, funcs)
     if not out:
-        out += differences(root, works, funcs, gaps)
+        out += differences(root, works, funcs)
+        write_made(root, works, funcs)
     return out
 
 
@@ -235,17 +237,6 @@ def bib_entry(key: str, w: dict) -> str:
 READ_WORDS = {"direct": "read directly", "via": "read through another work", "none": "not read"}
 
 
-def readme_line(funcs: dict, gaps: dict) -> str:
-    """Return the one README line with the true counts."""
-    names = sorted(n for n in funcs if not n.endswith("::*"))
-    done = sum(1 for n in names if complete(n, funcs))
-    return (
-        f"Sources: {done} of {len(names)} public functions are complete in the register; "
-        f"{len(gaps)} are listed in [docs/missing-citations.txt](docs/missing-citations.txt). "
-        "See [the bibliography](docs/pages/bibliography.md)."
-    )
-
-
 def reference_block(entry: dict, works: dict) -> list[str]:
     """Return the generated lines of the rustdoc `# References` part."""
     lines = [BEGIN, "///", "/// # References", "///"]
@@ -264,7 +255,7 @@ def reference_block(entry: dict, works: dict) -> list[str]:
     return lines
 
 
-def generated(root: Path, works: dict, funcs: dict, gaps: dict) -> dict[str, str]:
+def generated(root: Path, works: dict, funcs: dict) -> dict[str, str]:
     """Return every generated file as path -> text."""
     files: dict[str, str] = {
         "docs/bibliography/works.bib": "\n".join(starmap(bib_entry, sorted(works.items())))
@@ -298,12 +289,6 @@ def generated(root: Path, works: dict, funcs: dict, gaps: dict) -> dict[str, str
         files["docs/pages/functions.md"] = rewrite_functions_page(
             fpage.read_text(encoding="utf-8"), funcs, works
         )
-    readme = (root / "README.md").read_text(encoding="utf-8")
-    line = readme_line(funcs, gaps)
-    files["README.md"] = re.sub(r"(?m)^Sources: .*\n", "", readme)
-    head, mark, tail = files["README.md"].partition("\n## Release notes")
-    middle = head.rstrip("\n") + "\n\n" + line + "\n"
-    files["README.md"] = middle + (mark and "\n## Release notes") + tail
     return files
 
 
@@ -363,21 +348,29 @@ def rewrite_functions_page(text: str, funcs: dict, works: dict) -> str:
     return "".join(out)
 
 
-def differences(root: Path, works: dict, funcs: dict, gaps: dict) -> list[str]:
+def differences(root: Path, works: dict, funcs: dict) -> list[str]:
     """Return one problem for each written file that differs from what --write gives."""
     return [
         f"{rel}: differs from the generated text; run python3 -I tools/bibliography.py --write"
-        for rel, text in generated(root, works, funcs, gaps).items()
+        for rel, text in generated(root, works, funcs).items()
+        if rel not in MADE
         if not (root / rel).is_file() or (root / rel).read_text(encoding="utf-8") != text
     ]
+
+
+def write_made(root: Path, works: dict, funcs: dict) -> None:
+    """Write the two files that are not in git; `--check` does not compare them."""
+    files = generated(root, works, funcs)
+    for rel in MADE:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(files[rel], encoding="utf-8")
 
 
 def write(root: Path) -> None:
     """Write the generated files."""
     works = load(root, "docs/bibliography/works.toml")
     funcs = load(root, "docs/bibliography/functions.toml")
-    gaps = {x.split("\t")[0]: x for x in lines_of(root, "docs/missing-citations.txt")}
-    for rel, text in generated(root, works, funcs, gaps).items():
+    for rel, text in generated(root, works, funcs).items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
 
