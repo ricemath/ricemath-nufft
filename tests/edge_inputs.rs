@@ -232,7 +232,7 @@ fn two_and_three_dimensions() {
         };
         nufft3_3d(p = 0.5, t = 0.7, e = 0.1) => {
             let mut out = z(1);
-            nufft3(&[[p, 0.1, 0.3]], &[c(0.7, -0.2)], &[[0.2, t, 0.4]], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
+            nufft3(&[[p, 0.1, 0.3]], &[c(0.7, -0.2)], &[[0.2, t, 0.4]], Sign::Plus, e, &mut out, &mut z(200_000)).map(|()| out)
         };
         nufft3_u(p = 0.5, t = 0.7, re = 0.7, sr = 0.01, sp = 0.001, e = 0.1) => {
             let (mut out, mut variance) = (z(1), vec![ComplexVariance::ZERO; 1]);
