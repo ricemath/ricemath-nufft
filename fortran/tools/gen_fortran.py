@@ -235,7 +235,7 @@ def wrapper(prec, kind, t, d):
               f"      st = rm_nufft_scratch_len{suf}(m, e, nscr, err)",
               "    end block",
               "    if (st /= 0) go to 800",
-              "    deallocate(order); allocate(order(max(npt, 1))); nord = npt"]
+              "    deallocate(order); allocate(order(max(npt, 1_c_size_t))); nord = npt"]
     elif kind == "grid":
         L += [f"    st = rm_nufft_grid_scratch_len_{d}d{suf}(shp, e, nscr, err)",
               "    if (st /= 0) go to 800"]

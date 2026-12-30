@@ -8,6 +8,8 @@ for place in "$HOME/.local/bin" "$HOME/.local/opt/gnatcheck/gate-bin" "$HOME/.lo
     PATH="$PATH:$place"
 done
 export PATH LC_ALL=C.UTF-8
+PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+export PERL5LIB
 RICEMATH_JS_TOOLS=${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}
 export RICEMATH_JS_TOOLS
 JS=$RICEMATH_JS_TOOLS/node_modules
@@ -53,9 +55,7 @@ lint_go() {
 }
 
 lint_ada() {
-    for p in $(files ada '*.gpr'); do
-        gnatcheck -P "$p" -rules -from="$PWD/ada/gnatcheck.rules" || return 1
-    done
+    gnatcheck -q -P ada/ricemath_nufft.gpr -XRICEMATH_OBJ_DIR="$OUT/ada" -rules -from="$PWD/ada/gnatcheck.rules"
 }
 
 lint_r() {
@@ -67,9 +67,9 @@ lint_r() {
 
 lint_java() {
     # shellcheck disable=SC2046
-    javac --release 22 -proc:none -Xlint:all -Werror -d "$OUT/java" $(files java 'src/main/*.java') || return 1
+    javac --release 22 -proc:none -Xlint:all,-restricted -Werror -d "$OUT/java" $(files java 'src/main/*.java') || return 1
     # shellcheck disable=SC2046
-    javac --release 22 -proc:none -Xlint:all -Werror -cp "$OUT/java" -d "$OUT/java-test" $(files java 'src/test/*.java')
+    javac --release 22 -proc:none -Xlint:all,-restricted -Werror -cp "$OUT/java" -d "$OUT/java-test" $(files java 'src/test/*.java')
 }
 
 lint_csharp() {

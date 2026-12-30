@@ -21,7 +21,11 @@ fn git(dir: &Path, args: &[&str]) {
 fn tool(bin: &Path, name: &str, body: &str) {
     let path = bin.join(name);
     fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write tool");
-    Command::new("chmod").arg("+x").arg(&path).status().expect("chmod");
+    Command::new("chmod")
+        .arg("+x")
+        .arg(&path)
+        .status()
+        .expect("chmod");
 }
 
 /// Makes a clone of a one-commit repository that has the script and the folders `go` and `wasm`.
@@ -45,7 +49,11 @@ fn setup(name: &str) -> (PathBuf, PathBuf) {
     fs::create_dir_all(&bin).expect("bin");
     tool(&bin, "gofmt", "exit 0");
     tool(&bin, "go", "exit 0");
-    tool(&bin, "golangci-lint", "[ ! -e bad ] || { echo 'bad: finding'; exit 1; }");
+    tool(
+        &bin,
+        "golangci-lint",
+        "[ ! -e bad ] || { echo 'bad: finding'; exit 1; }",
+    );
     tool(&bin, "node", "exit 0");
     tool(&bin, "tsc", "exit 0");
     (work, bin)
