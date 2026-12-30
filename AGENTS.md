@@ -11,7 +11,7 @@ Read `PLAN.md` first.
    copyright holder and the authors of cited sources.
 5. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 6. Write "the formula is published in ...". Do not write that a paper makes a work public domain.
-7. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`. Run `python3 -I tools/bibliography.py --write`; the gate runs `--check`. A function whose only named source is a paid standard stays in `docs/missing-citations.txt` with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code, and is not extended.
+7. A new public function comes with its entry in your file of `docs/bibliography/functions.d/` and its method section in `docs/methods/`. Run `python3 -I tools/bibliography.py --write`; the gate runs `--check`. A function whose only named source is a paid standard stays in `docs/missing-citations.txt` with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code, and is not extended.
 
 ## 2. Fixtures
 
@@ -24,14 +24,14 @@ Read `PLAN.md` first.
 ## 3. File set of a row
 
 1. A function row edits its module in `src/`, its test in `tests/`, the `mod` and `pub use` lines of
-   `src/lib.rs`, `src/float.rs` when it needs one more operation, private helper modules in `src/`, the function list of `README.md` and `CHANGELOG.md`. A row text can name more files.
+   `src/lib.rs`, `src/float.rs` when it needs one more operation, private helper modules in `src/`, the function list of `README.md` and your file of `CHANGELOG.d/`. A row text can name more files.
 2. A new file goes in a folder, not in the repository root. At most 30 new files in a row.
 3. Start with the failing test.
 
 ## 4. Quality
 
 1. Lint standard v1 (`tools/lint/`) applies: no `#[allow]`; an exception is `#[expect(..., reason = "...")]` with
-   its count in `tools/lint/baseline.txt`. Do not weaken the lint tables.
+   its count in your file of `tools/lint/baseline.d/`. Do not weaken the lint tables.
 2. Each public function has a doc comment with its rule, its errors and a tested example.
 3. No `unsafe`, no panic, no allocation in `src/`. `capi/` uses `unsafe` only at the C boundary, each time with a `// SAFETY:` comment.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
@@ -45,3 +45,33 @@ Read `PLAN.md` first.
 12. The MATLAB/Octave functions (`ricemath.nufft`) call the C library through one MEX gateway; `tools/matlab/gen_mex.py` writes `matlab/generated/` (never edit it by hand; a row that changes the C header reruns it); MATLAB rows edit only `matlab/` and that generator (the document row also `docs/matlab.md` and `README.md`), add at most 30 new files, keep the MATLAB steps of `tools/gate.sh` green, and write a lint exception only as `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
 13. The Ada crate `ada/` (Alire crate `ricemath_nufft`, Ada 2022, generic over `type Real is digits <>`) returns an error as a value, not as an exception; Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`), may add up to 8 new Ada files per row (a package is one spec and one body), keep the Ada steps of `tools/gate.sh` green (they are all in the gate already; a row does not edit it), build in `target/ada` so that the tree stays clean, and write a lint exception only as `pragma Warnings (Off, "<text>", Reason => "<reason>");` or `with SPARK_Mode => Off` followed by a one-line reason comment, or `pragma Annotate (Gnatcheck, Exempt_On, "<rule>", "<reason>");`.
 14. The folders `kotlin/`, `php/`, `swift/` and `vb/` each have their package, their tests, their page and their own `gate.sh`; a task of one language changes only its folder and its generator in `tools/`.
+
+## One file for each writer
+
+Many tasks run side by side, and two tasks never write the same file. The folder NAME.d/ makes the file NAME.EXT:
+`python3 -I tools/parts.py --write` joins `_frame.EXT` and the parts. Run it before you read a joined file or run a tool alone.
+Never commit a joined file and never change a `_frame` file: write your own part. WRITER is the name of your module or language;
+a later task for the same module uses the last part of its own task name. A part that says the same key as the frame replaces it.
+
+| For | Your file |
+|---|---|
+| a source that was read | `PROVENANCE.d/WRITER.KEY.md` (one table row) and `docs/bibliography/works.d/WRITER.KEY.toml` |
+| a remark on the sources | `PROVENANCE.d/WRITER.md` |
+| the change log | `CHANGELOG.d/WRITER.md` (lines that start with `- `) |
+| the register of the functions | `docs/bibliography/functions.d/WRITER.toml` |
+| a function with no source | `docs/missing-citations.d/WRITER.txt` (`name<TAB>reason`; `-name` removes a line of another file) |
+| lint exceptions | `tools/lint/baseline.d/WRITER.txt` (`PATH COUNT`; `-PATH` removes a line) |
+| a gate step | `tools/gate.d/NN-WRITER.sh` |
+| the rules of a language folder | `AGENTS.md` in that folder |
+
+A function cites only works of its own WRITER, of `seed` or of the frame. When another module has the source already, write your
+own file with the same KEY; the join keeps one. src/lib.rs, Cargo.toml, Cargo.lock, README.md, the pages in docs/ and this file have no part: only a
+task whose text names the file changes it, and two such tasks never run at the same time. A task for a new module needs a task
+before it that adds the empty module to src/lib.rs.
+After a merge of the base that stops in a joined file or in a `_frame` file: take the side of the base (a joined file is not in
+git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
+
+A Rust test that reads a joined file gets its text at run time from `python3 -I tools/parts.py --show NAME`
+(`std::process::Command`, `current_dir` `CARGO_MANIFEST_DIR`), so that `cargo test --offline` also passes in a fresh clone where
+`tools/parts.py --write` never ran. Do not use `include_str!` or `read_to_string` on a joined file. A test that reads files
+outside of the package gets a line `"!/tests/NAME.rs"` in `include` of `Cargo.toml` when it cannot pass in the package.

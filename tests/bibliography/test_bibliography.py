@@ -180,13 +180,27 @@ def test_direct_ref_without_locator_fails() -> None:
         shutil.rmtree(sample.dir)
 
 
-def test_written_file_that_differs_fails() -> None:
-    """Check: test written file that differs fails."""
+def test_made_files_are_written_and_not_compared() -> None:
+    """Check: the two files that are not in git are written by the check, never compared."""
     sample = Sample()
     try:
-        (sample.dir / "docs/pages/bibliography.md").write_text("old\n", encoding="utf-8")
-        assert sample.has("docs/pages/bibliography.md: differs")
+        page = sample.dir / "docs/pages/bibliography.md"
+        page.write_text("old\n", encoding="utf-8")
+        (sample.dir / "docs/bibliography/works.bib").unlink()
+        assert bib.check(sample.dir) == []
+        assert page.read_text(encoding="utf-8").startswith("# Bibliography")
+        assert (sample.dir / "docs/bibliography/works.bib").is_file()
+    finally:
+        shutil.rmtree(sample.dir)
 
+
+def test_rust_block_that_differs_fails() -> None:
+    """Check: a doc block in src/ that differs from the generated text fails."""
+    sample = Sample()
+    try:
+        block = f"{bib.BEGIN}\n/// stale\n{bib.END}\n"
+        sample.put("src/lib.rs", block + SRC)
+        assert sample.has("src/lib.rs: differs")
     finally:
         shutil.rmtree(sample.dir)
 

@@ -3262,6 +3262,18 @@ fn audit_associated_items(audited: &std::collections::BTreeSet<String>) {
     );
 }
 
+/// The text of a joined file: `tools/parts.py` makes it from its folder, also in a fresh clone.
+#[cfg(test)]
+fn joined(name: &str) -> String {
+    let out = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", name])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{name}: tools/parts.py failed");
+    String::from_utf8(out.stdout).unwrap()
+}
+
 #[cfg(test)]
 fn audit_item_bibliography(item: &str, status: &str) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -3269,7 +3281,7 @@ fn audit_item_bibliography(item: &str, status: &str) {
         // The archive excludes the bibliography. Retained audit and rustdoc still run there.
         return;
     }
-    let functions = std::fs::read_to_string(root.join("docs/bibliography/functions.toml")).unwrap();
+    let functions = joined("docs/bibliography/functions.toml");
     let header = format!("[\"{item}\"]");
     let entry = functions
         .split_once(&header)
@@ -3304,7 +3316,7 @@ fn audit_item_bibliography(item: &str, status: &str) {
                 entry.contains("read = \"none\""),
                 "{item}: unread status changed"
             );
-            let missing = std::fs::read_to_string(root.join("docs/missing-citations.txt")).unwrap();
+            let missing = joined("docs/missing-citations.txt");
             assert!(
                 missing
                     .lines()

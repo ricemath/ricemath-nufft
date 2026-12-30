@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - README.md and the crate text of `src/lib.rs` show the Cargo.toml line for a system without the standard library (`default-features = false`), say that the feature `std` is on by default and that no code in `src/` depends on it, and say that the crate has no other feature. Proof: a probe crate outside the repository with this path dependency built for `thumbv7em-none-eabihf` (`cargo build --offline --target thumbv7em-none-eabihf`) with no errors.
 - Add pages for Kotlin, PHP, Swift and Visual Basic (packages in preparation), their Languages lines and a gate step for each.
 - The shared C library names itself by its file name, not by the build folder, so a program that links with it still starts on another computer.

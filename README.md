@@ -175,7 +175,7 @@ JavaScript and TypeScript: the WebAssembly package is in `wasm/`.
 See [the package page](wasm/js/README.md) for each function and the build steps.
 The package name is `@ricemath/nufft`. It is not published.
 
-Sources: 10 of 32 public functions are complete in the register; 22 are listed in [docs/missing-citations.txt](docs/missing-citations.txt). See [the bibliography](docs/pages/bibliography.md).
+The [bibliography](docs/pages/bibliography.md) names the source of each function.
 
 ## Release notes
 
