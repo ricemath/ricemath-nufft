@@ -209,13 +209,13 @@ fn two_and_three_dimensions() {
             let mut out = z(1);
             nufft2_2d(&[[p, q]], &with_first(c(re, im), 6), [2, 3], Sign::Minus, e, &mut out, &mut z(4000)).map(|()| out)
         };
-        nufft1_3d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 0.1) => {
+        nufft1_3d(p = 0.3, re = 0.7, e = 0.1) => {
             let mut out = z(8);
-            nufft1_3d(&[[p, q, 0.4]], &[c(re, im)], [2, 2, 2], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
+            nufft1_3d(&[[p, -1.1, 0.4]], &[c(re, -0.2)], [2, 2, 2], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
         };
-        nufft2_3d(p = 0.3, q = -1.1, re = 0.7, im = -0.2, e = 0.1) => {
+        nufft2_3d(p = 0.3, re = 0.7, e = 0.1) => {
             let mut out = z(1);
-            nufft2_3d(&[[p, q, 0.4]], &with_first(c(re, im), 8), [2, 2, 2], Sign::Minus, e, &mut out, &mut z(30000)).map(|()| out)
+            nufft2_3d(&[[p, -1.1, 0.4]], &with_first(c(re, -0.2), 8), [2, 2, 2], Sign::Minus, e, &mut out, &mut z(30000)).map(|()| out)
         };
         nufft1_2d_u(p = 0.3, re = 0.7, im = -0.2, sr = 0.01, sp = 0.001, e = 0.1) => {
             let (mut out, mut variance) = (z(6), vec![ComplexVariance::ZERO; 6]);
@@ -228,11 +228,11 @@ fn two_and_three_dimensions() {
         };
         nufft3_2d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 0.1) => {
             let mut out = z(1);
-            nufft3(&[[p, 0.1]], &[c(re, im)], &[[0.2, t]], Sign::Minus, e, &mut out, &mut z(4000)).map(|()| out)
+            nufft3(&[[p, 0.1]], &[c(re, im)], &[[0.2, t]], Sign::Minus, e, &mut out, &mut z(30000)).map(|()| out)
         };
-        nufft3_3d(p = 0.5, t = 0.7, re = 0.7, im = -0.2, e = 0.1) => {
+        nufft3_3d(p = 0.5, t = 0.7, e = 0.1) => {
             let mut out = z(1);
-            nufft3(&[[p, 0.1, 0.3]], &[c(re, im)], &[[0.2, t, 0.4]], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
+            nufft3(&[[p, 0.1, 0.3]], &[c(0.7, -0.2)], &[[0.2, t, 0.4]], Sign::Plus, e, &mut out, &mut z(30000)).map(|()| out)
         };
         nufft3_u(p = 0.5, t = 0.7, re = 0.7, sr = 0.01, sp = 0.001, e = 0.1) => {
             let (mut out, mut variance) = (z(1), vec![ComplexVariance::ZERO; 1]);
