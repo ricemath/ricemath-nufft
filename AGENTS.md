@@ -11,7 +11,7 @@ Read `PLAN.md` first.
    copyright holder and the authors of cited sources.
 5. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
 6. Write "the formula is published in ...". Do not write that a paper makes a work public domain.
-7. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`. Run `python3 -I tools/bibliography.py --write`; the gate runs `--check`. A function whose only named source is a paid standard stays in `docs/missing-citations.txt` with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code, and is not extended.
+7. A new public function comes with its entry in your file of `docs/bibliography/functions.d/` and its method section in `docs/methods/`. Run `python3 -I tools/bibliography.py --write`; the gate runs `--check`. A function whose only named source is a paid standard stays in `docs/missing-citations.txt` with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code, and is not extended.
 
 ## 2. Fixtures
 
@@ -24,14 +24,14 @@ Read `PLAN.md` first.
 ## 3. File set of a row
 
 1. A function row edits its module in `src/`, its test in `tests/`, the `mod` and `pub use` lines of
-   `src/lib.rs`, `src/float.rs` when it needs one more operation, private helper modules in `src/`, the function list of `README.md` and `CHANGELOG.md`. A row text can name more files.
+   `src/lib.rs`, `src/float.rs` when it needs one more operation, private helper modules in `src/`, the function list of `README.md` and your file of `CHANGELOG.d/`. A row text can name more files.
 2. A new file goes in a folder, not in the repository root. At most 30 new files in a row.
 3. Start with the failing test.
 
 ## 4. Quality
 
 1. Lint standard v1 (`tools/lint/`) applies: no `#[allow]`; an exception is `#[expect(..., reason = "...")]` with
-   its count in `tools/lint/baseline.txt`. Do not weaken the lint tables.
+   its count in your file of `tools/lint/baseline.d/`. Do not weaken the lint tables.
 2. Each public function has a doc comment with its rule, its errors and a tested example.
 3. No `unsafe`, no panic, no allocation in `src/`. `capi/` uses `unsafe` only at the C boundary, each time with a `// SAFETY:` comment.
 4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
@@ -70,3 +70,8 @@ task whose text names the file changes it, and two such tasks never run at the s
 before it that adds the empty module to src/lib.rs.
 After a merge of the base that stops in a joined file or in a `_frame` file: take the side of the base (a joined file is not in
 git), and put the lines that your branch added into your own part. In src/MODULE.rs of your module take the side of your branch.
+
+A Rust test that reads a joined file gets its text at run time from `python3 -I tools/parts.py --show NAME`
+(`std::process::Command`, `current_dir` `CARGO_MANIFEST_DIR`), so that `cargo test --offline` also passes in a fresh clone where
+`tools/parts.py --write` never ran. Do not use `include_str!` or `read_to_string` on a joined file. A test that reads files
+outside of the package gets a line `"!/tests/NAME.rs"` in `include` of `Cargo.toml` when it cannot pass in the package.
