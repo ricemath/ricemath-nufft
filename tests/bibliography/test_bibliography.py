@@ -198,11 +198,9 @@ def test_rust_block_that_differs_fails() -> None:
     """Check: a doc block in src/ that differs from the generated text fails."""
     sample = Sample()
     try:
-        sample.put("src/lib.rs", SRC + "\n")
-        bib.write(sample.dir)
-        path = sample.dir / "src/lib.rs"
-        path.write_text(path.read_text(encoding="utf-8") + "// x\n", encoding="utf-8")
-        assert not sample.has("never") and sample.has("src/lib.rs: differs")
+        block = f"{bib.BEGIN}\n/// stale\n{bib.END}\n"
+        sample.put("src/lib.rs", block + SRC)
+        assert sample.has("src/lib.rs: differs")
     finally:
         shutil.rmtree(sample.dir)
 
