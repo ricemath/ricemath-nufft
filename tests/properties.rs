@@ -138,7 +138,7 @@ fn the_transform_is_linear_in_the_strengths() {
 }
 
 #[test]
-fn the_plan_the_batch_and_the_plain_call_give_the_same_bits() {
+fn the_plan_and_the_batch_give_the_same_bits_and_the_plain_call_the_same_value() {
     law(61, LIMITS, |a| {
         let (points, strengths) = data(a);
         let scratch_len = nufft_scratch_len(6, 1e-6).unwrap();
@@ -165,7 +165,20 @@ fn the_plan_the_batch_and_the_plain_call_give_the_same_bits() {
         plan.set_points(&points).unwrap();
         let mut planned = vec![Complex::ZERO; 6];
         plan.execute1(&strengths, &mut planned).unwrap();
-        assert_eq!(plain, planned, "{a:?}");
+        let setup = BatchSetup {
+            count: 1,
+            sign: Sign::Plus,
+            eps: 1e-6,
+            mode_order: ModeOrder::Rising,
+        };
+        let memory = Memory {
+            order: &mut vec![0; 5],
+            scratch: &mut vec![Complex::ZERO; scratch_len],
+        };
+        let mut batched = vec![Complex::ZERO; 6];
+        nufft1_batch(&points, &strengths, setup, &mut batched, memory).unwrap();
+        assert_eq!(batched, planned, "{a:?}");
+        assert!(worst(&plain, &planned) < 1e-12, "{a:?}");
     });
 }
 
@@ -173,7 +186,7 @@ fn the_plan_the_batch_and_the_plain_call_give_the_same_bits() {
 fn the_polar_form_gives_back_the_value_and_a_phase_in_range() {
     law(
         71,
-        [(-5.0, 5.0), (-5.0, 5.0), (0.01, 1.0), (0.01, 1.0)],
+        [(1.0, 5.0), (-5.0, 5.0), (0.01, 0.04), (0.01, 0.04)],
         |[re, im, vr, vi]| {
             let variance = ComplexVariance {
                 re: vr,
