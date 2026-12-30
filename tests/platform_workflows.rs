@@ -6,6 +6,17 @@ fn read(path: &str) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
+/// The text of a joined file: `tools/parts.py` makes it from its folder, also in a fresh clone.
+fn joined(name: &str) -> String {
+    let out = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", name])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .unwrap_or_else(|e| panic!("{name}: {e}"));
+    assert!(out.status.success(), "{name}: tools/parts.py failed");
+    String::from_utf8(out.stdout).unwrap()
+}
+
 #[test]
 fn workflows_call_the_own_copies() {
     let ci = read(".github/workflows/release-ci.yml");
@@ -130,7 +141,7 @@ fn root_crate_is_publishable_at_0_1_0() {
     assert!(cargo.contains("version = \"0.1.0\""));
     assert!(!cargo.contains("publish = false"));
     assert!(cargo.contains("include = [\"/src/**\""));
-    assert!(read("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
+    assert!(joined("CHANGELOG.md").contains("## 0.1.0 - 2026-12-24"));
     for path in [
         "capi/Cargo.toml",
         "wasm/Cargo.toml",
