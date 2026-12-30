@@ -242,6 +242,7 @@ impl<'a, T: Float> Plan1<'a, T> {
                 *to = coefficient(grid, i, middle, &nodes);
             }
         }
+        crate::line::finite_out(out, "Plan1::execute1")?;
         Ok(())
     }
 
@@ -313,7 +314,6 @@ impl<'a, T: Float> Plan1<'a, T> {
                 *to = interpolate(x, grid, width);
             }
         }
-        crate::line::finite_out(out, "Plan1::execute1")?;
         crate::line::finite_out(out, "Plan1::execute2")?;
         Ok(())
     }

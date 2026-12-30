@@ -467,7 +467,7 @@ pub fn nufft2<T: Float>(
         grid,
         width,
     );
-    for (&x, to) in points.iter().zip(out) {
+    for (&x, to) in points.iter().zip(out.iter_mut()) {
         *to = interpolate(x, grid, width);
     }
     finite_out(out, "nufft2")?;
@@ -539,7 +539,7 @@ pub fn nudft2_direct<T: Float>(
         ));
     }
     let direction = if sign == Sign::Plus { 1.0 } else { -1.0 };
-    for (&x, to) in points.iter().zip(out) {
+    for (&x, to) in points.iter().zip(out.iter_mut()) {
         let mut sum = Complex::ZERO;
         for (i, &c) in modes.iter().enumerate() {
             let (s, coss) = libm::sincos(direction * (real(i) - real(modes.len() / 2)) * angle(x));
@@ -805,7 +805,7 @@ pub fn nufft2_u<T: Float>(
         grid,
         width,
     );
-    for (j, (&x, to)) in points.iter().zip(variance).enumerate() {
+    for (j, (&x, to)) in points.iter().zip(variance.iter_mut()).enumerate() {
         let p = deviation(std_dev.points, j, T::ZERO);
         let d = interpolate(x, grid, width) * Complex::new(p, T::ZERO);
         to.re = to.re + d.re * d.re;
