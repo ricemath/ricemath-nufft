@@ -26,3 +26,8 @@ vb/**/obj/
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
 *.o
+
+# Left-over files of builds and gate runs
+r/src/*.o
+r/src/*.so
+*.a

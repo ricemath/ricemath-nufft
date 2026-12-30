@@ -1,0 +1,1 @@
+- A guide for numbers with an uncertainty (`docs/guide/numbers-with-an-uncertainty.md`); the gate runs its example `examples/uncertainty_guide.rs` and compares the output with the page.
