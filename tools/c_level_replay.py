@@ -22,7 +22,7 @@ LINUX_FLAGS = {
 }
 
 
-def machine_has(level):
+def machine_has(level: str) -> bool:
     """Return True when the machine can run code of the level."""
     if level == "baseline":
         return True
@@ -46,18 +46,23 @@ def machine_has(level):
     return False
 
 
-def results(target, flags, folder):
+def results(target: str, flags: str, folder: Path) -> bytes:
     """Build and run the fixture program; return its output."""
-    env = os.environ | {"RUSTFLAGS": flags, "CARGO_TARGET_DIR": folder}
-    Path(folder).mkdir(parents=True, exist_ok=True)
-    command = [
-        "cargo", "run", "--offline", "--locked", "--quiet", "--release",
-        "--target", target, "-p", "ricemath-nufft-wasm", "--example", "fixture_results",
-    ]
-    return subprocess.run(command, env=env, check=True, capture_output=True).stdout
+    env = os.environ | {"RUSTFLAGS": flags, "CARGO_TARGET_DIR": str(folder)}
+    folder.mkdir(parents=True, exist_ok=True)
+    done = subprocess.run(
+        [
+            "/usr/bin/env", "cargo", "run", "--offline", "--locked", "--quiet", "--release",
+            "--target", target, "-p", "ricemath-nufft-wasm", "--example", "fixture_results",
+        ],
+        env=env,
+        check=True,
+        capture_output=True,
+    )
+    return done.stdout
 
 
-def main():
+def main() -> int:
     """Compare a level with the baseline."""
     level, target = sys.argv[1], sys.argv[2]
     if level == "baseline":
@@ -70,8 +75,8 @@ def main():
     if "-fma" not in flags or "native" in flags:
         print("ERROR: the level flags must have -fma and never native", file=sys.stderr)
         return 1
-    base = results(target, "", os.path.join("target", "level-replay", "baseline"))
-    other = results(target, flags, os.path.join("target", "level-replay", level))
+    base = results(target, "", Path("target") / "level-replay" / "baseline")
+    other = results(target, flags, Path("target") / "level-replay" / level)
     if base != other or not base.rstrip().splitlines()[-1].startswith(b"END"):
         print(f"ERROR: the bits of {level} differ from the baseline", file=sys.stderr)
         return 1

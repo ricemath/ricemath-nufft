@@ -73,7 +73,7 @@ fn check_targets(build: &str, release: &str) {
             let flags = format!("rustflags: \"-C target-cpu={level} -C target-feature=-fma\"");
             assert!(build.contains(&flags), "{flags}");
             assert!(build.contains(&format!("level: {level}\n")), "{level}");
-            assert!(release.contains(&format!("-${{target}}-${{level}}")), "{target} {level}");
+            assert!(release.contains("-${target}-${level}"), "{target} {level}");
         }
     }
     assert_eq!(build.matches("level: x86-64-v").count(), 4);
@@ -85,7 +85,9 @@ fn check_targets(build: &str, release: &str) {
 #[cfg(test)]
 fn check_vs_arch(build: &str) {
     // The Visual Studio architecture comes from the target: arm64 for aarch64, else x64.
-    assert!(build.contains("$vsarch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }"));
+    assert!(
+        build.contains("$vsarch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }")
+    );
     assert!(build.contains("-arch=$vsarch"));
     assert!(!build.contains("vsarch: "));
 }
