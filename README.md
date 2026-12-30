@@ -14,7 +14,7 @@ This library adds up waves at points that are not evenly spaced, and it does thi
 - Re-use the same points for many data vectors: `Plan1`, `nufft1_batch`, `nufft2_batch`.
 - Check a fast result against the slow, exact sum: `nudft1_direct`, `nudft2_direct`.
 
-See [the function page](docs/pages/functions.md) for plain-word explanations, drawings and every function.
+See [the function page](docs/pages/functions.md) for plain-word explanations, drawings and every function. For numbers with an uncertainty, see [the guide](docs/guide/numbers-with-an-uncertainty.md).
 
 Technical summary: non-uniform fast Fourier transform of types 1, 2 and 3 in one, two and three dimensions for f32 and f64, to an error that you choose, with uncertainties of the values and of the sample positions. no_std, no allocation, bit-identical on every platform through libm.
 
