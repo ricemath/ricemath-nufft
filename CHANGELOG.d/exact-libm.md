@@ -1,0 +1,2 @@
+- libm is pinned to `=0.2.16` in `Cargo.toml`. New tests: `tests/plain_api.rs` (bits of the plain calls, pinned in `tests/data/plain_api.tsv`), `tests/edge_inputs.rs`, `tests/properties.rs`, `tests/api_names.rs`.
+- Fixed: `nufft2`, `nudft2_direct`, `nufft1_u`, `nufft2_u`, `nudft1_direct_u`, `Plan1::execute1`, `Plan1::execute2`, the 2D and 3D functions (and their `_u` forms), `nufft3` and `nufft3_u` gave NaN in the result with no error when an input made the result overflow. They now give `Error::Overflow`.

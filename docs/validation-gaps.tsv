@@ -1,0 +1,26 @@
+# function	reason (a function that the report names by its type name, or that gives no transform value)
+execute1	method of Plan1: compared bit for bit with nufft1_batch in tests/plan.rs
+execute2	method of Plan1: compared bit for bit with nufft2_batch in tests/plan.rs
+new	constructor of Plan1 and Complex: gives no transform value, its errors are tested in tests/plan.rs
+set_points	method of Plan1: sorts the points and gives no transform value
+scratch_len	gives a whole number (a buffer length), no transform value
+nufft_scratch_len	gives a whole number (a buffer length), no transform value
+nufft_grid_scratch_len	gives a whole number (a buffer length), no transform value
+grid_scratch_len_2d	C name of nufft_grid_scratch_len: gives a whole number, no transform value
+grid_scratch_len_3d	C name of nufft_grid_scratch_len: gives a whole number, no transform value
+nufft3_scratch_len	gives a whole number (a buffer length), no transform value
+nufft3_scratch_len_1d	C name of nufft3_scratch_len: gives a whole number, no transform value
+nufft3_scratch_len_2d	C name of nufft3_scratch_len: gives a whole number, no transform value
+nufft3_scratch_len_3d	C name of nufft3_scratch_len: gives a whole number, no transform value
+nudft1_direct	the direct sum is the reference of the report: tests/nudft.rs compares it with the oracle fixtures
+nudft2_direct	the direct sum is the reference of the report: tests/line.rs compares it with the oracle fixtures
+nufft1	the report rows type1_1d use it: names in the report are the type names, not the function names
+nufft2	the report rows type2_1d use it: names in the report are the type names, not the function names
+nufft1_2d	the report rows type1_2d use it: names in the report are the type names, not the function names
+nufft2_2d	the report rows type2_2d use it: names in the report are the type names, not the function names
+nufft1_3d	the report rows type1_3d use it: names in the report are the type names, not the function names
+nufft2_3d	the report rows type2_3d use it: names in the report are the type names, not the function names
+nufft3	the report rows type3_1d, type3_2d and type3_3d use it: names in the report are the type names
+nufft3_1d	C name of nufft3: the report row type3_1d uses it
+nufft3_2d	C name of nufft3: the report row type3_2d uses it
+nufft3_3d	C name of nufft3: the report row type3_3d uses it
