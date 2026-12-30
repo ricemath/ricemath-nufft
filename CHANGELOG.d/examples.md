@@ -1,0 +1,1 @@
+- Add `docs/pages/examples.md` with three examples from daily work, run by the gate; ignore build leftovers such as `r/src/glue.o`.
