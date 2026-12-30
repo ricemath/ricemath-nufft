@@ -1,0 +1,1 @@
+- Go package comment moved to go/doc.go; go/names_test.go checks the module path, the package name and the Ada crate fields.
