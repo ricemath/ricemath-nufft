@@ -505,6 +505,7 @@ pub fn nufft3<T: Float, const D: usize>(
             }
         },
     );
+    crate::line::finite_out(out, "nufft3")?;
     Ok(())
 }
 
@@ -711,5 +712,7 @@ pub fn nufft3_u<T: Float, const D: usize>(
         (variance, scratch),
         g,
     );
+    crate::line::finite_out(out, "nufft3_u")?;
+    crate::line::finite_variance(variance, "nufft3_u")?;
     Ok(())
 }

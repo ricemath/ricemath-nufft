@@ -209,6 +209,8 @@ pub fn nudft1_direct_u<T: Float>(
         }
         *to = sum;
     }
+    crate::line::finite_out(out, "nudft1_direct_u")?;
+    crate::line::finite_variance(variance, "nudft1_direct_u")?;
     Ok(())
 }
 

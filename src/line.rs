@@ -144,6 +144,21 @@ pub(crate) fn finite_out<T: Float>(
     }
 }
 
+/// Return `Error::Overflow` when a variance is not finite.
+pub(crate) fn finite_variance<T: Float>(
+    variance: &[ComplexVariance<T>],
+    function: &'static str,
+) -> Result<(), Error> {
+    if variance
+        .iter()
+        .all(|v| v.re.is_finite() && v.im.is_finite() && v.covariance.is_finite())
+    {
+        Ok(())
+    } else {
+        Err(Error::Overflow { function })
+    }
+}
+
 /// The exponential-of-semicircle kernel at a grid distance.
 fn kernel(distance: f64, width: usize) -> f64 {
     let t = distance * 2.0 / real(width);
@@ -455,6 +470,7 @@ pub fn nufft2<T: Float>(
     for (&x, to) in points.iter().zip(out) {
         *to = interpolate(x, grid, width);
     }
+    finite_out(out, "nufft2")?;
     Ok(())
 }
 
@@ -531,6 +547,7 @@ pub fn nudft2_direct<T: Float>(
         }
         *to = sum;
     }
+    finite_out(out, "nudft2_direct")?;
     Ok(())
 }
 
@@ -689,6 +706,8 @@ pub fn nufft1_u<T: Float>(
         to.im = to.im + factor * (moved_total + q.re);
         to.covariance = to.covariance - factor * q.im;
     }
+    finite_out(out, "nufft1_u")?;
+    finite_variance(variance, "nufft1_u")?;
     Ok(())
 }
 
@@ -793,6 +812,8 @@ pub fn nufft2_u<T: Float>(
         to.im = to.im + d.im * d.im;
         to.covariance = to.covariance + d.re * d.im;
     }
+    finite_out(out, "nufft2_u")?;
+    finite_variance(variance, "nufft2_u")?;
     Ok(())
 }
 
