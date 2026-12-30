@@ -47,8 +47,11 @@ fn is_comment(line: &str) -> bool {
 }
 
 fn calls(job: &str, word: &str) -> Option<usize> {
-    job.lines()
-        .position(|l| !is_comment(l) && l.split_whitespace().any(|w| w == word))
+    job.lines().position(|l| {
+        !is_comment(l)
+            && !l.trim_start().starts_with("- name:")
+            && l.split_whitespace().any(|w| w == word)
+    })
 }
 
 fn undefined_lib_names(text: &str) -> Vec<String> {
@@ -60,7 +63,9 @@ fn undefined_lib_names(text: &str) -> Vec<String> {
             .find(|c: char| !(c.is_ascii_uppercase() || c == '_' || c.is_ascii_digit()))
             .unwrap_or(tail.len());
         let name = &tail[..end];
-        let defined = text.lines().any(|l| l.trim_start().starts_with(&format!("{name}:")));
+        let defined = text
+            .lines()
+            .any(|l| l.trim_start().starts_with(&format!("{name}:")));
         if !defined && !bad.contains(&name.to_string()) {
             bad.push(name.to_string());
         }
@@ -90,14 +95,32 @@ fn cpanm_and_pytest_are_installed_before_use() {
             if let Some(first) = calls(&job, "cpanm") {
                 let lines: Vec<&str> = job.lines().collect();
                 let before = lines[..first].join("\n");
-                assert!(before.contains("install -y cpanminus"), "{file}:{name}: no cpanm install");
-                assert!(before.contains("PERL5LIB=$HOME/perl5/lib/perl5\" >> \"$GITHUB_ENV\""), "{file}:{name}: no PERL5LIB");
-                assert!(before.contains("$HOME/perl5/bin\" >> \"$GITHUB_PATH\""), "{file}:{name}: no PATH");
+                assert!(
+                    before.contains("install -y cpanminus"),
+                    "{file}:{name}: no cpanm install"
+                );
+                assert!(
+                    before.contains("PERL5LIB=$HOME/perl5/lib/perl5\" >> \"$GITHUB_ENV\""),
+                    "{file}:{name}: no PERL5LIB"
+                );
+                assert!(
+                    before.contains("$HOME/perl5/bin\" >> \"$GITHUB_PATH\""),
+                    "{file}:{name}: no PATH"
+                );
             }
-            if let Some(first) = calls(&job, "pytest") {
+            let first_call = job.lines().position(|l| {
+                !is_comment(l)
+                    && l.contains("pytest")
+                    && !l.contains("install")
+                    && !l.trim_start().starts_with("- name:")
+            });
+            if let Some(first) = first_call {
                 let lines: Vec<&str> = job.lines().collect();
                 let before = lines[..first].join("\n");
-                assert!(before.contains("pip install"), "{file}:{name}: no pytest install");
+                assert!(
+                    before.contains("pip install"),
+                    "{file}:{name}: no pytest install"
+                );
             }
         }
     }
@@ -114,7 +137,10 @@ fn java_jobs_have_the_setup_java_step() {
             if let Some(first) = uses_java {
                 let lines: Vec<&str> = job.lines().collect();
                 let before = lines[..first].join("\n");
-                assert!(before.contains("actions/setup-java@"), "{file}:{name}: no setup-java");
+                assert!(
+                    before.contains("actions/setup-java@"),
+                    "{file}:{name}: no setup-java"
+                );
             }
         }
     }

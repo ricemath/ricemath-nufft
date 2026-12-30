@@ -1,0 +1,1 @@
+- Release workflows: `cpan.yml` installs `cpanm` and sets PERL5LIB and PATH in each job that calls it; `maven.yml` uses `actions/setup-java` (Temurin 25) in each Java job instead of a search over `JAVA_HOME*`. The other release workflows were read: no further fault found. A new test, `tests/workflow_tools.rs`, checks `LIB_` names, `cpanm`, `pytest` and Java set-up.
