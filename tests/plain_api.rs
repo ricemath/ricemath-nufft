@@ -164,14 +164,14 @@ fn first_calls() -> Vec<(&'static str, String)> {
 #[cfg(test)]
 fn other_calls() -> Vec<(&'static str, String)> {
     pins! {
-        with(&zeros(6), |out| nufft1_2d(&P2, &S2, [2, 3], Sign::Plus, 1e-6, out, &mut zeros(2048)));
-        with(&zeros(12), |out| nufft1_2d(&P2, &S2, [3, 4], Sign::Minus, 1e-8, out, &mut zeros(4096)));
-        with(&zeros(3), |out| nufft2_2d(&P2, &zeros(6).iter().enumerate().map(|(i, _)| Complex::new(0.31 * i as f64 - 0.7, 0.11 * i as f64)).collect::<Vec<_>>(), [2, 3], Sign::Plus, 1e-6, out, &mut zeros(2048)));
-        with(&zeros(8), |out| nufft1_3d(&P3, &S3, [2, 2, 2], Sign::Plus, 1e-6, out, &mut zeros(8192)));
-        with(&zeros(2), |out| nufft2_3d(&P3, &(0..8).map(|i| Complex::new(0.27 * f64::from(i) - 0.9, 0.13 * f64::from(i))).collect::<Vec<_>>(), [2, 2, 2], Sign::Minus, 1e-6, out, &mut zeros(8192)));
-        with(&zeros(3), |out| nufft3(&P1.map(|x| [x]), &S1, &T1, Sign::Plus, 1e-6, out, &mut zeros(4096)));
-        with(&zeros(2), |out| nufft3(&P2, &S2, &T2, Sign::Minus, 1e-6, out, &mut zeros(4096)));
-        with(&zeros(2), |out| nufft3(&P3, &S3, &T3, Sign::Plus, 1e-7, out, &mut zeros(8192)));
+        with(&zeros(6), |out| nufft1_2d(&P2, &S2, [2, 3], Sign::Plus, 1e-6, out, &mut zeros(40000)));
+        with(&zeros(12), |out| nufft1_2d(&P2, &S2, [3, 4], Sign::Minus, 1e-8, out, &mut zeros(40000)));
+        with(&zeros(3), |out| nufft2_2d(&P2, &zeros(6).iter().enumerate().map(|(i, _)| Complex::new(0.31 * i as f64 - 0.7, 0.11 * i as f64)).collect::<Vec<_>>(), [2, 3], Sign::Plus, 1e-6, out, &mut zeros(40000)));
+        with(&zeros(8), |out| nufft1_3d(&P3, &S3, [2, 2, 2], Sign::Plus, 1e-6, out, &mut zeros(2_200_000)));
+        with(&zeros(2), |out| nufft2_3d(&P3, &(0..8).map(|i| Complex::new(0.27 * f64::from(i) - 0.9, 0.13 * f64::from(i))).collect::<Vec<_>>(), [2, 2, 2], Sign::Minus, 1e-6, out, &mut zeros(2_200_000)));
+        with(&zeros(3), |out| nufft3(&P1.map(|x| [x]), &S1, &T1, Sign::Plus, 1e-6, out, &mut zeros(40000)));
+        with(&zeros(2), |out| nufft3(&P2, &S2, &T2, Sign::Minus, 1e-6, out, &mut zeros(40000)));
+        with(&zeros(2), |out| nufft3(&P3, &S3, &T3, Sign::Plus, 1e-7, out, &mut zeros(2_200_000)));
         with(&zeros(10), |out| nufft1_batch(&P1, &[S1, S1.map(|c| c * Complex::new(0.5, 0.25))].concat(), BatchSetup { count: 2, sign: Sign::Plus, eps: 1e-6, mode_order: ModeOrder::Rising }, out, Memory { order: &mut [0; 4], scratch: &mut zeros(512) }));
         with(&zeros(8), |out| nufft2_batch(&P1, &[M1, M1].concat(), BatchSetup { count: 2, sign: Sign::Minus, eps: 1e-6, mode_order: ModeOrder::Fft }, out, Memory { order: &mut [0; 4], scratch: &mut zeros(512) }));
         {
