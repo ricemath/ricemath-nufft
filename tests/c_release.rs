@@ -55,7 +55,7 @@ fn check_triggers_and_publish(text: &str, release: &str) {
     assert!(release.contains("github.event_name == 'push'"));
     assert!(release.contains("refs/tags/v") && release.contains("refs/tags/c-v"));
     assert_eq!(text.matches("gh release create").count(), 1);
-    assert!(release.contains("test \"${#archives[@]}\" -eq 6"));
+    assert!(release.contains("test \"${#archives[@]}\" -eq 10"));
 }
 
 #[cfg(test)]
