@@ -1,0 +1,52 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+grid_scratch_len_2d: ada excel perl python r wasm
+grid_scratch_len_2d_f32: ada cobol go matlab perl python wasm
+grid_scratch_len_3d: ada excel perl python r wasm
+grid_scratch_len_3d_f32: ada cobol go matlab perl python wasm
+nudft1_direct_f32: ada cobol matlab python wasm
+nudft1_direct_u: r
+nudft1_direct_u_f32: ada cobol matlab python wasm
+nudft2_direct_f32: ada cobol matlab python wasm
+nufft1_2d_f32: ada cobol matlab python wasm
+nufft1_2d_u: cobol python r
+nufft1_2d_u_f32: ada cobol matlab python wasm
+nufft1_3d_f32: ada cobol matlab python wasm
+nufft1_3d_u: cobol python r
+nufft1_3d_u_f32: ada cobol matlab python wasm
+nufft1_batch_f32: ada cobol matlab python wasm
+nufft1_batch_u: cobol python r
+nufft1_batch_u_f32: ada cobol matlab python wasm
+nufft1_f32: ada cobol matlab python wasm
+nufft1_u: r
+nufft1_u_f32: ada cobol matlab python wasm
+nufft2_2d_f32: ada cobol matlab python wasm
+nufft2_2d_u: cobol python r
+nufft2_2d_u_f32: ada cobol matlab python wasm
+nufft2_3d_f32: ada cobol matlab python wasm
+nufft2_3d_u: cobol python r
+nufft2_3d_u_f32: ada cobol matlab python wasm
+nufft2_batch_f32: ada cobol matlab python wasm
+nufft2_batch_u: cobol python r
+nufft2_batch_u_f32: ada cobol matlab python wasm
+nufft2_f32: ada cobol matlab python wasm
+nufft2_u: r
+nufft2_u_f32: ada cobol matlab python wasm
+nufft3_1d: ada excel go python r wasm
+nufft3_1d_f32: ada cobol go matlab perl python wasm
+nufft3_1d_u: ada cobol excel go python r wasm
+nufft3_1d_u_f32: ada cobol go matlab perl python wasm
+nufft3_2d: ada excel go perl python r wasm
+nufft3_2d_f32: ada cobol go matlab perl python wasm
+nufft3_2d_u: ada cobol excel go perl python r wasm
+nufft3_2d_u_f32: ada cobol go matlab perl python wasm
+nufft3_3d: ada excel go perl python r wasm
+nufft3_3d_f32: ada cobol go matlab perl python wasm
+nufft3_3d_u: ada cobol excel go perl python r wasm
+nufft3_3d_u_f32: ada cobol go matlab perl python wasm
+nufft3_scratch_len_1d: ada excel go python r wasm
+nufft3_scratch_len_1d_f32: ada cobol go matlab perl python wasm
+nufft3_scratch_len_2d: ada cobol excel go perl python r wasm
+nufft3_scratch_len_2d_f32: ada cobol go matlab perl python wasm
+nufft3_scratch_len_3d: ada cobol excel go perl python r wasm
+nufft3_scratch_len_3d_f32: ada cobol go matlab perl python wasm
+polar_f32: ada python wasm
