@@ -1,10 +1,10 @@
 //! The plain calls and their results do not change: `tests/data/plain_api.tsv` has each call and its result.
 //! `{:?}` of a float is the shortest text that gives the same bits. The gate runs this test on x86-64 and on
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
-//!
-//! The C names of the plain functions that these calls cover: grid_scratch_len_2d, grid_scratch_len_3d,
-//! scratch_len, nufft3_1d, nufft3_2d, nufft3_3d, nufft3_scratch_len_1d, nufft3_scratch_len_2d,
-//! nufft3_scratch_len_3d, nufft1_2d, nufft1_3d, nufft2_2d, nufft2_3d.
+
+// The C names of the plain functions that these calls cover: grid_scratch_len_2d, grid_scratch_len_3d,
+// scratch_len, nufft3_1d, nufft3_2d, nufft3_3d, nufft3_scratch_len_1d, nufft3_scratch_len_2d,
+// nufft3_scratch_len_3d, nufft1_2d, nufft1_3d, nufft2_2d, nufft2_3d.
 
 use core::fmt::Debug;
 use ricemath_nufft::*;

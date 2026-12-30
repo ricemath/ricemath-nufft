@@ -1,9 +1,9 @@
 //! Edge inputs: NaN, infinity, -0.0, the smallest and the largest numbers in each argument of each plain function,
 //! and wrong lengths. The result is an error or a value without NaN, never a panic. The message names the function.
-//!
-//! The C names of the plain functions in these sweeps: grid_scratch_len_2d, grid_scratch_len_3d, scratch_len,
-//! nufft3_1d, nufft3_2d, nufft3_3d, nufft3_scratch_len_1d, nufft3_scratch_len_2d, nufft3_scratch_len_3d,
-//! nufft1_2d, nufft1_3d, nufft2_2d, nufft2_3d.
+
+// The C names of the plain functions in these sweeps: grid_scratch_len_2d, grid_scratch_len_3d, scratch_len,
+// nufft3_1d, nufft3_2d, nufft3_3d, nufft3_scratch_len_1d, nufft3_scratch_len_2d, nufft3_scratch_len_3d,
+// nufft1_2d, nufft1_3d, nufft2_2d, nufft2_3d.
 
 use core::fmt::Debug;
 use core::panic::AssertUnwindSafe;

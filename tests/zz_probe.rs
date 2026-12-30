@@ -9,5 +9,14 @@ fn the_scratch_length_of_type_3_in_3d_is_enough() {
     let mut out = [Complex::ZERO];
     let strengths = [Complex::new(0.7, -0.2)];
     let scratch = &mut vec![Complex::ZERO; len];
-    nufft3(&points, &strengths, &targets, Sign::Plus, 0.1, &mut out, scratch).unwrap();
+    nufft3(
+        &points,
+        &strengths,
+        &targets,
+        Sign::Plus,
+        0.1,
+        &mut out,
+        scratch,
+    )
+    .unwrap();
 }
