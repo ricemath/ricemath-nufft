@@ -585,6 +585,7 @@ pub fn nufft1_2d<T: Float>(
         true,
     )?;
     execute(points, strengths, shape, sign, out, scratch, g, true);
+    crate::line::finite_out(out, "nufft1_2d")?;
     Ok(())
 }
 
@@ -669,6 +670,8 @@ pub fn nufft1_2d_u<T: Float>(
     positions_one(
         points, strengths, std_dev, shape, sign, variance, scratch, g,
     );
+    crate::line::finite_out(out, "nufft1_2d_u")?;
+    crate::line::finite_variance(variance, "nufft1_2d_u")?;
     Ok(())
 }
 
@@ -732,6 +735,7 @@ pub fn nufft2_2d<T: Float>(
 ) -> Result<(), Error> {
     let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     execute(points, modes, shape, sign, out, scratch, g, false);
+    crate::line::finite_out(out, "nufft2_2d")?;
     Ok(())
 }
 
@@ -806,6 +810,8 @@ pub fn nufft2_2d_u<T: Float>(
     execute(points, modes, shape, sign, out, scratch, g, false);
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, false);
     positions_two(points, modes, std_dev, shape, sign, variance, scratch, g);
+    crate::line::finite_out(out, "nufft2_2d_u")?;
+    crate::line::finite_variance(variance, "nufft2_2d_u")?;
     Ok(())
 }
 
@@ -877,6 +883,7 @@ pub fn nufft1_3d<T: Float>(
         true,
     )?;
     execute(points, strengths, shape, sign, out, scratch, g, true);
+    crate::line::finite_out(out, "nufft1_3d")?;
     Ok(())
 }
 
@@ -961,6 +968,8 @@ pub fn nufft1_3d_u<T: Float>(
     positions_one(
         points, strengths, std_dev, shape, sign, variance, scratch, g,
     );
+    crate::line::finite_out(out, "nufft1_3d_u")?;
+    crate::line::finite_variance(variance, "nufft1_3d_u")?;
     Ok(())
 }
 
@@ -1024,6 +1033,7 @@ pub fn nufft2_3d<T: Float>(
 ) -> Result<(), Error> {
     let g = validate(points, modes, shape, eps, out.len(), scratch.len(), false)?;
     execute(points, modes, shape, sign, out, scratch, g, false);
+    crate::line::finite_out(out, "nufft2_3d")?;
     Ok(())
 }
 
@@ -1098,6 +1108,8 @@ pub fn nufft2_3d_u<T: Float>(
     execute(points, modes, shape, sign, out, scratch, g, false);
     sample_variance(points, std_dev, shape, sign, variance, scratch, g, false);
     positions_two(points, modes, std_dev, shape, sign, variance, scratch, g);
+    crate::line::finite_out(out, "nufft2_3d_u")?;
+    crate::line::finite_variance(variance, "nufft2_3d_u")?;
     Ok(())
 }
 
