@@ -7,9 +7,19 @@ fn read(path: &str) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
+fn root() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// The crate file has no .github folder: then the tests print a message and pass.
 fn workflows() -> Vec<(String, String)> {
     let mut out = Vec::new();
-    for entry in fs::read_dir(".github/workflows").expect("workflow folder") {
+    let dir = root().join(".github/workflows");
+    if !dir.is_dir() {
+        eprintln!("no .github/workflows folder here: workflow checks skipped");
+        return out;
+    }
+    for entry in fs::read_dir(dir).expect("workflow folder") {
         let path = entry.expect("entry").path();
         if path.extension().is_some_and(|e| e == "yml") {
             let name = path.display().to_string();
@@ -144,6 +154,10 @@ fn java_jobs_have_the_setup_java_step() {
             }
         }
     }
-    let maven = read(".github/workflows/maven.yml");
+    let path = root().join(".github/workflows/maven.yml");
+    if !root().join(".github/workflows").is_dir() {
+        return;
+    }
+    let maven = read(&path.display().to_string());
     assert!(!maven.contains("JAVA_HOME_"), "search over JAVA_HOME names");
 }
