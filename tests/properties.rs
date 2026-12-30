@@ -153,7 +153,7 @@ fn the_plan_and_the_batch_give_the_same_bits_and_the_plain_call_the_same_value()
         )
         .unwrap();
         let (mut order, mut scratch) = (vec![0_usize; 5], vec![Complex::ZERO; scratch_len]);
-        let mut plan = Plan1::new(
+        let mut planned_with = Plan1::new(
             6,
             1e-6,
             Sign::Plus,
@@ -162,9 +162,9 @@ fn the_plan_and_the_batch_give_the_same_bits_and_the_plain_call_the_same_value()
             &mut scratch,
         )
         .unwrap();
-        plan.set_points(&points).unwrap();
+        planned_with.set_points(&points).unwrap();
         let mut planned = vec![Complex::ZERO; 6];
-        plan.execute1(&strengths, &mut planned).unwrap();
+        planned_with.execute1(&strengths, &mut planned).unwrap();
         let setup = BatchSetup {
             count: 1,
             sign: Sign::Plus,
@@ -172,7 +172,7 @@ fn the_plan_and_the_batch_give_the_same_bits_and_the_plain_call_the_same_value()
             mode_order: ModeOrder::Rising,
         };
         let memory = Memory {
-            order: &mut vec![0; 5],
+            order: &mut [0; 5],
             scratch: &mut vec![Complex::ZERO; scratch_len],
         };
         let mut batched = vec![Complex::ZERO; 6];

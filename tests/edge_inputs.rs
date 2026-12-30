@@ -81,6 +81,12 @@ macro_rules! sweeps {
     };
 }
 
+/// A small whole number as a float.
+#[cfg(test)]
+fn f(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
+
 #[cfg(test)]
 fn z(n: usize) -> Vec<Complex<f64>> {
     vec![Complex::ZERO; n]
@@ -94,20 +100,16 @@ fn c(re: f64, im: f64) -> Complex<f64> {
 /// Complex values of a vector, the first one from the arguments.
 #[cfg(test)]
 fn with_first(first: Complex<f64>, n: usize) -> Vec<Complex<f64>> {
-    let mut all: Vec<Complex<f64>> = (1..n)
-        .map(|i| c(0.31 * i as f64 - 0.4, 0.17 * i as f64))
-        .collect();
+    let mut all: Vec<Complex<f64>> = (1..n).map(|i| c(0.31 * f(i) - 0.4, 0.17 * f(i))).collect();
     all.insert(0, first);
     all
 }
 
+/// The modes and the values of a plan.
+type Both = (Vec<Complex<f64>>, Vec<Complex<f64>>);
+
 #[cfg(test)]
-fn plan(
-    eps: f64,
-    p: f64,
-    re: f64,
-    im: f64,
-) -> Result<(Vec<Complex<f64>>, Vec<Complex<f64>>), Error> {
+fn plan(eps: f64, p: f64, re: f64, im: f64) -> Result<Both, Error> {
     let mut order = [0_usize; 2];
     let mut scratch = z(512);
     let mut plan = Plan1::new(3, eps, Sign::Plus, ModeOrder::Fft, &mut order, &mut scratch)?;
@@ -325,6 +327,14 @@ fn empty_lists_and_wrong_lengths() {
         run("nudft2_direct", &[], || {
             nudft2_direct(&p, &s, sign, &mut z(n))
         });
+    }
+}
+
+#[test]
+fn empty_lists_and_wrong_lengths_of_the_grid_and_batch_functions() {
+    let sign = Sign::Minus;
+    for n in 0..4 {
+        let (p, s) = (vec![0.3; n], z(n));
         run("nufft3", &[], || {
             nufft3(
                 &[[0.3, 0.1]; 2][..n.min(2)],

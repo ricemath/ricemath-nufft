@@ -46,7 +46,7 @@ fn changes(old: &str, new: &str) -> Vec<String> {
         .collect()
 }
 
-const P1: [f64; 4] = [0.317, -1.2903, 2.71828, 0.0713];
+const P1: [f64; 4] = [0.317, -1.2903, 2.6931, 0.0713];
 const S1: [Complex<f64>; 4] = [
     Complex::new(0.731, -0.2191),
     Complex::new(1.37, 0.4412),
@@ -60,8 +60,8 @@ const M1: [Complex<f64>; 5] = [
     Complex::new(0.1931, 0.7717),
     Complex::new(-0.3347, -0.5021),
 ];
-const P2: [[f64; 2]; 3] = [[0.317, -1.2903], [2.71828, 0.0713], [-0.9127, 1.6131]];
-const P3: [[f64; 3]; 2] = [[0.317, -1.2903, 0.5113], [2.71828, 0.0713, -2.3017]];
+const P2: [[f64; 2]; 3] = [[0.317, -1.2903], [2.6931, 0.0713], [-0.9127, 1.6131]];
+const P3: [[f64; 3]; 2] = [[0.317, -1.2903, 0.5113], [2.6931, 0.0713, -2.3017]];
 const S2: [Complex<f64>; 3] = [
     Complex::new(0.731, -0.2191),
     Complex::new(1.37, 0.4412),
@@ -71,7 +71,27 @@ const S3: [Complex<f64>; 2] = [Complex::new(0.731, -0.2191), Complex::new(1.37, 
 const T1: [[f64; 1]; 3] = [[0.713], [-1.4127], [2.0931]];
 const T2: [[f64; 2]; 2] = [[0.713, 1.0193], [-1.4127, 0.3321]];
 const T3: [[f64; 3]; 2] = [[0.713, 1.0193, -0.2207], [-1.4127, 0.3321, 0.9013]];
+const P1F: [f32; 4] = [0.317, -1.2903, 2.6931, 0.0713];
+const S1F: [Complex<f32>; 4] = [
+    Complex::new(0.731, -0.2191),
+    Complex::new(1.37, 0.4412),
+    Complex::new(-0.6183, 0.9027),
+    Complex::new(0.2549, 1.1131),
+];
 const Z: Complex<f64> = Complex::ZERO;
+
+/// A small whole number as a float.
+#[cfg(test)]
+fn f(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
+
+#[cfg(test)]
+fn ramp(n: usize, a: f64, b: f64) -> Vec<Complex<f64>> {
+    (0..n)
+        .map(|i| Complex::new(a * f(i) - 0.7, b * f(i)))
+        .collect()
+}
 
 #[cfg(test)]
 fn zeros(n: usize) -> Vec<Complex<f64>> {
@@ -82,7 +102,7 @@ fn zeros(n: usize) -> Vec<Complex<f64>> {
 #[cfg(test)]
 fn deviation(n: usize) -> Vec<Complex<f64>> {
     (0..n)
-        .map(|i| Complex::new(0.01 + 0.003 * i as f64, 0.02 + 0.0017 * i as f64))
+        .map(|i| Complex::new(0.01 + 0.003 * f(i), 0.02 + 0.0017 * f(i)))
         .collect()
 }
 
@@ -146,7 +166,7 @@ fn first_calls() -> Vec<(&'static str, String)> {
         nufft3_scratch_len(&P3, &T3, 1e-6_f64);
         with(&zeros(5), |out| nufft1(&P1, &S1, Sign::Plus, 1e-6, out, &mut zeros(512)));
         with(&zeros(5), |out| nufft1(&P1, &S1, Sign::Minus, 1e-9, out, &mut zeros(512)));
-        with(&[Complex::<f32>::ZERO; 5], |out| nufft1(&P1.map(|x| x as f32), &S1.map(|c| Complex::new(c.re as f32, c.im as f32)), Sign::Plus, 1e-4, out, &mut [Complex::ZERO; 512]));
+        with(&[Complex::<f32>::ZERO; 5], |out| nufft1(&P1F, &S1F, Sign::Plus, 1e-4, out, &mut [Complex::ZERO; 512]));
         with(&zeros(4), |out| nufft2(&P1, &M1, Sign::Plus, 1e-6, out, &mut zeros(512)));
         with(&zeros(4), |out| nufft2(&P1, &M1, Sign::Minus, 1e-10, out, &mut zeros(512)));
         with(&zeros(5), |out| nudft1_direct(&P1, &S1, Sign::Plus, out));
@@ -166,9 +186,9 @@ fn other_calls() -> Vec<(&'static str, String)> {
     pins! {
         with(&zeros(6), |out| nufft1_2d(&P2, &S2, [2, 3], Sign::Plus, 1e-6, out, &mut zeros(40000)));
         with(&zeros(12), |out| nufft1_2d(&P2, &S2, [3, 4], Sign::Minus, 1e-8, out, &mut zeros(40000)));
-        with(&zeros(3), |out| nufft2_2d(&P2, &zeros(6).iter().enumerate().map(|(i, _)| Complex::new(0.31 * i as f64 - 0.7, 0.11 * i as f64)).collect::<Vec<_>>(), [2, 3], Sign::Plus, 1e-6, out, &mut zeros(40000)));
+        with(&zeros(3), |out| nufft2_2d(&P2, &ramp(6, 0.31, 0.11), [2, 3], Sign::Plus, 1e-6, out, &mut zeros(40000)));
         with(&zeros(8), |out| nufft1_3d(&P3, &S3, [2, 2, 2], Sign::Plus, 1e-6, out, &mut zeros(2_200_000)));
-        with(&zeros(2), |out| nufft2_3d(&P3, &(0..8).map(|i| Complex::new(0.27 * f64::from(i) - 0.9, 0.13 * f64::from(i))).collect::<Vec<_>>(), [2, 2, 2], Sign::Minus, 1e-6, out, &mut zeros(2_200_000)));
+        with(&zeros(2), |out| nufft2_3d(&P3, &ramp(8, 0.27, 0.13), [2, 2, 2], Sign::Minus, 1e-6, out, &mut zeros(2_200_000)));
         with(&zeros(3), |out| nufft3(&P1.map(|x| [x]), &S1, &T1, Sign::Plus, 1e-6, out, &mut zeros(40000)));
         with(&zeros(2), |out| nufft3(&P2, &S2, &T2, Sign::Minus, 1e-6, out, &mut zeros(40000)));
         with(&zeros(2), |out| nufft3(&P3, &S3, &T3, Sign::Plus, 1e-7, out, &mut zeros(2_200_000)));
