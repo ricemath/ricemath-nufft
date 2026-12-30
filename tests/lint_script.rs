@@ -82,7 +82,9 @@ fn run(work: &Path, bin: &Path, args: &[&str]) -> (Output, String) {
 
 #[test]
 fn clean_branch_names_no_language() {
-    let Some((work, bin)) = setup("clean") else { return };
+    let Some((work, bin)) = setup("clean") else {
+        return;
+    };
     let (out, text) = run(&work, &bin, &[]);
     assert!(out.status.success(), "{text}");
     assert!(!text.contains("lint:"), "{text}");
@@ -90,7 +92,9 @@ fn clean_branch_names_no_language() {
 
 #[test]
 fn new_file_lints_only_its_language() {
-    let Some((work, bin)) = setup("new") else { return };
+    let Some((work, bin)) = setup("new") else {
+        return;
+    };
     fs::write(work.join("wasm/b.js"), "\n").expect("new file");
     let (out, text) = run(&work, &bin, &[]);
     assert!(out.status.success(), "{text}");
@@ -100,7 +104,9 @@ fn new_file_lints_only_its_language() {
 
 #[test]
 fn finding_exits_one_and_names_the_language() {
-    let Some((work, bin)) = setup("finding") else { return };
+    let Some((work, bin)) = setup("finding") else {
+        return;
+    };
     fs::write(work.join("go/bad"), "").expect("marker");
     let (out, text) = run(&work, &bin, &["go"]);
     assert_eq!(out.status.code(), Some(1), "{text}");
@@ -109,7 +115,9 @@ fn finding_exits_one_and_names_the_language() {
 
 #[test]
 fn missing_tool_fails() {
-    let Some((work, bin)) = setup("missing") else { return };
+    let Some((work, bin)) = setup("missing") else {
+        return;
+    };
     fs::remove_file(bin.join("golangci-lint")).expect("remove tool");
     let (out, text) = run(&work, &bin, &["go"]);
     assert_eq!(out.status.code(), Some(1), "{text}");
