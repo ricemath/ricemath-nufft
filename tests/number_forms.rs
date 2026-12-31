@@ -68,42 +68,33 @@ fn direct_ratio_outputs_match_plain_bits() {
 }
 
 #[test]
-fn line_ratio_outputs_match_plain_bits() {
+fn nufft1_ratio_matches_plain_bits() {
     let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
     let mut plain = [Complex::ZERO; 2];
     let mut ratio = plain;
     let mut scratch = [Complex::ZERO; 128];
-    for (base, exact) in [
-        (
-            nufft1 as fn(_, _, _, _, _, _) -> _,
-            nufft1_ratio as fn(_, _, _, _, _, _, _, _) -> _,
-        ),
-        (
-            nufft2 as fn(_, _, _, _, _, _) -> _,
-            nufft2_ratio as fn(_, _, _, _, _, _, _, _) -> _,
-        ),
-    ] {
-        base(
-            &[0.25, -0.5],
-            &values,
-            Sign::Minus,
-            1e-6,
-            &mut plain,
-            &mut scratch,
-        )
-        .unwrap();
-        exact(
-            &[(1, 4), (-1, 2)],
-            &values,
-            Sign::Minus,
-            (1, 1_000_000),
-            &mut ratio,
-            &mut scratch,
-            &mut [0.0; 2],
-        )
-        .unwrap();
-        assert_bits(&plain, &ratio);
-    }
+
+    nufft1(
+        &[0.25, -0.5],
+        &values,
+        Sign::Minus,
+        1e-6,
+        &mut plain,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft1_ratio(
+        &[(1, 4), (-1, 2)],
+        &values,
+        Sign::Minus,
+        (1, 1_000_000),
+        &mut ratio,
+        &mut scratch,
+        &mut [0.0; 2],
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
+
     assert_eq!(
         nufft_scratch_len_ratio(2, (1, 1_000_000)),
         nufft_scratch_len(2, 1e-6)
@@ -111,127 +102,238 @@ fn line_ratio_outputs_match_plain_bits() {
 }
 
 #[test]
-fn grid_ratio_outputs_match_plain_bits() {
+fn nufft2_ratio_matches_plain_bits() {
+    let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
+    let mut plain = [Complex::ZERO; 2];
+    let mut ratio = plain;
+    let mut scratch = [Complex::ZERO; 128];
+
+    nufft2(
+        &[0.25, -0.5],
+        &values,
+        Sign::Minus,
+        1e-6,
+        &mut plain,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft2_ratio(
+        &[(1, 4), (-1, 2)],
+        &values,
+        Sign::Minus,
+        (1, 1_000_000),
+        &mut ratio,
+        &mut scratch,
+        &mut [0.0; 2],
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
+}
+
+#[test]
+fn nufft1_2d_ratio_matches_plain_bits() {
     let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
     let mut plain = [Complex::ZERO; 2];
     let mut ratio = plain;
     let mut scratch =
         vec![Complex::ZERO; ricemath_nufft::nufft_grid_scratch_len([2, 1, 1], 1e-6).unwrap()];
-    for (base, exact) in [
-        (
-            nufft1_2d as fn(_, _, _, _, _, _, _) -> _,
-            nufft1_2d_ratio as fn(_, _, _, _, _, _, _) -> _,
-        ),
-        (
-            nufft2_2d as fn(_, _, _, _, _, _, _) -> _,
-            nufft2_2d_ratio as fn(_, _, _, _, _, _, _) -> _,
-        ),
-    ] {
-        let points = [[0.25, -0.5], [0.5, 0.25]];
-        base(
-            &points,
-            &values,
-            [2, 1],
-            Sign::Plus,
-            1e-6,
-            &mut plain,
-            &mut scratch,
-        )
-        .unwrap();
-        exact(
-            &points,
-            &values,
-            [2, 1],
-            Sign::Plus,
-            (1, 1_000_000),
-            &mut ratio,
-            &mut scratch,
-        )
-        .unwrap();
-        assert_bits(&plain, &ratio);
-    }
-    for (base, exact) in [
-        (
-            nufft1_3d as fn(_, _, _, _, _, _, _) -> _,
-            nufft1_3d_ratio as fn(_, _, _, _, _, _, _) -> _,
-        ),
-        (
-            nufft2_3d as fn(_, _, _, _, _, _, _) -> _,
-            nufft2_3d_ratio as fn(_, _, _, _, _, _, _) -> _,
-        ),
-    ] {
-        let points = [[0.25, -0.5, 0.0], [0.5, 0.25, -0.25]];
-        base(
-            &points,
-            &values,
-            [2, 1, 1],
-            Sign::Minus,
-            1e-6,
-            &mut plain,
-            &mut scratch,
-        )
-        .unwrap();
-        exact(
-            &points,
-            &values,
-            [2, 1, 1],
-            Sign::Minus,
-            (1, 1_000_000),
-            &mut ratio,
-            &mut scratch,
-        )
-        .unwrap();
-        assert_bits(&plain, &ratio);
-    }
+
+    let points = [[0.25, -0.5], [0.5, 0.25]];
+    nufft1_2d(
+        &points,
+        &values,
+        [2, 1],
+        Sign::Plus,
+        1e-6,
+        &mut plain,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft1_2d_ratio(
+        &points,
+        &values,
+        [2, 1],
+        Sign::Plus,
+        (1, 1_000_000),
+        &mut ratio,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
 }
 
 #[test]
-fn batch_ratio_outputs_match_plain_bits() {
+fn nufft2_2d_ratio_matches_plain_bits() {
+    let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
+    let mut plain = [Complex::ZERO; 2];
+    let mut ratio = plain;
+    let mut scratch =
+        vec![Complex::ZERO; ricemath_nufft::nufft_grid_scratch_len([2, 1, 1], 1e-6).unwrap()];
+
+    let points = [[0.25, -0.5], [0.5, 0.25]];
+    nufft2_2d(
+        &points,
+        &values,
+        [2, 1],
+        Sign::Plus,
+        1e-6,
+        &mut plain,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft2_2d_ratio(
+        &points,
+        &values,
+        [2, 1],
+        Sign::Plus,
+        (1, 1_000_000),
+        &mut ratio,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
+}
+
+#[test]
+fn nufft1_3d_ratio_matches_plain_bits() {
+    let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
+    let mut plain = [Complex::ZERO; 2];
+    let mut ratio = plain;
+    let mut scratch =
+        vec![Complex::ZERO; ricemath_nufft::nufft_grid_scratch_len([2, 1, 1], 1e-6).unwrap()];
+
+    let points = [[0.25, -0.5, 0.0], [0.5, 0.25, -0.25]];
+    nufft1_3d(
+        &points,
+        &values,
+        [2, 1, 1],
+        Sign::Minus,
+        1e-6,
+        &mut plain,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft1_3d_ratio(
+        &points,
+        &values,
+        [2, 1, 1],
+        Sign::Minus,
+        (1, 1_000_000),
+        &mut ratio,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
+}
+
+#[test]
+fn nufft2_3d_ratio_matches_plain_bits() {
+    let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
+    let mut plain = [Complex::ZERO; 2];
+    let mut ratio = plain;
+    let mut scratch =
+        vec![Complex::ZERO; ricemath_nufft::nufft_grid_scratch_len([2, 1, 1], 1e-6).unwrap()];
+
+    let points = [[0.25, -0.5, 0.0], [0.5, 0.25, -0.25]];
+    nufft2_3d(
+        &points,
+        &values,
+        [2, 1, 1],
+        Sign::Minus,
+        1e-6,
+        &mut plain,
+        &mut scratch,
+    )
+    .unwrap();
+    nufft2_3d_ratio(
+        &points,
+        &values,
+        [2, 1, 1],
+        Sign::Minus,
+        (1, 1_000_000),
+        &mut ratio,
+        &mut scratch,
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
+}
+
+#[test]
+fn nufft1_batch_ratio_matches_plain_bits() {
     let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
     let mut plain = [Complex::ZERO; 2];
     let mut ratio = plain;
     let mut scratch = [Complex::ZERO; 128];
-    for (base, exact) in [
-        (
-            nufft1_batch as fn(_, _, _, _, _) -> _,
-            nufft1_batch_ratio as fn(_, _, _, _, _, _) -> _,
-        ),
-        (
-            nufft2_batch as fn(_, _, _, _, _) -> _,
-            nufft2_batch_ratio as fn(_, _, _, _, _, _) -> _,
-        ),
-    ] {
-        let setup = BatchSetup {
-            count: 1,
-            sign: Sign::Minus,
-            eps: 1e-6,
-            mode_order: ModeOrder::Fft,
-        };
-        base(
-            &[0.25, -0.5],
-            &values,
-            setup,
-            &mut plain,
-            Memory {
-                order: &mut [0; 2],
-                scratch: &mut scratch,
-            },
-        )
-        .unwrap();
-        exact(
-            &[(1, 4), (-1, 2)],
-            &values,
-            setup,
-            &mut ratio,
-            Memory {
-                order: &mut [0; 2],
-                scratch: &mut scratch,
-            },
-            &mut [0.0; 2],
-        )
-        .unwrap();
-        assert_bits(&plain, &ratio);
-    }
+
+    let setup = BatchSetup {
+        count: 1,
+        sign: Sign::Minus,
+        eps: 1e-6,
+        mode_order: ModeOrder::Fft,
+    };
+    nufft1_batch(
+        &[0.25, -0.5],
+        &values,
+        setup,
+        &mut plain,
+        Memory {
+            order: &mut [0; 2],
+            scratch: &mut scratch,
+        },
+    )
+    .unwrap();
+    nufft1_batch_ratio(
+        &[(1, 4), (-1, 2)],
+        &values,
+        setup,
+        &mut ratio,
+        Memory {
+            order: &mut [0; 2],
+            scratch: &mut scratch,
+        },
+        &mut [0.0; 2],
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
+}
+
+#[test]
+fn nufft2_batch_ratio_matches_plain_bits() {
+    let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
+    let mut plain = [Complex::ZERO; 2];
+    let mut ratio = plain;
+    let mut scratch = [Complex::ZERO; 128];
+
+    let setup = BatchSetup {
+        count: 1,
+        sign: Sign::Minus,
+        eps: 1e-6,
+        mode_order: ModeOrder::Fft,
+    };
+    nufft2_batch(
+        &[0.25, -0.5],
+        &values,
+        setup,
+        &mut plain,
+        Memory {
+            order: &mut [0; 2],
+            scratch: &mut scratch,
+        },
+    )
+    .unwrap();
+    nufft2_batch_ratio(
+        &[(1, 4), (-1, 2)],
+        &values,
+        setup,
+        &mut ratio,
+        Memory {
+            order: &mut [0; 2],
+            scratch: &mut scratch,
+        },
+        &mut [0.0; 2],
+    )
+    .unwrap();
+    assert_bits(&plain, &ratio);
 }
 
 #[test]
