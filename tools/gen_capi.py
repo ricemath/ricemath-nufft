@@ -3,6 +3,7 @@
 Usage: gen_capi.py [--check]. With --check the script writes nothing and exits 1 when the
 committed header differs from the generated one.
 """
+
 import importlib.util
 import re
 import sys
@@ -12,8 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "capi/src/exports.rs"
 HEADER = ROOT / "capi/include/ricemath_nufft.h"
 
-SPEC = importlib.util.spec_from_file_location("capi_number_forms", ROOT / "tools/capi_number_forms.py")
-assert SPEC is not None and SPEC.loader is not None
+SPEC = importlib.util.spec_from_file_location(
+    "capi_number_forms", ROOT / "tools/capi_number_forms.py"
+)
+assert SPEC is not None
+assert SPEC.loader is not None
 FORMS = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(FORMS)
 
@@ -56,7 +60,9 @@ def macros(text: str) -> dict[str, list[str]]:
         body = m.group(2)
         protos = []
         for f in re.finditer(
-            r"pub unsafe extern \"C\" fn \$(\w+)\((.*?)\) -> i32", body, re.DOTALL,
+            r"pub unsafe extern \"C\" fn \$(\w+)\((.*?)\) -> i32",
+            body,
+            re.DOTALL,
         ):
             params = []
             for line in f.group(2).strip().splitlines():
@@ -122,18 +128,21 @@ def generate() -> str:
     for c, sfx in FLOATS.values():
         lines += [
             f"typedef struct rm_nufft_complex{sfx} {{ {c} re; {c} im; }} rm_nufft_complex{sfx};",
-            (f"typedef struct rm_nufft_complex_variance{sfx} "
-            f"{{ {c} re; {c} im; {c} covariance; }} rm_nufft_complex_variance{sfx};"),
-            (f"typedef struct rm_nufft_polar_value{sfx} {{ {c} amplitude; "
-            f"{c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar_value{sfx};"),
+            (
+                f"typedef struct rm_nufft_complex_variance{sfx} "
+                f"{{ {c} re; {c} im; {c} covariance; }} rm_nufft_complex_variance{sfx};"
+            ),
+            (
+                f"typedef struct rm_nufft_polar_value{sfx} {{ {c} amplitude; "
+                f"{c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar_value{sfx};"
+            ),
             "",
         ]
     for macro, t, args in calls(text):
         plist = protos[macro]
         for (_, params), name in zip(plist, args, strict=False):
             ps = ",\n    ".join(
-                f"{ctype(ty, t)}{'' if ctype(ty, t).endswith('*') else ' '}{n}"
-                for n, ty in params
+                f"{ctype(ty, t)}{'' if ctype(ty, t).endswith('*') else ' '}{n}" for n, ty in params
             )
             lines.append(f"int32_t {name}(\n    {ps});\n")
     lines.append(FORMS.declarations())

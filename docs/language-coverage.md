@@ -126,35 +126,5 @@ check. An entry for a function that is there fails the check too.
 | excel-xll | nufft1_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft2_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 
-## Deferred C number forms
-
-The forms of each language come with its own task.
-
-| language | function | other name or reason |
-|---|---|---|
-| wasm | scratch_len_ratio | the forms of this language come with its own task |
-| wasm | scratch_len_i64 | the forms of this language come with its own task |
-| python | scratch_len_ratio | the forms of this language come with its own task |
-| python | scratch_len_i64 | the forms of this language come with its own task |
-| go | scratch_len_ratio | the forms of this language come with its own task |
-| go | scratch_len_i64 | the forms of this language come with its own task |
-| ada | scratch_len_ratio | the forms of this language come with its own task |
-| ada | scratch_len_i64 | the forms of this language come with its own task |
-| r | scratch_len_ratio | the forms of this language come with its own task |
-| r | scratch_len_i64 | the forms of this language come with its own task |
-| java | scratch_len_ratio | the forms of this language come with its own task |
-| java | scratch_len_i64 | the forms of this language come with its own task |
-| csharp | scratch_len_ratio | the forms of this language come with its own task |
-| csharp | scratch_len_i64 | the forms of this language come with its own task |
-| fortran | scratch_len_ratio | the forms of this language come with its own task |
-| fortran | scratch_len_i64 | the forms of this language come with its own task |
-| cobol | scratch_len_ratio | the forms of this language come with its own task |
-| cobol | scratch_len_i64 | the forms of this language come with its own task |
-| perl | scratch_len_ratio | the forms of this language come with its own task |
-| perl | scratch_len_i64 | the forms of this language come with its own task |
-| matlab | scratch_len_ratio | the forms of this language come with its own task |
-| matlab | scratch_len_i64 | the forms of this language come with its own task |
-| excel | scratch_len_ratio | the forms of this language come with its own task |
-| excel | scratch_len_i64 | the forms of this language come with its own task |
-| excel-xll | scratch_len_ratio | the forms of this language come with its own task |
-| excel-xll | scratch_len_i64 | the forms of this language come with its own task |
+The C scalar number forms are scratch-length helpers. The helper rule excludes them.
+Other language forms come with their own tasks.
