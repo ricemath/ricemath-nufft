@@ -211,9 +211,9 @@ fn compare<T: ricemath_nufft::Float>(
     let mut error_squared = 0.0;
     let mut reference_squared = 0.0;
     for (a, b) in fast.iter().zip(direct) {
-        let error = (a.re.to_f64() - b.re.to_f64()).hypot(a.im.to_f64() - b.im.to_f64());
+        let error = (a.re.to_f64() - b.re).hypot(a.im.to_f64() - b.im);
         error_squared += error * error;
-        reference_squared += b.re.to_f64().powi(2) + b.im.to_f64().powi(2);
+        reference_squared += b.re.powi(2) + b.im.powi(2);
         assert!(
             error <= limit,
             "error {error} limit {limit} eps {}",
