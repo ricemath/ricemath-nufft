@@ -1,1 +1,2 @@
 - The gate stops with `MISSING TOOL: name` when a program is missing; it names all missing programs in its first seconds.
+- The gate sets the JavaScript tool path before preflight. It finds the configured prettier installation and still rejects a missing one.

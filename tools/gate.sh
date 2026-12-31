@@ -18,6 +18,8 @@ if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
   unset SKYBUILD_REVIEW_BASE
 fi
 export CARGO_NET_OFFLINE=true
+export RICEMATH_REPO_TESTS=1
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 J="-j 2"
 
 # Every program that a step needs: a run with a missing program stops here and names all of them.
@@ -111,7 +113,7 @@ done
 python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
 PKG_DIRS=("$PKG_TMP"/unpacked/ricemath-nufft-*)
 PKG_STATUS=0
-(cd "${PKG_DIRS[0]}" && env PATH="$PKG_TMP/bin" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline) > "$PKG_TMP/out.txt" 2>&1 || PKG_STATUS=$?
+(cd "${PKG_DIRS[0]}" && env -u RICEMATH_REPO_TESTS PATH="$PKG_TMP/bin" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline) > "$PKG_TMP/out.txt" 2>&1 || PKG_STATUS=$?
 if [ "$PKG_STATUS" -ne 0 ]; then cat "$PKG_TMP/out.txt"; fi
 PKG_SUM=0
 while IFS= read -r line; do
@@ -230,7 +232,6 @@ assert root.find(ns + "dependencies") is None, "pom.xml has a dependency"
 print("pom.xml ok, version", cargo)
 PY
 
-JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is not installed; the Excel steps need it"; exit 1; }; }
 
 step "Excel: functions.json matches the JSDoc"
