@@ -21,10 +21,7 @@ fn fast_transforms_match_direct_sums() {
         &mut scratch,
     )
     .unwrap();
-    for (a, b) in out.iter().zip(direct) {
-        assert!((a.re - b.re).abs() < 1e-9);
-        assert!((a.im - b.im).abs() < 1e-9);
-    }
+    compare(&out, &direct, &strengths, 1e-10);
     let mut values = [Complex::ZERO; 3];
     nufft2(&points, &out, Sign::Minus, 1e-10, &mut values, &mut scratch).unwrap();
 }

@@ -49,7 +49,19 @@ CRITERIA:
 2. Given compound grid and target properties, when their numeric assertions are audited, then each retained wider bound has a derivation from the defining sums (tests/grid.rs; tests/targets.rs).
 3. Given invalid shapes and extreme scratch lengths, when the errors run, then each assertion names the variant and argument or function field, including both grid Overflow probes (tests/grid.rs::empty_points_and_large_finite_positions; tests/targets.rs::input_errors_and_unchanged_buffers).
 
-STATUS (open findings round 5)
-- F8, D5.10 (Go direct overflow): repaired. `go test ./` in go/ passes `TestNudft1DirectOverflowIsNamed`; `cargo test --test sverif pure_go_direct_overflow_is_named` passes with no ignore. Without the finite check in go/nudft.go the sum returns nil.
-- F8, D5.11 and the f64 bit differences between pure Go and cgo: not repaired here. The run is time-limited and the cause of the bit differences is not traced. The row SVERIF-FIX-R4-1 criterion 3 stays open.
-- F5, D5.5, D5.8, D5.18, D7.4, D7.5, D7.9: not repaired here. They need the tests-only rows R4-2, R4-3 and R4-4. D7.4 batch fixtures cannot be closed in this repository: the oracle and fixtures are protected.
+STATUS (repair evidence)
+
+The task blocks above retain their original criteria. This section records their disposition.
+No grade is assigned here. See docs/sverif/repair-evidence.md for commands and limits.
+
+- F8 / D5.10: repaired. `go test ./ -run TestNudft1DirectOverflowIsNamed` checks both precisions, signs and overflowing components. `tests/sverif.rs::pure_go_direct_overflow_is_named` is enabled.
+- F8 / D5.11: cannot close exact Go/Rust bit parity with the present arithmetic. `TestCgoAgreesWithGoOnTheLineFixtures` reproduces unequal f64 bits. Go uses its standard math package; Rust uses libm. The Go contract requires standard-library-only code. Numeric route checks now use eps times the oracle scale. Equal f32 bits in these rows do not prove general bit parity.
+- F5 / D5.5: repaired for the line fixture and fresh rows in both precisions. `capi/tests/exports.rs::fresh_points_match_rust` checks the oracle route bound and exact native bits. This is not a full all-export matrix.
+- F5 / D5.8: repaired. `node wasm/tests/fixtures.mjs` checks all transform fixture rows and fresh line rows at the route bound, with exact native bit comparisons.
+- F5 / D5.18: repaired for native Go/cgo overflow parity and Python short variance output. C and cgo retain short variance probes. `wasm/tests/errors.mjs` checks native error decoding and short strengths. A short output buffer cannot be supplied to the wasm interface: it allocates output itself. Python public calls also allocate output; the new test calls its native boundary. These interface limits prevent a literal public short-output matrix.
+- F5 / D7.4: cannot close the literal batch-named values.tsv requirement with the current fixture set. Both batch specs explicitly say `fixture: none`. `fixture_oracle_contract` proves 128 generated rows and zero batch-named rows. `batch_oracle_reuse` checks two vectors against line oracle rows. `uncertainty_matrix` checks both batch uncertainty forms against independent sums. None of these is claimed to be a batch-named fixture row.
+- F5 / D7.5: repaired for the named line, plan, grid, target, C, wasm, cgo and SVERIF replay bounds. They now use eps times scale, including the retained variance matrix. `tests/line.rs::random_sizes_and_every_tolerance` uses an f64 reference on represented inputs to avoid adding f32 reference-sum rounding. A whole-repository assertion audit is not proved by these focused checks.
+- F5 / D7.9: repaired for both retained grid Overflow assertions. `tests/grid.rs::empty_points_and_large_finite_positions` names nufft_grid_scratch_len. The module error tests pass. A whole-repository assertion audit is not claimed.
+- D7.6: no ignored defect regression remains in SVERIF. Its 54 tests run with zero ignored. The two line timing tests retain their reason strings and run explicitly in release mode. Their gate execution belongs to factory validation.
+- D7.10: cannot close in this session. The owner forbids the whole gate here. The factory must run tools/gate.sh and observe exit 0 and final line GATE GREEN.
+- Route X / upstream-source SKIPPED: cannot close offline with the permitted local sources. PROVENANCE.md records no upstream code read. The oracle and property routes run; no upstream result is invented.
