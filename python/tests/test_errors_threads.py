@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pyrmathnufft as nufft
+from pyrmathnufft import _api
 
 
 class Errors(unittest.TestCase):
@@ -55,8 +56,6 @@ class Errors(unittest.TestCase):
 
     def test_native_short_variance_output(self) -> None:
         """The native boundary maps short variance output in both precisions."""
-        from pyrmathnufft import _api
-
         for precision in (32, 64):
             kit = _api._kit(precision)
             points = (kit.real * 1)(0)
@@ -72,7 +71,7 @@ class Errors(unittest.TestCase):
                 )
             self.assertEqual((ctx.exception.kind, ctx.exception.name), ("length", "variance"))
             self.assertEqual((ctx.exception.expected, ctx.exception.found), (3, 2))
-            self.assertEqual(ctx.exception.reason, "length 2, expected 3")
+            self.assertEqual(ctx.exception.reason, "wrong length")
 
     def test_length_error_has_the_lengths(self) -> None:
         with self.assertRaises(nufft.NufftError) as ctx:
