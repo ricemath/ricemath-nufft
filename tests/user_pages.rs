@@ -87,6 +87,32 @@ fn check_pages_names_a_page_with_registry_absence_wording() {
     let text = String::from_utf8_lossy(&out.stderr).into_owned();
     drop(fs::remove_dir_all(&dir));
     assert!(!out.status.success());
+    assert!(
+        text.contains("README.md: registry absence claim: not on NuGet"),
+        "{text}"
+    );
+}
+
+#[test]
+fn check_pages_names_a_page_with_registry_absence_wording() {
+    let dir = std::env::temp_dir().join(format!("user-pages-registry-{}", std::process::id()));
+    fs::create_dir_all(dir.join("docs/pages")).unwrap();
+    fs::create_dir_all(dir.join("tools")).unwrap();
+    fs::copy("tools/check_pages.py", dir.join("tools/check_pages.py")).unwrap();
+    fs::copy("docs/pages/functions.md", dir.join("docs/pages/functions.md")).unwrap();
+    fs::write(
+        dir.join("README.md"),
+        "# test\n\n<!-- user-page -->\n\nThe package is not on NuGet yet.\n",
+    )
+    .unwrap();
+    let out = Command::new("python3")
+        .args(["-I", "tools/check_pages.py", "--user-pages"])
+        .current_dir(&dir)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stderr).into_owned();
+    drop(fs::remove_dir_all(&dir));
+    assert!(!out.status.success());
     assert!(text.contains("README.md: registry absence claim: not on NuGet"), "{text}");
 }
 
