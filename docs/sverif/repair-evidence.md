@@ -69,13 +69,15 @@ They are not ignored defect regressions.
 
 ## Focused validation commands
 
-- `mw-test --full tests/line.rs tests/plan.rs tests/grid.rs tests/targets.rs tests/sverif.rs`
+- `mw-test --full tests/line.rs tests/plan.rs tests/grid.rs tests/targets.rs tests/sverif.rs`: 106 passed; two release-only timing probes excluded.
+- `mw-test --full --release tests/line.rs::measure_million_points -- --ignored`: 2 passed in 8.65 seconds.
 - `cargo test --offline --locked --manifest-path capi/Cargo.toml --test exports`: 8 passed.
 - `mw-test --full wasm/tests/fixtures.mjs wasm/tests/errors.mjs`: 2 scripts passed; no skips.
 - In go/: `go test ./ -run TestNudft1Direct -count=1`.
 - In go/: `go test ./cgo -run 'TestFreshOracle|TestCgoAgreesWithGoOnTheLineFixtures|TestErrorTableKindNameReason' -count=1`.
 - With the release C library: `python3 -m unittest discover -s python/tests -p test_errors_threads.py -v`: 8 passed.
 - Rust focused clippy, Rust formatting and Python test lint pass without new exceptions.
+- Lint standard v1, fixture manifest, bibliography and diff whitespace checks pass.
 
 The fixture regeneration check runs within tests/sverif.rs::fixture_oracle_contract.
 The exact remaining dispositions are in followups.md.
