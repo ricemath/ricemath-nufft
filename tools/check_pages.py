@@ -54,6 +54,10 @@ FOLDERS = {
 }
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\.io)\b",
+    re.IGNORECASE,
+)
 
 HEADING_RE = re.compile(r"(?m)^###\s+(.+?)\s*$")
 PLAIN_PREFIX = "**In plain words:**"
@@ -265,6 +269,11 @@ def self_test() -> int:
         if not (plain_fails and prep_fails):
             return 1
 
+    sample = "The package is not on NuGet yet."
+    match = REGISTRY_ABSENCE.search(sample)
+    if match is None or "NuGet" not in match.group(0):
+        print("SELF-TEST FAILED (registry absence wording)")
+        return 1
     print("check_pages self-test: ok")
     return 0
 
@@ -272,6 +281,7 @@ def self_test() -> int:
 def faults(label: str, text: str) -> list[str]:
     """Return the faults of one page."""
     out = [f"{label}: missing: {part}" for part in (MARK, *PARTS) if part not in text]
+    out += [f"{label}: registry absence claim: {match.group(0)}" for match in REGISTRY_ABSENCE.finditer(text)]
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")

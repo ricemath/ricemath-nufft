@@ -16,7 +16,7 @@ The library has no state and does not allocate. You give the work memory. An err
 
 ## Install
 
-The crate is not in the Alire index yet. The Ada libraries will go into one crate with the name `ricemath`. Until then, use a copy of this repository.
+Install the crate with `alr with ricemath_nufft`. If the registry does not have this version, build it from the source. Use a copy of this repository.
 
 With Alire, make a copy of this repository. Then add the crate of `ada/alire.toml` and point Alire to the `ada` folder of the copy:
 

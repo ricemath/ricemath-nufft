@@ -6,7 +6,13 @@ The Excel add-in gives the functions of the library as custom functions in the n
 
 ## Install
 
-Nothing is published. The add-in is not in AppSource and not in npm. Do these steps by hand on your computer. The URLs in the manifest are placeholders.
+Install the package:
+
+```sh
+npm install @ricemath/nufft
+```
+
+If the registry does not have this version, build it from the source. Do these steps by hand on your computer. The URLs in the manifest are placeholders.
 
 1. Build the add-in: `node excel/tools/addin.mjs build target/excel/dist`.
 2. Serve `target/excel/dist` over HTTPS on `localhost:3000`.

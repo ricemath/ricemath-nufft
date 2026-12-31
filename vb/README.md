@@ -23,7 +23,7 @@ Each function is a shared method of the class `RiceMath.Nufft.Transform`. Each f
 
 This page is for VB.NET with .NET 10 or newer. VBA in Office is not covered: for Excel see the [Excel page](https://github.com/ricemath/ricemath-nufft/blob/main/docs/excel.md).
 
-The package is not on a package index. Build it from the source folder. You need a copy of this repository, the Rust toolchain and the .NET SDK.
+Install the assembly with `dotnet add package RiceMath.Nufft`. If the registry does not have this version, build it from the source folder. You need a copy of this repository, the Rust toolchain and the .NET SDK.
 
 1. Build the C library:
 
@@ -304,7 +304,7 @@ The C# assembly has no plan object, so a plan call is not in Visual Basic. Use t
 
 ## Release notes
 
-- Unreleased: first version. The Visual Basic page, tests and example over the C# assembly. The package is not on a package index.
+- First version: The Visual Basic page, tests and example over the C# assembly. 
 
 ## Source
 

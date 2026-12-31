@@ -8,7 +8,7 @@ It supports f64 and f32, types 1, 2 and 3, and one to three dimensions.
 
 ## Build and install
 
-The package is not published. From the repository root, run:
+Install the package with `npm install @ricemath/nufft`. If the registry does not have this version, build it from the source. From the repository root, run:
 
 ```sh
 cargo build --offline --release -p ricemath-nufft-wasm --lib --target wasm32-unknown-unknown
