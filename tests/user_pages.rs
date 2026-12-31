@@ -73,7 +73,11 @@ fn check_pages_names_a_page_with_registry_absence_wording() {
     fs::create_dir_all(dir.join("docs/pages")).unwrap();
     fs::create_dir_all(dir.join("tools")).unwrap();
     fs::copy("tools/check_pages.py", dir.join("tools/check_pages.py")).unwrap();
-    fs::copy("docs/pages/functions.md", dir.join("docs/pages/functions.md")).unwrap();
+    fs::copy(
+        "docs/pages/functions.md",
+        dir.join("docs/pages/functions.md"),
+    )
+    .unwrap();
     fs::write(
         dir.join("README.md"),
         "# test\n\n<!-- user-page -->\n\nThe package is not on NuGet yet.\n",
