@@ -39,6 +39,17 @@ check. An entry for a function that is there fails the check too.
 
 | language | function | other name or reason |
 |---|---|---|
+| ada | grid_scratch_len_2d | the name is Ricemath_Nufft.Grid.Nufft_Grid_Scratch_Len |
+| ada | grid_scratch_len_3d | the name is Ricemath_Nufft.Grid.Nufft_Grid_Scratch_Len |
+| ada | nufft3_1d | the name is Ricemath_Nufft.Targets.Nufft3 |
+| ada | nufft3_1d_u | the name is Ricemath_Nufft.Targets.Nufft3_U |
+| ada | nufft3_2d | the name is Ricemath_Nufft.Targets.Nufft3 |
+| ada | nufft3_2d_u | the name is Ricemath_Nufft.Targets.Nufft3_U |
+| ada | nufft3_3d | the name is Ricemath_Nufft.Targets.Nufft3 |
+| ada | nufft3_3d_u | the name is Ricemath_Nufft.Targets.Nufft3_U |
+| ada | nufft3_scratch_len_1d | the name is Ricemath_Nufft.Targets.Nufft3_Scratch_Len |
+| ada | nufft3_scratch_len_2d | the name is Ricemath_Nufft.Targets.Nufft3_Scratch_Len |
+| ada | nufft3_scratch_len_3d | the name is Ricemath_Nufft.Targets.Nufft3_Scratch_Len |
 | r | nudft1_direct_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
 | r | nudft1_direct_u_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
 | r | nudft2_direct_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |

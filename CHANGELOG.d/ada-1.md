@@ -1,0 +1,1 @@
+- Record the shared Ada names for eleven C functions in language coverage. Add an Ada README with the dimension rules and existing replay tests. Remove those eleven names from the Ada gap list.
