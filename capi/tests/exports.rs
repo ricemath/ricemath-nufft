@@ -337,8 +337,22 @@ macro_rules! fresh_replay {
             let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
             let eps: $t = $eps;
             let mut count = 0;
-            for line in text.lines().skip(2) {
-                let c: Vec<&str> = line.split('\t').collect();
+            let fixtures = include_str!("../../tests/fixtures/values.tsv");
+            let mut rows: Vec<Vec<&str>> = text
+                .lines()
+                .skip(2)
+                .map(|line| line.split('\t').collect())
+                .collect();
+            for line in fixtures.lines().skip(2) {
+                let fields: Vec<_> = line.split('\t').collect();
+                if fields[0] == "type1_1d" || fields[0] == "type2_1d" {
+                    let args: Vec<_> = fields[1].split(';').collect();
+                    rows.push(vec![
+                        fields[0], args[0], args[1], args[2], args[3], "", fields[3], fields[4],
+                    ]);
+                }
+            }
+            for c in rows {
                 if c[0] != "type1_1d" && c[0] != "type2_1d" {
                     continue;
                 }
