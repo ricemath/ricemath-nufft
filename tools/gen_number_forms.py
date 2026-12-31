@@ -30,9 +30,13 @@ def modules() -> list[str]:
     return found
 
 
-def check(complete: bool) -> None:
+def check(*, complete: bool) -> None:
     """Check that listed forms match the module source (or accept an empty repository list)."""
-    listed = sorted(p.relative_to(LISTS).with_suffix("").as_posix() for p in LISTS.rglob("*.tsv")) if LISTS.exists() else []
+    listed = (
+        sorted(p.relative_to(LISTS).with_suffix("").as_posix() for p in LISTS.rglob("*.tsv"))
+        if LISTS.exists()
+        else []
+    )
     missing = sorted(set(modules()) - set(listed))
     if complete and missing:
         sys.exit("\n".join(f"{m}: no docs/number-forms/{m}.tsv; run --write {m}" for m in missing))
@@ -43,7 +47,7 @@ def main() -> None:
     """Run the requested operation."""
     args = sys.argv[1:]
     if args in (["--check"], ["--check", "--complete"], ["--complete", "--check"]):
-        check("--complete" in args)
+        check(complete="--complete" in args)
     elif args == ["--join"]:
         sys.exit("--join requires module lists")
     elif args and args[0] == "--write":
