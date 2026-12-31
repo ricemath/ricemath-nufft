@@ -3,11 +3,6 @@
 //! Run: `cargo run --example validation_report -- target/validation-report.json`. With no argument the
 //! JSON list goes to standard output.
 
-#[expect(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    reason = "the shared fixture reader of the tests is used as it is"
-)]
 #[path = "../tests/common/mod.rs"]
 mod common;
 
