@@ -33,6 +33,9 @@ Their finite-input overflow probe now compares pure Go with cgo.
 The Go overflow regression covers both signs, both precisions and each complex component.
 Without the retained finite-result check in go/nudft.go, those maximum-strength sums return success.
 The regression requires a named OverflowError and therefore rejects that result.
+A temporary copy used go/nudft.go from base commit 37d4df02d0e3138be16a2ce842ae64e607337cdc.
+It kept the current regression and ran only TestNudft1DirectOverflowIsNamed.
+That test failed with got <nil>; the repaired package passes the same test.
 The SVERIF public Go regression is enabled and passes.
 
 Wasm owns its output allocation. Neither run nor the JavaScript call accepts an output buffer.
@@ -73,8 +76,10 @@ They are not ignored defect regressions.
 - `mw-test --full --release tests/line.rs::measure_million_points -- --ignored`: 2 passed in 8.65 seconds.
 - `cargo test --offline --locked --manifest-path capi/Cargo.toml --test exports`: 8 passed.
 - `mw-test --full wasm/tests/fixtures.mjs wasm/tests/errors.mjs`: 2 scripts passed; no skips.
-- In go/: `go test ./ -run TestNudft1Direct -count=1`.
-- In go/: `go test ./cgo -run 'TestFreshOracle|TestCgoAgreesWithGoOnTheLineFixtures|TestErrorTableKindNameReason' -count=1`.
+- In go/: `go test ./ -run TestNudft1Direct -count=1`: passed.
+- In go/: `go test ./cgo -run 'TestFreshOracle|TestCgoAgreesWithGoOnTheLineFixtures|TestErrorTableKindNameReason' -count=1`: passed.
+- In go/: `go test ./ ./cgo -count=1`: both packages passed in 7.089 and 5.522 seconds.
+- In go/: `go vet ./cgo`: passed.
 - With the release C library: `python3 -m unittest discover -s python/tests -p test_errors_threads.py -v`: 8 passed.
 - Rust focused clippy, Rust formatting and Python test lint pass without new exceptions.
 - Lint standard v1, fixture manifest, bibliography and diff whitespace checks pass.
