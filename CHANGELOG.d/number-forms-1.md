@@ -1,4 +1,1 @@
-- Add number-form lists for grid, line, nudft, plan, targets and uncertainty.
-- Export generated ratio forms for fixed-dimension grids, line transforms, direct sums and batches.
-- Record unavailable const-dimension ratio forms and the covariance input of polar.
-- Exclude generated Rust number forms from the Go API inventory; keep checks for hand-written functions.
+- Exclude generated Rust number forms from Python function coverage. Keep handwritten functions with the same suffixes in the check.
