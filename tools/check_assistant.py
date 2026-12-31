@@ -69,8 +69,9 @@ def build(kind: object, value: object) -> object:
 
 def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
-    if isinstance(value, tuple) and hasattr(value, "_fields"):
-        return {k: simple(getattr(value, k)) for k in value._fields}
+    fields = getattr(value, "_fields", None)
+    if isinstance(value, tuple) and fields:
+        return {k: simple(getattr(value, k)) for k in fields}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
