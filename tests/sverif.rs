@@ -3169,10 +3169,9 @@ fn item_doc(source: &str, name: &str) -> String {
             .any(|prefix| {
                 line.strip_prefix(prefix)
                     .is_some_and(|tail| tail.split(['<', '(', ' ', ':']).next() == Some(name))
-            })
-                || line.strip_prefix("pub use ").is_some_and(|tail| {
-                    tail.trim_end_matches(';').ends_with(&format!("::{name}"))
-                })
+            }) || line
+                .strip_prefix("pub use ")
+                .is_some_and(|tail| tail.trim_end_matches(';').ends_with(&format!("::{name}")))
         })
         .unwrap_or_else(|| panic!("missing public declaration {name}"));
     let mut doc = lines[..at]
