@@ -22,7 +22,7 @@ def declarations() -> str:
     """Return the C declarations for the supported scalar forms."""
     lines = ["typedef struct rm_ratio { int64_t num; int64_t den; } rm_ratio;", ""]
     for row in selected():
-        for column, suffix, kind in [("ratio", "ratio", "rm_ratio"), ("integer", "i64", "int64_t")]:
+        for column, suffix, kind in (("ratio", "ratio", "rm_ratio"), ("integer", "i64", "int64_t")):
             if row[column] != "-":
                 lines.append(
                     f"int32_t rm_nufft_scratch_len_{suffix}(\n    size_t n,\n    {kind} eps,\n"
@@ -63,10 +63,10 @@ def source() -> str:
         "",
     ]
     for row in selected():
-        for column, suffix, kind, conversion in [
+        for column, suffix, kind, conversion in (
             ("ratio", "ratio", "RmRatio", "real(eps)?"),
             ("integer", "i64", "i64", "real(RmRatio { num: eps, den: 1 })?"),
-        ]:
+        ):
             if row[column] == "-":
                 continue
             lines.extend(
@@ -148,7 +148,7 @@ def replay(protos: dict, calls: list) -> str:
             continue
         for (_, params), name in zip(protos[macro], names, strict=True):
             sample = sample_of(name)
-            args = [replay_args(params, sample, single=single) for single in [False, True]]
+            args = [replay_args(params, sample, single=single) for single in (False, True)]
             checks.append(name + "_check")
             lines += ["", f"static int {checks[-1]}(void)", "{", "    int bad = 0;"]
             lines += [
@@ -174,7 +174,7 @@ def replay(protos: dict, calls: list) -> str:
             if "scratch_len" in name:
                 lines += ["    bad |= length != length32;"]
             elif "polar" in name:
-                for field in ["amplitude", "phase", "amplitude_std_dev", "phase_std_dev"]:
+                for field in ("amplitude", "phase", "amplitude_std_dev", "phase_std_dev"):
                     lines += [f"    bad |= fabs(polar.{field} - (double)polar32.{field}) > 1e-5;"]
             else:
                 lines += [
@@ -182,7 +182,7 @@ def replay(protos: dict, calls: list) -> str:
                     "    bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;",
                 ]
                 if "_u_f32" in name:
-                    for field in ["re", "im", "covariance"]:
+                    for field in ("re", "im", "covariance"):
                         lines += [
                             (
                                 f"    bad |= fabs(variance[0].{field} - "
