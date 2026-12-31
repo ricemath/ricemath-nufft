@@ -3066,6 +3066,8 @@ fn public_doc_contract() {
 /// UNREAD means every ref has read none; no full derivation. It is not a read citation.
 #[cfg(test)]
 const PUBLIC_ITEM_AUDIT: &str = r"
+number::ExactNumber | exact input value; ratio denominator nonzero | integer f64 limit refused; pair denominator zero refused | exact input value; one rounding to f64 | no entry: trait of input types; to_f64 defines the rounding | `_ratio` form takes;Fraction;needs its type
+number::Fraction | exact rational value | exact rational; checked arithmetic in the shared number core | exact arithmetic; no rounding | no entry: re-export of the shared number core type | exact rational
 grid::GridStdDev | strength/mode unit for strengths; radians per point axis | one or per-input arrays; finite nonnegative deviations checked by consumers | independent components; exact strength propagation up to transform error; first derivative positions | no entry: parameter type; same-as grid uncertainty functions retain unread source gap | radians;independent;first derivative
 complex::Complex | caller unit for re/im; ZERO has same unit | any T, including non-finite; checks belong to consumers | new and fields preserve bits; arithmetic uses T | no entry: data type; Complex::new and Complex::* define pair/accessors | real part first
 complex::Complex::new | caller unit for re/im | any T; no validation or error | stores components unchanged; no arithmetic | definition | re + i im
@@ -3113,8 +3115,9 @@ plan::Plan1::set_points | point radians; order in indices | finite points; enoug
 ";
 
 #[cfg(test)]
-fn public_item_sources() -> [(&'static str, &'static str); 10] {
+fn public_item_sources() -> [(&'static str, &'static str); 11] {
     [
+        ("number", include_str!("../src/number.rs")),
         ("complex", include_str!("../src/complex.rs")),
         ("error", include_str!("../src/error.rs")),
         ("float", include_str!("../src/float.rs")),
@@ -3167,6 +3170,9 @@ fn item_doc(source: &str, name: &str) -> String {
                 line.strip_prefix(prefix)
                     .is_some_and(|tail| tail.split(['<', '(', ' ', ':']).next() == Some(name))
             })
+                || line.strip_prefix("pub use ").is_some_and(|tail| {
+                    tail.trim_end_matches(';').ends_with(&format!("::{name}"))
+                })
         })
         .unwrap_or_else(|| panic!("missing public declaration {name}"));
     let mut doc = lines[..at]

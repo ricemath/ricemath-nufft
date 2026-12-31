@@ -3,6 +3,7 @@
 
 use crate::Error;
 
+/// The exact rational number of the shared number core, with checked arithmetic.
 pub use num_core::Fraction;
 
 mod sealed {
