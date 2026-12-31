@@ -76,7 +76,7 @@ def macros(text: str) -> dict[str, list[str]]:
 def calls(text: str) -> list[tuple[str, str, list[str]]]:
     """Read export macro calls, including calls split over multiple lines."""
     return [
-        (m.group(1), m.group(2), [x.strip() for x in m.group(3).split(",")])
+        (m.group(1), m.group(2), [x.strip() for x in m.group(3).split(",") if x.strip()])
         for m in re.finditer(
             r"^(\w+_exports)!\(\s*(f64|f32),\s*\d+,\s*(.*?)\s*\);$",
             text,
@@ -156,7 +156,13 @@ def main() -> int:
     new = generate()
     generated = ROOT / "capi/src/number_forms.rs"
     rust = FORMS.source()
+    replay_path = ROOT / "capi/tests/number_forms.c"
+    exports = SRC.read_text(encoding="utf-8")
+    replay = FORMS.replay(macros(exports), calls(exports))
     if "--check" in sys.argv:
+        if not replay_path.exists() or replay_path.read_text(encoding="utf-8") != replay:
+            print("gen_capi: number form replay differs; run tools/gen_capi.py")
+            return 1
         if not generated.exists() or generated.read_text(encoding="utf-8") != rust:
             print("gen_capi: number forms differ; run tools/gen_capi.py")
             return 1
@@ -164,6 +170,7 @@ def main() -> int:
             print("gen_capi: capi/include/ricemath_nufft.h differs; run tools/gen_capi.py")
             return 1
         return 0
+    replay_path.write_text(replay, encoding="utf-8")
     generated.write_text(rust, encoding="utf-8")
     HEADER.parent.mkdir(parents=True, exist_ok=True)
     HEADER.write_text(new, encoding="utf-8")
