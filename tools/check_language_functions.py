@@ -23,9 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
 GAPS = "tools/language_gaps"
-GAP_HEADER = (
-    "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
-)
+GAP_HEADER = "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -41,7 +39,9 @@ LANGUAGES = {  # folder: the endings of its source files
     "excel": (".ts", ".js", ".mjs", ".json"),
     "excel-xll": (".c", ".h", ".rs"),
 }
-SKIP = re.compile(r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/")
+SKIP = re.compile(
+    r"(^|/)(tests?|t|examples?|package-tests|target|node_modules|build|obj|man)/"
+)
 TEST = re.compile(r"_test\.go$|Test\.java$|(^|/)test_|\.test\.")
 NAME = re.compile(r"\b(rm_\w+)\s*\(")
 WORD = re.compile(r"[A-Za-z0-9_]+")
@@ -70,7 +70,9 @@ def c_names(root: Path) -> set[str]:
     found: set[str] = set()
     for path in root.glob("capi/include/*.h"):
         text = path.read_text(encoding="utf-8")
-        text = re.sub(r"/\*.*?\*/|//[^\n]*|^\s*#.*?$", " ", text, flags=re.DOTALL | re.MULTILINE)
+        text = re.sub(
+            r"/\*.*?\*/|//[^\n]*|^\s*#.*?$", " ", text, flags=re.DOTALL | re.MULTILINE
+        )
         found |= set(NAME.findall(text))
     return found
 
@@ -78,10 +80,14 @@ def c_names(root: Path) -> set[str]:
 def functions(root: Path) -> list[str]:
     """Return the functions without the common start of their C names and without helpers."""
     parts = [name.split("_")[1:] for name in c_names(root)]
-    own = {plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")}
+    own = {
+        plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")
+    }
     own |= {name.removeprefix("ricemath") for name in own}
     for pieces in parts:  # the start `rm_LIBRARY_`, where LIBRARY can have underscores
-        size = next((i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0)
+        size = next(
+            (i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0
+        )
         del pieces[:size]
     while parts:  # another start that nine of ten names have
         first, count = Counter(p[0] for p in parts).most_common(1)[0]
@@ -110,9 +116,16 @@ def names(root: Path, language: str) -> set[str]:
     folder = root / language
     for path in folder.rglob("*"):
         name = str(path.relative_to(folder))
-        if path.suffix not in LANGUAGES[language] or SKIP.search(name) or TEST.search(name):
+        if (
+            path.suffix not in LANGUAGES[language]
+            or SKIP.search(name)
+            or TEST.search(name)
+        ):
             continue
-        for word in {path.stem, *WORD.findall(path.read_text(encoding="utf-8", errors="replace"))}:
+        for word in {
+            path.stem,
+            *WORD.findall(path.read_text(encoding="utf-8", errors="replace")),
+        }:
             pieces = word.split("_")
             found |= {plain("_".join(pieces[i:])) for i in range(min(len(pieces), 6))}
     return found
@@ -122,22 +135,41 @@ def exceptions(root: Path) -> list[Row]:
     """Return the rows of the table of exceptions."""
     path = root / TABLE
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    rows = [[c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()]
+    rows = [
+        [c.strip(" `") for c in x.strip("| ").split("|", 2)] for x in text.splitlines()
+    ]
     return [(r[0], r[1], r[2]) for r in rows if len(r) == 3 and r[0] in LANGUAGES]
 
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
     """Return each language with each function that it does not have."""
-    return {(x, n) for x, there in have.items() for n in all_names if not spellings(n) & there}
+    return {
+        (x, n)
+        for x, there in have.items()
+        for n in all_names
+        if not spellings(n) & there
+    }
 
 
-def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]) -> list[str]:
+def check(
+    lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]
+) -> list[str]:
     """Return the functions with no reason and no gap line, and the lines that are wrong."""
-    out = [f"{x}: {f}: this is no reason: {why}" for x, f, why in rows if BAD_REASON.search(why)]
-    excused = {(x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    out = [
+        f"{x}: {f}: this is no reason: {why}"
+        for x, f, why in rows
+        if BAD_REASON.search(why)
+    ]
+    excused = {
+        (x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)
+    }
     out += [f"{x}: {n} is absent" for x, n in sorted(lost - excused - gaps)]
-    out += [f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))]
-    unused = [r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)]
+    out += [
+        f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))
+    ]
+    unused = [
+        r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)
+    ]
     return out + [f"{r[0]}: {r[1]}: the exception is not necessary" for r in unused]
 
 
@@ -168,7 +200,9 @@ def read_gaps(path: Path) -> set[tuple[str, str]]:
 def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
     """Write only changed language lists; an existing folder only loses gaps."""
     before = read_gaps(path)
-    now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    now = {
+        (x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)
+    }
     if path.exists():
         now &= before
     path.mkdir(parents=True, exist_ok=True)
@@ -239,15 +273,31 @@ def gap_error_test(root: Path) -> None:
 def gap_git(root: Path, *args: str) -> str:
     """Run git only in the temporary repository of the merge test."""
     command = [
-        "/usr/bin/env", "git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+        "/usr/bin/env",
+        "git",
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
     ]
     command.extend(args)
     done = subprocess.run(
         ["/usr/bin/env", "sh", "-s"],
         input="exec " + shlex.join(command) + "\n",
-        cwd=root, capture_output=True, text=True, check=True, timeout=10,
-        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+        env={
+            **{k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_CONFIG_NOSYSTEM": "1",
+        },
     )
     return done.stdout
 
@@ -276,13 +326,18 @@ def gap_merge_test(root: Path) -> None:
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
-    """Take one function away from each language; the check must name it."""
+    """Check gap storage and merges, then remove a function from each language."""
     out = []
     for test in (gap_storage_test, gap_error_test, gap_merge_test):
         with tempfile.TemporaryDirectory() as folder:
             try:
                 test(Path(folder))
-            except (AssertionError, OSError, ValueError, subprocess.SubprocessError) as error:
+            except (
+                AssertionError,
+                OSError,
+                ValueError,
+                subprocess.SubprocessError,
+            ) as error:
                 out.append(f"self-test: {test.__name__}: {error}")
     for language, there in have.items():
         name = next((n for n in all_names if spellings(n) & there), None)
@@ -291,14 +346,21 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
             continue
         lost = absent(all_names, {language: there - spellings(name)})
         if f"{language}: {name} is absent" not in check(lost, [], set()):
-            out.append(f"self-test: {language}: the absent function {name} was not found")
+            out.append(
+                f"self-test: {language}: the absent function {name} was not found"
+            )
     return out
 
 
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
     done = subprocess.run(
-        ["/usr/bin/env", "sh", "-c", 'exec nm --dynamic --defined-only --format=posix "$LIBRARY"'],
+        [
+            "/usr/bin/env",
+            "sh",
+            "-c",
+            'exec nm --dynamic --defined-only --format=posix "$LIBRARY"',
+        ],
         env={"LIBRARY": library, "PATH": os.environ.get("PATH", "/usr/bin:/bin")},
         capture_output=True,
         text=True,
@@ -307,7 +369,9 @@ def exports(root: Path, library: str) -> list[str]:
     there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
-    return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
+    return out + [
+        f"{n} is in the library and not in the header" for n in sorted(there - want)
+    ]
 
 
 def main() -> None:
