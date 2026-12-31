@@ -130,3 +130,13 @@ func TestNudft1DirectKnownValuesAndSign(t *testing.T) {
 		t.Fatalf("%v %v", variance, err)
 	}
 }
+
+func TestNudft1DirectOverflowIsNamed(t *testing.T) {
+	big := math.MaxFloat64
+	out := make([]Complex[float64], 3)
+	err := Nudft1Direct([]float64{0, 0}, []Complex[float64]{{Re: big}, {Re: big}}, SignPlus, out)
+	var oe *OverflowError
+	if !errors.As(err, &oe) || oe.Function != "nudft1_direct" {
+		t.Fatalf("got %v", err)
+	}
+}

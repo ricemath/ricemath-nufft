@@ -48,3 +48,8 @@ CRITERIA:
 1. Given grid and type 3 fixture rows, when both precisions replay every dimension, then single-transform checks use eps times the stated scale (tests/grid.rs::fixtures_f64_and_f32; tests/targets.rs::fixtures_1d; fixtures_2d; fixtures_3d).
 2. Given compound grid and target properties, when their numeric assertions are audited, then each retained wider bound has a derivation from the defining sums (tests/grid.rs; tests/targets.rs).
 3. Given invalid shapes and extreme scratch lengths, when the errors run, then each assertion names the variant and argument or function field, including both grid Overflow probes (tests/grid.rs::empty_points_and_large_finite_positions; tests/targets.rs::input_errors_and_unchanged_buffers).
+
+STATUS (open findings round 5)
+- F8, D5.10 (Go direct overflow): repaired. `go test ./` in go/ passes `TestNudft1DirectOverflowIsNamed`; `cargo test --test sverif pure_go_direct_overflow_is_named` passes with no ignore. Without the finite check in go/nudft.go the sum returns nil.
+- F8, D5.11 and the f64 bit differences between pure Go and cgo: not repaired here. The run is time-limited and the cause of the bit differences is not traced. The row SVERIF-FIX-R4-1 criterion 3 stays open.
+- F5, D5.5, D5.8, D5.18, D7.4, D7.5, D7.9: not repaired here. They need the tests-only rows R4-2, R4-3 and R4-4. D7.4 batch fixtures cannot be closed in this repository: the oracle and fixtures are protected.

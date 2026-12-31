@@ -136,7 +136,7 @@ Route X still has no permitted local upstream source. Oracle and property routes
 
 - F7 (closed; former grade B, D7.10): the package check passes 123 tests with the environment temporary directory. The full gate exits 0 and ends with GATE GREEN. The earlier package failure came from placing TMPDIR inside the repository. No gate repair is needed.
 
-- F8 (open, grade C; D5.10, D5.11, D5.18): pure Go returns success with an infinite direct sum where native Rust returns named Overflow. The new ignored regression `pure_go_direct_overflow_is_named` fails on this base. Existing Go/cgo fixture comparisons also disprove f64 bit equality. See recheck 3 execution and the Go follow-up.
+- F8 (open, grade C; D5.10 repaired, D5.11 and D5.18 open): the overflow part is repaired (go/nudft.go, regression enabled). Before the repair pure Go returned success with an infinite direct sum where native Rust returns named Overflow. The new ignored regression `pure_go_direct_overflow_is_named` fails on this base. Existing Go/cgo fixture comparisons also disprove f64 bit equality. See recheck 3 execution and the Go follow-up.
 
 ## Historical tools and checks
 
@@ -148,7 +148,7 @@ Route X still has no permitted local upstream source. Oracle and property routes
 
 ## Ignored tests
 
-Recheck 3 adds one ignored test: `pure_go_direct_overflow_is_named`, reason F8.
+Recheck 3 added `pure_go_direct_overflow_is_named`; it is enabled now and passes.
 It fails when explicitly selected. The other 53 tests pass.
 The earlier periodicity correction left no ignored test.
 F5 is an evidence gap and has no ignored regression. F7 is closed by the package check and has no ignored Rust regression. F1 to F4 have no remaining ignored test.

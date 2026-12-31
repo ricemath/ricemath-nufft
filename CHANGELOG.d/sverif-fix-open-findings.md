@@ -1,0 +1,1 @@
+- Nudft1Direct (Go) now returns OverflowError nudft1_direct for non-finite sums (F8 part).
