@@ -31,6 +31,13 @@ fn ratio_example_matches_plain() {
 #[test]
 fn rounded_forms_reject_large_integers_and_zero_denominators() {
     let mut out = RmRatio { num: -1, den: 1 };
+    let mut error = ricemath_nufft_capi::support::RmNufftError {
+        kind: 0,
+        name: [0; 32],
+        reason: [0; 64],
+        expected: 0,
+        found: 0,
+    };
     for eps in [
         RmRatio {
             num: 9_007_199_254_740_993,
@@ -45,10 +52,17 @@ fn rounded_forms_reject_large_integers_and_zero_denominators() {
         // SAFETY: out is writable; the optional error pointer is null.
         assert_eq!(
             // SAFETY: out is writable and the error pointer is optional.
-            unsafe { rm_nufft_scratch_len_ratio(16, eps, &raw mut out, null_mut()) },
+            unsafe { rm_nufft_scratch_len_ratio(16, eps, &raw mut out, &raw mut error) },
             1
         );
         assert_eq!(out.num, -1);
+        let reason: Vec<_> = error
+            .reason
+            .iter()
+            .map(|c| c.to_ne_bytes()[0])
+            .take_while(|c| *c != 0)
+            .collect();
+        assert_eq!(reason, b"invalid denominator or lossy integer");
     }
     for eps in [9_007_199_254_740_993_i64, i64::from(i32::MAX), 1] {
         // SAFETY: out is writable; the optional error pointer is null.

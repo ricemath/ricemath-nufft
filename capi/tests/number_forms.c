@@ -86,6 +86,7 @@ static int rm_nufft_scratch_len_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_scratch_len(1, (double)1e-4f, &length, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_scratch_len_f32(1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_scratch_len_f32(1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
     bad |= length != length32;
     return bad;
 }
@@ -101,6 +102,7 @@ static int rm_nufft_nufft1_f32_check(void)
     values32[1].re = 1.0f;
     bad |= rm_nufft_nufft1(points, 1, values, 1, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_f32(points32, 1, values32, 1, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_f32(points32, 1, values32, 1, 1, 1e-6f, out32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -117,6 +119,7 @@ static int rm_nufft_nufft2_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft2(points, 1, values, 1, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_f32(points32, 1, values32, 1, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_f32(points32, 1, values32, 1, 1, 1e-6f, out32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -133,6 +136,7 @@ static int rm_nufft_nufft1_u_f32_check(void)
     values32[1].re = 1.0f;
     bad |= rm_nufft_nufft1_u(points, 1, values, 1, values, 1, points, 1, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, 1, 1e-6f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -152,6 +156,7 @@ static int rm_nufft_nufft2_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft2_u(points, 1, values, 1, values, 1, points, 1, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, 1, 1e-6f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -189,6 +194,7 @@ static int rm_nufft_grid_scratch_len_2d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_grid_scratch_len_2d(shape, (double)1e-4f, &length, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_grid_scratch_len_2d_f32(shape, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_grid_scratch_len_2d_f32(shape, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
     bad |= length != length32;
     return bad;
 }
@@ -204,6 +210,7 @@ static int rm_nufft_nufft1_2d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft1_2d(points, 1, values, 1, shape, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_2d_f32(points32, 1, values32, 1, shape, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_2d_f32(points32, 1, values32, 1, shape, 1, 0.1f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -220,6 +227,7 @@ static int rm_nufft_nufft2_2d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft2_2d(points, 1, values, 1, shape, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_2d_f32(points32, 1, values32, 1, shape, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_2d_f32(points32, 1, values32, 1, shape, 1, 0.1f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -236,6 +244,7 @@ static int rm_nufft_nufft1_2d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft1_2d_u(points, 1, values, 1, values, 1, points, 1, shape, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_2d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_2d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 0.1f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -255,6 +264,7 @@ static int rm_nufft_nufft2_2d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft2_2d_u(points, 1, values, 1, values, 1, points, 1, shape, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_2d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_2d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 0.1f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -274,6 +284,7 @@ static int rm_nufft_grid_scratch_len_3d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_grid_scratch_len_3d(shape, (double)1e-4f, &length, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_grid_scratch_len_3d_f32(shape, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_grid_scratch_len_3d_f32(shape, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
     bad |= length != length32;
     return bad;
 }
@@ -289,6 +300,7 @@ static int rm_nufft_nufft1_3d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft1_3d(points, 1, values, 1, shape, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_3d_f32(points32, 1, values32, 1, shape, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_3d_f32(points32, 1, values32, 1, shape, 1, 0.1f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -305,6 +317,7 @@ static int rm_nufft_nufft2_3d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft2_3d(points, 1, values, 1, shape, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_3d_f32(points32, 1, values32, 1, shape, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_3d_f32(points32, 1, values32, 1, shape, 1, 0.1f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -321,6 +334,7 @@ static int rm_nufft_nufft1_3d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft1_3d_u(points, 1, values, 1, values, 1, points, 1, shape, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_3d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_3d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 0.1f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -340,6 +354,7 @@ static int rm_nufft_nufft2_3d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft2_3d_u(points, 1, values, 1, values, 1, points, 1, shape, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_3d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_3d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, shape, 1, 0.1f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -359,6 +374,7 @@ static int rm_nufft_nufft3_scratch_len_1d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_scratch_len_1d(points, 1, targets, 1, (double)1e-4f, &length, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_scratch_len_1d_f32(points32, 1, targets32, 1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_scratch_len_1d_f32(points32, 1, targets32, 1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
     bad |= length != length32;
     return bad;
 }
@@ -374,6 +390,7 @@ static int rm_nufft_nufft3_1d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_1d(points, 1, values, 1, targets, 1, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_1d_f32(points32, 1, values32, 1, targets32, 1, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_1d_f32(points32, 1, values32, 1, targets32, 1, 1, 1e-6f, out32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -390,6 +407,7 @@ static int rm_nufft_nufft3_1d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_1d_u(points, 1, values, 1, values, 1, points, 1, targets, 1, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_1d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, targets32, 1, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_1d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, targets32, 1, 1, 1e-6f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -409,6 +427,7 @@ static int rm_nufft_nufft3_scratch_len_2d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_scratch_len_2d(points, 1, targets, 1, (double)1e-4f, &length, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_scratch_len_2d_f32(points32, 1, targets32, 1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_scratch_len_2d_f32(points32, 1, targets32, 1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
     bad |= length != length32;
     return bad;
 }
@@ -424,6 +443,7 @@ static int rm_nufft_nufft3_2d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_2d(points, 1, values, 1, targets, 1, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_2d_f32(points32, 1, values32, 1, targets32, 1, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_2d_f32(points32, 1, values32, 1, targets32, 1, 1, 1e-6f, out32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -440,6 +460,7 @@ static int rm_nufft_nufft3_2d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_2d_u(points, 1, values, 1, values, 1, points, 1, targets, 1, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_2d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, targets32, 1, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_2d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, targets32, 1, 1, 1e-6f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -459,6 +480,7 @@ static int rm_nufft_nufft3_scratch_len_3d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_scratch_len_3d(points, 1, targets, 1, (double)1e-4f, &length, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_scratch_len_3d_f32(points32, 1, targets32, 1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_scratch_len_3d_f32(points32, 1, targets32, 1, 1e-4f, &length32, NULL) != RM_NUFFT_OK;
     bad |= length != length32;
     return bad;
 }
@@ -474,6 +496,7 @@ static int rm_nufft_nufft3_3d_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_3d(points, 1, values, 1, targets, 1, 1, (double)1e-4f, out, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_3d_f32(points32, 1, values32, 1, targets32, 1, 1, 1e-4f, out32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_3d_f32(points32, 1, values32, 1, targets32, 1, 1, 1e-6f, out32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -490,6 +513,7 @@ static int rm_nufft_nufft3_3d_u_f32_check(void)
     values32[1].re = 2.0f;
     bad |= rm_nufft_nufft3_3d_u(points, 1, values, 1, values, 1, points, 1, targets, 1, 1, (double)1e-4f, out, 1, variance, 1, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft3_3d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, targets32, 1, 1, 1e-4f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft3_3d_u_f32(points32, 1, values32, 1, values32, 1, points32, 1, targets32, 1, 1, 1e-6f, out32, 1, variance32, 1, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -509,6 +533,7 @@ static int rm_nufft_nufft1_batch_f32_check(void)
     values32[1].re = 1.0f;
     bad |= rm_nufft_nufft1_batch(points, 2, values, 2, 1, 1, (double)1e-4f, 0, out, 3, order, 2, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_batch_f32(points32, 2, values32, 2, 1, 1, 1e-4f, 0, out32, 3, order, 2, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_batch_f32(points32, 2, values32, 2, 1, 1, 1e-6f, 0, out32, 3, order, 2, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -525,6 +550,7 @@ static int rm_nufft_nufft2_batch_f32_check(void)
     values32[1].re = 1.0f;
     bad |= rm_nufft_nufft2_batch(points, 2, values, 2, 1, 1, (double)1e-4f, 0, out, 2, order, 2, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_batch_f32(points32, 2, values32, 2, 1, 1, 1e-4f, 0, out32, 2, order, 2, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_batch_f32(points32, 2, values32, 2, 1, 1, 1e-6f, 0, out32, 2, order, 2, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     return bad;
@@ -541,6 +567,7 @@ static int rm_nufft_nufft1_batch_u_f32_check(void)
     values32[1].re = 1.0f;
     bad |= rm_nufft_nufft1_batch_u(points, 2, values, 2, values, 1, points, 1, 1, 1, (double)1e-4f, 0, out, 3, variance, 3, order, 2, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft1_batch_u_f32(points32, 2, values32, 2, values32, 1, points32, 1, 1, 1, 1e-4f, 0, out32, 3, variance32, 3, order, 2, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft1_batch_u_f32(points32, 2, values32, 2, values32, 1, points32, 1, 1, 1, 1e-6f, 0, out32, 3, variance32, 3, order, 2, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;
@@ -560,6 +587,7 @@ static int rm_nufft_nufft2_batch_u_f32_check(void)
     values32[1].re = 1.0f;
     bad |= rm_nufft_nufft2_batch_u(points, 2, values, 2, values, 1, points, 1, 1, 1, (double)1e-4f, 0, out, 2, variance, 2, order, 2, work, CAP, NULL) != RM_NUFFT_OK;
     bad |= rm_nufft_nufft2_batch_u_f32(points32, 2, values32, 2, values32, 1, points32, 1, 1, 1, 1e-4f, 0, out32, 2, variance32, 2, order, 2, work32, CAP, NULL) != RM_NUFFT_OK;
+    bad |= rm_nufft_nufft2_batch_u_f32(points32, 2, values32, 2, values32, 1, points32, 1, 1, 1, 1e-6f, 0, out32, 2, variance32, 2, order, 2, work32, CAP, NULL) != RM_NUFFT_INVALID_INPUT;
     bad |= fabs(out[0].re - (double)out32[0].re) > 1e-5;
     bad |= fabs(out[0].im - (double)out32[0].im) > 1e-5;
     bad |= fabs(variance[0].re - (double)variance32[0].re) > 1e-5;

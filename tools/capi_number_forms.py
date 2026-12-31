@@ -164,6 +164,13 @@ def replay(protos: dict, calls: list) -> str:
                 f"    bad |= {plain}({args[0]}) != RM_NUFFT_OK;",
                 f"    bad |= {name}({args[1]}) != RM_NUFFT_OK;",
             ]
+            if any(param == "eps" for param, _ in params):
+                # The native accuracy rule is in src/line.rs, geometry: f32 starts at 1e-5.
+                expected = (
+                    "RM_NUFFT_INVALID_INPUT" if float(sample["eps"]) < 1e-5 else "RM_NUFFT_OK"
+                )
+                example_args = args[1].replace("1e-4f", sample["eps"] + "f")
+                lines.append(f"    bad |= {name}({example_args}) != {expected};")
             if "scratch_len" in name:
                 lines += ["    bad |= length != length32;"]
             elif "polar" in name:
