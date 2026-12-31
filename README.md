@@ -79,9 +79,9 @@ See [the function page](docs/pages/functions.md) for each function.
 
 ### Number types
 
-Each function `name` takes `f64`. The `name_f32` form takes `f32` and rounds one time. The `name_u` form takes measured numbers. The `name_ratio` form takes integers and exact ratios. A ratio result is exact when the function has an exact formula in `docs/number-forms.tsv`; otherwise it has the `f64` result of the plain function. A 64-bit integer that `f64` cannot hold is an error.
+Each function `name` takes `f64` or, when it is generic, `f32`. A generated `name_f32` form takes `f32` and rounds one time. The `name_u` form takes measured numbers. The `name_ratio` form takes integers and exact ratios. A ratio result is exact when the function has an exact formula in `docs/number-forms.tsv`; otherwise it has the `f64` result of the plain function. A 64-bit integer that `f64` cannot hold is an error.
 
-For example, `nudft1_direct` takes points `[0.0]` as `f64`; `nudft1_direct_f32` takes `[0.0_f32]`; `nudft1_direct_u` takes measured values in `InputStdDev`; and `nudft1_direct_ratio` takes `[(1, 2)]`. The middle mode for one point with unit strength is `1 + 0i` in each case. See `docs/number-forms.tsv` for the full list.
+For example, `nudft1_direct` takes points `[0.0]` as `f64`; the same generic function takes `[0.0_f32]` as `f32`; `nudft1_direct_u` takes measured values in `InputStdDev`; and `nudft1_direct_ratio` takes `[(1, 2)]`. With one point and unit strength, its middle mode is `1 + 0i` for each form. See `docs/number-forms.tsv` for the full list.
 
 ## C library
 
