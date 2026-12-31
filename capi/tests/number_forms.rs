@@ -6,6 +6,31 @@ use ricemath_nufft_capi::number_forms::{
 };
 
 #[test]
+fn documented_example_matches_c_replay() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    let page = std::fs::read_to_string(root.join("docs/c-api.md")).unwrap();
+    for (fence, path) in [
+        ("```c\n", "capi/tests/example.c"),
+        ("```text\n", "capi/tests/example.out"),
+    ] {
+        let block = page
+            .split_once(fence)
+            .unwrap()
+            .1
+            .split_once("```")
+            .unwrap()
+            .0;
+        assert_eq!(
+            block,
+            std::fs::read_to_string(root.join(path)).unwrap(),
+            "the first {fence:?} block must match {path} for the C gate"
+        );
+    }
+}
+
+#[test]
 fn ratio_example_matches_plain() {
     let mut out = RmRatio { num: -1, den: 1 };
     // SAFETY: out is writable; the optional error pointer is null.
