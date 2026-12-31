@@ -306,7 +306,11 @@ fn each_public_function_has_a_c_export() {
     ];
     let mut found = Vec::new();
     for file in std::fs::read_dir("../src").unwrap() {
-        let src = std::fs::read_to_string(file.unwrap().path()).unwrap();
+        let path = file.unwrap().path();
+        if path.ends_with("generated") {
+            continue;
+        }
+        let src = std::fs::read_to_string(path).unwrap();
         for line in src.lines().filter(|l| l.starts_with("pub fn ")) {
             let name = line[7..].split(['<', '(']).next().unwrap().to_string();
             found.push(name);
