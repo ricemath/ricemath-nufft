@@ -1,0 +1,26 @@
+How do I get the spectrum of measurements taken at uneven times, fast?	nufft1
+I have samples at irregular positions and want their Fourier coefficients quickly	nufft1
+Which tool turns irregular samples into a regular frequency grid with a set accuracy?	nufft1
+How do I evaluate a Fourier series at points that are not evenly spaced, fast?	nufft2
+I have a spectrum and need values at irregular positions quickly	nufft2
+How do I resample a spectrum at scattered times?	nufft2
+How do I check a fast Fourier result against the slow exact sum of scattered samples?	nudft1_direct
+Give me the exact slow Fourier coefficients for only a few uneven samples	nudft1_direct
+How do I compute the exact slow sum that evaluates a Fourier series at scattered points?	nudft2_direct
+I need a slow exact reference for values of a series at irregular points	nudft2_direct
+How do I rebuild an image from k-space samples on a plane?	nufft1_2d
+How do I transform scattered samples on a flat surface into a two axis spectrum?	nufft1_2d
+How do I get k-space samples at scattered positions from a flat image?	nufft2_2d
+How do I evaluate a two axis spectrum at scattered points?	nufft2_2d
+How do I rebuild a volume from scattered k-space samples?	nufft1_3d
+How do I transform scattered samples in space into a three axis spectrum?	nufft1_3d
+How do I get scattered k-space samples from a volume?	nufft2_3d
+How do I evaluate a three axis spectrum at scattered points?	nufft2_3d
+How do I get a spectrum at frequencies that I choose, from samples at uneven times?	nufft3
+I want to go from irregular samples to irregular frequencies in one step	nufft3
+How much work memory does a transform to chosen frequencies need?	nufft3_scratch_len
+How big must the buffer be for a flat or solid grid transform?	nufft_grid_scratch_len
+How much workspace does a one axis transform need?	nufft_scratch_len
+How do I turn a complex result and its variance into magnitude and angle with errors?	polar
+What is the uncertainty of the phase of a complex number?	polar
+How do I find the error of the amplitude of a complex result?	polar
