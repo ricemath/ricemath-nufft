@@ -47,7 +47,7 @@ fn complex<T: ricemath_nufft::Float>(text: &str) -> Vec<Complex<T>> {
 
 #[cfg(test)]
 fn close<T: ricemath_nufft::Float>(got: &[T], row: &common::Row, eps: T) {
-    let limit = 10.0 * eps.to_f64() * row.scale.parse::<f64>().unwrap();
+    let limit = eps.to_f64() * row.scale.parse::<f64>().unwrap();
     let expected = common::list::<f64>(row.value);
     assert_eq!(got.len(), expected.len());
     for (a, b) in got.iter().zip(expected) {
@@ -196,7 +196,7 @@ fn compare<T: ricemath_nufft::Float>(
         .iter()
         .map(|c| c.re.to_f64().hypot(c.im.to_f64()))
         .sum();
-    let limit = 10.0 * eps.to_f64() * scale.max(1.0);
+    let limit = eps.to_f64() * scale.max(1.0);
     let mut error_squared = 0.0;
     let mut reference_squared = 0.0;
     for (a, b) in fast.iter().zip(direct) {
@@ -209,7 +209,7 @@ fn compare<T: ricemath_nufft::Float>(
             eps.to_f64()
         );
     }
-    assert!(error_squared.sqrt() <= 10.0 * eps.to_f64() * reference_squared.sqrt().max(1e-12));
+    assert!(error_squared.sqrt() <= eps.to_f64() * reference_squared.sqrt().max(1e-12));
 }
 
 #[test]
@@ -311,7 +311,7 @@ fn variance_close<T: ricemath_nufft::Float>(
 ) {
     for (x, y) in a.iter().zip(b) {
         for (got, expected) in [(x.re, y.re), (x.im, y.im), (x.covariance, y.covariance)] {
-            let limit = 10.0 * eps.to_f64() * (y.re.to_f64() + y.im.to_f64()).max(1e-9);
+            let limit = eps.to_f64() * (y.re.to_f64() + y.im.to_f64()).max(1e-9);
             assert!(
                 (got.to_f64() - expected.to_f64()).abs() <= limit,
                 "{got} {expected} {limit}"

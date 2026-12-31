@@ -1927,7 +1927,7 @@ fn um_zero_double<T: Float>(eps: T, sign: Sign) {
             covariance: 4.0 * x.covariance,
         })
         .collect();
-    vclose(&var64(&w), &four, 10.0 * e, "doubled");
+    vclose(&var64(&w), &four, e, "doubled");
 }
 
 /// Independent f64 reference variances: type 1 with point uncertainty, type 1 without, type 2.
@@ -1981,7 +1981,7 @@ fn um_batch<T: Float>(
     let (m, n) = (p.len(), modes.len());
     let e = eps.to_f64();
     let bound = |got: &[ComplexVariance<T>], want: &[ComplexVariance<f64>], what: &str| {
-        vclose(&var64(got), want, 10.0 * e, what);
+        vclose(&var64(got), want, e, what);
         assert!(vmax(want) > 0.0, "{what}: reference is zero");
     };
     let setup = BatchSetup {
@@ -2022,7 +2022,7 @@ fn um_batch<T: Float>(
 }
 
 /// D2.8, D2.9, D4.11: every uncertainty entry point, in one precision: value bits equal the plain
-/// call; variance meets 10 eps of its largest component against an independent f64 sum; zero and
+/// call; variance meets eps of its largest component against an independent f64 sum; zero and
 /// doubled uncertainties give zero and four times, covariance included.
 #[cfg(test)]
 fn um_all<T: Float>(eps: T) {
@@ -2058,7 +2058,7 @@ fn um_all<T: Float>(eps: T) {
             points: &zero,
         };
         let bound = |got: &[ComplexVariance<T>], want: &[ComplexVariance<f64>], what: &str| {
-            vclose(&var64(got), want, 10.0 * e, what);
+            vclose(&var64(got), want, e, what);
             assert!(vmax(want) > 0.0, "{what}: reference is zero");
         };
         // line forms
@@ -3549,7 +3549,7 @@ fn batch_oracle_reuse() {
 }
 
 /// D2.10: ten fresh direct-uncertainty rows (five cases, both signs) from the 40-digit oracle.
-/// The direct sum meets 64 f64 epsilons of the row scale; the fast form meets 10 eps of it.
+/// The direct sum meets 64 f64 epsilons of the row scale; the fast form meets eps of it.
 #[test]
 fn fresh_direct_uncertainty() {
     let rows: Vec<Fresh> = fresh_rows()
@@ -3608,7 +3608,7 @@ fn fresh_direct_uncertainty() {
                 (v.covariance, r.value[2 * m + 3 * k + 2], vscale),
             ] {
                 assert!(
-                    (got - want).abs() <= 10.0 * eps * s,
+                    (got - want).abs() <= eps * s,
                     "fast mode {k}: {got} vs {want}"
                 );
             }
