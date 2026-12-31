@@ -1200,3 +1200,8 @@ mod kernel {
         }
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/grid.rs"]
+mod forms;
+pub use forms::*;

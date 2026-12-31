@@ -238,3 +238,8 @@ fn check_std_dev<S: Copy, T: Float>(
         })
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/nudft.rs"]
+mod forms;
+pub use forms::*;
