@@ -146,3 +146,46 @@ fn shared_list_has_exports_or_documented_reasons() {
         }
     }
 }
+
+#[test]
+fn f32_scratch_examples_match_native_precision() {
+    use ricemath_nufft_capi::exports::{
+        rm_nufft_grid_scratch_len_2d_f32, rm_nufft_nufft3_scratch_len_1d_f32,
+        rm_nufft_scratch_len_f32,
+    };
+    let mut length = 0;
+    let native = ricemath_nufft::nufft_scratch_len(16, 1e-9_f32);
+    // SAFETY: length is writable; the optional error pointer is null.
+    let status = unsafe { rm_nufft_scratch_len_f32(16, 1e-9, &raw mut length, null_mut()) };
+    assert_eq!(status == 0, native.is_ok());
+    if let Ok(expected) = native {
+        assert_eq!(length, expected);
+    }
+    let shape = [3, 4];
+    let native = ricemath_nufft::nufft_grid_scratch_len(shape, 1e-9_f32);
+    // SAFETY: shape has two readable items; length is writable and the error is optional.
+    let status = unsafe {
+        rm_nufft_grid_scratch_len_2d_f32(shape.as_ptr(), 1e-9, &raw mut length, null_mut())
+    };
+    assert_eq!(status == 0, native.is_ok());
+    if let Ok(expected) = native {
+        assert_eq!(length, expected);
+    }
+    let points = [0.0_f32];
+    let targets = [1.0_f32];
+    let native = ricemath_nufft::nufft3_scratch_len(&[[0.0_f32]], &[[1.0]], 1e-6).unwrap();
+    // SAFETY: each input has one readable item; length is writable and the error is optional.
+    let status = unsafe {
+        rm_nufft_nufft3_scratch_len_1d_f32(
+            points.as_ptr(),
+            1,
+            targets.as_ptr(),
+            1,
+            1e-6,
+            &raw mut length,
+            null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
+    assert_eq!(length, native);
+}

@@ -124,6 +124,8 @@ def replay(protos: dict, calls: list) -> str:
         "static rm_nufft_complex_f32 work32[CAP];",
         "    double points[3] = {0.0, 0.0, 0.0};",
         "    float points32[3] = {0.0f, 0.0f, 0.0f};",
+        "    const double targets[3] = {1.0, 0.0, 0.0};",
+        "    const float targets32[3] = {1.0f, 0.0f, 0.0f};",
         "    rm_nufft_complex values[2] = {{2.0, 0.0}, {2.0, 0.0}};",
         "    rm_nufft_complex_f32 values32[2] = {{2.0f, 0.0f}, {2.0f, 0.0f}};",
         "    const rm_nufft_complex_variance cv = {0.0, 0.0, 0.0};",
@@ -200,7 +202,7 @@ def replay_args(params: list, sample: dict, *, single: bool) -> str:
     for param, typ in params:
         value = {
             "points": "points" + tail,
-            "targets": "points" + tail,
+            "targets": "targets" + tail,
             "strengths": "values" + tail,
             "modes": "values" + tail,
             "std_strengths": "values" + tail,
@@ -246,7 +248,7 @@ def sample_of(name: str) -> dict[str, str]:
         rows = {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
     text = rows.get(base, {}).get("example", "")
     strength = re.search(r"Complex::new\(([0-9.]+),", text)
-    eps = re.search(r"(?:Sign::Plus, |eps: )([0-9.e-]+)", text)
+    eps = re.search(r"(?:Sign::Plus, |eps: )([0-9][0-9.e-]*)", text)
     two = text.startswith("&[0.0, 0.5]")
     count = "2" if two else "1"
     return {
