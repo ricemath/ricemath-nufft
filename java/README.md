@@ -22,7 +22,23 @@ Each method is in the class `com.ricemath.nufft.Nufft`. Each method has a `doubl
 You need Java 22 or later. The library calls the C library `ricemath_nufft_capi` with the Foreign Function and Memory API.
 It uses no JNI and no other package.
 
-The package is not on Maven Central yet. Until then, build it from the source. You need a copy of this repository, the Rust toolchain and a JDK 22 or later.
+Install the package with Maven or Gradle:
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-nufft</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Gradle (Groovy): `implementation 'com.ricemath:ricemath-nufft:0.1.0'`
+
+Gradle (Kotlin): `implementation("com.ricemath:ricemath-nufft:0.1.0")`
+
+If the registry does not have this version, build it from the source. You need a copy of this repository, the Rust toolchain and a JDK 22 or later.
 
 1. Build the C library:
 
@@ -49,31 +65,7 @@ The package is not on Maven Central yet. Until then, build it from the source. Y
    java --enable-native-access=ALL-UNNAMED -Dricemath.nufft.lib=target/release/libricemath_nufft_capi.so -cp target/java/ricemath-nufft.jar:. YourMain
    ```
 
-When the package is on Maven Central, this command installs it:
-
-Maven:
-
-```xml
-<dependency>
-  <groupId>com.ricemath</groupId>
-  <artifactId>ricemath-nufft</artifactId>
-  <version>VERSION</version>
-</dependency>
-```
-
-Gradle (Groovy):
-
-```groovy
-implementation 'com.ricemath:ricemath-nufft:VERSION'
-```
-
-Gradle (Kotlin):
-
-```kotlin
-implementation("com.ricemath:ricemath-nufft:VERSION")
-```
-
-Use the version of `Cargo.toml` for `VERSION`. The jar then holds the C library, so you install no C library. Start Java with `--enable-native-access=ALL-UNNAMED`.
+The jar holds the C library, so you install no C library. Start Java with `--enable-native-access=ALL-UNNAMED`.
 
 ### Platforms
 
@@ -189,7 +181,7 @@ The C library has no callback, so no function needs a callback interface.
 
 ## Release notes
 
-- Unreleased: first version. All functions of the C library, `double` and `float` forms, replay tests of the repository fixtures.
+- First version: All functions of the C library, `double` and `float` forms, replay tests of the repository fixtures.
 
 ## Source
 

@@ -175,13 +175,13 @@ C# and .NET: the assembly `RiceMath.Nufft` is in `csharp/`. See [the C# page](cs
 
 JavaScript and TypeScript: the WebAssembly package is in `wasm/`.
 See [the package page](wasm/js/README.md) for each function and the build steps.
-The package name is `@ricemath/nufft`. It is not published.
+Install the package with `npm install @ricemath/nufft`. If the registry does not have this version, build it from the source as shown on the [package page](wasm/js/README.md).
 
 The [bibliography](docs/pages/bibliography.md) names the source of each function.
 
 ## Release notes
 
-There is no release yet. These are the changes in CHANGELOG.md for the next one:
+These are the changes in CHANGELOG.md:
 
 - Type 1, type 2 and type 3 transforms in one, two and three dimensions, with uncertainty forms.
 - `Plan1`, `ModeOrder` and batch transforms of types 1 and 2.
