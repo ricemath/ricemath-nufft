@@ -5,3 +5,4 @@ Run focused tests and relevant lint steps; the factory runs the full gate.
 The Go parser already excludes generated forms and has a regression test. Python still counts them; its first run needs the C library built before the reported failure can be reproduced.
 Reproduced the Python failure for nudft1_direct_ratio after building the C library. Added a failing parser regression, then excluded only number forms declared in generated Rust files. The focused Go coverage tests pass.
 The mw-test wrapper collected no tests for the Python file; use the gate's unittest command for Python and mw-test for Rust.
+Python coverage now passes, including the new handwritten-name regression. The generator check passes for all six modules. Focused Rust number-form checks and required lint commands are running.
