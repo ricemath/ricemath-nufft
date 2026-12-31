@@ -393,7 +393,7 @@ macro_rules! fresh_replay {
                     )
                 };
                 assert_eq!((status, e.kind), (0, 0));
-                let limit = 10.0 * f64::from(eps) * scale;
+                let limit = f64::from(eps) * scale;
                 for (i, g) in got.iter().enumerate() {
                     assert_eq!(
                         (g.re.to_bits(), g.im.to_bits()),

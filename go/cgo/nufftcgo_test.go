@@ -286,7 +286,7 @@ func lineRows[T nufft.Float](t *testing.T, eps T) {
 		if kind == 2 {
 			fast, fastC = nufft.Nufft2[T], pick[lineFn[T], T](Nufft2, Nufft2F32)
 		}
-		agree(t, name, scaled(10, unit), func(r row, useC bool) ([]T, error) {
+		agree(t, name, scaled(1, unit), func(r row, useC bool) ([]T, error) {
 			sign, n := signOf(r.Args[0]), atoi(t, r.Args[1])
 			points, values := reals[T](t, r.Args[2]), complexes[T](t, r.Args[3])
 			scratch, err := scratchOf(useC, n, eps)
@@ -332,7 +332,7 @@ func TestCgoAgreesWithGoOnTheLineFixtures(t *testing.T) {
 // uncertainty, and Nufft2U with zero uncertainty (value rows of type2_1d).
 func lineURows[T nufft.Float](t *testing.T, eps T) {
 	t.Helper()
-	agree(t, "type1_1d_u", scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+	agree(t, "type1_1d_u", scaled(1, float64(eps)), func(r row, useC bool) ([]T, error) {
 		n := atoi(t, r.Args[0])
 		points, values := reals[T](t, r.Args[1]), complexes[T](t, r.Args[2])
 		sd := nufft.InputStdDev[T]{Strengths: complexes[T](t, r.Args[3]), Points: reals[T](t, r.Args[4])}
@@ -357,7 +357,7 @@ func lineURows[T nufft.Float](t *testing.T, eps T) {
 		err := fn(reals[T](t, r.Args[1]), complexes[T](t, r.Args[2]), sd, nufft.SignPlus, out, variance)
 		return flatV(variance), err
 	})
-	agree(t, "type2_1d", scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+	agree(t, "type2_1d", scaled(1, float64(eps)), func(r row, useC bool) ([]T, error) {
 		n := atoi(t, r.Args[1])
 		points := reals[T](t, r.Args[2])
 		out, variance := make([]cx[T], len(points)), make([]cvar[T], len(points))
@@ -443,7 +443,7 @@ func gridRows[T nufft.Float](t *testing.T, eps T) {
 		for _, kind := range []int{1, 2} {
 			for _, u := range []bool{false, true} {
 				name := fmt.Sprintf("type%d_%dd", kind, dim)
-				agreeN(t, name, rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+				agreeN(t, name, rowLimit(u), scaled(1, float64(eps)), func(r row, useC bool) ([]T, error) {
 					shape := make([]int, 0, 3)
 					for _, v := range list(t, r.Args[1]) {
 						shape = append(shape, int(v))
@@ -502,7 +502,7 @@ func type3Rows[T nufft.Float](t *testing.T, eps T) {
 	t.Helper()
 	for _, dim := range []int{1, 2, 3} {
 		for _, u := range []bool{false, true} {
-			agreeN(t, fmt.Sprintf("type3_%dd", dim), rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+			agreeN(t, fmt.Sprintf("type3_%dd", dim), rowLimit(u), scaled(1, float64(eps)), func(r row, useC bool) ([]T, error) {
 				targets, points := axes(reals[T](t, r.Args[1]), dim), axes(reals[T](t, r.Args[2]), dim)
 				values := complexes[T](t, r.Args[3])
 				size, err := sel(useC, nufft.Nufft3ScratchLen[T], pick[t3LenFn[T], T](Nufft3ScratchLen, Nufft3ScratchLenF32))(
@@ -565,7 +565,7 @@ func batchRows[T nufft.Float](t *testing.T, eps T) {
 	for _, kind := range []int{1, 2} {
 		for _, u := range []bool{false, true} {
 			name := fmt.Sprintf("type%d_1d", kind)
-			agreeN(t, name, rowLimit(u), scaled(10, float64(eps)), func(r row, useC bool) ([]T, error) {
+			agreeN(t, name, rowLimit(u), scaled(1, float64(eps)), func(r row, useC bool) ([]T, error) {
 				n := atoi(t, r.Args[1])
 				points, values := reals[T](t, r.Args[2]), complexes[T](t, r.Args[3])
 				scratch, err := scratchOf(useC, 2*n+1, eps)
@@ -828,7 +828,7 @@ func freshRows(t testing.TB) [][]string {
 	return found
 }
 
-// freshReplay runs every fresh row through Go and cgo: each must meet 10*eps*scale.
+// freshReplay runs every fresh row through Go and cgo: each must meet eps*scale.
 func freshReplay[T nufft.Float](t *testing.T, eps T) {
 	t.Helper()
 	for n, c := range freshRows(t) {
@@ -836,7 +836,7 @@ func freshReplay[T nufft.Float](t *testing.T, eps T) {
 		if err != nil {
 			scale = 1
 		}
-		limit := 10 * float64(eps) * scale
+		limit := float64(eps) * scale
 		want := list(t, c[6])
 		one := c[0] == "type1_1d"
 		points, values := reals[T](t, c[3]), complexes[T](t, c[4])

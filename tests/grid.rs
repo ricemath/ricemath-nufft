@@ -1467,11 +1467,15 @@ fn empty_points_and_large_finite_positions() {
     assert!((out[0].re - 2.0).abs() < 1e-8);
     assert!(matches!(
         nufft_grid_scratch_len([usize::MAX; 3], 1e-6_f64),
-        Err(Error::Overflow { function: "nufft_grid_scratch_len" })
+        Err(Error::Overflow {
+            function: "nufft_grid_scratch_len"
+        })
     ));
     assert!(matches!(
         nufft_grid_scratch_len([usize::MAX; 2], 1e-6_f64),
-        Err(Error::Overflow { function: "nufft_grid_scratch_len" })
+        Err(Error::Overflow {
+            function: "nufft_grid_scratch_len"
+        })
     ));
     assert!(matches!(
         nufft_grid_scratch_len([1], 1e-6_f64),
