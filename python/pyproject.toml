@@ -16,7 +16,7 @@ dependencies = []
 packages = ["pyrmathnufft"]
 
 [tool.setuptools.package-data]
-pyrmathnufft = ["py.typed", "*.so", "*.dylib", "*.dll", "_lib/*"]
+pyrmathnufft = ["py.typed", "assistant.json", "*.so", "*.dylib", "*.dll", "_lib/*"]
 
 [tool.mypy]
 strict = true
