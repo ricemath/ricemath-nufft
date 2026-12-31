@@ -240,9 +240,9 @@ def gap_storage_test(root: Path) -> None:
     assert not (path / "go.txt").exists()
     assert read_gaps(path) == {("ada", "first")}
     write_gaps(path, set(), [])
-    assert list(path.iterdir()) == []
+    assert not list(path.iterdir())
     write_gaps(path, pairs, [])
-    assert read_gaps(path) == set()
+    assert not read_gaps(path)
     assert "go: first is absent" in check(pairs, [], read_gaps(path))
 
 
