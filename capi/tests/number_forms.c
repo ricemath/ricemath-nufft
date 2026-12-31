@@ -2,7 +2,7 @@
 #include "ricemath_nufft.h"
 #include <math.h>
 #include <stddef.h>
-#define CAP 65536
+#define CAP 1048576
 static rm_nufft_complex work[CAP];
 static rm_nufft_complex_f32 work32[CAP];
 static double points[3] = {0.0, 0.0, 0.0};
