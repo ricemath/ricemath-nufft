@@ -34,6 +34,8 @@ The feature `std` is on by default. In this version no code in `src/` depends on
 
 The crate has no other feature that you can select.
 
+- [Task guides](docs/guide/index.md)
+
 ## Quick start
 
 This program adds up two points with equal strength at three modes.
