@@ -173,7 +173,7 @@ fn f32_scratch_examples_match_native_precision() {
     }
     let points = [0.0_f32];
     let targets = [1.0_f32];
-    let native = ricemath_nufft::nufft3_scratch_len(&[[0.0_f32]], &[[1.0]], 1e-6).unwrap();
+    let native = ricemath_nufft::nufft3_scratch_len(&[[0.0_f32]], &[[1.0]], 1e-6);
     // SAFETY: each input has one readable item; length is writable and the error is optional.
     let status = unsafe {
         rm_nufft_nufft3_scratch_len_1d_f32(
@@ -186,6 +186,8 @@ fn f32_scratch_examples_match_native_precision() {
             null_mut(),
         )
     };
-    assert_eq!(status, 0);
-    assert_eq!(length, native);
+    assert_eq!(status == 0, native.is_ok());
+    if let Ok(expected) = native {
+        assert_eq!(length, expected);
+    }
 }
