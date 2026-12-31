@@ -86,7 +86,7 @@ cargo test --offline --locked $J --workspace
 step "crate package: unpack it outside the repository and run its tests with no python3, node or git"
 PKG_ROOT="$PWD"
 rm -f target/package/ricemath-nufft-*.crate
-cargo package --no-verify --allow-dirty --offline --quiet
+cargo package --no-verify --allow-dirty --offline --quiet --config "patch.crates-io.ricemath-core.path='$PKG_ROOT/vendor/generated/num-core'"
 PKG_CRATES=(target/package/ricemath-nufft-*.crate)
 if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "FAILED: expected exactly one .crate file"; exit 1; fi
 PKG_TMP="$(mktemp -d "${TMPDIR:-/tmp}/nufft-package-test.XXXXXX")"
@@ -102,7 +102,7 @@ done
 python3 -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
 PKG_DIRS=("$PKG_TMP"/unpacked/ricemath-nufft-*)
 PKG_STATUS=0
-(cd "${PKG_DIRS[0]}" && env PATH="$PKG_TMP/bin" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline) > "$PKG_TMP/out.txt" 2>&1 || PKG_STATUS=$?
+(cd "${PKG_DIRS[0]}" && env PATH="$PKG_TMP/bin" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline --config "patch.crates-io.ricemath-core.path='$PKG_ROOT/vendor/generated/num-core'") > "$PKG_TMP/out.txt" 2>&1 || PKG_STATUS=$?
 if [ "$PKG_STATUS" -ne 0 ]; then cat "$PKG_TMP/out.txt"; fi
 PKG_SUM=0
 while IFS= read -r line; do
