@@ -304,7 +304,7 @@ The C# assembly has no plan object, so a plan call is not in Visual Basic. Use t
 
 ## Release notes
 
-- First version: The Visual Basic page, tests and example over the C# assembly. 
+- First version: The Visual Basic page, tests and example over the C# assembly.
 
 ## Source
 
