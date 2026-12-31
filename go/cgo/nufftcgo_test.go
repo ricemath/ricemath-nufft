@@ -954,6 +954,11 @@ func TestErrorTableKindNameReason(t *testing.T) {
 			Nufft1([]float64{0}, one, nufft.SignPlus, 0, out, scratch),
 		},
 		{
+			"short strengths", "strengths",
+			nufft.Nudft1Direct([]float64{0}, one[:0], nufft.SignPlus, out),
+			Nudft1Direct([]float64{0}, one[:0], nufft.SignPlus, out),
+		},
+		{
 			"short scratch", "scratch",
 			nufft.Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),
 			Nufft1([]float64{0}, one, nufft.SignPlus, 1e-6, out, scratch[:1]),

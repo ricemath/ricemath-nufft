@@ -7,3 +7,4 @@ Tightened C and Go/cgo route bounds too. Test runner treats positional paths as 
 C exports pass all eight tests at the tighter bound. Tight line property exposed extra f32 direct-reference rounding; switched reference arithmetic to f64 on exactly converted inputs.
 Grid (20), plan (8), targets (14) pass tighter checks. Added both-precision native short-variance Python probes and C fixture rows. Release C and wasm builds pass; correcting the reference binary build target.
 SVERIF passes all 54 tests without skips; line passes with f64 reference. Go/cgo route and error checks pass. New Python test exposed its reason expectation: C stores wrong length plus expected/found fields; correcting the test to the C contract.
+Wasm fixture and errors scripts pass: 648 native bit comparisons, 228 cases. Rust lint passes; extracting C row loader fixes its 84/80-line lint finding without an exception. Writing the full finding disposition.
