@@ -88,8 +88,7 @@
     }
    ],
    "forms": [
-    "nudft1_direct_u",
-    "nudft1_direct_f32"
+    "nudft1_direct_u"
    ],
    "example": {
     "arguments": {
@@ -150,8 +149,7 @@
     }
    ],
    "forms": [
-    "nudft2_direct_u",
-    "nudft2_direct_f32"
+    "nudft2_direct_u"
    ],
    "example": {
     "arguments": {
@@ -238,8 +236,7 @@
    ],
    "forms": [
     "nufft1_u",
-    "nufft1_batch",
-    "nufft1_f32"
+    "nufft1_batch"
    ],
    "example": {
     "arguments": {
@@ -325,8 +322,7 @@
     }
    ],
    "forms": [
-    "nufft1_2d_u",
-    "nufft1_2d_f32"
+    "nufft1_2d_u"
    ],
    "example": {
     "arguments": {
@@ -419,8 +415,7 @@
     }
    ],
    "forms": [
-    "nufft1_3d_u",
-    "nufft1_3d_f32"
+    "nufft1_3d_u"
    ],
    "example": {
     "arguments": {
@@ -515,8 +510,7 @@
    ],
    "forms": [
     "nufft2_u",
-    "nufft2_batch",
-    "nufft2_f32"
+    "nufft2_batch"
    ],
    "example": {
     "arguments": {
@@ -601,8 +595,7 @@
     }
    ],
    "forms": [
-    "nufft2_2d_u",
-    "nufft2_2d_f32"
+    "nufft2_2d_u"
    ],
    "example": {
     "arguments": {
@@ -695,8 +688,7 @@
     }
    ],
    "forms": [
-    "nufft2_3d_u",
-    "nufft2_3d_f32"
+    "nufft2_3d_u"
    ],
    "example": {
     "arguments": {
@@ -800,8 +792,7 @@
     }
    ],
    "forms": [
-    "nufft3_u",
-    "nufft3_f32"
+    "nufft3_u"
    ],
    "example": {
     "arguments": {
@@ -1024,10 +1015,7 @@
      "meaning": "standard uncertainty of the phase"
     }
    ],
-   "forms": [
-    "polar_u",
-    "polar_f32"
-   ],
+   "forms": [],
    "example": {
     "arguments": {
      "value": {
