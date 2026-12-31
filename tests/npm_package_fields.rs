@@ -1,5 +1,5 @@
 //! Check of the npm package file wasm/js/package.json: the repository field (rule LIB-PKG-04).
-//! It reads a repository file only, at run time, from the root given by CARGO_MANIFEST_DIR.
+//! It reads a repository file only, at run time, from the root given by `CARGO_MANIFEST_DIR`.
 
 #![cfg(test)]
 
@@ -36,7 +36,9 @@ fn repository_fields(text: &str) -> Result<(String, String), String> {
 fn check(text: &str) -> Result<(), String> {
     let (url, directory) = repository_fields(text)?;
     if url != URL {
-        return Err(format!("field repository.url has the value {url:?}, expected {URL:?}"));
+        return Err(format!(
+            "field repository.url has the value {url:?}, expected {URL:?}"
+        ));
     }
     if directory != DIRECTORY {
         return Err(format!(
@@ -69,7 +71,10 @@ fn manifest_without_repository_fails_and_names_the_field() {
 fn wrong_directory_fails_and_names_the_field() {
     let text = r#"{"repository": {"type": "git", "url": "git+https://github.com/ricemath/ricemath-nufft.git", "directory": "wasm"}}"#;
     let message = check(text).expect_err("a wrong directory must fail");
-    assert!(message.contains("repository.directory"), "message: {message}");
+    assert!(
+        message.contains("repository.directory"),
+        "message: {message}"
+    );
 }
 
 #[test]
