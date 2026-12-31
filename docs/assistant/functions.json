@@ -1,0 +1,1041 @@
+{
+ "library": "pyrmathnufft",
+ "groups": [
+  {
+   "id": "direct",
+   "title": "Slow exact sums"
+  },
+  {
+   "id": "line",
+   "title": "One axis"
+  },
+  {
+   "id": "grid",
+   "title": "Two and three axes"
+  },
+  {
+   "id": "targets",
+   "title": "Scattered target frequencies"
+  },
+  {
+   "id": "memory",
+   "title": "Work memory sizes"
+  },
+  {
+   "id": "uncertainty",
+   "title": "Uncertainty of a result"
+  }
+ ],
+ "functions": [
+  {
+   "function": "nudft1_direct",
+   "summary": "Fourier coefficients of scattered samples, by the slow exact sum",
+   "other_names": [
+    "NUDFT",
+    "slow exact Fourier sum",
+    "direct Fourier sum",
+    "DFT of unevenly spaced samples"
+   ],
+   "group": "direct",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "positions of the samples, period 2 pi"
+    },
+    {
+     "name": "strengths",
+     "unit": "unit of the samples",
+     "meaning": "one complex sample for each point"
+    },
+    {
+     "name": "modes",
+     "unit": "1",
+     "meaning": "number of coefficients wanted"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nudft1_direct_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      0.0
+     ],
+     "strengths": [
+      1.0
+     ],
+     "modes": 3
+    },
+    "result": [
+     "(1+0j)",
+     "(1+0j)",
+     "(1+0j)"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nudft2_direct",
+   "summary": "Values of a Fourier series at scattered points, by the slow exact sum",
+   "other_names": [
+    "inverse NUDFT",
+    "slow exact Fourier series sum",
+    "evaluate Fourier series at points",
+    "direct series evaluation"
+   ],
+   "group": "direct",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "positions of the samples, period 2 pi"
+    },
+    {
+     "name": "modes",
+     "unit": "unit of the samples",
+     "meaning": "complex Fourier coefficients, one for each mode"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the series value at each point"
+    }
+   ],
+   "forms": [
+    "nudft2_direct_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      0.0
+     ],
+     "modes": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "result": [
+     "(3+0j)"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nufft1",
+   "summary": "Fourier coefficients of unevenly spaced samples, fast, to a chosen accuracy",
+   "other_names": [
+    "NUFFT type 1",
+    "FFT of non-uniform samples",
+    "unevenly spaced Fourier transform",
+    "spectrum of irregular samples",
+    "adjoint NUFFT"
+   ],
+   "group": "line",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "positions of the samples, period 2 pi"
+    },
+    {
+     "name": "strengths",
+     "unit": "unit of the samples",
+     "meaning": "one complex sample for each point"
+    },
+    {
+     "name": "modes",
+     "unit": "1",
+     "meaning": "number of coefficients wanted"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft1_u",
+    "nufft1_batch"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      0.0
+     ],
+     "strengths": [
+      1.0
+     ],
+     "modes": 3
+    },
+    "result": [
+     "(0.999999999999218+2.819617309103312e-16j)",
+     "(0.9999999999977971+0j)",
+     "(0.999999999999218+7.054942053739668e-17j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft1_2d",
+   "summary": "Two-axis Fourier coefficients of scattered samples on a plane, fast",
+   "other_names": [
+    "2D NUFFT type 1",
+    "2D Fourier transform of scattered samples",
+    "image from k-space samples",
+    "gridding in two dimensions"
+   ],
+   "group": "grid",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "(x, y) positions of the samples"
+    },
+    {
+     "name": "strengths",
+     "unit": "unit of the samples",
+     "meaning": "one complex sample for each point"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "number of modes on each of the two axes"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft1_2d_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "strengths": [
+      1.0
+     ],
+     "shape": [
+      2,
+      2
+     ]
+    },
+    "result": [
+     "(0.999999999998436+5.259876627369194e-16j)",
+     "(0.9999999999970149+2.3535903246960373e-16j)",
+     "(0.9999999999970149+2.673878410208542e-16j)",
+     "(0.999999999995594+0j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft1_3d",
+   "summary": "Three-axis Fourier coefficients of scattered samples in space, fast",
+   "other_names": [
+    "3D NUFFT type 1",
+    "3D Fourier transform of scattered samples",
+    "volume from k-space samples",
+    "gridding in three dimensions"
+   ],
+   "group": "grid",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "(x, y, z) positions of the samples"
+    },
+    {
+     "name": "strengths",
+     "unit": "unit of the samples",
+     "meaning": "one complex sample for each point"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "number of modes on each of the three axes"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft1_3d_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      [
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "strengths": [
+      1.0
+     ],
+     "shape": [
+      2,
+      2,
+      2
+     ]
+    },
+    "result": [
+     "(0.9999999999976543+8.162071586863912e-16j)",
+     "(0.9999999999962331+5.201151785811279e-16j)",
+     "(0.9999999999962331+5.420382930654571e-16j)",
+     "(0.999999999994812+2.829232795650041e-16j)",
+     "(0.9999999999962331+5.279220107769348e-16j)",
+     "(0.999999999994812+2.456748314198693e-16j)",
+     "(0.999999999994812+2.6131291964359517e-16j)",
+     "(0.9999999999933911+0j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft2",
+   "summary": "Values of a Fourier series at scattered points, fast, to a chosen accuracy",
+   "other_names": [
+    "NUFFT type 2",
+    "inverse FFT to scattered points",
+    "evaluate spectrum at irregular points",
+    "resample a spectrum at irregular points"
+   ],
+   "group": "line",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "positions of the samples, period 2 pi"
+    },
+    {
+     "name": "modes",
+     "unit": "unit of the samples",
+     "meaning": "complex Fourier coefficients, one for each mode"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft2_u",
+    "nufft2_batch"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      0.0
+     ],
+     "modes": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "result": [
+     "(2.999999999996233+2.885130165441762e-16j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft2_2d",
+   "summary": "Values of a two-axis Fourier series at scattered points, fast",
+   "other_names": [
+    "2D NUFFT type 2",
+    "2D inverse transform to scattered points",
+    "k-space samples from an image",
+    "degridding in two dimensions"
+   ],
+   "group": "grid",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "(x, y) positions where values are wanted"
+    },
+    {
+     "name": "modes",
+     "unit": "unit of the samples",
+     "meaning": "complex Fourier coefficients, one for each mode"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "number of modes on each of the two axes"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft2_2d_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      [
+       0.0,
+       0.0
+      ]
+     ],
+     "modes": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "shape": [
+      2,
+      2
+     ]
+    },
+    "result": [
+     "(3.99999999998806+7.557126171086987e-16j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft2_3d",
+   "summary": "Values of a three-axis Fourier series at scattered points, fast",
+   "other_names": [
+    "3D NUFFT type 2",
+    "3D inverse transform to scattered points",
+    "k-space samples from a volume",
+    "degridding in three dimensions"
+   ],
+   "group": "grid",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "(x, y, z) positions where values are wanted"
+    },
+    {
+     "name": "modes",
+     "unit": "unit of the samples",
+     "meaning": "complex Fourier coefficients, one for each mode"
+    },
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "number of modes on each of the three axes"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft2_3d_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      [
+       0.0,
+       0.0,
+       0.0
+      ]
+     ],
+     "modes": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "shape": [
+      2,
+      2,
+      2
+     ]
+    },
+    "result": [
+     "(7.999999999964204+2.2239236635007e-15j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft3",
+   "summary": "Spectrum of scattered samples at scattered frequencies, fast",
+   "other_names": [
+    "NUFFT type 3",
+    "nonuniform to nonuniform Fourier transform",
+    "Fourier transform at chosen frequencies",
+    "spectrum at arbitrary frequencies"
+   ],
+   "group": "targets",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "positions of the samples, period 2 pi"
+    },
+    {
+     "name": "strengths",
+     "unit": "unit of the samples",
+     "meaning": "one complex sample for each point"
+    },
+    {
+     "name": "targets",
+     "unit": "rad per unit of the points",
+     "meaning": "frequencies where values are wanted"
+    },
+    {
+     "name": "dimension",
+     "unit": "1",
+     "meaning": "number of axes: 1, 2 or 3"
+    },
+    {
+     "name": "sign",
+     "unit": "1",
+     "meaning": "sign of the exponent: -1 or 1"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of each sample, or none"
+    },
+    {
+     "name": "point_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of each point position, or none"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "values",
+     "unit": "unit of the samples",
+     "meaning": "the transformed numbers, one per mode or per point"
+    },
+    {
+     "name": "variances",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance and covariance of each value; only with an uncertainty"
+    }
+   ],
+   "forms": [
+    "nufft3_u"
+   ],
+   "example": {
+    "arguments": {
+     "points": [
+      0.0
+     ],
+     "strengths": [
+      1.0
+     ],
+     "targets": [
+      0.0
+     ]
+    },
+    "result": [
+     "(1+0j)"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nufft3_scratch_len",
+   "summary": "Work memory that a scattered-frequency transform needs",
+   "other_names": [
+    "type 3 workspace size",
+    "type 3 scratch size",
+    "buffer size for NUFFT type 3"
+   ],
+   "group": "memory",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "points",
+     "unit": "rad",
+     "meaning": "positions of the samples, period 2 pi"
+    },
+    {
+     "name": "targets",
+     "unit": "rad per unit of the points",
+     "meaning": "frequencies where values are wanted"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "dimension",
+     "unit": "1",
+     "meaning": "number of axes: 1, 2 or 3"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex numbers",
+     "meaning": "size of the work buffer"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "points": [
+      0.0,
+      1.0
+     ],
+     "targets": [
+      0.0,
+      2.0
+     ],
+     "eps": 1e-06
+    },
+    "result": 289
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nufft_grid_scratch_len",
+   "summary": "Work memory that a transform on a two or three axis grid needs",
+   "other_names": [
+    "grid workspace size",
+    "2D 3D scratch size",
+    "buffer size for grid NUFFT"
+   ],
+   "group": "memory",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "shape",
+     "unit": "1",
+     "meaning": "number of modes on each axis, two or three axes"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex numbers",
+     "meaning": "size of the work buffer"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "shape": [
+      4,
+      4
+     ],
+     "eps": 1e-06
+    },
+    "result": 1056
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nufft_scratch_len",
+   "summary": "Work memory that a one-axis transform needs",
+   "other_names": [
+    "line workspace size",
+    "1D scratch size",
+    "buffer size for NUFFT"
+   ],
+   "group": "memory",
+   "whole_task": false,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "number of modes"
+    },
+    {
+     "name": "eps",
+     "unit": "1",
+     "meaning": "relative accuracy wanted"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "length",
+     "unit": "complex numbers",
+     "meaning": "size of the work buffer"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 16,
+     "eps": 1e-06
+    },
+    "result": 32
+   },
+   "source": "definition"
+  },
+  {
+   "function": "polar",
+   "summary": "Amplitude and phase of a complex result, with their uncertainties",
+   "other_names": [
+    "magnitude and angle",
+    "absolute value and argument",
+    "ABS and IMARGUMENT",
+    "error of amplitude and phase",
+    "polar form"
+   ],
+   "group": "uncertainty",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "value",
+     "unit": "unit of the samples",
+     "meaning": "the complex number"
+    },
+    {
+     "name": "variance",
+     "unit": "square of the unit of the samples",
+     "meaning": "variance of the real part, of the imaginary part, and their covariance"
+    },
+    {
+     "name": "precision",
+     "unit": "1",
+     "meaning": "bits of a real number: 64 or 32"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "amplitude",
+     "unit": "unit of the samples",
+     "meaning": "absolute value"
+    },
+    {
+     "name": "amplitude_std_dev",
+     "unit": "unit of the samples",
+     "meaning": "standard uncertainty of the amplitude"
+    },
+    {
+     "name": "phase",
+     "unit": "rad",
+     "meaning": "angle from -pi to pi"
+    },
+    {
+     "name": "phase_std_dev",
+     "unit": "rad",
+     "meaning": "standard uncertainty of the phase"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "value": {
+      "real": 3.0,
+      "imag": 4.0
+     },
+     "variance": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "result": {
+     "amplitude": 5.0,
+     "amplitude_std_dev": 0.0,
+     "phase": 0.9272952180016122,
+     "phase_std_dev": 0.0
+    }
+   },
+   "source": "derivation"
+  }
+ ]
+}

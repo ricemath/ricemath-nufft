@@ -6,7 +6,7 @@ Read `PLAN.md` first.
 
 1. Read only the sources that `PROVENANCE.md` permits. Before you add a source, check its licence and add it.
 2. NFFT3, ducc0, FFTW and every other GPL or LGPL code: do not read, run or copy it.
-3. Write the code new from the mathematics. The Rust library depends on `libm` only.
+3. Write the code new from the mathematics. The Rust library depends on `libm` only, and may also depend on the shared number crate (alias `num_core`), the checked copy in vendor/generated/num-core/.
 4. Code, comments and documents name no build machine, no development branch and no person other than the
    copyright holder and the authors of cited sources.
 5. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
@@ -75,3 +75,7 @@ A Rust test that reads a joined file gets its text at run time from `python3 -I 
 (`std::process::Command`, `current_dir` `CARGO_MANIFEST_DIR`), so that `cargo test --offline` also passes in a fresh clone where
 `tools/parts.py --write` never ran. Do not use `include_str!` or `read_to_string` on a joined file. A test that reads files
 outside of the package gets a line `"!/tests/NAME.rs"` in `include` of `Cargo.toml` when it cannot pass in the package.
+
+## Number forms
+
+Each public function with real numbers has the forms `name` (`f64`), `name_f32`, `name_u` (measured numbers) and `name_ratio` (integers of 32 and 64 bits and exact ratios). `tools/gen_number_forms.py --write MODULE` writes `name_f32` and `name_ratio` to `src/generated/` and the list to `docs/number-forms/MODULE.tsv`. Edit only the columns formula, example and reason of that list. Never edit a generated file. When you change a public function, run `--write` for its module, then `--join` when `docs/number-forms.tsv` exists.
