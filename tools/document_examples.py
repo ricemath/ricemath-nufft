@@ -13,8 +13,8 @@ FENCE = re.compile(r"^```(\w+)\n(.*?)^```", re.MULTILINE | re.DOTALL)
 
 def run(args: list[str], cwd: Path) -> str:
     """Run a local example with a time limit and return its output."""
-    result = subprocess.run(  # noqa: S603 -- Arguments come from this checker, not page text.
-        args, cwd=cwd, capture_output=True, text=True, timeout=45, check=True,
+    result = subprocess.run(
+        ["/usr/bin/env", *args], cwd=cwd, capture_output=True, text=True, timeout=45, check=True,
     )
     return result.stdout
 

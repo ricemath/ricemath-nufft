@@ -1,0 +1,1 @@
+- Add four task guides with Rust and Python examples, an index and result checks.
