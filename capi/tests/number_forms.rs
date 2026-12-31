@@ -44,6 +44,7 @@ fn rounded_forms_reject_large_integers_and_zero_denominators() {
     ] {
         // SAFETY: out is writable; the optional error pointer is null.
         assert_eq!(
+            // SAFETY: out is writable and the error pointer is optional.
             unsafe { rm_nufft_scratch_len_ratio(16, eps, &raw mut out, null_mut()) },
             1
         );
@@ -52,6 +53,7 @@ fn rounded_forms_reject_large_integers_and_zero_denominators() {
     for eps in [9_007_199_254_740_993_i64, i64::from(i32::MAX), 1] {
         // SAFETY: out is writable; the optional error pointer is null.
         assert_eq!(
+            // SAFETY: out is writable and the error pointer is optional.
             unsafe { rm_nufft_scratch_len_i64(16, eps, &raw mut out, null_mut()) },
             1
         );
@@ -63,6 +65,7 @@ fn rounded_forms_reject_large_integers_and_zero_denominators() {
 fn null_output_and_f32_range_are_errors() {
     // SAFETY: null outputs are checked by the C boundary; the error pointer is optional.
     assert_eq!(
+        // SAFETY: the outputs are writable or null for pointer validation.
         unsafe {
             rm_nufft_scratch_len_ratio(16, RmRatio { num: 1, den: 10 }, null_mut(), null_mut())
         },
@@ -71,6 +74,7 @@ fn null_output_and_f32_range_are_errors() {
     let mut out = 0;
     // SAFETY: out is writable; the optional error pointer is null.
     assert_eq!(
+        // SAFETY: the outputs are writable or null for pointer validation.
         unsafe {
             ricemath_nufft_capi::exports::rm_nufft_scratch_len_f32(
                 16,
