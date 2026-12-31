@@ -1,8 +1,8 @@
 """Run the complete examples of the task guides and check their printed results."""
 
+import asyncio
 import os
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -11,12 +11,26 @@ ROOT = Path(__file__).resolve().parent.parent
 FENCE = re.compile(r"^```(\w+)\n(.*?)^```", re.MULTILINE | re.DOTALL)
 
 
-def run(args: list[str], cwd: Path) -> str:
-    """Run a local example with a time limit and return its output."""
-    result = subprocess.run(
-        ["/usr/bin/env", *args], cwd=cwd, capture_output=True, text=True, timeout=45, check=True,
+async def execute(args: list[str], cwd: Path) -> str:
+    """Execute a local program without a shell and limit its run time."""
+    process = await asyncio.create_subprocess_exec(
+        *args, cwd=cwd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
     )
-    return result.stdout
+    try:
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=45)
+    except TimeoutError:
+        process.kill()
+        await process.wait()
+        raise
+    if process.returncode:
+        message = f"example failed: {stderr.decode()}"
+        raise RuntimeError(message)
+    return stdout.decode()
+
+
+def run(args: list[str], cwd: Path) -> str:
+    """Run a checked example and return its output."""
+    return asyncio.run(execute(args, cwd))
 
 
 def compare(actual: str, expected: str) -> None:
