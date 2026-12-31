@@ -44,7 +44,7 @@ class Coverage(unittest.TestCase):
         text = """pub use line::{nufft1, nufft1_u, nufft1_f32, nufft1_ratio,
             manual_f32, manual_ratio, Plan1};"""
         generated = """pub fn nufft1_f32() {} pub fn nufft1_ratio() {}
-            pub fn nufft1_u() {} pub fn manual() {}"""
+            pub fn nufft1_u() {} pub fn nufft1() {}"""
         self.assertEqual(
             rust_function_names(text, generated),
             ["nufft1", "manual_f32", "manual_ratio"],
