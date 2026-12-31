@@ -3,6 +3,7 @@
 use std::fs;
 use std::process::Command;
 
+#[cfg(test)]
 fn run(path: &str, tools: &str) -> (bool, String) {
     let script = format!(". tools/require_tools.sh; require_tools {tools}");
     let out = Command::new("/bin/bash")
@@ -43,4 +44,35 @@ fn gate_has_no_skipped_line_for_a_tool() {
     let text = fs::read_to_string("tools/gate.sh").expect("gate");
     assert!(!text.contains("SKIPPED"));
     assert!(text.contains("require_tools"));
+}
+
+#[test]
+fn gate_preflight_finds_configured_javascript_tools() {
+    let gate = fs::read_to_string("tools/gate.sh").expect("gate");
+    let (setup, _) = gate.split_once("step() {").expect("preflight boundary");
+    let dir = std::env::temp_dir().join(format!("nufft-js-tools-{}", std::process::id()));
+    let bin = dir.join("node_modules/.bin");
+    fs::create_dir_all(&bin).expect("JavaScript bin directory");
+    std::os::unix::fs::symlink("/bin/true", bin.join("prettier")).expect("prettier stub");
+    // Only prettier uses the real PATH lookup; the other tool checks are isolated stubs.
+    let script = format!(
+        "command() {{ if [ \"$2\" = prettier ]; then builtin command \"$@\"; else return 0; fi; }}\n{setup}"
+    );
+    let check = || {
+        Command::new("/bin/bash")
+            .args(["-c", &script, concat!(env!("CARGO_MANIFEST_DIR"), "/tools/gate.sh")])
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", &dir)
+            .env("RICEMATH_JS_TOOLS", &dir)
+            .env_remove("SKYBUILD_REVIEW_BASE")
+            .output()
+            .expect("gate preflight runs")
+    };
+    let installed = check();
+    fs::remove_file(bin.join("prettier")).expect("remove stub");
+    let missing = check();
+    fs::remove_dir_all(&dir).expect("remove temporary tool directory");
+    assert!(installed.status.success(), "{}", String::from_utf8_lossy(&installed.stdout));
+    assert_eq!(missing.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&missing.stdout).contains("MISSING TOOL: prettier"));
 }
