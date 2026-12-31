@@ -5,7 +5,7 @@ use std::path::Path;
 use std::process::Command;
 
 #[test]
-fn guides_run_and_reject_wrong_results() -> Result<(), Box<dyn std::error::Error>> {
+fn guides_run_and_reject_wrong_results() -> Result<(), Box<dyn core::error::Error>> {
     // Given complete guides, when examples run, then results match and wrong numbers fail.
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     if !root.join("docs/guide").is_dir() {
