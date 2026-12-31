@@ -86,3 +86,22 @@ They are not ignored defect regressions.
 
 The fixture regeneration check runs within tests/sverif.rs::fixture_oracle_contract.
 The exact remaining dispositions are in followups.md.
+
+## Retained package-test repair
+
+The enabled Go regression previously tried to run Go from the Rust-only archive.
+The archive contains neither the Go module nor its toolchain.
+Before this repair, its selected test failed at the process launch with `NotFound`.
+The failing test was `pure_go_direct_overflow_is_named` in the unpacked archive.
+
+The test now checks native `nudft1_direct` overflow first.
+Both signs and both complex components must give `Error::Overflow` naming the function.
+It then uses the existing SVERIF source-tree marker, `tools/gate.sh`.
+In the checkout, the Go public-call probe still runs and must report the same named error.
+In the archive, the test reports its Rust-only contract and returns after the native checks.
+There is no ignore and no fallback for a missing Go toolchain in the checkout.
+
+`mw-test --full tests/sverif.rs` passes all 54 tests with zero ignored.
+`cargo fmt --all --check` and focused SVERIF clippy pass.
+Lint standard v1 passes with the existing four baseline exceptions.
+The full gate remains reserved for the factory.

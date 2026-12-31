@@ -55,6 +55,7 @@ The task blocks above retain their original criteria. This section records their
 No grade is assigned here. See docs/sverif/repair-evidence.md for commands and limits.
 
 - F8 / D5.10: repaired. `go test ./ -run TestNudft1DirectOverflowIsNamed` checks both precisions, signs and overflowing components. `tests/sverif.rs::pure_go_direct_overflow_is_named` is enabled.
+- Retained package-test finding: repaired. `tests/sverif.rs::pure_go_direct_overflow_is_named` checks named native overflow in both signs and components in every build. It runs the Go public-call probe in the checkout. The Rust-only archive excludes Go sources and does not require its toolchain. The isolated crate-package test step checks this boundary. See repair-evidence.md for the failing reproduction and repaired run.
 - F8 / D5.11: cannot close exact Go/Rust bit parity with the present arithmetic. `TestCgoAgreesWithGoOnTheLineFixtures` reproduces unequal f64 bits. Go uses its standard math package; Rust uses libm. The Go contract requires standard-library-only code. Numeric route checks now use eps times the oracle scale. Equal f32 bits in these rows do not prove general bit parity.
 - F5 / D5.5: repaired for the line fixture and fresh rows in both precisions. `capi/tests/exports.rs::fresh_points_match_rust` checks the oracle route bound and exact native bits. This is not a full all-export matrix.
 - F5 / D5.8: repaired. `node wasm/tests/fixtures.mjs` checks all transform fixture rows and fresh line rows at the route bound, with exact native bit comparisons.
