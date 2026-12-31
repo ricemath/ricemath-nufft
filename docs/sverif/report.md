@@ -4,6 +4,17 @@ This report checks the merged round 3 fixes. Earlier execution records below are
 
 Base: 358964f709b5d9b053af750f824260d187d6fd6d. Date: 2026-12-27. Statements: docs/sverif/dod.md.
 
+## Current repair record
+
+See [repair-evidence.md](repair-evidence.md) and the status section of followups.md.
+The retained statements below describe the earlier independent check.
+The repair record adds focused proof without assigning a new grade.
+Line, plan, grid, target and binding replay bounds are tightened.
+Both grid Overflow assertions name their function.
+Python has a both-precision native short variance-output probe.
+Go overflow error parity is checked directly against cgo.
+Exact Go/Rust bit parity, literal batch fixture rows and factory gate execution remain explicit limits.
+
 ## Method
 
 Recheck every former open finding and every former `no` or `SKIPPED` statement.
@@ -149,7 +160,7 @@ Route X still has no permitted local upstream source. Oracle and property routes
 ## Ignored tests
 
 Recheck 3 added `pure_go_direct_overflow_is_named`; it is enabled now and passes.
-It fails when explicitly selected. The other 53 tests pass.
+Before the overflow repair it failed when explicitly selected. The enabled regression now passes.
 The earlier periodicity correction left no ignored test.
 F5 is an evidence gap and has no ignored regression. F7 is closed by the package check and has no ignored Rust regression. F1 to F4 have no remaining ignored test.
 

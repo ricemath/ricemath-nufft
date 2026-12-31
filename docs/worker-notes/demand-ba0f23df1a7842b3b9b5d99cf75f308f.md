@@ -8,3 +8,4 @@ C exports pass all eight tests at the tighter bound. Tight line property exposed
 Grid (20), plan (8), targets (14) pass tighter checks. Added both-precision native short-variance Python probes and C fixture rows. Release C and wasm builds pass; correcting the reference binary build target.
 SVERIF passes all 54 tests without skips; line passes with f64 reference. Go/cgo route and error checks pass. New Python test exposed its reason expectation: C stores wrong length plus expected/found fields; correcting the test to the C contract.
 Wasm fixture and errors scripts pass: 648 native bit comparisons, 228 cases. Rust lint passes; extracting C row loader fixes its 84/80-line lint finding without an exception. Writing the full finding disposition.
+Recorded every open or skipped statement in followups and repair-evidence, without assigning a grade. C extraction passes clippy and all eight tests; final focused Rust run is underway.
