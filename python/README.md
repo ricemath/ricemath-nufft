@@ -8,7 +8,7 @@ uncertainty of the samples or of the points.
 
 ## Install
 
-The package is not on PyPI yet. Until then, build it from the source. You need a copy of this repository and the Rust toolchain.
+Install the package with `pip install pyrmathnufft`. If the registry does not have this version, build it from the source. You need a copy of this repository and the Rust toolchain.
 
 1. Build the C library:
 
@@ -22,12 +22,6 @@ The package is not on PyPI yet. Until then, build it from the source. You need a
    cd python
    RICEMATH_NUFFT_LIB=../target/release/libricemath_nufft_capi.so python3 -c "import pyrmathnufft"
    ```
-
-When the package is on PyPI, this command installs it:
-
-```sh
-pip install pyrmathnufft
-```
 
 The wheel then holds the C library. It needs no other package.
 

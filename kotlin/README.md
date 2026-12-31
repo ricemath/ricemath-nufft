@@ -162,7 +162,7 @@ The file `kotlin/not-in-this-package.tsv` lists each C function that the Java pa
 
 ## Release notes
 
-- Unreleased: first version. All functions of the C library, `Double` and `Float` forms, replay tests of the repository fixtures.
+- First version: All functions of the C library, `Double` and `Float` forms, replay tests of the repository fixtures.
 
 ## Source
 

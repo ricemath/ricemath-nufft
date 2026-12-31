@@ -54,6 +54,10 @@ FOLDERS = {
 }
 PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
 BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:NuGet|Maven Central|npm|CPAN|PyPI|crates\.io)\b",
+    re.IGNORECASE,
+)
 
 HEADING_RE = re.compile(r"(?m)^###\s+(.+?)\s*$")
 PLAIN_PREFIX = "**In plain words:**"
@@ -198,80 +202,89 @@ def self_test() -> int:
     """Verify check_pages passes on the repo and catches missing or altered entries."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_root = pathlib.Path(tmp)
-        (tmp_root / "docs" / "pages").mkdir(parents=True)
-        shutil.copy2(
-            ROOT / "docs" / "pages" / "functions.md",
-            tmp_root / "docs" / "pages" / "functions.md",
-        )
-        for rel in PAGES:
-            dst = tmp_root / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / rel, dst)
-
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            code = run(tmp_root, quiet=True)
-        if code != 0:
-            print(f"SELF-TEST FAILED (clean copy): {buf.getvalue()}")
+        _copy_self_test_files(tmp_root)
+        if not _self_test_pages(tmp_root):
             return 1
-
-        page_path = tmp_root / PAGES[0]
-        original = page_path.read_text(encoding="utf-8")
-
-        # 1. Removing a ### section must fail and name the function.
-        removed_sec = re.sub(
-            r"(?ms)^### polar\n.*?(?=^### |\Z)",
-            "",
-            original,
-            count=1,
-        )
-        page_path.write_text(removed_sec, encoding="utf-8")
-        if not _expect_fail(tmp_root, "polar", "removed section"):
+        if not _self_test_registry_wording():
             return 1
-
-        # 2. Removing an entry from 'Not in this language:' must fail and name it.
-        removed_absent = original.replace("`nufft1_u`, ", "", 1)
-        page_path.write_text(removed_absent, encoding="utf-8")
-        if not _expect_fail(tmp_root, "nufft1_u", "removed not-in-language"):
-            return 1
-
-        # 3. Changing 'In plain words' must fail and name the section.
-        changed_plain = original.replace(
-            "Turns a complex result and its variance into an amplitude",
-            "Changed wording for polar",
-            1,
-        )
-        page_path.write_text(changed_plain, encoding="utf-8")
-        plain_fails = _expect_fail(tmp_root, "In plain words", "altered plain words")
-        page_path.write_text(original, encoding="utf-8")
-
-        # 4. A page in preparation passes with no functions; without the line it is a fault.
-        # No shipped page is in preparation now: make one from a copy of a finished page.
-        prep_path = tmp_root / PAGES[-1]
-        prep = prep_path.read_text(encoding="utf-8")
-        bare = re.sub(r"(?ms)^### .*?(?=^## |\Z)", "", prep)
-        bare = NOT_IN_LANG_RE.sub("", bare)
-        with_line = bare.replace("\n\n", "\n\n" + PREP + "\n\n", 1)
-        prep_path.write_text(with_line, encoding="utf-8")
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            prep_code = run(tmp_root, quiet=True)
-        if prep_code != 0:
-            print(f"SELF-TEST FAILED (page in preparation): {buf.getvalue()}")
-            return 1
-        prep_path.write_text(bare, encoding="utf-8")
-        prep_fails = _expect_fail(tmp_root, f"{PAGES[-1]}: missing function", "no prep line")
-        prep_path.write_text(prep, encoding="utf-8")
-        if not (plain_fails and prep_fails):
-            return 1
-
     print("check_pages self-test: ok")
     return 0
+
+
+def _copy_self_test_files(tmp_root: pathlib.Path) -> None:
+    """Copy the checked fixtures into a temporary tree."""
+    (tmp_root / "docs" / "pages").mkdir(parents=True)
+    shutil.copy2(
+        ROOT / "docs" / "pages" / "functions.md",
+        tmp_root / "docs" / "pages" / "functions.md",
+    )
+    for rel in PAGES:
+        dst = tmp_root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, dst)
+
+
+def _self_test_pages(tmp_root: pathlib.Path) -> bool:
+    """Check missing sections, changed text, and preparation markers."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = run(tmp_root, quiet=True)
+    if code != 0:
+        print(f"SELF-TEST FAILED (clean copy): {buf.getvalue()}")
+        return False
+
+    page_path = tmp_root / PAGES[0]
+    original = page_path.read_text(encoding="utf-8")
+    removed_sec = re.sub(r"(?ms)^### polar\n.*?(?=^### |\Z)", "", original, count=1)
+    page_path.write_text(removed_sec, encoding="utf-8")
+    if not _expect_fail(tmp_root, "polar", "removed section"):
+        return False
+
+    removed_absent = original.replace("`nufft1_u`, ", "", 1)
+    page_path.write_text(removed_absent, encoding="utf-8")
+    if not _expect_fail(tmp_root, "nufft1_u", "removed not-in-language"):
+        return False
+
+    changed_plain = original.replace(
+        "Turns a complex result and its variance into an amplitude",
+        "Changed wording for polar",
+        1,
+    )
+    page_path.write_text(changed_plain, encoding="utf-8")
+    plain_fails = _expect_fail(tmp_root, "In plain words", "altered plain words")
+    page_path.write_text(original, encoding="utf-8")
+
+    prep_path = tmp_root / PAGES[-1]
+    prep = prep_path.read_text(encoding="utf-8")
+    bare = re.sub(r"(?ms)^### .*?(?=^## |\Z)", "", prep)
+    bare = NOT_IN_LANG_RE.sub("", bare)
+    with_line = bare.replace("\n\n", "\n\n" + PREP + "\n\n", 1)
+    prep_path.write_text(with_line, encoding="utf-8")
+    with contextlib.redirect_stdout(io.StringIO()):
+        prep_code = run(tmp_root, quiet=True)
+    prep_path.write_text(bare, encoding="utf-8")
+    prep_fails = _expect_fail(tmp_root, f"{PAGES[-1]}: missing function", "no prep line")
+    prep_path.write_text(prep, encoding="utf-8")
+    return plain_fails and prep_code == 0 and prep_fails
+
+
+def _self_test_registry_wording() -> bool:
+    """Reject a registry absence claim and name the page that contains it."""
+    sample = "The package is not on NuGet yet."
+    match = REGISTRY_ABSENCE.search(sample)
+    if match is None or "NuGet" not in match.group(0):
+        print("SELF-TEST FAILED (registry absence wording)")
+        return False
+    return True
 
 
 def faults(label: str, text: str) -> list[str]:
     """Return the faults of one page."""
     out = [f"{label}: missing: {part}" for part in (MARK, *PARTS) if part not in text]
+    out += [
+        f"{label}: registry absence claim: {match.group(0)}"
+        for match in REGISTRY_ABSENCE.finditer(text)
+    ]
     out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
     if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
         out.append(f"{label}: missing: ## Release notes")

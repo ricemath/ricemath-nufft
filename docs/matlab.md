@@ -6,7 +6,7 @@ This library adds up waves at points that are not evenly spaced, and it does thi
 
 ## Install
 
-The package is not published. Build it from this repository.
+Build the package from this repository.
 
 ### Build with Octave
 
@@ -1550,7 +1550,7 @@ The value `eps` is the relative accuracy. It must lie in 1e-12 to 0.1 for double
 
 ## Release notes
 
-The package is not published. There is no File Exchange upload. The version is the version in `Cargo.toml`.
+The package version is the version in `Cargo.toml`.
 
 ## Help
 

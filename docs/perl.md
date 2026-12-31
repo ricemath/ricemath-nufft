@@ -8,7 +8,13 @@ The Perl module `Math::RiceMath::Nufft` adds up waves at points that are not eve
 
 ## Install
 
-The module is not on CPAN. Build the C library, then use the module from the repository:
+Install the module:
+
+```sh
+cpanm Math::RiceMath::Nufft
+```
+
+If the registry does not have this version, build it from the source. Build the C library, then use the module from the repository:
 
 ```text
 cargo build --release -p ricemath-nufft-capi
