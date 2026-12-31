@@ -11,11 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LISTS = ROOT / "docs/number-forms"
-JOINED = ROOT / "docs/number-forms.tsv"
-COLUMNS = [
-    "function", "f64", "f32", "uncertain", "ratio", "integer", "formula", "example", "reason"
-]
-HEAD = "\t".join(COLUMNS) + "\n"
 
 
 def modules() -> list[str]:
