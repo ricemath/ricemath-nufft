@@ -1,0 +1,1 @@
+- The gate stops with `MISSING TOOL: name` when a program is missing; it names all missing programs in its first seconds.

@@ -163,7 +163,10 @@ node wasm/tests/errors.mjs
 node wasm/tests/example.mjs
 
 step "R package: build in a copy, install, run the testthat tests"
-if have Rscript && have R && Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
+if ! Rscript -e 'quit(status = !requireNamespace("testthat", quietly = TRUE))' >/dev/null 2>&1; then
+  echo "MISSING TOOL: R package testthat"; exit 1
+fi
+if have Rscript && have R; then
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   R_WORK=$(mktemp -d)
   trap 'rm -rf "$R_WORK"' EXIT
