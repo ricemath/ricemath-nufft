@@ -1,6 +1,5 @@
 //! The reader of the fixtures.
 
-use core::fmt::Debug;
 use core::str::FromStr;
 
 /// One row of `tests/fixtures/values.tsv`.
@@ -23,12 +22,15 @@ pub(crate) fn rows(function: &str) -> Vec<Row> {
         .lines()
         .skip(2)
         .filter_map(|line| {
-            let c: Vec<&str> = line.split('\t').collect();
-            (c[0] == function).then(|| Row {
-                args: c[1].split(';').collect(),
-                error: c[2],
-                value: c[3],
-                scale: c[4],
+            let c: Vec<&'static str> = line.split('\t').collect();
+            let [name, args, error, value, scale, ..] = c.as_slice() else {
+                return None;
+            };
+            (*name == function).then(|| Row {
+                args: args.split(';').collect(),
+                error,
+                value,
+                scale,
             })
         })
         .collect();
@@ -38,10 +40,16 @@ pub(crate) fn rows(function: &str) -> Vec<Row> {
     found
 }
 
-/// The items of a list with commas.
-pub(crate) fn list<T: FromStr<Err: Debug>>(text: &str) -> Vec<T> {
+/// The items of a list with commas, or `None` when one item does not parse.
+pub(crate) fn try_list<T: FromStr>(text: &str) -> Option<Vec<T>> {
     let items = text.split(',').filter(|t| !t.is_empty());
-    items.map(|t| t.parse().unwrap()).collect()
+    items.map(|t| t.parse().ok()).collect()
+}
+
+/// The items of a list with commas; a bad item gives an empty list, and the
+/// length check of each caller then fails.
+pub(crate) fn list<T: FromStr>(text: &str) -> Vec<T> {
+    try_list(text).unwrap_or_default()
 }
 
 /// Keeps `list` in use in a test file that has no lists.
