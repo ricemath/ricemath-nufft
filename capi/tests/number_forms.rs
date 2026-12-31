@@ -1,0 +1,46 @@
+//! C number forms preserve exact inputs and reject invalid conversions.
+
+use core::ptr::null_mut;
+use ricemath_nufft_capi::number_forms::{
+    RmRatio, rm_nufft_scratch_len_i64, rm_nufft_scratch_len_ratio,
+};
+
+#[test]
+fn ratio_example_matches_plain() {
+    let mut out = RmRatio { num: -1, den: 1 };
+    // SAFETY: out is writable; the optional error pointer is null.
+    let status = unsafe {
+        rm_nufft_scratch_len_ratio(16, RmRatio { num: 1, den: 1_000_000_000 }, &raw mut out, null_mut())
+    };
+    assert_eq!(status, 0);
+    assert_eq!(out.num, i64::try_from(ricemath_nufft::nufft_scratch_len(16, 1e-9).unwrap()).unwrap());
+    assert_eq!(out.den, 1);
+}
+
+#[test]
+fn rounded_forms_reject_large_integers_and_zero_denominators() {
+    let mut out = RmRatio { num: -1, den: 1 };
+    for eps in [
+        RmRatio { num: 9_007_199_254_740_993, den: 1 },
+        RmRatio { num: -9_007_199_254_740_993, den: -1 },
+        RmRatio { num: 1, den: 0 },
+    ] {
+        // SAFETY: out is writable; the optional error pointer is null.
+        assert_eq!(unsafe { rm_nufft_scratch_len_ratio(16, eps, &raw mut out, null_mut()) }, 1);
+        assert_eq!(out.num, -1);
+    }
+    for eps in [9_007_199_254_740_993_i64, i64::from(i32::MAX), 1] {
+        // SAFETY: out is writable; the optional error pointer is null.
+        assert_eq!(unsafe { rm_nufft_scratch_len_i64(16, eps, &raw mut out, null_mut()) }, 1);
+        assert_eq!(out.num, -1);
+    }
+}
+
+#[test]
+fn null_output_and_f32_range_are_errors() {
+    // SAFETY: null outputs are checked by the C boundary; the error pointer is optional.
+    assert_eq!(unsafe { rm_nufft_scratch_len_ratio(16, RmRatio { num: 1, den: 10 }, null_mut(), null_mut()) }, 4);
+    let mut out = 0;
+    // SAFETY: out is writable; the optional error pointer is null.
+    assert_eq!(unsafe { ricemath_nufft_capi::exports::rm_nufft_scratch_len_f32(16, f32::INFINITY, &raw mut out, null_mut()) }, 1);
+}
