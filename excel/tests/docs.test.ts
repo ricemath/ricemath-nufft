@@ -77,3 +77,25 @@ await describe("docs/excel.md", async (): Promise<void> => {
     assert.ok(!doc.includes("TODO"));
   });
 });
+
+await describe("C header names in Excel", async (): Promise<void> => {
+  await it("Given shared dimension functions, When coverage is read, Then all eleven names map to them", async (): Promise<void> => {
+    const coverage = await readFile("docs/language-coverage.md", "utf8");
+    const mappings: Record<string, string> = {
+      grid_scratch_len_2d: "NUFFT.NUFFT_GRID_SCRATCH_LEN",
+      grid_scratch_len_3d: "NUFFT.NUFFT_GRID_SCRATCH_LEN",
+      nufft3_1d: "NUFFT.NUFFT3",
+      nufft3_1d_u: "NUFFT.NUFFT3_u",
+      nufft3_2d: "NUFFT.NUFFT3",
+      nufft3_2d_u: "NUFFT.NUFFT3_u",
+      nufft3_3d: "NUFFT.NUFFT3",
+      nufft3_3d_u: "NUFFT.NUFFT3_u",
+      nufft3_scratch_len_1d: "NUFFT.NUFFT3_SCRATCH_LEN",
+      nufft3_scratch_len_2d: "NUFFT.NUFFT3_SCRATCH_LEN",
+      nufft3_scratch_len_3d: "NUFFT.NUFFT3_SCRATCH_LEN",
+    };
+    for (const [name, excelName] of Object.entries(mappings)) {
+      assert.ok(coverage.includes(`| excel | ${name} | the name is ${excelName} |`), name);
+    }
+  });
+});
