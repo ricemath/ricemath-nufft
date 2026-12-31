@@ -4,9 +4,9 @@ package nufft
 // every public Rust function has a Go function.
 
 import (
+	"io/fs"
 	"math"
 	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -438,13 +438,14 @@ func publicRustFunctions(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	paths, err := filepath.Glob("../src/generated/*.rs")
+	generatedFS := os.DirFS("../src/generated")
+	paths, err := fs.Glob(generatedFS, "*.rs")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var generated strings.Builder
 	for _, path := range paths {
-		code, err := os.ReadFile(path)
+		code, err := fs.ReadFile(generatedFS, path)
 		if err != nil {
 			t.Fatal(err)
 		}
