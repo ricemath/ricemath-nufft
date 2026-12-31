@@ -446,7 +446,7 @@ func publicRustFunctions(t *testing.T) []string {
 		}
 	}
 	// The module names are the first word of a path, not functions.
-	modules := []string{"complex", "error", "float", "nudft", "uncertainty", "line", "grid", "plan", "targets"}
+	modules := []string{"complex", "error", "number", "float", "nudft", "uncertainty", "line", "grid", "plan", "targets"}
 	return slices.DeleteFunc(names, func(n string) bool { return slices.Contains(modules, n) })
 }
 
