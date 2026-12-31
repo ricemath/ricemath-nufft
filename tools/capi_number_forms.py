@@ -1,6 +1,7 @@
 """Generate scalar C forms from the shared number form list."""
 
 import csv
+import re
 import subprocess
 from pathlib import Path
 
@@ -121,21 +122,21 @@ def replay(protos: dict, calls: list) -> str:
         "#define CAP 65536",
         "static rm_nufft_complex work[CAP];",
         "static rm_nufft_complex_f32 work32[CAP];",
-        "    const double points[3] = {0.0, 0.0, 0.0};",
-        "    const float points32[3] = {0.0f, 0.0f, 0.0f};",
-        "    const rm_nufft_complex values[1] = {{2.0, 0.0}};",
-        "    const rm_nufft_complex_f32 values32[1] = {{2.0f, 0.0f}};",
+        "    double points[3] = {0.0, 0.0, 0.0};",
+        "    float points32[3] = {0.0f, 0.0f, 0.0f};",
+        "    rm_nufft_complex values[2] = {{2.0, 0.0}, {2.0, 0.0}};",
+        "    rm_nufft_complex_f32 values32[2] = {{2.0f, 0.0f}, {2.0f, 0.0f}};",
         "    const rm_nufft_complex_variance cv = {0.0, 0.0, 0.0};",
         "    const rm_nufft_complex_variance_f32 cv32 = {0.0f, 0.0f, 0.0f};",
-        "    rm_nufft_complex out[1];",
-        "    rm_nufft_complex_f32 out32[1];",
-        "    rm_nufft_complex_variance variance[1];",
-        "    rm_nufft_complex_variance_f32 variance32[1];",
+        "    rm_nufft_complex out[3];",
+        "    rm_nufft_complex_f32 out32[3];",
+        "    rm_nufft_complex_variance variance[3];",
+        "    rm_nufft_complex_variance_f32 variance32[3];",
         "    rm_nufft_polar_value polar;",
         "    rm_nufft_polar_value_f32 polar32;",
         "    size_t length = 0;",
         "    size_t length32 = 0;",
-        "    size_t order[1];",
+        "    size_t order[2];",
         "    const size_t shape[3] = {1, 1, 1};",
     ]
     lines = ["static " + line.strip() if line.startswith("    ") else line for line in lines]
@@ -144,9 +145,18 @@ def replay(protos: dict, calls: list) -> str:
         if kind != "f32":
             continue
         for (_, params), name in zip(protos[macro], names, strict=True):
-            args = [replay_args(params, single=single) for single in [False, True]]
+            sample = sample_of(name)
+            args = [replay_args(params, sample, single=single) for single in [False, True]]
             checks.append(name + "_check")
             lines += ["", f"static int {checks[-1]}(void)", "{", "    int bad = 0;"]
+            lines += [
+                f"    points[1] = {sample['point']};",
+                f"    points32[1] = {sample['point']}f;",
+                f"    values[0].re = {sample['strength']};",
+                f"    values[1].re = {sample['strength']};",
+                f"    values32[0].re = {sample['strength']}f;",
+                f"    values32[1].re = {sample['strength']}f;",
+            ]
             plain = name.removesuffix("_f32")
             lines += [
                 f"    bad |= {plain}({args[0]}) != RM_NUFFT_OK;",
@@ -183,7 +193,7 @@ def replay(protos: dict, calls: list) -> str:
     return "\n".join([*lines, "    return bad;", "}", ""])
 
 
-def replay_args(params: list, *, single: bool) -> str:
+def replay_args(params: list, sample: dict, *, single: bool) -> str:
     """Return arguments backed by fixed, separate C buffers."""
     tail = "32" if single else ""
     values = []
@@ -198,7 +208,12 @@ def replay_args(params: list, *, single: bool) -> str:
             "shape": "shape",
             "sign_flag": "1",
             "mode_order": "0",
-            "eps": "1e-4f" if single else "(double)1e-4f",
+            "eps": sample["eps"] + "f" if single else "(double)" + sample["eps"] + "f",
+            "n_points": sample["count"],
+            "n_strengths": sample["count"],
+            "n_modes": sample["count"],
+            "n_out": sample["out"],
+            "n_order": sample["count"],
             "scratch": "work" + tail,
             "n_scratch": "CAP",
             "out": "&polar" + tail if "Polar" in typ else "out" + tail,
@@ -220,3 +235,24 @@ def replay_args(params: list, *, single: bool) -> str:
             value = "cv" + tail
         values.append(value)
     return ", ".join(values)
+
+
+def sample_of(name: str) -> dict[str, str]:
+    """Use the shared transform example for point counts, strengths, and accuracy."""
+    base = name.removeprefix("rm_nufft_").removesuffix("_f32").removesuffix("_u")
+    if base.startswith("nufft3_") and "scratch_len" not in base:
+        base = "nufft3"
+    with (ROOT / "docs/number-forms.tsv").open(encoding="utf-8") as stream:
+        rows = {row["function"]: row for row in csv.DictReader(stream, delimiter="\t")}
+    text = rows.get(base, {}).get("example", "")
+    strength = re.search(r"Complex::new\(([0-9.]+),", text)
+    eps = re.search(r"(?:Sign::Plus, |eps: )([0-9.e-]+)", text)
+    two = text.startswith("&[0.0, 0.5]")
+    count = "2" if two else "1"
+    return {
+        "strength": strength[1] if strength else "2.0",
+        "point": "0.5" if two else "0.0",
+        "count": count,
+        "out": "3" if base == "nufft1_batch" else count if base == "nufft2_batch" else "1",
+        "eps": eps[1] if eps else "1e-4",
+    }
