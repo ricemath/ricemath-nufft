@@ -8,6 +8,12 @@ For numbers with an uncertainty, see [the guide](../guide/numbers-with-an-uncert
 
 This library adds up waves at points that are not evenly spaced, and it does this fast. You choose the accuracy, and the library can also tell you how uncertain each result is.
 
+## Number types
+
+Each function `name` takes `f64`. The `name_f32` form takes `f32` and rounds one time. The `name_u` form takes measured numbers. The `name_ratio` form takes integers and exact ratios. A ratio result is exact when the function has an exact formula in `docs/number-forms.tsv`; otherwise it has the `f64` result of the plain function. A 64-bit integer that `f64` cannot hold is an error.
+
+For example, `nudft1_direct` takes points `[0.0]` as `f64`; `nudft1_direct_f32` takes `[0.0_f32]`; `nudft1_direct_u` takes measured values in `InputStdDev`; and `nudft1_direct_ratio` takes `[(1, 2)]`. The middle mode for one point with unit strength is `1 + 0i` in each case. See `docs/number-forms.tsv` for the full list.
+
 **What you can do with it:**
 
 - Turn values measured at scattered points into evenly spaced Fourier modes: [nufft1](#nufft1), [nufft1_2d](#nufft1_2d), [nufft1_3d](#nufft1_3d).
