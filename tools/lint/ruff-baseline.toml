@@ -2,5 +2,6 @@ extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
 "tools/lint/check_lints.py" = ["S603"]
+"tools/c_level_replay.py" = ["S603"]
 "tools/oracle/gen_fixtures.py" = ["S311"]
 "tools/sverif/fresh_points.py" = ["S311"]
