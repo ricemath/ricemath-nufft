@@ -36,7 +36,7 @@ fn real(eps: RmRatio) -> Result<f64, Fail> {
 /// See `capi/tests/number_forms.rs` for tested calls.
 ///
 /// # Safety
-/// Non-null output and error pointers must be aligned, writable, and separate.
+/// Non-null pointers must be aligned, writable, and separate.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_nufft_scratch_len_ratio(
     n: usize,
@@ -66,7 +66,7 @@ pub unsafe extern "C" fn rm_nufft_scratch_len_ratio(
 /// See `capi/tests/number_forms.rs` for tested calls.
 ///
 /// # Safety
-/// Non-null output and error pointers must be aligned, writable, and separate.
+/// Non-null pointers must be aligned, writable, and separate.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_nufft_scratch_len_i64(
     n: usize,

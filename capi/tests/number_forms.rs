@@ -82,3 +82,50 @@ fn null_output_and_f32_range_are_errors() {
         1
     );
 }
+
+#[test]
+fn shared_list_has_exports_or_documented_reasons() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    let list = std::fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
+    let header = std::fs::read_to_string(root.join("capi/include/ricemath_nufft.h")).unwrap();
+    let page = std::fs::read_to_string(root.join("docs/c-api.md")).unwrap();
+    for line in list.lines().skip(1) {
+        let cells: Vec<_> = line.split('\t').collect();
+        let function = cells[1];
+        let c_names = match function {
+            "nufft_scratch_len" => vec!["scratch_len".to_owned()],
+            "nufft_grid_scratch_len" => vec![
+                "grid_scratch_len_2d".to_owned(),
+                "grid_scratch_len_3d".to_owned(),
+            ],
+            "nufft3_scratch_len" => (1..=3)
+                .map(|d| format!("nufft3_scratch_len_{d}d"))
+                .collect(),
+            "nufft3" => (1..=3).map(|d| format!("nufft3_{d}d")).collect(),
+            other => vec![other.to_owned()],
+        };
+        for name in c_names {
+            if cells[3] != "-" {
+                assert!(
+                    header.contains(&format!("int32_t rm_nufft_{name}_f32(")),
+                    "{function} lacks f32"
+                );
+            }
+            for (column, suffix) in [(5, "ratio"), (6, "i64")] {
+                let present = header.contains(&format!("int32_t rm_nufft_{name}_{suffix}("));
+                if cells[column] == "-" {
+                    assert!(!present, "{function} must not have {suffix}");
+                } else if !present {
+                    assert!(
+                        page.lines().any(|row| row.starts_with('|')
+                            && row.contains(&format!("`{function}`"))
+                            && row.contains("No conversion buffer")),
+                        "{function} lacks {suffix} and a reason"
+                    );
+                }
+            }
+        }
+    }
+}

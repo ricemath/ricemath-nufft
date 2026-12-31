@@ -145,7 +145,7 @@ def replay(protos: dict, calls: list) -> str:
         if kind != "f32":
             continue
         for (_, params), name in zip(protos[macro], names, strict=True):
-            args = [replay_args(params, single) for single in [False, True]]
+            args = [replay_args(params, single=single) for single in [False, True]]
             plain = name.removesuffix("_f32")
             lines += [
                 f"    bad |= {plain}({args[0]}) != RM_NUFFT_OK;",
@@ -172,7 +172,7 @@ def replay(protos: dict, calls: list) -> str:
     return "\n".join([*lines, "    return bad;", "}", ""])
 
 
-def replay_args(params: list, single: bool) -> str:
+def replay_args(params: list, *, single: bool) -> str:
     """Return arguments backed by fixed, separate C buffers."""
     tail = "32" if single else ""
     values = []

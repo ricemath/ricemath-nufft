@@ -76,7 +76,7 @@ def macros(text: str) -> dict[str, list[str]]:
 def calls(text: str) -> list[tuple[str, str, list[str]]]:
     """Read export macro calls, including calls split over multiple lines."""
     return [
-        (m.group(1), m.group(2), [x.strip() for x in m.group(3).split(",") if x.strip()])
+        (m.group(1), m.group(2), [x.strip() for x in m.group(3).split(",") if x.strip().startswith("rm_nufft_")])
         for m in re.finditer(
             r"^(\w+_exports)!\(\s*(f64|f32),\s*\d+,\s*(.*?)\s*\);$",
             text,
