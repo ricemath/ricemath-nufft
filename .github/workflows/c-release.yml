@@ -35,34 +35,64 @@ jobs:
             os: ubuntu-24.04
             shared: so
             static: a
+            level: baseline
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             shared: so
             static: a
+            level: baseline
           - target: x86_64-apple-darwin
             os: macos-15-intel
             shared: dylib
             static: a
+            level: baseline
           - target: aarch64-apple-darwin
             os: macos-15
             shared: dylib
             static: a
+            level: baseline
           - target: x86_64-pc-windows-msvc
             os: windows-2025
             shared: dll
             static: lib
-            vsarch: x64
+            level: baseline
           - target: aarch64-pc-windows-msvc
             os: windows-11-arm
             shared: dll
             static: lib
-            vsarch: arm64
+            level: baseline
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v3
+            rustflags: "-C target-cpu=x86-64-v3 -C target-feature=-fma"
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v4
+            rustflags: "-C target-cpu=x86-64-v4 -C target-feature=-fma"
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            level: x86-64-v3
+            rustflags: "-C target-cpu=x86-64-v3 -C target-feature=-fma"
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            level: x86-64-v4
+            rustflags: "-C target-cpu=x86-64-v4 -C target-feature=-fma"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
       TARGET: ${{ matrix.target }}
+      LEVEL: ${{ matrix.level }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
@@ -82,6 +112,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
           package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
+          if [[ "$LEVEL" != baseline ]]; then package="${package}-${LEVEL}"; fi
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
           cp capi/include/"$LIB_HEADER" "$package/include/"
@@ -139,8 +170,11 @@ jobs:
           $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
-          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=${{ matrix.vsarch }} && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
+          $vsarch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }
+          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$vsarch && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
           if ($LASTEXITCODE -ne 0) { throw 'C DLL smoke check failed' }
+      - name: Replay the fixtures and compare the bits with the baseline
+        run: python3 -I tools/c_level_replay.py "$LEVEL" "$TARGET"
       - name: Pack with stable entry order and timestamps
         run: |
           python - <<'PY'
@@ -191,7 +225,7 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: c-archive-${{ matrix.target }}
+          name: c-archive-${{ matrix.target }}-${{ matrix.level }}
           path: dist/*
           if-no-files-found: error
 
@@ -224,8 +258,15 @@ jobs:
             if [[ "$target" == *windows* ]]; then extension=zip; fi
             test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
           done
+          for target in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
+            extension=tar.gz
+            if [[ "$target" == *windows* ]]; then extension=zip; fi
+            for level in x86-64-v3 x86-64-v4; do
+              test -s "${LIB_CAPI_PACKAGE}-${version}-${target}-${level}.${extension}"
+            done
+          done
           archives=(*.tar.gz *.zip)
-          test "${#archives[@]}" -eq 6
+          test "${#archives[@]}" -eq 10
           sha256sum *.tar.gz *.zip > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Parts list
@@ -246,5 +287,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt. The archives without a level in the name are for any processor of their kind. The x86-64-v3 and x86-64-v4 archives need a processor of that level. A builder without v4 builds the v4 archive and does not run it: that archive is then not replayed.'
           gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt dist/ricemath-nufft-capi.cdx.json --clobber

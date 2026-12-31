@@ -1,0 +1,1 @@
+- `c-release.yml` also builds the C library for Linux and Windows x86_64 at the levels `x86-64-v3` and `x86-64-v4` (with `-C target-feature=-fma`), replays the fixtures with `tools/c_level_replay.py` before packing, and the release has 10 archives; `docs/c-api.md` lists them.

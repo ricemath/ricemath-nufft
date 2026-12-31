@@ -37,6 +37,20 @@ On Windows use the `.zip` archive. Link `ricemath_nufft_capi.dll.lib` and put th
 | Windows x86_64 | `x86_64-pc-windows-msvc` | `.zip` |
 | Windows aarch64 | `aarch64-pc-windows-msvc` | `.zip` |
 
+## Archives and processor levels
+
+Take the normal archive. It runs on every processor of its platform and is the one we recommend. The archives with a level at the end of the name are for Linux x86_64 and Windows x86_64 only. They need a processor of that level. They give the same result bits as the normal archive: they are built with `-C target-feature=-fma`, so no fused multiply-add changes a bit. Each one is replayed on the fixtures before it is packed.
+
+| Archive | Name ends with | Processor |
+|---|---|---|
+| Normal (recommended) | the target | any processor of the platform |
+| Level 3 | `-x86-64-v3` | AVX2, BMI1, BMI2, FMA, MOVBE, F16C, LZCNT |
+| Level 4 | `-x86-64-v4` | level 3 and AVX-512 F, BW, CD, DQ, VL |
+
+The v4 archive is built on a machine that may have no v4. A builder without v4 does not run that archive, and it is then not replayed.
+
+To see the level of a processor on Linux, run `ld.so --help | grep supported` (a line `x86-64-v4 (supported, searched)` is a match) or look for `avx512f` in `/proc/cpuinfo`. On Windows, use the tool CPU-Z or the command `wmic cpu get caption`, and look for AVX2 and AVX-512 in the name of your processor in the vendor documents.
+
 A manual start of the workflow builds and tests the archives. It does not publish them.
 
 ## Names and types
