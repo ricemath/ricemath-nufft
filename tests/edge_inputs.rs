@@ -26,6 +26,11 @@ const SPECIAL: [f64; 12] = [
 ];
 
 /// 0, -1 (the largest value) and the smallest and largest values of `usize`, with some others.
+#[cfg(target_pointer_width = "64")]
+const LARGE_WHOLE: usize = 1 << 32;
+#[cfg(target_pointer_width = "32")]
+const LARGE_WHOLE: usize = u32::MAX as usize - 2;
+
 const WHOLE: [usize; 9] = [
     0,
     1,
@@ -34,7 +39,7 @@ const WHOLE: [usize; 9] = [
     usize::MAX - 1,
     usize::MAX / 2,
     1 << 31,
-    1 << 32,
+    LARGE_WHOLE,
     u32::MAX as usize,
 ];
 
