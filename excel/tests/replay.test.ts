@@ -60,20 +60,22 @@ function checkType3(
   sign: -1 | 1,
   values: number[],
 ): void {
-  const options = { sign, eps: EPS, stdDev: [0, 0] };
-  const expected = wrapper.nufft3(points, strengths, targets, dimension, options);
-  const actual = fn.nufft3U(
-    row1(points),
-    row1(strengths),
-    row1(targets),
-    [[0, 0]],
-    dimension,
-    sign,
-    EPS,
-  );
-  assert.deepEqual(bits(actual.flatMap((r) => r.slice(0, 2))), bits(values));
-  assert.deepEqual(bits(actual.flatMap((r) => r.slice(2))), bits(expected.variance));
-  assert.ok(actual.every((r) => r.length === 5 && r.slice(2).every((v) => v === 0)));
+  for (const stdDev of [[0, 0], strengths.map(Math.abs)]) {
+    const options = { sign, eps: EPS, stdDev };
+    const expected = wrapper.nufft3(points, strengths, targets, dimension, options);
+    const actual = fn.nufft3U(
+      row1(points),
+      row1(strengths),
+      row1(targets),
+      row1(stdDev),
+      dimension,
+      sign,
+      EPS,
+    );
+    assert.ok(actual.every((r) => r.length === 5));
+    assert.deepEqual(bits(actual.flatMap((r) => r.slice(0, 2))), bits(values));
+    assert.deepEqual(bits(actual.flatMap((r) => r.slice(2))), bits(expected.variance));
+  }
   assert.equal(
     fn.nufft3ScratchLen(row1(points), row1(targets), dimension, EPS),
     Number(wrapper.nufft3ScratchLen(points, targets, dimension, { eps: EPS })),
