@@ -11,6 +11,7 @@ When the folder does not exist, --write makes it from the current gaps.
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -178,7 +179,9 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
         if not wanted:
             file.unlink(missing_ok=True)
         elif wanted != previous:
-            file.write_text(GAP_HEADER + "".join(n + "\n" for n in sorted(wanted)), encoding="utf-8")
+            file.write_text(
+                GAP_HEADER + "".join(n + "\n" for n in sorted(wanted)), encoding="utf-8"
+            )
 
 
 def gap_storage_test(root: Path) -> None:
@@ -213,31 +216,36 @@ def gap_error_test(root: Path) -> None:
     bad = path / "unknown.txt"
     bad.write_text("first\n", encoding="utf-8")
     for action in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+        message = ""
         try:
             action()
         except ValueError as error:
-            assert "unknown.txt" in str(error)
-        else:
-            raise AssertionError("an unknown language file was accepted")
+            message = str(error)
+        assert "unknown.txt" in message
     bad.unlink()
     old = path.with_suffix(".txt")
     old.write_text("first: go\n", encoding="utf-8")
     for action in (lambda: read_gaps(path), lambda: write_gaps(path, set(), [])):
+        message = ""
         try:
             action()
         except ValueError as error:
-            assert "git rm" in str(error)
-            assert "python3 -I tools/check_language_functions.py --write" in str(error)
-        else:
-            raise AssertionError("the old gap list was accepted")
+            message = str(error)
+        assert "git rm" in message
+        assert "python3 -I tools/check_language_functions.py --write" in message
     assert old.read_text() == "first: go\n"
 
 
 def gap_git(root: Path, *args: str) -> str:
     """Run git only in the temporary repository of the merge test."""
+    command = [
+        "/usr/bin/env", "git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+        "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
+    ]
+    command.extend(args)
     done = subprocess.run(
-        ["/usr/bin/env", "git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
+        ["/usr/bin/env", "sh", "-s"],
+        input="exec " + shlex.join(command) + "\n",
         cwd=root, capture_output=True, text=True, check=True, timeout=10,
         env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
     )
