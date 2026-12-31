@@ -2,3 +2,4 @@ Read the repository plan and rules before changing code.
 Check the retained Go and Python coverage failures for generated number forms.
 Keep checks for handwritten public functions and exclude generated forms only.
 Run focused tests and relevant lint steps; the factory runs the full gate.
+The Go parser already excludes generated forms and has a regression test. Python still counts them; its first run needs the C library built before the reported failure can be reproduced.
