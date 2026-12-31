@@ -134,7 +134,8 @@ def generate() -> str:
             ),
             (
                 f"typedef struct rm_nufft_polar_value{sfx} {{ {c} amplitude; "
-                f"{c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} rm_nufft_polar_value{sfx};"
+                f"{c} amplitude_std_dev; {c} phase; {c} phase_std_dev; }} "
+                f"rm_nufft_polar_value{sfx};"
             ),
             "",
         ]

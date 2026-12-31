@@ -15,10 +15,7 @@ pub struct RmRatio {
 }
 
 fn real(eps: RmRatio) -> Result<f64, Fail> {
-    let bad = Fail::Invalid(
-        "eps",
-        "must have a nonzero denominator and an integer that f64 holds",
-    );
+    let bad = Fail::Invalid("eps", "invalid denominator or lossy integer");
     if eps.den == 0 {
         return Err(bad);
     }
@@ -33,13 +30,13 @@ fn real(eps: RmRatio) -> Result<f64, Fail> {
     (eps.num, eps.den).to_f64().ok_or(bad)
 }
 
-/// Scratch length with checked exact input and an exact integer ratio output.
-/// Returns invalid input for a zero denominator, a lossy integer, or invalid eps.
+/// Scratch length with exact input and an exact integer ratio output.
+/// Invalid input: zero denominator, lossy integer, or invalid eps.
 /// Returns overflow when the output does not fit in an i64 numerator.
-/// See capi/tests/number_forms.rs for tested calls.
+/// See `capi/tests/number_forms.rs` for tested calls.
 ///
 /// # Safety
-/// A non-null output or error pointer must be aligned, writable, and separate.
+/// Non-null output and error pointers must be aligned, writable, and separate.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_nufft_scratch_len_ratio(
     n: usize,
@@ -63,13 +60,13 @@ pub unsafe extern "C" fn rm_nufft_scratch_len_ratio(
     unsafe { finish(result, error) }
 }
 
-/// Scratch length with checked exact input and an exact integer ratio output.
-/// Returns invalid input for a zero denominator, a lossy integer, or invalid eps.
+/// Scratch length with exact input and an exact integer ratio output.
+/// Invalid input: zero denominator, lossy integer, or invalid eps.
 /// Returns overflow when the output does not fit in an i64 numerator.
-/// See capi/tests/number_forms.rs for tested calls.
+/// See `capi/tests/number_forms.rs` for tested calls.
 ///
 /// # Safety
-/// A non-null output or error pointer must be aligned, writable, and separate.
+/// Non-null output and error pointers must be aligned, writable, and separate.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_nufft_scratch_len_i64(
     n: usize,

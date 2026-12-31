@@ -1,7 +1,6 @@
 """Generate scalar C forms from the shared number form list."""
 
 import csv
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -25,7 +24,8 @@ def declarations() -> str:
         for column, suffix, kind in [("ratio", "ratio", "rm_ratio"), ("integer", "i64", "int64_t")]:
             if row[column] != "-":
                 lines.append(
-                    f"int32_t rm_nufft_scratch_len_{suffix}(\n    size_t n,\n    {kind} eps,\n    rm_ratio *out_len,\n    rm_nufft_error *error);\n"
+                    f"int32_t rm_nufft_scratch_len_{suffix}(\n    size_t n,\n    {kind} eps,\n"
+                    "    rm_ratio *out_len,\n    rm_nufft_error *error);\n"
                 )
     return "\n".join(lines)
 
@@ -50,7 +50,7 @@ def source() -> str:
         "}",
         "",
         "fn real(eps: RmRatio) -> Result<f64, Fail> {",
-        '    let bad = Fail::Invalid("eps", "must have a nonzero denominator and an integer that f64 holds");',
+        '    let bad = Fail::Invalid("eps", "invalid denominator or lossy integer");',
         "    if eps.den == 0 { return Err(bad); }",
         "    let num = i128::from(eps.num);",
         "    let den = i128::from(eps.den);",
@@ -70,13 +70,13 @@ def source() -> str:
                 continue
             lines.extend(
                 [
-                    "/// Scratch length with checked exact input and an exact integer ratio output.",
-                    "/// Returns invalid input for a zero denominator, a lossy integer, or invalid eps.",
+                    "/// Scratch length with exact input and an exact integer ratio output.",
+                    "/// Invalid input: zero denominator, lossy integer, or invalid eps.",
                     "/// Returns overflow when the output does not fit in an i64 numerator.",
-                    "/// See capi/tests/number_forms.rs for tested calls.",
+                    "/// See `capi/tests/number_forms.rs` for tested calls.",
                     "///",
                     "/// # Safety",
-                    "/// A non-null output or error pointer must be aligned, writable, and separate.",
+                    "/// Non-null output and error pointers must be aligned, writable, and separate.",
                     "#[unsafe(no_mangle)]",
                     f'pub unsafe extern "C" fn rm_nufft_scratch_len_{suffix}(',
                     "    n: usize,",
@@ -91,7 +91,9 @@ def source() -> str:
                     "        let num = i64::try_from(value).map_err(|_| Error::Overflow {",
                     '            function: "scratch_len ratio",',
                     "        })?;",
-                    "        if let Some(item) = out.first_mut() { *item = RmRatio { num, den: 1 }; }",
+                    "        if let Some(item) = out.first_mut() {",
+                    "            *item = RmRatio { num, den: 1 };",
+                    "        }",
                     "        Ok(())",
                     "    })();",
                     "    // SAFETY: the caller provides a writable error pointer or null.",
@@ -101,7 +103,7 @@ def source() -> str:
                 ]
             )
     return subprocess.run(
-        [shutil.which("rustfmt") or "/usr/bin/rustfmt", "--edition", "2024"],
+        ["/usr/bin/env", "rustfmt", "--edition", "2024"],
         input="\n".join(lines),
         text=True,
         capture_output=True,
