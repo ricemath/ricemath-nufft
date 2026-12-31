@@ -77,22 +77,22 @@ mod tests {
 
     #[test]
     fn nufft1_forms() {
-        assert_eq!(nufft1_ratio(&[0_i64], &[Complex::new(1.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut out, &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::nufft1(&[0.0], &[Complex::new(1.0, 0.0)], Sign::Plus, 1.0e-6, &mut out, &mut [Complex::ZERO; 64]));
-        let big = nufft1_ratio(&[9_007_199_254_740_993_i64], &[Complex::new(1.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut out, &mut [Complex::ZERO; 64], &mut [0.0; 64]);
+        assert_eq!(nufft1_ratio(&[0_i64], &[Complex::new(1.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::nufft1(&[0.0], &[Complex::new(1.0, 0.0)], Sign::Plus, 1.0e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64]));
+        let big = nufft1_ratio(&[9_007_199_254_740_993_i64], &[Complex::new(1.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("points")));
     }
 
     #[test]
     fn nufft2_forms() {
-        assert_eq!(nufft2_ratio(&[0_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut out, &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::nufft2(&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, 1.0e-6, &mut out, &mut [Complex::ZERO; 64]));
-        let big = nufft2_ratio(&[9_007_199_254_740_993_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut out, &mut [Complex::ZERO; 64], &mut [0.0; 64]);
+        assert_eq!(nufft2_ratio(&[0_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64], &mut [0.0; 64]), super::super::nufft2(&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, 1.0e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64]));
+        let big = nufft2_ratio(&[9_007_199_254_740_993_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("points")));
     }
 
     #[test]
     fn nudft2_direct_forms() {
-        assert_eq!(nudft2_direct_ratio(&[0_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut out, &mut [0.0; 64]), super::super::nudft2_direct(&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut out));
-        let big = nudft2_direct_ratio(&[9_007_199_254_740_993_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut out, &mut [0.0; 64]);
+        assert_eq!(nudft2_direct_ratio(&[0_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut [Complex::ZERO; 1], &mut [0.0; 64]), super::super::nudft2_direct(&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut [Complex::ZERO; 1]));
+        let big = nudft2_direct_ratio(&[9_007_199_254_740_993_i64], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut [Complex::ZERO; 1], &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("points")));
     }
 }

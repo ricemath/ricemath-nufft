@@ -4,17 +4,6 @@
 use super::{Complex, Sign};
 use crate::{Error, ExactNumber, number};
 
-/// [`nufft_grid_scratch_len`](super::nufft_grid_scratch_len) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
-///
-/// # Errors
-/// As the plain form, `Invalid` for a ratio with the denominator 0, and `Invalid` for an integer that `f64` cannot hold (it is not rounded).
-pub fn nufft_grid_scratch_len_ratio(
-    shape: [usize; D],
-    eps: impl ExactNumber,
-) -> Result<usize, Error> {
-    super::nufft_grid_scratch_len(shape, number::real(eps, "eps")?)
-}
-
 /// [`nufft1_2d`](super::nufft1_2d) with exact numbers: integers and ratios. It rounds each ratio one time to `f64` and gives the result of the plain form.
 ///
 /// # Errors
@@ -84,37 +73,30 @@ mod tests {
     use super::*;
 
     #[test]
-    fn nufft_grid_scratch_len_forms() {
-        assert_eq!(nufft_grid_scratch_len_ratio([3, 4], (1, 1_000_000_000)), super::super::nufft_grid_scratch_len([3, 4], 1.0e-9));
-        let big = nufft_grid_scratch_len_ratio([3, 4], 9_007_199_254_740_993_i64);
-        assert_eq!(big.err(), Some(number::refused("eps")));
-    }
-
-    #[test]
     fn nufft1_2d_forms() {
-        assert_eq!(nufft1_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, (1, 1_000_000), &mut out, &mut scratch), super::super::nufft1_2d(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 1.0e-6, &mut out, &mut scratch));
-        let big = nufft1_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut out, &mut scratch);
+        assert_eq!(nufft1_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]), super::super::nufft1_2d(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 1.0e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]));
+        let big = nufft1_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]);
         assert_eq!(big.err(), Some(number::refused("eps")));
     }
 
     #[test]
     fn nufft2_2d_forms() {
-        assert_eq!(nufft2_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, (1, 1_000_000), &mut out, &mut scratch), super::super::nufft2_2d(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 1.0e-6, &mut out, &mut scratch));
-        let big = nufft2_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut out, &mut scratch);
+        assert_eq!(nufft2_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]), super::super::nufft2_2d(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 1.0e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]));
+        let big = nufft2_2d_ratio(&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]);
         assert_eq!(big.err(), Some(number::refused("eps")));
     }
 
     #[test]
     fn nufft1_3d_forms() {
-        assert_eq!(nufft1_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, (1, 1_000_000), &mut out, &mut scratch), super::super::nufft1_3d(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 1.0e-6, &mut out, &mut scratch));
-        let big = nufft1_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut out, &mut scratch);
+        assert_eq!(nufft1_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]), super::super::nufft1_3d(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 1.0e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]));
+        let big = nufft1_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]);
         assert_eq!(big.err(), Some(number::refused("eps")));
     }
 
     #[test]
     fn nufft2_3d_forms() {
-        assert_eq!(nufft2_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, (1, 1_000_000), &mut out, &mut scratch), super::super::nufft2_3d(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 1.0e-6, &mut out, &mut scratch));
-        let big = nufft2_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut out, &mut scratch);
+        assert_eq!(nufft2_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, (1, 1_000_000), &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]), super::super::nufft2_3d(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 1.0e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]));
+        let big = nufft2_3d_ratio(&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 9_007_199_254_740_993_i64, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 8192]);
         assert_eq!(big.err(), Some(number::refused("eps")));
     }
 }

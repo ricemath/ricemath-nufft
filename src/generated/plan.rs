@@ -42,4 +42,13 @@ pub fn nufft2_batch_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn nufft1_batch_forms() {
+        assert_eq!(nufft1_batch_ratio(&[(0, 1), (1, 2)], &[Complex::new(1.0, 0.0); 2], BatchSetup { count: 1, sign: crate::Sign::Plus, eps: 1e-6, mode_order: crate::ModeOrder::Rising }, &mut [Complex::ZERO; 3], Memory { order: &mut [0; 2], scratch: &mut [Complex::ZERO; 64] }, &mut [0.0; 64]), super::super::nufft1_batch(&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], BatchSetup { count: 1, sign: crate::Sign::Plus, eps: 1e-6, mode_order: crate::ModeOrder::Rising }, &mut [Complex::ZERO; 3], Memory { order: &mut [0; 2], scratch: &mut [Complex::ZERO; 64] }));
+    }
+
+    #[test]
+    fn nufft2_batch_forms() {
+        assert_eq!(nufft2_batch_ratio(&[(0, 1), (1, 2)], &[Complex::new(1.0, 0.0); 2], BatchSetup { count: 1, sign: crate::Sign::Plus, eps: 1e-6, mode_order: crate::ModeOrder::Rising }, &mut [Complex::ZERO; 2], Memory { order: &mut [0; 2], scratch: &mut [Complex::ZERO; 64] }, &mut [0.0; 64]), super::super::nufft2_batch(&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], BatchSetup { count: 1, sign: crate::Sign::Plus, eps: 1e-6, mode_order: crate::ModeOrder::Rising }, &mut [Complex::ZERO; 2], Memory { order: &mut [0; 2], scratch: &mut [Complex::ZERO; 64] }));
+    }
 }

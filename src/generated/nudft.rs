@@ -26,6 +26,6 @@ mod tests {
 
     #[test]
     fn nudft1_direct_forms() {
-        assert_eq!(nudft1_direct_ratio(&[(0, 1), (1, 2)], &[Complex::new(1.0, 0.0); 2], Sign::Plus, &mut out, &mut [0.0; 64]), super::super::nudft1_direct(&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], Sign::Plus, &mut out));
+        assert_eq!(nudft1_direct_ratio(&[(0, 1), (1, 2)], &[Complex::new(1.0, 0.0); 2], Sign::Plus, &mut [Complex::ZERO; 1], &mut [0.0; 64]), super::super::nudft1_direct(&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], Sign::Plus, &mut [Complex::ZERO; 1]));
     }
 }
