@@ -121,8 +121,6 @@ def replay(protos: dict, calls: list) -> str:
         "#define CAP 65536",
         "static rm_nufft_complex work[CAP];",
         "static rm_nufft_complex_f32 work32[CAP];",
-        "int main(void)",
-        "{",
         "    const double points[3] = {0.0, 0.0, 0.0};",
         "    const float points32[3] = {0.0f, 0.0f, 0.0f};",
         "    const rm_nufft_complex values[1] = {{2.0, 0.0}};",
@@ -139,13 +137,16 @@ def replay(protos: dict, calls: list) -> str:
         "    size_t length32 = 0;",
         "    size_t order[1];",
         "    const size_t shape[3] = {1, 1, 1};",
-        "    int bad = 0;",
     ]
+    lines = ["static " + line.strip() if line.startswith("    ") else line for line in lines]
+    checks = []
     for macro, kind, names in calls:
         if kind != "f32":
             continue
         for (_, params), name in zip(protos[macro], names, strict=True):
             args = [replay_args(params, single=single) for single in [False, True]]
+            checks.append(name + "_check")
+            lines += ["", f"static int {checks[-1]}(void)", "{", "    int bad = 0;"]
             plain = name.removesuffix("_f32")
             lines += [
                 f"    bad |= {plain}({args[0]}) != RM_NUFFT_OK;",
@@ -169,6 +170,9 @@ def replay(protos: dict, calls: list) -> str:
                                 f"(double)variance32[0].{field}) > 1e-5;"
                             )
                         ]
+            lines += ["    return bad;", "}"]
+    lines += ["", "int main(void)", "{", "    int bad = 0;"]
+    lines += [f"    bad |= {check}();" for check in checks]
     return "\n".join([*lines, "    return bad;", "}", ""])
 
 
