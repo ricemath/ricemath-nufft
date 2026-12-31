@@ -62,7 +62,15 @@ function checkType3(
 ): void {
   const options = { sign, eps: EPS, stdDev: [0, 0] };
   const expected = wrapper.nufft3(points, strengths, targets, dimension, options);
-  const actual = fn.nufft3U(row1(points), row1(strengths), row1(targets), [[0, 0]], dimension, sign, EPS);
+  const actual = fn.nufft3U(
+    row1(points),
+    row1(strengths),
+    row1(targets),
+    [[0, 0]],
+    dimension,
+    sign,
+    EPS,
+  );
   assert.deepEqual(bits(actual.flatMap((r) => r.slice(0, 2))), bits(values));
   assert.deepEqual(bits(actual.flatMap((r) => r.slice(2))), bits(expected.variance));
   assert.ok(actual.every((r) => r.length === 5 && r.slice(2).every((v) => v === 0)));
