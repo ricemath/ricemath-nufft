@@ -40,6 +40,9 @@ def parse():
     text = HEADER.read_text(encoding="utf-8")
     funcs = []
     for m in re.finditer(r"int32_t (rm_nufft_\w+)\(([^)]*)\);", text):
+        # The forms of this language come with its own task.
+        if m.group(1) in ("rm_nufft_scratch_len_ratio", "rm_nufft_scratch_len_i64"):
+            continue
         params = []
         for p in m.group(2).split(","):
             mm = re.match(r"(.*?)(\w+)$", " ".join(p.split()))

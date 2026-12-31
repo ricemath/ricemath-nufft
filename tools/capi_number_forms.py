@@ -1,6 +1,7 @@
 """Generate scalar C forms from the shared number form list."""
 
 import csv
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,4 +68,7 @@ def source() -> str:
                 '    // SAFETY: the caller provides a writable error pointer or null.',
                 '    unsafe { finish(result, error) }', '}', '',
             ])
-    return "\n".join(lines)
+    return subprocess.run(
+        ["rustfmt", "--edition", "2024"], input="\n".join(lines),
+        text=True, capture_output=True, check=True,
+    ).stdout

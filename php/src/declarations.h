@@ -42,6 +42,11 @@ typedef struct rm_nufft_polar_value_f32 {
     float phase_std_dev;
 } rm_nufft_polar_value_f32;
 
+typedef struct rm_ratio {
+    int64_t num;
+    int64_t den;
+} rm_ratio;
+
 int32_t rm_nufft_nudft1_direct(
     const double *points,
     size_t n_points,
@@ -990,4 +995,16 @@ int32_t rm_nufft_nufft2_batch_u_f32(
     size_t n_order,
     rm_nufft_complex_f32 *scratch,
     size_t n_scratch,
+    rm_nufft_error *error);
+
+int32_t rm_nufft_scratch_len_ratio(
+    size_t n,
+    rm_ratio eps,
+    rm_ratio *out_len,
+    rm_nufft_error *error);
+
+int32_t rm_nufft_scratch_len_i64(
+    size_t n,
+    int64_t eps,
+    rm_ratio *out_len,
     rm_nufft_error *error);
