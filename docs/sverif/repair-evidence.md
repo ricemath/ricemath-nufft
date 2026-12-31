@@ -102,6 +102,11 @@ In the archive, the test reports its Rust-only contract and returns after the na
 There is no ignore and no fallback for a missing Go toolchain in the checkout.
 
 `mw-test --full tests/sverif.rs` passes all 54 tests with zero ignored.
+The isolated crate-package gate step exits 0.
+It unpacks the archive outside the repository and restricts the executable path.
+Go is absent; Python, Node and Git are unavailable.
+All package integration suites pass, including 54 SVERIF tests and 33 documentation tests.
+In go/, `go test ./ -run TestNudft1DirectOverflowIsNamed -count=1` also passes.
 `cargo fmt --all --check` and focused SVERIF clippy pass.
 Lint standard v1 passes with the existing four baseline exceptions.
 The full gate remains reserved for the factory.
