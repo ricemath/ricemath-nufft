@@ -1,6 +1,6 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 nufft_grid_scratch_len	yes	native	-	-	-		[3, 4], 1e-9_f64	ratio and integer: the generator does not retain the const dimension parameter; uncertain: the result is a buffer count
-nufft1_2d	yes	native	yes	rounded	yes		&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	
-nufft2_2d	yes	native	yes	rounded	yes		&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	
-nufft1_3d	yes	native	yes	rounded	yes		&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	
-nufft2_3d	yes	native	yes	rounded	yes		&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	
+nufft1_2d	yes	native	yes	rounded	yes		&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	ratio: point arrays and complex inputs stay f64
+nufft2_2d	yes	native	yes	rounded	yes		&[[0.0_f64; 2]], &[Complex::new(2.0, 0.0)], [1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	ratio: point arrays and complex inputs stay f64
+nufft1_3d	yes	native	yes	rounded	yes		&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	ratio: point arrays and complex inputs stay f64
+nufft2_3d	yes	native	yes	rounded	yes		&[[0.0_f64; 3]], &[Complex::new(2.0, 0.0)], [1, 1, 1], Sign::Plus, 0.1, &mut [Complex::ZERO; 1], &mut core::array::from_fn::<_, 4112, _>(|_| Complex::ZERO)	ratio: point arrays and complex inputs stay f64
