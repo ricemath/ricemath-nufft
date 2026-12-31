@@ -45,19 +45,23 @@ mod uncertainty;
 pub use complex::Complex;
 pub use error::Error;
 pub use float::Float;
-pub use nudft::{InputStdDev, Sign, nudft1_direct, nudft1_direct_u};
+pub use nudft::{InputStdDev, Sign, nudft1_direct, nudft1_direct_ratio, nudft1_direct_u};
 pub use number::{ExactNumber, Fraction};
 pub use uncertainty::{ComplexVariance, Polar, polar};
 
-pub use line::{nudft2_direct, nufft_scratch_len, nufft1, nufft1_u, nufft2, nufft2_u};
+pub use line::{
+    nudft2_direct, nudft2_direct_ratio, nufft_scratch_len, nufft_scratch_len_ratio, nufft1,
+    nufft1_ratio, nufft1_u, nufft2, nufft2_ratio, nufft2_u,
+};
 
 pub use grid::{
-    GridStdDev, nufft_grid_scratch_len, nufft1_2d, nufft1_2d_u, nufft1_3d, nufft1_3d_u, nufft2_2d,
-    nufft2_2d_u, nufft2_3d, nufft2_3d_u,
+    GridStdDev, nufft_grid_scratch_len, nufft1_2d, nufft1_2d_ratio, nufft1_2d_u, nufft1_3d,
+    nufft1_3d_ratio, nufft1_3d_u, nufft2_2d, nufft2_2d_ratio, nufft2_2d_u, nufft2_3d,
+    nufft2_3d_ratio, nufft2_3d_u,
 };
 
 pub use plan::{
-    BatchSetup, Memory, ModeOrder, Plan1, nufft1_batch, nufft1_batch_u, nufft2_batch,
-    nufft2_batch_u,
+    BatchSetup, Memory, ModeOrder, Plan1, nufft1_batch, nufft1_batch_ratio, nufft1_batch_u,
+    nufft2_batch, nufft2_batch_ratio, nufft2_batch_u,
 };
 pub use targets::{nufft3, nufft3_scratch_len, nufft3_u};

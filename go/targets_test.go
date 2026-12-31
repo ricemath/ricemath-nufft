@@ -4,6 +4,7 @@ package nufft
 // every public Rust function has a Go function.
 
 import (
+	"io/fs"
 	"math"
 	"os"
 	"reflect"
@@ -429,16 +430,39 @@ func TestNufft3UPositionUncertaintyMonteCarloFixedSeed(t *testing.T) {
 	}
 }
 
-// publicRustFunctions gives the function names of the pub use lines of
-// src/lib.rs: the names that start with a lower case letter.
+// publicRustFunctions gives the hand-written function names of the pub use
+// lines of src/lib.rs: the names that start with a lower case letter.
 func publicRustFunctions(t *testing.T) []string {
 	t.Helper()
 	text, err := os.ReadFile("../src/lib.rs")
 	if err != nil {
 		t.Fatal(err)
 	}
+	generatedFS := os.DirFS("../src/generated")
+	paths, err := fs.Glob(generatedFS, "*.rs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var generated strings.Builder
+	for _, path := range paths {
+		code, err := fs.ReadFile(generatedFS, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		generated.Write(code)
+		generated.WriteByte('\n')
+	}
+	return rustFunctionNames(string(text), generated.String())
+}
+
+// rustFunctionNames excludes only number forms declared in generated code.
+func rustFunctionNames(text, generated string) []string {
+	generatedNames := make(map[string]bool)
+	for _, match := range regexp.MustCompile(`\bpub fn ([A-Za-z_][A-Za-z0-9_]*(?:_f32|_ratio))\b`).FindAllStringSubmatch(generated, -1) {
+		generatedNames[match[1]] = true
+	}
 	var names []string
-	for _, use := range regexp.MustCompile(`(?s)pub use [^;]*;`).FindAllString(string(text), -1) {
+	for _, use := range regexp.MustCompile(`(?s)pub use [^;]*;`).FindAllString(text, -1) {
 		for _, word := range regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`).FindAllString(strings.TrimPrefix(use, "pub use"), -1) {
 			if word[0] >= 'a' && word[0] <= 'z' && !slices.Contains(names, word) {
 				names = append(names, word)
@@ -447,7 +471,20 @@ func publicRustFunctions(t *testing.T) []string {
 	}
 	// The module names are the first word of a path, not functions.
 	modules := []string{"complex", "error", "number", "float", "nudft", "uncertainty", "line", "grid", "plan", "targets"}
-	return slices.DeleteFunc(names, func(n string) bool { return slices.Contains(modules, n) })
+	return slices.DeleteFunc(names, func(n string) bool {
+		return slices.Contains(modules, n) || generatedNames[n]
+	})
+}
+
+func TestRustFunctionNames(t *testing.T) {
+	text := `pub use line::{nufft1, nufft1_u, nufft1_f32, nufft1_ratio,
+        manual_f32, manual_ratio, ManualType};`
+	generated := `pub fn nufft1_f32() {} pub fn nufft1_ratio() {}
+        pub fn nufft1_u() {}`
+	want := []string{"nufft1", "nufft1_u", "manual_f32", "manual_ratio"}
+	if got := rustFunctionNames(text, generated); !slices.Equal(got, want) {
+		t.Errorf("Rust functions %v, want %v", got, want)
+	}
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {

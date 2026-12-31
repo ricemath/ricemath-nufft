@@ -826,6 +826,11 @@ pub(crate) fn cell_of<T: Float>(x: T, len: usize) -> usize {
     float_index(libm::floor(position))
 }
 
+#[rustfmt::skip]
+#[path = "generated/line.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::*;

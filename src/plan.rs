@@ -836,3 +836,8 @@ pub fn nufft2_batch_u<T: Float>(
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/plan.rs"]
+mod forms;
+pub use forms::*;

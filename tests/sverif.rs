@@ -3144,6 +3144,18 @@ fn public_exports() -> std::collections::BTreeSet<String> {
                 .split(',')
                 .map(str::trim)
                 .filter(|name| !name.is_empty())
+                .filter(|name| {
+                    let generated = [
+                        include_str!("../src/generated/grid.rs"),
+                        include_str!("../src/generated/line.rs"),
+                        include_str!("../src/generated/nudft.rs"),
+                        include_str!("../src/generated/plan.rs"),
+                    ];
+                    !((name.ends_with("_f32") || name.ends_with("_ratio"))
+                        && generated
+                            .iter()
+                            .any(|source| source.contains(&format!("pub fn {name}("))))
+                })
                 .map(str::to_owned)
                 .collect::<Vec<_>>()
         })

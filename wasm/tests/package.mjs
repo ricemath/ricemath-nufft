@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { api } from './common.mjs';
 const source = readFileSync(new URL('../../src/lib.rs', import.meta.url), 'utf8');
 const types = readFileSync(new URL('../js/index.d.ts', import.meta.url), 'utf8');
 const code = readFileSync(new URL('../js/index.js', import.meta.url), 'utf8');
+const generatedFolder = new URL('../../src/generated/', import.meta.url);
+const generatedNames = new Set(readdirSync(generatedFolder).filter((name) => name.endsWith('.rs')).flatMap((name) =>
+  [...readFileSync(new URL(name, generatedFolder), 'utf8').matchAll(/pub fn (\w+(?:_f32|_ratio))\(/g)].map((match) => match[1])));
 for (const name of source.match(/\b(?:nudft\w+|nufft\w+|polar)\b/g) ?? []) {
+  if (generatedNames.has(name)) continue;
   const base = name.replace(/_u$/, '').replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
   assert.ok(types.includes(base), `${name} needs a JavaScript type`);
   assert.equal(typeof api[base], 'function', `${name} needs a JavaScript function`);

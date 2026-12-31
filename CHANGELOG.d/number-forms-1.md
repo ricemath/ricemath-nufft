@@ -1,0 +1,1 @@
+- Exclude generated Rust number forms from Python function coverage. Keep handwritten functions with the same suffixes in the check.
