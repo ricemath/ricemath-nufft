@@ -1,0 +1,1 @@
+- Store missing functions in one file per language. Keep unchanged files intact and test merges of separate language changes.
