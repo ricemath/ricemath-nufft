@@ -94,6 +94,19 @@ fn shared_list_has_exports_or_documented_reasons() {
         .unwrap();
     let list = std::fs::read_to_string(root.join("docs/number-forms.tsv")).unwrap();
     let header = std::fs::read_to_string(root.join("capi/include/ricemath_nufft.h")).unwrap();
+    let replay = std::fs::read_to_string(root.join("capi/tests/number_forms.c")).unwrap();
+    for declaration in header
+        .lines()
+        .filter_map(|line| line.strip_prefix("int32_t "))
+    {
+        let name = declaration.trim_end_matches('(');
+        if name.ends_with("_f32") {
+            assert!(
+                replay.contains(&format!("{name}(")),
+                "{name} lacks a paired replay"
+            );
+        }
+    }
     let page = std::fs::read_to_string(root.join("docs/c-api.md")).unwrap();
     for line in list.lines().skip(1) {
         let cells: Vec<_> = line.split('\t').collect();

@@ -31,8 +31,8 @@ rm_nufft_scratch_len_ratio(16, (rm_ratio){1, 1000000000}, &exact, NULL);
 rm_nufft_scratch_len_i64(16, 1, &exact, NULL);
 ```
 
-The first and third calls give the same count. The third output has denominator 1.
-The second call gives the count at single precision. The last call returns
+The first call writes `32`. The second call writes `32`.
+The third call writes `{32, 1}`. The last call returns
 `RM_NUFFT_INVALID_INPUT` and leaves `exact` unchanged.
 
 ### Forms that the C binding cannot carry

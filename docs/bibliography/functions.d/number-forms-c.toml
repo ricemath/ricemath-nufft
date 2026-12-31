@@ -1,0 +1,9 @@
+["scratch_len_ratio"]
+kind = "definition"
+method = "docs/methods/number-forms-c.md#scratch_len_ratio"
+note = "C binding of the existing scratch count rule, with checked number conversion."
+
+["scratch_len_i64"]
+kind = "definition"
+method = "docs/methods/number-forms-c.md#scratch_len_i64"
+note = "C binding of the existing scratch count rule, with checked integer conversion."
