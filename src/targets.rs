@@ -716,8 +716,3 @@ pub fn nufft3_u<T: Float, const D: usize>(
     crate::line::finite_variance(variance, "nufft3_u")?;
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/targets.rs"]
-mod forms;
-pub use forms::*;

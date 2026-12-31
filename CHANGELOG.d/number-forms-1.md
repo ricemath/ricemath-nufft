@@ -1,0 +1,3 @@
+- Add number-form lists for grid, line, nudft, plan, targets and uncertainty.
+- Export generated ratio forms for fixed-dimension grids, line transforms, direct sums and batches.
+- Record unavailable const-dimension ratio forms and the covariance input of polar.
