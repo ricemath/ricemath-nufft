@@ -173,6 +173,13 @@ def replay(protos: dict, calls: list) -> str:
             lines += ["    return bad;", "}"]
     lines += ["", "int main(void)", "{", "    int bad = 0;"]
     lines += [f"    bad |= {check}();" for check in checks]
+    lines += [
+        "    {",
+        "        volatile double too_large = 1e39;",
+        "        bad |= rm_nufft_scratch_len_f32(16, (float)too_large, &length32, NULL)",
+        "               != RM_NUFFT_INVALID_INPUT;",
+        "    }",
+    ]
     return "\n".join([*lines, "    return bad;", "}", ""])
 
 

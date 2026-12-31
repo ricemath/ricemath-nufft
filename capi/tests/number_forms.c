@@ -409,5 +409,10 @@ int main(void)
     bad |= rm_nufft_nufft2_batch_f32_check();
     bad |= rm_nufft_nufft1_batch_u_f32_check();
     bad |= rm_nufft_nufft2_batch_u_f32_check();
+    {
+        volatile double too_large = 1e39;
+        bad |= rm_nufft_scratch_len_f32(16, (float)too_large, &length32, NULL)
+               != RM_NUFFT_INVALID_INPUT;
+    }
     return bad;
 }
