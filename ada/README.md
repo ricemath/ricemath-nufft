@@ -38,8 +38,8 @@ Instantiate the generic package before calling a function.
 and three dimensions. It calls `Nufft_Grid_Scratch_Len` for each grid.
 `tests/src/ricemath_nufft_targets_tests.adb` replays target fixtures in one,
 two and three dimensions. It calls `Nufft3_Scratch_Len` for each transform.
-It also checks `Nufft3_U` in each dimension, zero uncertainties, finite
-differences, invalid inputs and degenerate shapes.
+It also checks `Nufft3_U` in each dimension, zero uncertainties, defining
+sums, invalid inputs and degenerate shapes.
 Both suites run with `Float` and `Long_Float`.
 
 From the repository root, build and run the AUnit tests:
