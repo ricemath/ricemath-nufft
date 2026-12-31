@@ -170,14 +170,25 @@ fn properties<T: ricemath_nufft::Float>(minimum_power: i32) {
                         )
                     })
                     .collect();
+                // Reference arithmetic uses f64 on the represented inputs. A same-precision
+                // direct sum adds f32 summation error to the fast transform error.
+                let reference_points: Vec<_> = points.iter().map(|x| x.to_f64()).collect();
+                let reference_strengths: Vec<_> = strengths
+                    .iter()
+                    .map(|x| Complex::new(x.re.to_f64(), x.im.to_f64()))
+                    .collect();
+                let reference_modes: Vec<_> = modes
+                    .iter()
+                    .map(|x| Complex::new(x.re.to_f64(), x.im.to_f64()))
+                    .collect();
                 let mut direct = vec![Complex::ZERO; n];
-                let mut fast = direct.clone();
-                nudft1_direct(&points, &strengths, sign, &mut direct).unwrap();
+                let mut fast = vec![Complex::ZERO; n];
+                nudft1_direct(&reference_points, &reference_strengths, sign, &mut direct).unwrap();
                 nufft1(&points, &strengths, sign, eps, &mut fast, &mut scratch).unwrap();
                 compare(&fast, &direct, &strengths, eps);
                 direct.resize(points.len(), Complex::ZERO);
                 fast.resize(points.len(), Complex::ZERO);
-                nudft2_direct(&points, &modes, sign, &mut direct).unwrap();
+                nudft2_direct(&reference_points, &reference_modes, sign, &mut direct).unwrap();
                 nufft2(&points, &modes, sign, eps, &mut fast, &mut scratch).unwrap();
                 compare(&fast, &direct, &modes, eps);
             }
@@ -188,7 +199,7 @@ fn properties<T: ricemath_nufft::Float>(minimum_power: i32) {
 #[cfg(test)]
 fn compare<T: ricemath_nufft::Float>(
     fast: &[Complex<T>],
-    direct: &[Complex<T>],
+    direct: &[Complex<f64>],
     values: &[Complex<T>],
     eps: T,
 ) {

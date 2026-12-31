@@ -974,9 +974,13 @@ func TestErrorTableKindNameReason(t *testing.T) {
 		}
 		sameError(t, c.label, c.goErr, c.cErr)
 	}
-	// Native Overflow: the sum of two maxima is not finite. Pure Go has no finite-output check
-	// (it returns nil), so this probe is cgo against the native reference text only.
+	// Both implementations must name finite-input overflow.
+	goErr := nufft.Nudft1Direct([]float64{0, 0}, huge, nufft.SignPlus, out)
 	err := Nudft1Direct([]float64{0, 0}, huge, nufft.SignPlus, out)
+	var goOverflow *nufft.OverflowError
+	if !errors.As(goErr, &goOverflow) || goOverflow.Function != "nudft1_direct" || goErr.Error() != err.Error() {
+		t.Errorf("overflow parity: Go %v, cgo %v", goErr, err)
+	}
 	var oe *nufft.OverflowError
 	if !errors.Is(err, nufft.ErrOverflow) || !errors.As(err, &oe) || oe.Function != "nudft1_direct" ||
 		err.Error() != "nudft1_direct: the value does not fit" {
