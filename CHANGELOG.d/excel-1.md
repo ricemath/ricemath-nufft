@@ -1,0 +1,1 @@
+- Map eleven C functions to the existing Excel dimension-based names. Check scratch lengths and uncertain type 3 results in the Excel replay test.

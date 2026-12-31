@@ -51,6 +51,27 @@ function pairRows(values: readonly number[]): number[][] {
   return row1(values);
 }
 
+/** Replay the dimension-based scratch and uncertain names on each type 3 fixture. */
+function checkType3(
+  points: number[],
+  strengths: number[],
+  targets: number[],
+  dimension: number,
+  sign: -1 | 1,
+  values: number[],
+): void {
+  const options = { sign, eps: EPS, stdDev: [0, 0] };
+  const expected = wrapper.nufft3(points, strengths, targets, dimension, options);
+  const actual = fn.nufft3U(row1(points), row1(strengths), row1(targets), [[0, 0]], dimension, sign, EPS);
+  assert.deepEqual(bits(actual.flatMap((r) => r.slice(0, 2))), bits(values));
+  assert.deepEqual(bits(actual.flatMap((r) => r.slice(2))), bits(expected.variance));
+  assert.ok(actual.every((r) => r.length === 5 && r.slice(2).every((v) => v === 0)));
+  assert.equal(
+    fn.nufft3ScratchLen(row1(points), row1(targets), dimension, EPS),
+    Number(wrapper.nufft3ScratchLen(points, targets, dimension, { eps: EPS })),
+  );
+}
+
 /** The result of a row through the custom function and through the wrapper, as flat lists. */
 function run(r: Row): { custom: number[]; direct: number[]; want: number[] } {
   const sign = r.args[0] === "1" ? 1 : -1;
@@ -88,6 +109,7 @@ function run(r: Row): { custom: number[]; direct: number[]; want: number[] } {
     const strengths = list(r.args[3] ?? "");
     const direct = Array.from(wrapper.nufft3(points, strengths, targets, dim, o));
     const custom = fn.nufft3(row1(points), row1(strengths), row1(targets), dim, sign, EPS);
+    checkType3(points, strengths, targets, dim, sign, direct);
     return { custom: custom.flat(), direct, want };
   }
   const shape = dim === 1 ? [Number(r.args[1])] : list(r.args[1] ?? "");
@@ -96,6 +118,12 @@ function run(r: Row): { custom: number[]; direct: number[]; want: number[] } {
   const pts = row1(points);
   const dat = row1(data);
   const shp = row1(shape);
+  if (dim > 1) {
+    assert.equal(
+      fn.nufftGridScratchLen(shp, EPS),
+      Number(wrapper.nufftGridScratchLen(shape, { eps: EPS })),
+    );
+  }
   if (dim === 1) {
     const n = shape[0] ?? 0;
     if (kind === 1) {
