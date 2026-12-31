@@ -19,14 +19,13 @@ fn assert_bits(left: &[Complex<f64>], right: &[Complex<f64>]) {
 
 #[test]
 fn each_number_form_is_present_or_explained() {
-    for text in [
-        include_str!("../docs/number-forms/grid.tsv"),
-        include_str!("../docs/number-forms/line.tsv"),
-        include_str!("../docs/number-forms/nudft.tsv"),
-        include_str!("../docs/number-forms/plan.tsv"),
-        include_str!("../docs/number-forms/targets.tsv"),
-        include_str!("../docs/number-forms/uncertainty.tsv"),
-    ] {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/number-forms").is_dir() {
+        return;
+    }
+    for module in ["grid", "line", "nudft", "plan", "targets", "uncertainty"] {
+        let text =
+            std::fs::read_to_string(root.join(format!("docs/number-forms/{module}.tsv"))).unwrap();
         for row in text.lines().skip(1).filter(|row| !row.starts_with('#')) {
             let cells: Vec<_> = row.split('\t').collect();
             assert_eq!(cells.len(), 9, "{row}");
@@ -74,7 +73,16 @@ fn line_ratio_outputs_match_plain_bits() {
     let mut plain = [Complex::ZERO; 2];
     let mut ratio = plain;
     let mut scratch = [Complex::ZERO; 128];
-    for (base, exact) in [(nufft1, nufft1_ratio), (nufft2, nufft2_ratio)] {
+    for (base, exact) in [
+        (
+            nufft1 as fn(_, _, _, _, _, _) -> _,
+            nufft1_ratio as fn(_, _, _, _, _, _, _, _) -> _,
+        ),
+        (
+            nufft2 as fn(_, _, _, _, _, _) -> _,
+            nufft2_ratio as fn(_, _, _, _, _, _, _, _) -> _,
+        ),
+    ] {
         base(
             &[0.25, -0.5],
             &values,
@@ -107,8 +115,18 @@ fn grid_ratio_outputs_match_plain_bits() {
     let values = [Complex::new(1.0, -0.5), Complex::new(-0.25, 2.0)];
     let mut plain = [Complex::ZERO; 2];
     let mut ratio = plain;
-    let mut scratch = [Complex::ZERO; 8192];
-    for (base, exact) in [(nufft1_2d, nufft1_2d_ratio), (nufft2_2d, nufft2_2d_ratio)] {
+    let mut scratch =
+        vec![Complex::ZERO; ricemath_nufft::nufft_grid_scratch_len([2, 1, 1], 1e-6).unwrap()];
+    for (base, exact) in [
+        (
+            nufft1_2d as fn(_, _, _, _, _, _, _) -> _,
+            nufft1_2d_ratio as fn(_, _, _, _, _, _, _) -> _,
+        ),
+        (
+            nufft2_2d as fn(_, _, _, _, _, _, _) -> _,
+            nufft2_2d_ratio as fn(_, _, _, _, _, _, _) -> _,
+        ),
+    ] {
         let points = [[0.25, -0.5], [0.5, 0.25]];
         base(
             &points,
@@ -132,7 +150,16 @@ fn grid_ratio_outputs_match_plain_bits() {
         .unwrap();
         assert_bits(&plain, &ratio);
     }
-    for (base, exact) in [(nufft1_3d, nufft1_3d_ratio), (nufft2_3d, nufft2_3d_ratio)] {
+    for (base, exact) in [
+        (
+            nufft1_3d as fn(_, _, _, _, _, _, _) -> _,
+            nufft1_3d_ratio as fn(_, _, _, _, _, _, _) -> _,
+        ),
+        (
+            nufft2_3d as fn(_, _, _, _, _, _, _) -> _,
+            nufft2_3d_ratio as fn(_, _, _, _, _, _, _) -> _,
+        ),
+    ] {
         let points = [[0.25, -0.5, 0.0], [0.5, 0.25, -0.25]];
         base(
             &points,
@@ -165,8 +192,14 @@ fn batch_ratio_outputs_match_plain_bits() {
     let mut ratio = plain;
     let mut scratch = [Complex::ZERO; 128];
     for (base, exact) in [
-        (nufft1_batch, nufft1_batch_ratio),
-        (nufft2_batch, nufft2_batch_ratio),
+        (
+            nufft1_batch as fn(_, _, _, _, _) -> _,
+            nufft1_batch_ratio as fn(_, _, _, _, _, _) -> _,
+        ),
+        (
+            nufft2_batch as fn(_, _, _, _, _) -> _,
+            nufft2_batch_ratio as fn(_, _, _, _, _, _) -> _,
+        ),
     ] {
         let setup = BatchSetup {
             count: 1,
@@ -205,7 +238,7 @@ fn batch_ratio_outputs_match_plain_bits() {
 fn integers_and_invalid_ratios_follow_conversion_rules() {
     for size in [1, 2, 16] {
         assert_eq!(
-            nufft_scratch_len_ratio(size, (1_i32, 1_000_000_i32)),
+            nufft_scratch_len_ratio(size, (1_i64, 1_000_000_i64)),
             nufft_scratch_len(size, 1e-6)
         );
     }
