@@ -21,10 +21,16 @@ The rules are in `tools/check_language_functions.py`.
 
 ## Gaps
 
-`tools/language_gaps.txt` lists the functions that a language does not have yet, one line for each
-function. The list only becomes shorter: `python3 -I tools/check_language_functions.py --write` takes away
-the lines of functions that are now there. The check fails when a listed function is written and its line
-stays.
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`.
+After a merge conflict in `tools/language_gaps.txt` or in this folder: take the version of the base
+(when the base does not have the file, `git rm` it), then run the same command.
+Never join both sides: this brings back lines of finished functions.
+
+Each file has one function name per line, sorted. A language with no gap has no file.
+The lists only become shorter. The command takes away functions that are now there.
+The check fails when a listed function is written and its line stays.
+The command leaves the bytes of each unchanged language file intact.
 
 ## Exceptions
 
