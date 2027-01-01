@@ -61,6 +61,62 @@ All input errors are independent.
 Zero uncertainties give zero variance.
 The value part matches the plain call bit for bit.
 
+## Number types
+
+The public names stay the same. Real inputs select the number form.
+Python `float` inputs use f64. Integers and `fractions.Fraction` inputs use
+checked conversion. A float beside an integer uses f64. An integer that
+cannot be held exactly by f64 raises `NufftError`, including `2**53 + 1`.
+`bool` is not a number input.
+
+All real inputs of type `numpy.float32` select f32. This includes the real
+parts supplied as sample values. A Python float beside them selects f64.
+The package never imports NumPy. The caller must import it first.
+For example, `p.nudft1_direct([np.float32(0)], [np.float32(1)], 1)` returns
+`[(1+0j)]`. You can also request f32 with `precision=32`.
+Supply an `eps` in the f32 range for fast transforms. The default `1e-6`
+is below that range and raises `NufftError` for an f32 call.
+A finite input above the f32 range raises `NufftOverflowError`.
+
+The ratio form of `nufft_scratch_len` returns an exact `Fraction` through
+the C ratio function. Its numerator and denominator must fit signed i64.
+A zero denominator is rejected by `Fraction` before the call.
+Transform ratio forms are rounded: points and complex samples use checked
+f64 conversion. Their results stay complex numbers, not exact fractions.
+The C library uses the buffers supplied by the Python binding. It adds no
+allocation for these forms.
+
+```python
+from fractions import Fraction
+import pyrmathnufft as p
+
+print(p.nudft1_direct([0.0], [1.0], 1))
+print(p.nudft1_direct([0], [1], 1))
+print(repr(p.nufft_scratch_len(16, Fraction(1, 10**9))))
+print(p.nudft1_direct([0.0], [1.0], 1, precision=32))
+```
+
+Output:
+
+```
+[(1+0j)]
+[(1+0j)]
+Fraction(32, 1)
+[(1+0j)]
+```
+
+The shared list marks no ratio or integer form for `nufft_grid_scratch_len`,
+`nufft3_scratch_len`, `nufft3`, or `polar`. The grid and type 3 forms need
+const dimension parameters that the shared generator does not retain.
+`polar` takes a complex value and a covariance structure. These calls keep
+their present conversions and results; they have no exact ratio result.
+
+There is no separate uncertainty form for the three scratch length calls:
+they return buffer counts. `nudft2_direct` has no native uncertainty call.
+`polar` already propagates its covariance input.
+`Plan1` keeps its existing stored points and options. Use `precision=32`
+when you create a plan for f32. It has no exact ratio result.
+
 ## Functions
 
 | Function | Inputs before keyword options | Result |

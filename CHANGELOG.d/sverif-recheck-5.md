@@ -1,0 +1,1 @@
+- Documents: SVERIF recheck 5 in docs/sverif/report.md gives grade C. F8 (Go f64 bits) and F5 (batch fixture rows) stay open; docs/sverif/followups.md lists them.
