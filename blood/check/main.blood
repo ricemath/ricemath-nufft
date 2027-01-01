@@ -82,6 +82,12 @@ priv fn inventory() -> Vec<str> {
     for (id, input) in [(0u64, "plan"), (1u64, "a"), (2u64, "")] {
         keys.push("Error.Overflow\t$id\t$input")
     }
+    for (id, input) in [(0u64, "16,3e112e0be826d695"), (1u64, "3,3d719799812dea11"), (2u64, "1,3fb999999999999a"), (3u64, "0,3e112e0be826d695"), (4u64, "4,3fe0000000000000"), (5u64, "4,7ff8000000000000"), (6u64, "18446744073709551615,3e112e0be826d695")] {
+        keys.push("nufft_scratch_len\t$id\t$input")
+    }
+    for (id, input) in [(0u64, "16,3a83126f"), (1u64, "3,3727c5ac"), (2u64, "1,3dcccccd"), (3u64, "0,3a83126f"), (4u64, "4,33d6bf95"), (5u64, "4,3f000000"), (6u64, "18446744073709551615,3a83126f")] {
+        keys.push("nufft_scratch_len_f32\t$id\t$input")
+    }
     keys
 }
 
@@ -95,6 +101,24 @@ priv fn evaluate(name: str, input: str) -> str {
     }
     if name == "Error.Overflow" {
         return ricemath_nufft.Error.Overflow { function: input.clone() }.message()
+    }
+    if name == "nufft_scratch_len" || name == "nufft_scratch_len_f32" {
+        let n = decimal(p[0])
+        let bits = unhex(p[1])
+        let value = if name == "nufft_scratch_len" {
+            ricemath_nufft.nufft_scratch_len(n, std.f64.from_bits(bits)) catch {
+                ricemath_nufft.Error.InvalidInput { name, reason } => return "$name: $reason"
+                ricemath_nufft.Error.Length { name, expected, found } => return "$name: length $found, expected $expected"
+                ricemath_nufft.Error.Overflow { function } => return "$function: the value does not fit"
+            }
+        } else {
+            ricemath_nufft.nufft_scratch_len_f32(n, std.f32.from_bits(bits.to_u32())) catch {
+                ricemath_nufft.Error.InvalidInput { name, reason } => return "$name: $reason"
+                ricemath_nufft.Error.Length { name, expected, found } => return "$name: length $found, expected $expected"
+                ricemath_nufft.Error.Overflow { function } => return "$function: the value does not fit"
+            }
+        }
+        return "$value"
     }
     if name == "ComplexVariance.zero" {
         let v = ricemath_nufft.ComplexVariance.zero()
