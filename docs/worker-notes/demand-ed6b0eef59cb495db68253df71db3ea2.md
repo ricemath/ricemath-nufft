@@ -2,3 +2,4 @@ Implement Python number-form dispatch through the binding generator.
 Check registry coverage and preserve existing float behavior.
 Add focused tests for forms and conversion errors; run relevant gate steps.
 Registry and scalar C ratio API confirmed. Added failing dispatch tests; next add generated wrappers and shared checks.
+Generated wrappers now pass initial ratio and lossy-integer tests. Next expand all-form examples, NumPy inference, documentation, and lint checks.
