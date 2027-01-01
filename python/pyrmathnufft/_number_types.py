@@ -6,7 +6,7 @@ import ctypes
 import inspect
 import math
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from fractions import Fraction
 from typing import Any, SupportsFloat, TypeAlias
 
@@ -14,6 +14,12 @@ from . import _api
 
 Real: TypeAlias = float | int | Fraction | SupportsFloat
 Number: TypeAlias = complex | Real
+
+class _DefaultFloat(float):
+    """Mark an omitted tolerance while preserving its public default value."""
+
+
+DEFAULT_EPS = _DefaultFloat(1e-6)
 
 # Size and enum arguments are not real-valued mathematical inputs.
 _DISCRETE = {"n", "modes", "shape", "sign", "count", "dimension", "precision", "mode_order"}
@@ -35,7 +41,7 @@ def checked(value: Any, name: str, precision: int = 64) -> Any:
             rounded = float(value)
         except OverflowError as error:
             raise _api.NufftOverflowError("overflow", name, "the value does not fit") from error
-        if value.denominator == 1 if isinstance(value, Fraction) else True:
+        if not isinstance(value, Fraction) or value.denominator == 1:
             if not math.isfinite(rounded) or int(rounded) != value:
                 raise _api.NufftError("invalid_input", name, "integer is not exactly representable")
         value = rounded
@@ -47,7 +53,7 @@ def checked(value: Any, name: str, precision: int = 64) -> Any:
     elif isinstance(value, float):
         if precision == 32 and math.isfinite(value) and not math.isfinite(ctypes.c_float(value).value):
             raise _api.NufftOverflowError("overflow", name, "the value does not fit f32")
-    elif isinstance(value, (list, tuple)):
+    elif isinstance(value, Iterable) and not isinstance(value, (str, bytes)):
         return [checked(item, name, precision) for item in value]
     return value
 
@@ -97,8 +103,7 @@ def dispatch(fn: Callable[..., Any], arguments: dict[str, Any], forms: Mapping[s
     values = [leaf for name in real_names for leaf in scalars(arguments[name])]
     typed = [value for value in values if not isinstance(value, complex)]
     precision = arguments.get("precision", 64)
-    eps_default = signature.parameters.get("eps")
-    if eps_default and arguments["eps"] == eps_default.default and type(arguments["eps"]) is float:
+    if arguments.get("eps") is DEFAULT_EPS:
         typed = [leaf for name in real_names if name != "eps" for leaf in scalars(arguments[name])
                  if not isinstance(leaf, complex)]
     if typed and all(is_float32(value) for value in typed) and forms["f32"] != "-":

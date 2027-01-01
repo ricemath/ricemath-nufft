@@ -6,46 +6,46 @@ from collections.abc import Sequence
 from fractions import Fraction
 from . import _api
 from ._api import Polar
-from ._number_types import Number, Real, dispatch
+from ._number_types import DEFAULT_EPS, Number, Real, dispatch
 
 FORMS: dict[str, dict[str, str]] = {'nufft_grid_scratch_len': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': '-'}, 'nufft1_2d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2_2d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft1_3d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2_3d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft_scratch_len': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': '-'}, 'nufft1': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nudft2_direct': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': '-'}, 'nudft1_direct': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft1_batch': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2_batch': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft3_scratch_len': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': '-'}, 'nufft3': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': 'yes'}, 'polar': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': '-'}}
 
-def nufft_grid_scratch_len(shape: Sequence[int], eps: Real=1e-06, *, precision: int=64) -> int:
+def nufft_grid_scratch_len(shape: Sequence[int], eps: Real=DEFAULT_EPS, *, precision: int=64) -> int:
     return dispatch(_api.nufft_grid_scratch_len, locals(), FORMS['nufft_grid_scratch_len'])
 
 nufft_grid_scratch_len.__doc__ = _api.nufft_grid_scratch_len.__doc__
 
-def nufft1_2d(points: Sequence[Any], strengths: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft1_2d(points: Sequence[Any], strengths: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft1_2d, locals(), FORMS['nufft1_2d'])
 
 nufft1_2d.__doc__ = _api.nufft1_2d.__doc__
 
-def nufft2_2d(points: Sequence[Any], modes: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft2_2d(points: Sequence[Any], modes: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft2_2d, locals(), FORMS['nufft2_2d'])
 
 nufft2_2d.__doc__ = _api.nufft2_2d.__doc__
 
-def nufft1_3d(points: Sequence[Any], strengths: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft1_3d(points: Sequence[Any], strengths: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft1_3d, locals(), FORMS['nufft1_3d'])
 
 nufft1_3d.__doc__ = _api.nufft1_3d.__doc__
 
-def nufft2_3d(points: Sequence[Any], modes: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft2_3d(points: Sequence[Any], modes: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft2_3d, locals(), FORMS['nufft2_3d'])
 
 nufft2_3d.__doc__ = _api.nufft2_3d.__doc__
 
-def nufft_scratch_len(n: int, eps: Real=1e-06, *, precision: int=64) -> int | Fraction:
+def nufft_scratch_len(n: int, eps: Real=DEFAULT_EPS, *, precision: int=64) -> int | Fraction:
     return dispatch(_api.nufft_scratch_len, locals(), FORMS['nufft_scratch_len'])
 
 nufft_scratch_len.__doc__ = _api.nufft_scratch_len.__doc__
 
-def nufft1(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft1(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft1, locals(), FORMS['nufft1'])
 
 nufft1.__doc__ = _api.nufft1.__doc__
 
-def nufft2(points: Sequence[Real], modes: Sequence[Number], *, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft2(points: Sequence[Real], modes: Sequence[Number], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft2, locals(), FORMS['nufft2'])
 
 nufft2.__doc__ = _api.nufft2.__doc__
@@ -60,22 +60,22 @@ def nudft1_direct(points: Sequence[Real], strengths: Sequence[Number], modes: in
 
 nudft1_direct.__doc__ = _api.nudft1_direct.__doc__
 
-def nufft1_batch(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, count: int=1, sign: int=-1, eps: Real=1e-06, mode_order: str='rising', std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft1_batch(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, count: int=1, sign: int=-1, eps: Real=DEFAULT_EPS, mode_order: str='rising', std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft1_batch, locals(), FORMS['nufft1_batch'])
 
 nufft1_batch.__doc__ = _api.nufft1_batch.__doc__
 
-def nufft2_batch(points: Sequence[Real], modes: Sequence[Number], *, count: int=1, sign: int=-1, eps: Real=1e-06, mode_order: str='rising', std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft2_batch(points: Sequence[Real], modes: Sequence[Number], *, count: int=1, sign: int=-1, eps: Real=DEFAULT_EPS, mode_order: str='rising', std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft2_batch, locals(), FORMS['nufft2_batch'])
 
 nufft2_batch.__doc__ = _api.nufft2_batch.__doc__
 
-def nufft3_scratch_len(points: Sequence[Real], targets: Sequence[Real], eps: Real=1e-06, *, dimension: int=1, precision: int=64) -> int:
+def nufft3_scratch_len(points: Sequence[Real], targets: Sequence[Real], eps: Real=DEFAULT_EPS, *, dimension: int=1, precision: int=64) -> int:
     return dispatch(_api.nufft3_scratch_len, locals(), FORMS['nufft3_scratch_len'])
 
 nufft3_scratch_len.__doc__ = _api.nufft3_scratch_len.__doc__
 
-def nufft3(points: Sequence[Any], strengths: Sequence[Number], targets: Sequence[Any], *, dimension: int=1, sign: int=-1, eps: Real=1e-06, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+def nufft3(points: Sequence[Any], strengths: Sequence[Number], targets: Sequence[Any], *, dimension: int=1, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
     return dispatch(_api.nufft3, locals(), FORMS['nufft3'])
 
 nufft3.__doc__ = _api.nufft3.__doc__
@@ -84,3 +84,69 @@ def polar(value: Number, variance: Sequence[Real], *, precision: int=64) -> Pola
     return dispatch(_api.polar, locals(), FORMS['polar'])
 
 polar.__doc__ = _api.polar.__doc__
+
+# Native names use precision=32, dimension, or optional uncertainty in Python.
+# rm_nufft_nudft1_direct
+# rm_nufft_nudft1_direct_u
+# rm_nufft_nudft2_direct
+# rm_nufft_scratch_len
+# rm_nufft_nufft1
+# rm_nufft_nufft2
+# rm_nufft_nufft1_u
+# rm_nufft_nufft2_u
+# rm_nufft_polar
+# rm_nufft_nudft1_direct_f32
+# rm_nufft_nudft1_direct_u_f32
+# rm_nufft_nudft2_direct_f32
+# rm_nufft_scratch_len_f32
+# rm_nufft_nufft1_f32
+# rm_nufft_nufft2_f32
+# rm_nufft_nufft1_u_f32
+# rm_nufft_nufft2_u_f32
+# rm_nufft_polar_f32
+# rm_nufft_grid_scratch_len_2d
+# rm_nufft_nufft1_2d
+# rm_nufft_nufft2_2d
+# rm_nufft_nufft1_2d_u
+# rm_nufft_nufft2_2d_u
+# rm_nufft_grid_scratch_len_2d_f32
+# rm_nufft_nufft1_2d_f32
+# rm_nufft_nufft2_2d_f32
+# rm_nufft_nufft1_2d_u_f32
+# rm_nufft_nufft2_2d_u_f32
+# rm_nufft_grid_scratch_len_3d
+# rm_nufft_nufft1_3d
+# rm_nufft_nufft2_3d
+# rm_nufft_nufft1_3d_u
+# rm_nufft_nufft2_3d_u
+# rm_nufft_grid_scratch_len_3d_f32
+# rm_nufft_nufft1_3d_f32
+# rm_nufft_nufft2_3d_f32
+# rm_nufft_nufft1_3d_u_f32
+# rm_nufft_nufft2_3d_u_f32
+# rm_nufft_nufft3_scratch_len_1d
+# rm_nufft_nufft3_1d
+# rm_nufft_nufft3_1d_u
+# rm_nufft_nufft3_scratch_len_1d_f32
+# rm_nufft_nufft3_1d_f32
+# rm_nufft_nufft3_1d_u_f32
+# rm_nufft_nufft3_scratch_len_2d
+# rm_nufft_nufft3_2d
+# rm_nufft_nufft3_2d_u
+# rm_nufft_nufft3_scratch_len_2d_f32
+# rm_nufft_nufft3_2d_f32
+# rm_nufft_nufft3_2d_u_f32
+# rm_nufft_nufft3_scratch_len_3d
+# rm_nufft_nufft3_3d
+# rm_nufft_nufft3_3d_u
+# rm_nufft_nufft3_scratch_len_3d_f32
+# rm_nufft_nufft3_3d_f32
+# rm_nufft_nufft3_3d_u_f32
+# rm_nufft_nufft1_batch
+# rm_nufft_nufft2_batch
+# rm_nufft_nufft1_batch_u
+# rm_nufft_nufft2_batch_u
+# rm_nufft_nufft1_batch_f32
+# rm_nufft_nufft2_batch_f32
+# rm_nufft_nufft1_batch_u_f32
+# rm_nufft_nufft2_batch_u_f32

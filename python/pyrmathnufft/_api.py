@@ -121,7 +121,9 @@ def _flat(data: object, name: str) -> list[float]:
         else:
             raise NufftError("invalid_input", name, "must hold real numbers")
 
-    walk(data)
+    from ._number_types import checked
+
+    walk(checked(data, name))
     return out
 
 
@@ -133,6 +135,9 @@ def _reals(kit: _Kit, data: object, name: str) -> Any:
 def _complexes(kit: _Kit, data: object, name: str) -> Any:
     if isinstance(data, (str, bytes)) or not isinstance(data, Iterable):
         raise NufftError("invalid_input", name, "must be a sequence of numbers")
+    from ._number_types import checked
+
+    data = checked(data, name, 32 if kit.suffix else 64)
     items: list[tuple[float, float]] = []
     for z in data:
         if isinstance(z, bool) or not isinstance(z, (int, float, complex)):
