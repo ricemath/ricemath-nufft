@@ -1,6 +1,7 @@
 """Build an isolated reference from the locked libm private sources, offline."""
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -58,6 +59,7 @@ def main() -> None:
         (Path(metadata["target_directory"]) / "debug").rglob("liblibm*.rlib")
     )
     assert libraries, "build the Rust example before the private reference"
+    shutil.copyfile(libraries[0], out / "libm.rlib")
     subprocess.run(
         [
             "/usr/bin/env",
@@ -65,16 +67,16 @@ def main() -> None:
             "--edition=2024",
             "--cap-lints",
             "allow",
-            str(out / "main.rs"),
+            "main.rs",
             "--extern",
-            "libm=" + str(libraries[0]),
+            "libm=libm.rlib",
             "-o",
-            str(out / "reference"),
+            "reference",
         ],
-        cwd=root,
+        cwd=out,
         check=True,
     )
-    subprocess.run(["/usr/bin/env", str(out / "reference")], cwd=root, check=True)
+    subprocess.run(["/usr/bin/env", "./reference"], cwd=out, check=True)
 
 
 if __name__ == "__main__":
