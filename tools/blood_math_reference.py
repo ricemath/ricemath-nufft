@@ -32,7 +32,7 @@ def main() -> None:
                   f'use source_{name}::{name};']
     lines += [(root / "examples/blood_math/table.rs").read_text()]
     (out / "main.rs").write_text("\n".join(lines))
-    libraries = sorted((Path(metadata["target_directory"]) / "debug/deps").glob("liblibm-*.rlib"))
+    libraries = sorted((Path(metadata["target_directory"]) / "debug").rglob("liblibm*.rlib"))
     assert libraries, "build the Rust example before the private reference"
     subprocess.run(["rustc", "--edition=2024", "--cap-lints", "allow", str(out / "main.rs"),
                     "--extern", "libm=" + str(libraries[0]), "-o", str(out / "reference")],

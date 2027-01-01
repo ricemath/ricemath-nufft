@@ -158,7 +158,7 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
     let z = std.f64.from_bits(ui)
     let tx = [0.0f64, 0.0f64, 0.0f64]
     for i in 0..2 {
-        tx[i] = (z).to_i32(()).to_f64()
+        tx[i] = (z).to_i32().to_f64()
         z = (z - tx[i]) * x1p24
     }
     tx[2] = z

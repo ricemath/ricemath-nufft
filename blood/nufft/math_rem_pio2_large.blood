@@ -281,7 +281,7 @@ priv fn rem_pio2_large(x: [f64], mut y: [f64], e0: i32, prec: u64) -> i32 {
         z = q[jz]
         for reverse_j in 0..=(jz - (1)) {
 let j = jz - reverse_j
-            fw = ((x1p_24 * z)).to_i32(()).to_f64()
+            fw = ((x1p_24 * z)).to_i32().to_f64()
             iq[(i).to_u64()] = ((z - x1p24 * fw)).to_i32()
             z = q[j - 1] + fw
             i += 1
@@ -394,7 +394,7 @@ let i = jz - 1 - reverse_i
 // break z into 24-bit if necessary
         z = math_scale(z, -q0)
         if z >= x1p24 {
-            fw = ((x1p_24 * z)).to_i32(()).to_f64()
+            fw = ((x1p_24 * z)).to_i32().to_f64()
             iq[jz] = ((z - x1p24 * fw)).to_i32()
             jz += 1
             q0 += 24
@@ -482,3 +482,30 @@ let i = jz - reverse_i
     }
     n & 7
 }
+
+// f64 specialization of libm 0.2.16 generic/scalbn.rs (MIT).
+priv fn math_scale(value: f64, power: i32) -> f64 {
+    let x = value
+    let n = power
+    if n > 1023 {
+        x *= std.f64.from_bits(0x7fe0000000000000u64)
+        n -= 1023
+        if n > 1023 {
+            x *= std.f64.from_bits(0x7fe0000000000000u64)
+            n -= 1023
+            if n > 1023 { n = 1023 }
+        }
+    } else if n < -1022 {
+        let mul = std.f64.from_bits(0x0010000000000000u64) * std.f64.from_bits(0x4340000000000000u64)
+        x *= mul
+        n += 969
+        if n < -1022 {
+            x *= mul
+            n += 969
+            if n < -1022 { n = -1022 }
+        }
+    }
+    x * std.f64.from_bits((1023 + n).to_u64() << 52)
+}
+
+priv fn math_floor(x: f64) -> f64 { x.floor() }
