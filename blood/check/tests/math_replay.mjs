@@ -29,7 +29,7 @@ const temp = mkdtempSync(join(tmpdir(), "blood-math-replay-"));
 function run(label, data, pass) {
   const path = join(temp, `${label}.tsv`);
   writeFileSync(path, data);
-  const result = spawnSync(binary, [path], { encoding: "utf8", timeout: 10000 });
+  const result = spawnSync(binary, [path, resolve("target/blood/math-again.tsv")], { encoding: "utf8", timeout: 10000 });
   assert.equal(result.error, undefined);
   assert.equal(result.status === 0, pass, `${label}: ${result.stdout}${result.stderr}`);
   if (pass) assert.match(result.stdout, /^Math replay: \d+ rows bit equal\n$/);
@@ -41,6 +41,10 @@ for (const name of names) {
   const result = cells[3];
   cells[3] = result.slice(0, -1) + (Number.parseInt(result.at(-1), 16) ^ 1).toString(16);
   run(`changed-${name}`, rows.map((row, i) => i === index ? cells.join("\t") : row).join("\n") + "\n", false);
+  run(`single-removed-${name}`, rows.filter((_, i) => i !== index).join("\n") + "\n", false);
+  const changed = rows[index].split("\t");
+  changed[2] = (BigInt("0x" + changed[2].split(",")[0]) ^ 1n).toString(16).padStart(16, "0") + (changed[2].includes(",") ? "," + changed[2].split(",").slice(1).join(",") : "");
+  run(`input-${name}`, rows.map((row, i) => i === index ? changed.join("\t") : row).join("\n") + "\n", false);
   run(`removed-${name}`, rows.filter(row => !row.startsWith(`${name}\t`)).join("\n") + "\n", false);
 }
 run("duplicate", text + rows[0] + "\n", false);

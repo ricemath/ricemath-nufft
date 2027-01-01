@@ -55,10 +55,32 @@ def main() -> None:
         ]
     lines += [(root / "examples/blood_math/table.rs").read_text()]
     (out / "main.rs").write_text("\n".join(lines))
-    libraries = sorted(
-        (Path(metadata["target_directory"]) / "debug").rglob("liblibm*.rlib")
+    artifacts = subprocess.check_output(
+        [
+            "/usr/bin/env",
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "-p",
+            "libm",
+            "--message-format=json",
+            "-j",
+            "2",
+        ],
+        cwd=root,
+        text=True,
     )
-    assert libraries, "build the Rust example before the private reference"
+    libraries = [
+        Path(name)
+        for line in artifacts.splitlines()
+        for artifact in [json.loads(line)]
+        if artifact.get("reason") == "compiler-artifact"
+        and artifact.get("package_id") == package["id"]
+        for name in artifact["filenames"]
+        if name.endswith(".rlib")
+    ]
+    assert len(libraries) == 1
     shutil.copyfile(libraries[0], out / "libm.rlib")
     subprocess.run(
         [
