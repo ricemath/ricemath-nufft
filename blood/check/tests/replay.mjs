@@ -1,5 +1,6 @@
 // Given a fresh Rust table, exercise the native replay and each damaged-table class.
 import "./uncertainty_source.mjs";
+import "./line_first_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,6 +77,14 @@ for (const name of expectedNames) {
 }
 replay("malformed", text + "bad\trow\n");
 replay("unknown", text.replace("Complex.zero", "Unknown.zero"));
+// Given deferred line functions, their names must fail replay rather than bypass coverage.
+for (const name of ["nufft_scratch_len", "nufft1", "nufft2"]) {
+  for (const suffix of ["", "_f32"]) {
+    const cells = rows[0].split("\t");
+    cells[0] = name + suffix;
+    replay(`deferred-${name}${suffix}`, text + cells.join("\t") + "\n");
+  }
+}
 replay("missing-function", rows.filter(row => !row.startsWith("Complex.add\t")).join("\n") + "\n");
 replay("error-reason", text.replace("must be positive", "must be negative"));
 replay("empty", "");
