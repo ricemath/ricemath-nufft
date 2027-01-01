@@ -131,3 +131,6 @@ check. An entry for a function that is there fails the check too.
 | excel-xll | nufft2_batch_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft1_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft2_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
+
+The C scalar number forms are scratch-length helpers. The helper rule excludes them.
+Other language forms come with their own tasks.

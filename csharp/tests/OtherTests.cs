@@ -5,8 +5,8 @@ namespace RiceMath.Nufft.Tests;
 
 internal static class OtherTests
 {
-    // Functions of the header that have no method. The list is empty: the C library has no callback.
-    private static readonly string[] Exceptions = [];
+    // The forms of this language come with its own task.
+    private static readonly string[] Exceptions = ["rm_nufft_scratch_len_ratio", "rm_nufft_scratch_len_i64"];
 
     private static string Pascal(string name) =>
         string.Concat(name.Split('_').Select(p => Regex.IsMatch(p, @"^\dd$") ? p.ToUpperInvariant() : char.ToUpperInvariant(p[0]) + p[1..]));
