@@ -1,0 +1,39 @@
+// Not ported: polar: requires atan2, omitted for mixed-sign NaN addition bit differences in math_atan2.blood.
+// Not ported: polar_f32: requires atan2f, omitted for mixed-sign NaN addition bit differences in math_atan2f.blood.
+namespace ricemath_nufft
+
+/// The variances of the real and imaginary parts, and their covariance.
+@derive(Copy, Eq, Show)
+pub struct ComplexVariance { re: f64, im: f64, covariance: f64 }
+
+/// The f32 variances and covariance.
+@derive(Copy, Eq, Show)
+pub struct ComplexVariance_f32 { re: f32, im: f32, covariance: f32 }
+
+/// No uncertainty. There are no errors. Example: ComplexVariance.zero().re == 0.0f64.
+pub fn ComplexVariance.zero() -> ComplexVariance {
+    ComplexVariance { re: 0.0f64, im: 0.0f64, covariance: 0.0f64 }
+}
+
+/// No f32 uncertainty. There are no errors. Example: ComplexVariance_f32.zero().re == 0.0f32.
+pub fn ComplexVariance_f32.zero() -> ComplexVariance_f32 {
+    ComplexVariance_f32 { re: 0.0f32, im: 0.0f32, covariance: 0.0f32 }
+}
+
+/// Amplitude and phase with their standard uncertainties. Phase is in radians.
+@derive(Copy, Eq, Show)
+pub struct Polar {
+    amplitude: f64,
+    amplitude_std_dev: f64,
+    phase: f64,
+    phase_std_dev: f64,
+}
+
+/// The f32 amplitude and phase with their standard uncertainties.
+@derive(Copy, Eq, Show)
+pub struct Polar_f32 {
+    amplitude: f32,
+    amplitude_std_dev: f32,
+    phase: f32,
+    phase_std_dev: f32,
+}
