@@ -15,6 +15,7 @@ from . import _api
 Real: TypeAlias = float | int | Fraction | SupportsFloat
 Number: TypeAlias = complex | Real
 
+
 class _DefaultFloat(float):
     """Mark an omitted tolerance while preserving its public default value."""
 
@@ -55,6 +56,13 @@ def checked(value: Any, name: str, precision: int = 64) -> Any:
             raise _api.NufftOverflowError("overflow", name, "the value does not fit f32")
     elif isinstance(value, Iterable) and not isinstance(value, (str, bytes)):
         return [checked(item, name, precision) for item in value]
+    return value
+
+
+def materialize(value: Any) -> Any:
+    """Keep iterable inputs reusable while retaining the original scalar types."""
+    if isinstance(value, Iterable) and not isinstance(value, (str, bytes)):
+        return [materialize(item) for item in value]
     return value
 
 
@@ -100,9 +108,12 @@ def dispatch(fn: Callable[..., Any], arguments: dict[str, Any], forms: Mapping[s
     real_names = [name for name in arguments if name not in _DISCRETE]
     if "modes" in arguments and not isinstance(arguments["modes"], int):
         real_names.append("modes")
+    for name in real_names:
+        arguments[name] = materialize(arguments[name])
     values = [leaf for name in real_names for leaf in scalars(arguments[name])]
     typed = [value for value in values if not isinstance(value, complex)]
     precision = arguments.get("precision", 64)
+    _api._kit(precision)
     if arguments.get("eps") is DEFAULT_EPS:
         typed = [leaf for name in real_names if name != "eps" for leaf in scalars(arguments[name])
                  if not isinstance(leaf, complex)]

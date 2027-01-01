@@ -11,79 +11,64 @@ from ._number_types import DEFAULT_EPS, Number, Real, dispatch
 FORMS: dict[str, dict[str, str]] = {'nufft_grid_scratch_len': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': '-'}, 'nufft1_2d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2_2d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft1_3d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2_3d': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft_scratch_len': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': '-'}, 'nufft1': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nudft2_direct': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': '-'}, 'nudft1_direct': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft1_batch': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft2_batch': {'f32': 'native', 'ratio': 'rounded', 'integer': 'yes', 'uncertain': 'yes'}, 'nufft3_scratch_len': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': '-'}, 'nufft3': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': 'yes'}, 'polar': {'f32': 'native', 'ratio': '-', 'integer': '-', 'uncertain': '-'}}
 
 def nufft_grid_scratch_len(shape: Sequence[int], eps: Real=DEFAULT_EPS, *, precision: int=64) -> int:
+    'Work memory, in complex numbers, for a grid of two or three axes.\n\nExample: `nufft_grid_scratch_len((4, 4), 1e-6) > 0`.'
     return dispatch(_api.nufft_grid_scratch_len, locals(), FORMS['nufft_grid_scratch_len'])
 
-nufft_grid_scratch_len.__doc__ = _api.nufft_grid_scratch_len.__doc__
-
 def nufft1_2d(points: Sequence[Any], strengths: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 1 transform on a grid of two axes. `points` hold (x, y) pairs in radians.\n\n`shape` is (n0, n1). The result has n0*n1 values, the last axis fastest. `point_std_dev` is one\nvalue, or one value for each axis, or one (x, y) pair for each point.\n\nExample: `nufft1_2d([(0.0, 0.0)], [1.0], (2, 2))` gives four values close to `1+0j`.'
     return dispatch(_api.nufft1_2d, locals(), FORMS['nufft1_2d'])
 
-nufft1_2d.__doc__ = _api.nufft1_2d.__doc__
-
 def nufft2_2d(points: Sequence[Any], modes: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 2 transform on a grid of two axes. One value for each (x, y) point, in radians.\n\nExample: `nufft2_2d([(0.0, 0.0)], [1.0] * 4, (2, 2))` gives one value close to `4+0j`.'
     return dispatch(_api.nufft2_2d, locals(), FORMS['nufft2_2d'])
 
-nufft2_2d.__doc__ = _api.nufft2_2d.__doc__
-
 def nufft1_3d(points: Sequence[Any], strengths: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 1 transform on a grid of three axes. `points` hold (x, y, z) triples in radians.\n\nExample: `nufft1_3d([(0.0, 0.0, 0.0)], [1.0], (2, 2, 2))` gives eight values close to `1+0j`.'
     return dispatch(_api.nufft1_3d, locals(), FORMS['nufft1_3d'])
 
-nufft1_3d.__doc__ = _api.nufft1_3d.__doc__
-
 def nufft2_3d(points: Sequence[Any], modes: Sequence[Number], shape: Sequence[int], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 2 transform on a grid of three axes. One value for each (x, y, z) point, in radians.\n\nExample: `nufft2_3d([(0.0, 0.0, 0.0)], [1.0] * 8, (2, 2, 2))` gives one value close to `8+0j`.'
     return dispatch(_api.nufft2_3d, locals(), FORMS['nufft2_3d'])
 
-nufft2_3d.__doc__ = _api.nufft2_3d.__doc__
-
 def nufft_scratch_len(n: int, eps: Real=DEFAULT_EPS, *, precision: int=64) -> int | Fraction:
+    'Work memory, in complex numbers, that a one-dimensional transform of `n` modes needs.\n\nExample: `nufft_scratch_len(16, 1e-6) > 0`.'
     return dispatch(_api.nufft_scratch_len, locals(), FORMS['nufft_scratch_len'])
 
-nufft_scratch_len.__doc__ = _api.nufft_scratch_len.__doc__
-
 def nufft1(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 1 transform in one dimension, to the relative error `eps`.\n\nUnits: `points` in radians, `strengths` in the unit of the samples. `std_dev` and\n`point_std_dev` work as in `nudft1_direct`; the errors of two samples are independent.\nWith either one the result is `(values, variances)`. The uncertainty of the position uses\nthe first derivative.\n\nExample: `nufft1([0.0], [1.0], 3)` gives three values close to `1+0j`.'
     return dispatch(_api.nufft1, locals(), FORMS['nufft1'])
 
-nufft1.__doc__ = _api.nufft1.__doc__
-
 def nufft2(points: Sequence[Real], modes: Sequence[Number], *, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 2 transform in one dimension. `std_dev` is the uncertainty of the modes.\n\nUnits: `points` in radians. With `std_dev` or `point_std_dev` the result is\n`(values, variances)`.\n\nExample: `nufft2([0.0], [1.0, 1.0, 1.0])` gives one value close to `3+0j`.'
     return dispatch(_api.nufft2, locals(), FORMS['nufft2'])
 
-nufft2.__doc__ = _api.nufft2.__doc__
-
 def nudft2_direct(points: Sequence[Real], modes: Sequence[Number], *, sign: int=-1, precision: int=64) -> list[complex]:
+    'Type 2 sum, direct: y[j] = sum_k f[k] exp(sign i k x[j]). Points in radians.\n\nThis function has no `std_dev`: the Rust crate has no uncertainty form of it.\n\nExample: `nudft2_direct([0.0], [1.0, 1.0, 1.0])` gives `[(3+0j)]`.'
     return dispatch(_api.nudft2_direct, locals(), FORMS['nudft2_direct'])
 
-nudft2_direct.__doc__ = _api.nudft2_direct.__doc__
-
 def nudft1_direct(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, sign: int=-1, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 1 sum, direct: y[k] = sum_j c[j] exp(sign i k x[j]), k from -modes//2.\n\nUnits: `points` in radians, `strengths` in the unit of the samples. `std_dev` is one standard\nuncertainty in the unit of the samples (a float, or one per sample; a complex value holds the\nreal and the imaginary one); `point_std_dev` is in radians. The errors are independent.\nWith either one the result is `(values, variances)`; each variance is\n`(var Re, var Im, covariance)`.\n\nExample: `nudft1_direct([0.0], [1.0], 3)` gives `[(1+0j), (1+0j), (1+0j)]`.'
     return dispatch(_api.nudft1_direct, locals(), FORMS['nudft1_direct'])
 
-nudft1_direct.__doc__ = _api.nudft1_direct.__doc__
-
 def nufft1_batch(points: Sequence[Real], strengths: Sequence[Number], modes: int, *, count: int=1, sign: int=-1, eps: Real=DEFAULT_EPS, mode_order: str='rising', std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 1 for `count` vectors that share the points. `strengths` holds the vectors one after another.\n\n`mode_order` is "rising" or "fft". The result holds `count * modes` values.\n\nExample: `nufft1_batch([0.0], [1.0, 2.0], 3, count=2)` gives six values.'
     return dispatch(_api.nufft1_batch, locals(), FORMS['nufft1_batch'])
 
-nufft1_batch.__doc__ = _api.nufft1_batch.__doc__
-
 def nufft2_batch(points: Sequence[Real], modes: Sequence[Number], *, count: int=1, sign: int=-1, eps: Real=DEFAULT_EPS, mode_order: str='rising', std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 2 for `count` mode vectors that share the points.\n\nExample: `nufft2_batch([0.0], [1.0] * 6, count=2)` gives two values close to `3+0j`.'
     return dispatch(_api.nufft2_batch, locals(), FORMS['nufft2_batch'])
 
-nufft2_batch.__doc__ = _api.nufft2_batch.__doc__
-
 def nufft3_scratch_len(points: Sequence[Real], targets: Sequence[Real], eps: Real=DEFAULT_EPS, *, dimension: int=1, precision: int=64) -> int:
+    'Work memory, in complex numbers, for a type 3 transform. Points and targets in radians.\n\nExample: `nufft3_scratch_len([0.0, 1.0], [0.0, 2.0], 1e-6) > 0`.'
     return dispatch(_api.nufft3_scratch_len, locals(), FORMS['nufft3_scratch_len'])
 
-nufft3_scratch_len.__doc__ = _api.nufft3_scratch_len.__doc__
-
 def nufft3(points: Sequence[Any], strengths: Sequence[Number], targets: Sequence[Any], *, dimension: int=1, sign: int=-1, eps: Real=DEFAULT_EPS, std_dev: Any=None, point_std_dev: Any=None, precision: int=64) -> Any:
+    'Type 3 transform: from points to any target frequencies, in 1, 2 or 3 dimensions.\n\nPoints are in radians, targets in radians per unit of the points. One value for each target.\n\nExample: `nufft3([0.0], [1.0], [0.0, 1.0])` gives two values close to `1+0j` and `exp(-1j)`.'
     return dispatch(_api.nufft3, locals(), FORMS['nufft3'])
 
-nufft3.__doc__ = _api.nufft3.__doc__
-
 def polar(value: Number, variance: Sequence[Real], *, precision: int=64) -> Polar:
+    'Amplitude and phase of `value`, with their standard uncertainties.\n\n`variance` is `(var Re, var Im, covariance)`, in the square of the unit of `value`. At a value that\nis zero within its uncertainty the function raises `NufftError` for `variance`.\n\nExample: `polar(3+4j, (0.0, 0.0, 0.0)).amplitude` is `5.0`.'
     return dispatch(_api.polar, locals(), FORMS['polar'])
-
-polar.__doc__ = _api.polar.__doc__
 
 # Native names use precision=32, dimension, or optional uncertainty in Python.
 # rm_nufft_nudft1_direct

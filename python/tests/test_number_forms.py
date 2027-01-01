@@ -159,6 +159,16 @@ class NumberForms(unittest.TestCase):
         with self.assertRaises(p.NufftError):
             p.nufft_scratch_len(16, Fraction(2**53 + 1))
 
+    def test_invalid_precision_is_not_hidden_by_inference(self) -> None:
+        with patch.dict(sys.modules, {"numpy": SimpleNamespace(float32=Float32)}):
+            for precision in (True, 16, "32"):
+                with self.subTest(precision=precision), self.assertRaises(p.NufftError):
+                    p.nudft1_direct([Float32(0)], [Float32(1)], 1, precision=precision)
+
+    def test_iterables_keep_their_values(self) -> None:
+        expected = p.nudft1_direct([0.0, 0.5], [2.0, 2.0], 3)
+        self.assertEqual(p.nudft1_direct(iter([0.0, 0.5]), iter([2.0, 2.0]), 3), expected)
+
     def test_no_implicit_numpy_import(self) -> None:
         code = "import sys; import pyrmathnufft; assert 'numpy' not in sys.modules"
         subprocess.run([sys.executable, "-c", code], check=True)

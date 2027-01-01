@@ -5,3 +5,4 @@ Registry and scalar C ratio API confirmed. Added failing dispatch tests; next ad
 Generated wrappers now pass initial ratio and lossy-integer tests. Next expand all-form examples, NumPy inference, documentation, and lint checks.
 Registry examples pass for plain, f32, ratio, integer, and uncertainty forms. Real NumPy arrays and mixed inputs pass. Added Number types documentation and generator gate check.
 Ruff, lint-standard checks, and cargo fmt pass. Running final Python regression tests and checking generated artifacts; full gate is reserved for merge tests.
+Final review found iterable inputs could be consumed during type discovery. Materialize them once, and validate explicit precision before inference. Added regression tests for both cases.

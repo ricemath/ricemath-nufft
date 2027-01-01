@@ -43,13 +43,13 @@ def source() -> str:
         if name == "nufft_scratch_len" and row["ratio"] != "-":
             result = "int | Fraction"
         lines += [f"def {name}({args}) -> {result}:",
-                  f"    return dispatch(_api.{name}, locals(), FORMS[{name!r}])", "",
-                  f"{name}.__doc__ = _api.{name}.__doc__", ""]
+                  f"    {ast.get_docstring(node)!r}",
+                  f"    return dispatch(_api.{name}, locals(), FORMS[{name!r}])", ""]
     header = (ROOT / "capi/include/ricemath_nufft.h").read_text(encoding="utf-8")
     lines += ["# Native names use precision=32, dimension, or optional uncertainty in Python."]
     lines += ["# " + name for name in re.findall(r"int32_t (rm_nufft_\w+)\(", header)
               if not name.endswith(("_ratio", "_i64"))]
-    return "\n".join(lines)
+    return "\n".join(lines) + "\n"
 
 
 def main() -> None:
