@@ -131,7 +131,7 @@ priv fn compare(text: str) -> bool {
     seen.len() == keys.len()
 }
 
-pub fn main() -> i32 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let args = std.os.args()
     if args.len() == 1 {
         let text = std.sys.Fs.read_text(args[0])?
