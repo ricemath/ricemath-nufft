@@ -93,13 +93,12 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    if part_owner(name):
-        return part_owner(name)
-    if name.startswith("tests/"):
-        return CORE_TAG
-    if name in ("AGENTS.md", "README.md") or name.startswith("docs/"):
-        return DOC_TAG
-    return None
+    result = part_owner(name)
+    if not result and name.startswith("tests/"):
+        result = CORE_TAG
+    if not result and (name in ("AGENTS.md", "README.md") or name.startswith("docs/")):
+        result = DOC_TAG
+    return result or None
 
 
 def kept(changed: list[str]) -> set[str] | None:
@@ -192,7 +191,11 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or (CORE.match(title) and CORE_TAG not in langs) or TOGETHER.search(title))
+        and (
+            language(title) not in {None, *langs}
+            or (CORE.match(title) and CORE_TAG not in langs)
+            or TOGETHER.search(title)
+        )
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
