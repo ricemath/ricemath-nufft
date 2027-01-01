@@ -1,0 +1,1 @@
+- npm package.json repository field: wasm/js/package.json already carries it; new check tests/npm_package_fields.rs (4 tests) covers the fault cases.
