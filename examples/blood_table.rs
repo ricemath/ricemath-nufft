@@ -146,6 +146,55 @@ fn cases_32(out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
+fn scratch_cases(out: &mut impl Write) -> io::Result<()> {
+    // Inputs: mode count and the bits of eps. Both precisions: normal, width above n, and each error.
+    for (id, (n, eps)) in [
+        (16_usize, 1e-9_f64),
+        (3, 1e-12),
+        (1, 0.1),
+        (0, 1e-9),
+        (4, 0.5),
+        (4, f64::NAN),
+        (usize::MAX, 1e-9),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let result = match nufft_scratch_len(n, eps) {
+            Ok(v) => v.to_string(),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft_scratch_len\t{id}\t{n},{:016x}\t{result}",
+            eps.to_bits()
+        )?;
+    }
+    for (id, (n, eps)) in [
+        (16_usize, 1e-3_f32),
+        (3, 1e-5),
+        (1, 0.1),
+        (0, 1e-3),
+        (4, 1e-7),
+        (4, 0.5),
+        (usize::MAX, 1e-3),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let result = match nufft_scratch_len(n, eps) {
+            Ok(v) => v.to_string(),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft_scratch_len_f32\t{id}\t{n},{:08x}\t{result}",
+            eps.to_bits()
+        )?;
+    }
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     if std::env::args().any(|arg| arg == "--math") {
         let status = std::process::Command::new("python3")
@@ -212,27 +261,7 @@ fn main() -> io::Result<()> {
             Error::Overflow { function }
         )?;
     }
-    // Inputs: mode count and the bits of eps. Both precisions: normal, width above n, and each error.
-    for (id, (n, eps)) in [(16_usize, 1e-9_f64), (3, 1e-12), (1, 0.1), (0, 1e-9), (4, 0.5), (4, f64::NAN), (usize::MAX, 1e-9)]
-        .into_iter()
-        .enumerate()
-    {
-        let result = match nufft_scratch_len(n, eps) {
-            Ok(v) => v.to_string(),
-            Err(e) => e.to_string(),
-        };
-        writeln!(out, "nufft_scratch_len\t{id}\t{n},{:016x}\t{result}", eps.to_bits())?;
-    }
-    for (id, (n, eps)) in [(16_usize, 1e-3_f32), (3, 1e-5), (1, 0.1), (0, 1e-3), (4, 1e-7), (4, 0.5), (usize::MAX, 1e-3)]
-        .into_iter()
-        .enumerate()
-    {
-        let result = match nufft_scratch_len(n, eps) {
-            Ok(v) => v.to_string(),
-            Err(e) => e.to_string(),
-        };
-        writeln!(out, "nufft_scratch_len_f32\t{id}\t{n},{:08x}\t{result}", eps.to_bits())?;
-    }
+    scratch_cases(&mut out)?;
     out.flush()?;
     Ok(())
 }
