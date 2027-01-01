@@ -5,3 +5,4 @@ Base already contains the aliases, coverage rows, and replay tests. Run focused 
 C library release build and language coverage check passed. Perl critic passed for the changed binding and replay files; full Perl replay and format checks are running.
 Target replay, syntax, POD, format, lint, and coverage checks passed. Check the f64 three-dimensional grid scratch replay and remove an obsolete one-dimensional-only comment.
 Added an f64 call to the saved 3D grid scratch replay and corrected the replay helper comment. No fixture data changed. Rerun the target test and lint; broad replay continues.
+Target replay passed all 44 checks in six seconds. Export coverage passed. The generated Perl gap list has exactly eight fewer names than the specified base and no added names. Broader Perl replay is still running.
