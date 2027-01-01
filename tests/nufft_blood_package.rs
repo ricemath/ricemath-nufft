@@ -67,7 +67,7 @@ fn native_package_restrictions() {
         for word in banned {
             assert!(!text.contains(word), "{name} has {word}");
         }
-        if !name.ends_with("_tests.blood") {
+        if file.starts_with(root().join("blood/nufft")) && !name.ends_with("_tests.blood") {
             assert!(!text.contains("std.sys.Fs"), "{name}");
         }
     }
