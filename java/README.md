@@ -176,6 +176,9 @@ For the arguments in the C library that give sizes and memory (`n_out`, `scratch
 
 ## Functions without a Java method
 
+- `rm_nufft_scratch_len_ratio`: the forms of this language come with its own task.
+- `rm_nufft_scratch_len_i64`: the forms of this language come with its own task.
+
 Every function of the C header has a Java method. This list is empty.
 The C library has no callback, so no function needs a callback interface.
 

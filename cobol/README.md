@@ -47,6 +47,49 @@ To test the binding, run `bash cobol/tools/cobol.sh test`.
 
   Then pass `BY VALUE EPS-F`. This works on a little-endian computer (x86-64, aarch64).
 
+## Type 3 scratch length for two and three axes
+
+`nufft3_scratch_len_2d` gives the scratch length for type 3 in two dimensions.
+Store each point and target as two consecutive `COMP-2` items in `POINT` and
+`TARGET`. `N-POINTS` and `N-TARGETS` count points and targets, not coordinates.
+Declare both counts and `OUT-LEN` as `USAGE BINARY-DOUBLE UNSIGNED`.
+Declare `EPS` as `COMP-2` and `STATUS-CODE` as `USAGE BINARY-LONG`.
+Use the error record from `RMNUFFT-TYPES.cpy` with the prefix `RM`.
+
+```cobol
+    CALL "rm_nufft_nufft3_scratch_len_2d" USING
+        BY REFERENCE POINT(1)
+        BY VALUE N-POINTS
+        BY REFERENCE TARGET(1)
+        BY VALUE N-TARGETS
+        BY VALUE EPS
+        BY REFERENCE OUT-LEN
+        BY REFERENCE RM-ERROR
+        RETURNING STATUS-CODE
+```
+
+`nufft3_scratch_len_3d` uses the same argument types. Store each point and
+target as three consecutive `COMP-2` items instead of two.
+
+```cobol
+    CALL "rm_nufft_nufft3_scratch_len_3d" USING
+        BY REFERENCE POINT(1)
+        BY VALUE N-POINTS
+        BY REFERENCE TARGET(1)
+        BY VALUE N-TARGETS
+        BY VALUE EPS
+        BY REFERENCE OUT-LEN
+        BY REFERENCE RM-ERROR
+        RETURNING STATUS-CODE
+```
+
+For both calls, coordinates must be finite and `EPS` must be in `[1e-12, 0.1]`.
+Check `STATUS-CODE` before you use `OUT-LEN`. On success, it holds the number
+of complex scratch items to pass to the type 3 transform. An invalid input
+or size overflow gives an error in `RM-ERROR`. The existing coverage test
+checks valid and invalid calls. The fixture replay test calls both helpers
+to size scratch memory for its type 3 cases.
+
 ## Example
 
 Two points at angles 0 and pi/2 with strengths 1 and i. The program asks for three modes.

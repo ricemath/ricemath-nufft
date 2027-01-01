@@ -1,0 +1,1 @@
+- Record the Go names for all nine type 3 transform and scratch length calls. Keep their existing Go functions and replay tests.

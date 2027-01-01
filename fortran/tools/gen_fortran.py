@@ -6,6 +6,10 @@ import re
 hdr = open("capi/include/ricemath_nufft.h", encoding="utf-8").read()
 funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.S)
 
+# The forms of this language come with its own task.
+funcs = [(name, args) for name, args in funcs if name not in
+         ("rm_nufft_scratch_len_ratio", "rm_nufft_scratch_len_i64")]
+
 RAW_HEAD = """! Raw interfaces of every function of capi/include/ricemath_nufft.h. Made from the header; do not edit.
 module ricemath_nufft_c
   use, intrinsic :: iso_c_binding

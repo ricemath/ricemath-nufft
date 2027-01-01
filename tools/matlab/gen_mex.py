@@ -100,7 +100,7 @@ def classify(funcs: list) -> tuple:
     for cname, args in funcs:
         base, f32 = split_name(cname)
         item = (cname, base, f32, args)
-        if kind_of(base) == "unknown":
+        if base in ("scratch_len_ratio", "scratch_len_i64") or kind_of(base) == "unknown":
             skipped.append(item)
         else:
             bound.append(item)
@@ -400,6 +400,9 @@ def build() -> tuple:
     version = found.group(1) if found else ""
     table, names = table_text(bound, version)
     files = {TABLE: table}
+    files[OUT / "not-in-this-package.tsv"] = "".join(
+        s[0] + "\tthe forms of this language come with its own task\n" for s in skipped
+    )
     for _cname, base, f32, args in bound:
         if not f32:
             files[PKG / (base + ".m")] = wrapper(base, args)

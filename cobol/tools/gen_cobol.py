@@ -6,6 +6,8 @@ from pathlib import Path
 
 hdr = Path("capi/include/ricemath_nufft.h").read_text(encoding="utf-8")
 funcs = re.findall(r"int32_t (rm_nufft_\w+)\(\s*(.*?)\);", hdr, re.DOTALL)
+# The forms of this language come with its own task.
+funcs = [(n, a) for n, a in funcs if not n.endswith(("_ratio", "_i64"))]
 defines = re.findall(r"#define (RM_NUFFT_\w+) (\d+)", hdr)
 
 GEN = "*> Made from capi/include/ricemath_nufft.h by cobol/tools/gen_cobol.py. Do not edit.\n"

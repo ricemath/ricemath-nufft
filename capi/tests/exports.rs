@@ -329,16 +329,36 @@ fn each_public_function_has_a_c_export() {
     assert_eq!(found.len(), map.len());
 }
 
+/// Fixture and fresh line rows share the same oracle-column layout here.
+#[cfg(test)]
+fn line_oracle_rows() -> Vec<Vec<&'static str>> {
+    let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+    let fixtures = include_str!("../../tests/fixtures/values.tsv");
+    let mut rows: Vec<Vec<&str>> = text
+        .lines()
+        .skip(2)
+        .map(|line| line.split('\t').collect())
+        .collect();
+    for line in fixtures.lines().skip(2) {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields[0] == "type1_1d" || fields[0] == "type2_1d" {
+            let args: Vec<_> = fields[1].split(';').collect();
+            rows.push(vec![
+                fields[0], args[0], args[1], args[2], args[3], "", fields[3], fields[4],
+            ]);
+        }
+    }
+    rows
+}
+
 /// Replays the fresh 1D oracle rows through one C precision and the Rust function.
 macro_rules! fresh_replay {
     ($name:ident, $t:ty, $eps:expr, $t1:ident, $t2:ident) => {
         #[cfg(test)]
         fn $name() {
-            let text = include_str!("../../tests/sverif/generated/fresh_points.tsv");
             let eps: $t = $eps;
             let mut count = 0;
-            for line in text.lines().skip(2) {
-                let c: Vec<&str> = line.split('\t').collect();
+            for c in line_oracle_rows() {
                 if c[0] != "type1_1d" && c[0] != "type2_1d" {
                     continue;
                 }
@@ -393,7 +413,7 @@ macro_rules! fresh_replay {
                     )
                 };
                 assert_eq!((status, e.kind), (0, 0));
-                let limit = 10.0 * f64::from(eps) * scale;
+                let limit = f64::from(eps) * scale;
                 for (i, g) in got.iter().enumerate() {
                     assert_eq!(
                         (g.re.to_bits(), g.im.to_bits()),

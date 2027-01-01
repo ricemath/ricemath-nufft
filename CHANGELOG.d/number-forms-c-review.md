@@ -1,0 +1,1 @@
+- Keep the full C example before the number type snippets, so the C gate can compare its code and output. Add a regression test for both blocks.
