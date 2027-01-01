@@ -10,15 +10,15 @@ assert.equal(libm.version, "0.2.16");
 assert.equal(libm.license, "MIT");
 const strip = text => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 const normalize = text => strip(text).replace(/\s/g, "");
-const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"];
+const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large", "atan", "atanf", "atan2", "atan2f", "exp", "expf", "hypot", "hypotf", "log", "logf"];
 for (const name of names) {
   const rust = readFileSync(join(dirname(libm.manifest_path), "src/math", `${name}.rs`), "utf8");
   const blood = readFileSync(`blood/nufft/math_${name}.blood`, "utf8");
-  for (const notice of ["Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.",
-    "Permission to use, copy, modify, and distribute this", "software is freely granted, provided that this notice", "is preserved."]) {
+  for (const notice of (name.startsWith("hypot") ? [] : [`Copyright (C) ${name === "exp" ? "2004" : "1993"} by Sun Microsystems, Inc. All rights reserved.`,
+    "Permission to use, copy, modify, and distribute this", "software is freely granted, provided that this notice", "is preserved."])) {
     assert.ok(blood.includes(notice), `${name}: ${notice}`);
   }
-  assert.match(strip(blood), new RegExp(`priv fn ${name}\\s*\\(`));
+  assert.match(strip(blood), new RegExp(`priv fn ${names.indexOf(name) >= 7 ? "math_" : ""}${name}\\s*\\(`));
   assert.doesNotMatch(strip(blood), /\bpub\b|\bextern\b/);
   const constants = new Map();
   for (const match of strip(rust).matchAll(/const (\w+): [^=]+ = (\[[\s\S]*?\]|[^;]+);/g)) constants.set(match[1], match[2]);
@@ -31,4 +31,4 @@ for (const name of names) {
   }
 }
 assert.ok(readFileSync("PROVENANCE.d/blood-math-1.libm.md", "utf8").includes("MIT"));
-console.log("Math source fidelity: seven private modules; notices and constants match locked libm");
+console.log("Math source fidelity: seventeen private modules; notices and constants match locked libm");
