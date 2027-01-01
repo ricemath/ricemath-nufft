@@ -896,13 +896,6 @@ See [docs/c-api.md](c-api.md) for the C library and the error details.
 
 The dist is `perl/`. It binds the C library with FFI::Platypus. The gate runs `perl -c`, `podchecker`, `perlcritic` (severity 3), `perltidy` and `prove -r perl/t`. A lint exception is written as `## no critic (Policy::Name) -- reason`. The test `perl/t/20-docs.t` keeps the script and its output equal to this document.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nufft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nufft/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Type 3 coordinate rows
 
 `nufft3`, `nufft3_u` and `nufft3_scratch_len` select the C function from the
@@ -914,3 +907,10 @@ For `nufft3_u`, give position deviations as rows of that width.
 
 `nufft_grid_scratch_len` selects the 2D or 3D grid scratch call from the shape.
 See [the Perl summary](../perl/README.md) for these calls.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-nufft/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-nufft/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

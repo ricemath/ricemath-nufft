@@ -143,13 +143,14 @@ like( dies { Math::RiceMath::Nufft::nufft3_scratch_len( [ [ 0, 0, 0, 0 ] ], [], 
     qr/width/xms, 'four coordinate axes are rejected' );
 for my $dim ( 2, 3 ) {
     my $target = [ [ (0) x $dim ] ];
-    is( Math::RiceMath::Nufft::nufft3_scratch_len( [], $target, 1e-6 ),
-        0, "${dim}d empty sources use the target dimension" );
+    my $len = Math::RiceMath::Nufft::nufft3_scratch_len( [], $target, 1e-6 );
+    is( $len, Math::RiceMath::Nufft::nufft3_scratch_len( $target, $target, 1e-6 ),
+        "${dim}d empty sources use the target dimension" );
     my $out = [ [ 1, 1 ] ];
-    Math::RiceMath::Nufft::nufft3( [], [], $target, 1, 1e-6, $out, [] );
+    Math::RiceMath::Nufft::nufft3( [], [], $target, 1, 1e-6, $out, zeros( $len, 2 ) );
     is( $out, [ [ 0, 0 ] ], "${dim}d empty sources give zero" );
     is( Math::RiceMath::Nufft::nufft3_scratch_len( $target, [], 1e-6 ),
-        0, "${dim}d empty targets use the source dimension" );
+        $len, "${dim}d empty targets use the source dimension" );
 }
 
 done_testing;

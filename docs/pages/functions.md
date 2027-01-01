@@ -495,6 +495,10 @@ Type 3 has scattered points and scattered target frequencies. It works in one, t
 
 **How it fits:** The scratch size comes from [nufft3_scratch_len](#nufft3_scratch_len). For errors on the inputs use [nufft3_u](#nufft3_u). If your targets are the regular modes, [nufft1](#nufft1) is the better choice.
 
+In Perl, `nufft3`, `nufft3_u` and `nufft3_scratch_len` select the dimension from
+coordinate rows. `nufft_grid_scratch_len` selects it from the shape.
+See the [Perl reference](../perl.md#type-3-coordinate-rows).
+
 **Sources:** A parallel non-uniform fast Fourier transform library based on an exponential of semicircle kernel (not read); Fast Fourier Transforms for Nonequispaced Data (not read); Accelerating the Nonuniform Fast Fourier Transform (not read). Method: `docs/methods/targets.md#nufft3`.
 
 ### nufft3_u
