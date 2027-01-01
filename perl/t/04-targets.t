@@ -59,7 +59,7 @@ for my $dim ( 2, 3 ) {
         $length, "${dim}d scratch length replays tests/data" );
     my $len = Math::RiceMath::Nufft::nufft3_scratch_len( $points, $targets, $eps );
     my $n   = scalar @{$targets};
-    my ( $out, $var, $scratch ) = ( zeros( $n, 2 ), zeros( $n, 3 ), zeros( $len, 2 ) );
+    my ( $out, $var, $scratch ) = ( zeros( $n, 2 ), zeros( $n, 3 ), $dim == 2 ? zeros( $len, 2 ) : $len );
     Math::RiceMath::Nufft::nufft3( $points, $strengths, $targets, $sign, $eps, $out, $scratch );
     my $sign_name = $sign == 1 ? 'Plus'  : 'Minus';
     my $work      = $dim == 2  ? '40000' : '2_200_000';
@@ -100,7 +100,7 @@ for my $dim ( 2, 3 ) {
         Math::RiceMath::Nufft::nufft3_u(
             \@projected, $strengths, [1], $dev, $sign, $eps,
             { out => $value, variance => $variance },
-            zeros( $size, 2 )
+            $size    # a count: no scratch list is built
         );
         for my $k ( 0 .. 2 ) {
             my $ref = $variance->[0][$k];

@@ -269,6 +269,16 @@ sub _c_args {
     if ( $kind eq 'variance_value' ) {
         return ( _record( $call, 'ComplexVariance', [ 're', 'im', 'covariance' ], $value ) );
     }
+    if ( $kind eq 'complexes_out' && !ref $value ) {
+
+        # A plain count makes a zero buffer of that many pairs; nothing is copied back.
+        my $n = $value // 0;
+        require Carp;
+        Carp::croak('scratch: expected a list or a count') if $n !~ /\A\d+\z/xms;
+        my $buf = "\0" x ( $n * 2 * $call->{size} );
+        push @{ $state->{keep} }, \$buf;
+        return ( $n ? ( FFI::Platypus::Buffer::scalar_to_buffer($buf) )[0] : 0, $n );
+    }
     if ( $kind =~ /_out\z/xms ) {
         my $n    = scalar @{$value};
         my $unit = $kind eq 'order_out' ? 8 : $call->{size};
@@ -563,6 +573,9 @@ The exact sum of type 2. It fills C<out>.
 The C<float> version of L</nudft2_direct>.
 
 =head2 nufft_scratch_len
+
+The C<scratch> argument of every call can be a plain count instead of a list. The function then
+makes a packed buffer of that many pairs itself and copies nothing back. Use it for large scratch.
 
     my $len = nufft_scratch_len( $n, $eps );
 

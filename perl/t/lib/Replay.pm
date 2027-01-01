@@ -159,7 +159,7 @@ sub _call {
         $first = _rows( $first, $dim ) if $dim > 1;
         $extra = _rows( $extra, $dim ) if $dim > 1;
         my $len = _fn( 'nufft3_scratch_len', $type )->( $first, $extra, $eps );
-        my ( $out, $scratch ) = ( _zeros( scalar @{$extra}, 2 ), _zeros( $len, 2 ) );
+        my ( $out, $scratch ) = ( _zeros( scalar @{$extra}, 2 ), $len );
         $call->( $first, _pairs($other), $extra, $sign, $eps, $out, $scratch );
         return map { @{$_} } @{$out};
     }
