@@ -1,5 +1,5 @@
 /* Template: T is double or float, SUF is "" or "_f32", PS names the copy. */
-#define F(name) CAT(CAT(rm_nufft_, name), SUF)
+#define F(name) CAT(F_, name)
 #define TY(name) CAT(name, SUF)
 #define FN(name) CAT(name, PS)
 #define CPX TY(rm_nufft_complex)
@@ -216,3 +216,37 @@ static SEXP FN(polar)(double re, double im, double vre, double vim, double cov)
 #undef FN
 #undef CPX
 #undef VAR
+
+/* Each precision supplies its own C entry points. */
+#undef F_grid_scratch_len_2d
+#undef F_grid_scratch_len_3d
+#undef F_nudft1_direct
+#undef F_nudft1_direct_u
+#undef F_nudft2_direct
+#undef F_nufft1
+#undef F_nufft1_2d
+#undef F_nufft1_2d_u
+#undef F_nufft1_3d
+#undef F_nufft1_3d_u
+#undef F_nufft1_batch
+#undef F_nufft1_batch_u
+#undef F_nufft1_u
+#undef F_nufft2
+#undef F_nufft2_2d
+#undef F_nufft2_2d_u
+#undef F_nufft2_3d
+#undef F_nufft2_3d_u
+#undef F_nufft2_batch
+#undef F_nufft2_batch_u
+#undef F_nufft2_u
+#undef F_nufft3_1d
+#undef F_nufft3_1d_u
+#undef F_nufft3_2d
+#undef F_nufft3_2d_u
+#undef F_nufft3_3d
+#undef F_nufft3_3d_u
+#undef F_nufft3_scratch_len_1d
+#undef F_nufft3_scratch_len_2d
+#undef F_nufft3_scratch_len_3d
+#undef F_polar
+#undef F_scratch_len
