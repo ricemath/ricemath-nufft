@@ -1,0 +1,1 @@
+- Add an input-only Rust reference example and a native Blood replay for complex operations and error messages. Reject missing, repeated and changed cases.
