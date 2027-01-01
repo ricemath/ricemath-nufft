@@ -167,3 +167,42 @@ input types. Bringing that module group forward with both precisions, unit tests
 and replay cases exceeds this child's size and shared line budget. No private
 copy of `Sign` or the line helpers is added. The later module task must resolve
 this group before porting FFT. There is no `fft.blood` omission placeholder.
+
+## First line declarations
+
+The first three public declarations in `src/line.rs` are
+`nufft_scratch_len`, `nufft1` and `nufft2`. Generated forms are not counted.
+No function from this group is ported in this child.
+
+The module-order rule defers the whole line module. It requires
+`nudft::Sign` and `nudft::InputStdDev`. FFT also requires `nudft::Sign`.
+The nudft module calls `line::finite_out` and `line::finite_variance`.
+These dependencies form a module group. No private type or helper copy is used.
+
+The line module also requires `atan2` through `angle` for large positions.
+The earlier math task omitted `atan2` and `atan2f` for the mixed-sign NaN
+addition differences recorded above. The task forbids a function that needs
+an omitted math function. Thus this child cannot bring the module group
+forward, even though `nufft_scratch_len` alone needs no elementary math.
+
+The module-order rule requires no Blood file for a deferred module.
+There is no `line.blood`, `fft.blood` or `nudft.blood` placeholder.
+There are no line unit tests or new table rows to replay.
+The existing uncertainty and math replay remain required without changes.
+
+NUFFT-BLOOD-4-MODULES-FROM-NUDFT must resolve the module group when its
+prerequisites are present. Line waits for the two nudft types and the omitted
+`atan2` dependency. FFT waits for `nudft::Sign`.
+This record does not authorize a replacement math result or a weaker check.
+No new compiler fault was found. The existing NaN reproducer above applies.
+
+Run the dependency check from the repository root:
+
+```sh
+node blood/check/tests/line_first_source.mjs
+```
+
+The check identifies the original declarations and generated precision forms.
+It checks the recorded missing math and cross-module dependency edges.
+It also rejects placeholder modules and copied input types.
+It does not claim to prove transform results for functions that are absent.
