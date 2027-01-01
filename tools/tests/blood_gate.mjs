@@ -42,6 +42,7 @@ try {
     ["blood/check/extra/package.blood", 'Package { name: "extra", ffi: [] }'],
     ["blood/nufft/math.blood", "namespace ricemath_nufft\nextern service X {}"],
     ["blood/nufft/math.blood", "namespace ricemath_nufft\nextern fn x()"],
+    ["blood/check/bad.blood.in", "namespace check\nextern fn x()"],
     ...["std.sys.Fs.read_text()", "needs { std . sys . Fs }", "std.sys.Stdio"].map(value => ["blood/nufft/math.blood", value]),
     ..."exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 sinh cosh tanh cbrt hypot erf erfc".split(" ").map(name => ["blood/nufft/math.blood", `std.math.${name} (1)`]),
     ["blood/nufft/math_tests.blood", "// test \"fake\" {}"],
