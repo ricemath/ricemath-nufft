@@ -1,0 +1,2 @@
+- Add generated Python number dispatch from the shared registry. Check integer conversion, accept fractions, and infer f32 from loaded NumPy scalar types.
+- Read complex assistant examples through the generated numeric union hints. Test the assistant check and its self-test with the number forms.

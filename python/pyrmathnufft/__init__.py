@@ -3,11 +3,8 @@
 Read the README of the package for the rules of `std_dev` and `point_std_dev`.
 """
 
-from ._api import (
-    NufftError,
-    NufftOverflowError,
-    Plan1,
-    Polar,
+from ._api import NufftError, NufftOverflowError, Plan1, Polar
+from ._generated_forms import (
     nudft1_direct,
     nudft2_direct,
     nufft1,

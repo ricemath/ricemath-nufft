@@ -7,6 +7,9 @@ cargo build --offline --locked $J --release -p ricemath-nufft-capi
 gcc -std=c99 -Wall -Wextra -Werror -I capi/include capi/tests/number_forms.c target/release/libricemath_nufft_capi.a -ldl -lpthread -lm -o target/release/c-number-forms
 target/release/c-number-forms
 
+step "Python number forms: generated dispatch"
+python3 -I tools/gen_python_forms.py --check
+
 step "JavaScript number forms: generated methods and coverage"
 python3 -I tools/gen_wasm_number_forms.py --check
 node wasm/tests/number-forms.mjs
