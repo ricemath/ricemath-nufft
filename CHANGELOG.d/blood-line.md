@@ -1,0 +1,1 @@
+- Add native Blood nufft_scratch_len in both precisions with tests and strict replay; record the other line functions as Not ported (atan2 omission, fft and nudft dependencies).

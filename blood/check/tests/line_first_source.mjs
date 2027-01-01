@@ -25,7 +25,7 @@ const nudft = read("src/nudft.rs");
 assert.ok(nudft.includes("pub enum Sign"));
 assert.ok(nudft.includes("pub struct InputStdDev"));
 for (const name of ["finite_out", "finite_variance"]) assert.ok(nudft.includes(`crate::line::${name}`));
-for (const name of ["line", "fft", "nudft"]) assert.ok(!existsSync(`blood/nufft/${name}.blood`), name);
+for (const name of ["fft", "nudft"]) assert.ok(!existsSync(`blood/nufft/${name}.blood`), name);
 const native = read("blood/nufft/complex.blood") + read("blood/nufft/uncertainty.blood");
 assert.doesNotMatch(native, /(?:enum Sign|struct InputStdDev)/);
 const docs = read("blood/check/README.md");
@@ -37,3 +37,10 @@ assert.ok(docs.includes("line::finite_variance"));
 assert.ok(docs.includes("line_first_source.mjs"));
 assert.ok(performance.now() - started < 1000, "Dependency checks must finish under one second");
 console.log("First line dependency checks passed: three declarations deferred; no placeholder modules or copied types");
+// Given the line port, only the scratch length is native; every other public function has a Not ported reason.
+const blood = read("blood/nufft/line.blood");
+assert.ok(blood.includes("pub fn nufft_scratch_len(") && blood.includes("pub fn nufft_scratch_len_f32("));
+for (const name of ["nufft1", "nufft2", "nudft2_direct", "nufft1_u", "nufft2_u"]) {
+  for (const suffix of ["", "_f32"]) assert.ok(blood.includes(`// Not ported: ${name}${suffix}:`), name + suffix);
+  assert.ok(!blood.includes(`fn ${name}(`));
+}

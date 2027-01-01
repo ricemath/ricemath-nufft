@@ -1,0 +1,38 @@
+namespace ricemath_nufft
+
+test "line scratch len normal" {
+    assert nufft_scratch_len(16u64, 1e-9f64)? == 32u64
+    assert nufft_scratch_len_f32(16u64, 1e-3f32)? == 32u64
+    assert nufft_scratch_len(1u64, 0.1f64)? == 16u64
+}
+
+test "line scratch len width above n" {
+    assert nufft_scratch_len(3u64, 1e-12f64)? == 64u64
+}
+
+test "line scratch len errors" {
+    let a = nufft_scratch_len(0u64, 1e-9f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 999u64
+        ricemath_nufft.Error.Overflow { function } => 999u64
+    }
+    assert a == 999u64
+    let b = nufft_scratch_len(4u64, 0.5f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 999u64
+        ricemath_nufft.Error.Overflow { function } => 999u64
+    }
+    assert b == 999u64
+    let c = nufft_scratch_len_f32(4u64, 1e-7f32) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 999u64
+        ricemath_nufft.Error.Overflow { function } => 999u64
+    }
+    assert c == 999u64
+    let d = nufft_scratch_len(4294967295u64, 1e-9f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 999u64
+        ricemath_nufft.Error.Overflow { function } => 999u64
+    }
+    assert d == 999u64
+}

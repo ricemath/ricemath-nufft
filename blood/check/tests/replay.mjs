@@ -34,7 +34,7 @@ for (const row of rows) {
     }
   }
 }
-const expectedNames = ["Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero"];
+const expectedNames = ["nufft_scratch_len", "nufft_scratch_len_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero"];
 for (const type of ["Complex", "Complex_f32"]) {
   for (const op of ["zero", "new", "add", "sub", "mul"]) expectedNames.push(`${type}.${op}`);
 }
@@ -78,7 +78,7 @@ for (const name of expectedNames) {
 replay("malformed", text + "bad\trow\n");
 replay("unknown", text.replace("Complex.zero", "Unknown.zero"));
 // Given deferred line functions, their names must fail replay rather than bypass coverage.
-for (const name of ["nufft_scratch_len", "nufft1", "nufft2"]) {
+for (const name of ["nufft1", "nufft2", "nudft2_direct", "nufft1_u", "nufft2_u"]) {
   for (const suffix of ["", "_f32"]) {
     const cells = rows[0].split("\t");
     cells[0] = name + suffix;

@@ -1,0 +1,59 @@
+// Not ported: nufft1: requires the private angle of src/line.rs, which needs libm::atan2; math_atan2.blood is Not ported. It also needs fft and Sign of nudft, which later tasks port.
+// Not ported: nufft1_f32: requires the private angle of src/line.rs, which needs libm::atan2f; math_atan2f.blood is Not ported.
+// Not ported: nufft2: requires the private angle of src/line.rs, which needs libm::atan2; math_atan2.blood is Not ported.
+// Not ported: nufft2_f32: requires the private angle of src/line.rs, which needs libm::atan2f; math_atan2f.blood is Not ported.
+// Not ported: nudft2_direct: requires the private angle of src/line.rs, which needs libm::atan2; math_atan2.blood is Not ported. It also needs Sign of nudft.
+// Not ported: nudft2_direct_f32: requires the private angle of src/line.rs, which needs libm::atan2f; math_atan2f.blood is Not ported.
+// Not ported: nufft1_u: requires nufft1 (angle, atan2), fft, and InputStdDev and Sign of nudft.
+// Not ported: nufft1_u_f32: requires nufft1_f32 (angle, atan2f), fft, and InputStdDev and Sign of nudft.
+// Not ported: nufft2_u: requires nufft2 (angle, atan2), fft, and InputStdDev and Sign of nudft.
+// Not ported: nufft2_u_f32: requires nufft2_f32 (angle, atan2f), fft, and InputStdDev and Sign of nudft.
+namespace ricemath_nufft
+
+/// The kernel width for a tolerance, or the error of the input rule. Order of checks as in Rust.
+priv fn line_width(n: u64, eps: f64) -> u64 fails { Error } {
+    if n == 0u64 {
+        fail .InvalidInput { name: "modes", reason: "must not be empty" }
+    }
+    let width = 7u64
+    let threshold = 0.1f64
+    loop {
+        if !(threshold > eps * 1.000001f64) { break }
+        threshold *= 0.1f64
+        width += 1u64
+    }
+    width
+}
+
+/// The smallest grid length for n modes and a kernel width: twice the next power of two of max(n, width).
+priv fn line_grid(n: u64, width: u64) -> u64 fails { Error } {
+    let want = if n > width { n } else { width }
+    let p = 1u64
+    loop {
+        if p >= want { break }
+        if p > 2147483647u64 { fail .Overflow { function: "nufft_scratch_len" } }
+        p *= 2u64
+    }
+    let grid = p * 2u64
+    if grid > 4294967295u64 { fail .Overflow { function: "nufft_scratch_len" } }
+    grid
+}
+
+/// The number of complex scratch elements for n modes. Errors: eps outside [1e-12, 0.1], zero modes, overflow.
+/// Example: nufft_scratch_len(16, 1e-9) == 32.
+pub fn nufft_scratch_len(n: u64, eps: f64) -> u64 fails { Error } {
+    if !eps.is_finite() || eps < 1e-12f64 || eps > 0.1f64 {
+        fail .InvalidInput { name: "eps", reason: "must be between the precision limit and 0.1" }
+    }
+    let width = line_width(n, eps)?
+    line_grid(n, width)?
+}
+
+/// The f32 form. The limit is 1e-5 for f32; the geometry is computed in f64 as in Rust.
+pub fn nufft_scratch_len_f32(n: u64, eps: f32) -> u64 fails { Error } {
+    if !eps.is_finite() || eps < 1e-5f32 || eps > 0.1f32 {
+        fail .InvalidInput { name: "eps", reason: "must be between the precision limit and 0.1" }
+    }
+    let width = line_width(n, eps.to_f64())?
+    line_grid(n, width)?
+}
