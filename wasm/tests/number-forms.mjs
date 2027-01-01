@@ -42,8 +42,10 @@ for (const row of rows) {
         if (Array.isArray(arg) && !(i === 2 && /[23]d$/.test(name))) args[i] = arg.map(rational);
       });
     }
-    const actual = api[form](...args);
-    const expected = api[name](...examples[name], ...(name.startsWith('nufft3') ? [1] : []), { precision: suffix === 'F32' ? 32 : 64 });
+    const option = suffix === 'Ratio' ? { eps: { num: 1n, den: 100n } } : { eps: 0.01 };
+    const dimension = name.startsWith('nufft3') ? [1] : [];
+    const actual = api[form](...args, ...dimension, option);
+    const expected = api[name](...examples[name], ...dimension, { eps: 0.01, precision: suffix === 'F32' ? 32 : 64 });
     if (typeof expected === 'bigint') assert.equal(actual, Number(expected));
     else assert.deepEqual(actual, expected, form);
     calls++;

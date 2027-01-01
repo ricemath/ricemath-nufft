@@ -6,5 +6,5 @@
   "license": "MIT OR Apache-2.0",
   "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
   "types": "./index.d.ts",
-  "files": ["index.js", "index.d.ts", "nufft.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
+  "files": ["index.js", "number-inputs.js", "index.d.ts", "nufft.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 }

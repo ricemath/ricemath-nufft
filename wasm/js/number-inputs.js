@@ -15,11 +15,13 @@ export function ratioNumber(value) {
   const num = int64(typeof value === 'bigint' ? value : value.num);
   const den = typeof value === 'bigint' ? 1n : int64(value.den);
   if (den === 0n) throw new RangeError('ratio denominator must not be zero');
-  const result = Number(num) / Number(den);
-  if (num % den === 0n && BigInt(result) !== num / den) {
-    throw new RangeError('integer is not exactly representable as a number');
+  if (num % den === 0n) {
+    const integer = num / den;
+    const result = Number(integer);
+    if (BigInt(result) !== integer) throw new RangeError('integer is not exactly representable as a number');
+    return result;
   }
-  return result;
+  return Number(num) / Number(den);
 }
 
 /** Convert real array entries. @param {readonly RatioInput[]} values */
