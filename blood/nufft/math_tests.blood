@@ -1,8 +1,102 @@
 namespace ricemath_nufft
 
+// Given zero and its sign bit, when each kernel runs, then its source polynomial is preserved.
 test "kernel zero and signed zero" {
-    assert k_cos(0.0f64, 0.0f64) == 1.0f64
-    assert k_cosf(0.0f64) == 1.0f32
-    assert k_sin(0.0f64, 0.0f64, 0i32) == 0.0f64
-    assert k_sinf(0.0f64) == 0.0f32
+    for bits in [0u64, 0x8000000000000000u64] {
+        let x = std.f64.from_bits(bits)
+        assert k_cos(x, 0.0f64).to_bits() == 1.0f64.to_bits()
+        assert k_cosf(x).to_bits() == 1.0f32.to_bits()
+        assert k_sin(x, 0.0f64, 0i32) == 0.0f64
+        assert k_sinf(x) == 0.0f32
+    }
+}
+
+// Given finite boundary neighbours, when the even and odd kernels run, then symmetry is exact.
+test "kernel subnormal and domain boundaries" {
+    for center in [1u64, 0x0010000000000000u64, 0x3e40000000000000u64, 0x3fe921fb54442d18u64] {
+        for bits in center - 1..=center + 1 {
+            let x = std.f64.from_bits(bits)
+            let y = std.f64.from_bits(0x3c80000000000000u64)
+            assert k_cos(x, y).to_bits() == k_cos(-x, -y).to_bits()
+            assert k_cosf(x).to_bits() == k_cosf(-x).to_bits()
+            if x != 0.0f64 {
+                assert k_sin(x, y, 1i32).to_bits() == (-k_sin(-x, -y, 1i32)).to_bits()
+                assert k_sinf(x).to_bits() == (-k_sinf(-x)).to_bits()
+            }
+        }
+    }
+}
+
+// Given the largest numbers, infinities and NaNs, when a kernel runs, then it stays nonfinite.
+test "kernel nonfinite and largest values" {
+    for bits in [0x7fefffffffffffffu64, 0x7ff0000000000000u64, 0x7ff8000000000000u64] {
+        for sign in [0u64, 0x8000000000000000u64] {
+            let x = std.f64.from_bits(bits | sign)
+            assert !k_cos(x, 0.0f64).is_finite()
+            assert !k_cosf(x).is_finite()
+            assert !k_sin(x, 0.0f64, 0i32).is_finite()
+            assert !k_sin(x, 0.0f64, 1i32).is_finite()
+            assert !k_sinf(x).is_finite()
+        }
+    }
+}
+
+// Given every outer reduction threshold, when its neighbours run, then both remainders are finite.
+test "double reduction thresholds" {
+    for high in [0x400f6a7au64, 0x4002d97cu64, 0x401c463bu64, 0x4015fdbcu64,
+                 0x4012d97cu64, 0x401921fbu64, 0x413921fbu64] {
+        for edge in [high << 32, (high << 32) | 0xffffffffu64] {
+            for bits in edge - 1..=edge + 1 {
+                for sign in [0u64, 0x8000000000000000u64] {
+                    let r = rem_pio2(std.f64.from_bits(bits | sign))
+                    assert r.1.is_finite() && r.2.is_finite()
+                }
+            }
+        }
+    }
+}
+
+// Given IEEE special inputs, when the reducers run, then their source special branches apply.
+test "reduction special values" {
+    for bits in [0u64, 1u64, 0x000fffffffffffffu64, 0x7fefffffffffffffu64] {
+        for sign in [0u64, 0x8000000000000000u64] {
+            let r = rem_pio2(std.f64.from_bits(bits | sign))
+            assert r.1.is_finite() && r.2.is_finite()
+        }
+    }
+    for bits in [0x7ff0000000000000u64, 0xfff0000000000000u64, 0x7ff8000000000000u64] {
+        let r = rem_pio2(std.f64.from_bits(bits))
+        assert r.0 == 0 && r.1.is_nan() && r.2.is_nan()
+    }
+    for bits in [0u32, 1u32, 0x007fffffu32, 0x7f7fffffu32] {
+        for sign in [0u32, 0x80000000u32] {
+            assert rem_pio2f(std.f32.from_bits(bits | sign)).1.is_finite()
+        }
+    }
+    for bits in [0x7f800000u32, 0xff800000u32, 0x7fc00000u32] {
+        let r = rem_pio2f(std.f32.from_bits(bits))
+        assert r.0 == 0 && r.1.is_nan()
+    }
+}
+
+// Given single reduction neighbours, when either sign runs, then the result is finite.
+test "single reduction thresholds" {
+    for bits in 0x4dc90fdau32..=0x4dc90fdcu32 {
+        for sign in [0u32, 0x80000000u32] {
+            assert rem_pio2f(std.f32.from_bits(bits | sign)).1.is_finite()
+        }
+    }
+}
+
+// Given valid positive chunks, when each precision runs, then all requested components are finite.
+// Zero, negative and nonfinite chunks are outside the large reducer's source preconditions.
+test "large reduction input and precision boundaries" {
+    for exponent in [-23i32, -1i32, 0i32, 2i32, 3i32, 23i32, 24i32, 971i32] {
+        for prec in 0u64..4u64 {
+            let y = [0.0f64, 0.0f64, 0.0f64]
+            let n = rem_pio2_large([8388608.0f64, 1.0f64, 16777215.0f64], mut y, exponent, prec)
+            assert n >= 0 && n <= 7
+            assert y[0].is_finite() && y[1].is_finite() && y[2].is_finite()
+        }
+    }
 }

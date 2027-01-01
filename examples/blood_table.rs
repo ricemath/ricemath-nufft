@@ -147,6 +147,15 @@ fn cases_32(out: &mut impl Write) -> io::Result<()> {
 }
 
 fn main() -> io::Result<()> {
+    if std::env::args().any(|arg| arg == "--math") {
+        let status = std::process::Command::new("python3")
+            .args(["-I", "tools/blood_math_reference.py"])
+            .status()?;
+        if !status.success() {
+            return Err(io::Error::other("private libm reference failed"));
+        }
+        return Ok(());
+    }
     let mut out = io::BufWriter::new(io::stdout().lock());
     cases_64(&mut out)?;
     cases_32(&mut out)?;
@@ -186,11 +195,5 @@ fn main() -> io::Result<()> {
         )?;
     }
     out.flush()?;
-    if std::env::args().any(|arg| arg == "--math") {
-        let status = std::process::Command::new("python3")
-            .args(["-I", "tools/blood_math_reference.py"])
-            .status()?;
-        if !status.success() { return Err(io::Error::other("private libm reference failed")); }
-    }
     Ok(())
 }
