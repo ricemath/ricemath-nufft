@@ -1,0 +1,1 @@
+- Add generated JavaScript F32 and Ratio forms with checked bigint conversion, declarations, registry coverage and precision boundary tests.
