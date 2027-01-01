@@ -1,5 +1,6 @@
 // Given a fresh Rust table, exercise the native replay and each damaged-table class.
 import "./uncertainty_source.mjs";
+import "./line_first_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";

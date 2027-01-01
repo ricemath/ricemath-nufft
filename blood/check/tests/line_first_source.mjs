@@ -9,7 +9,7 @@ const selected = [...line.matchAll(/^pub fn (\w+)/gm)].slice(0, 3).map(match => 
 assert.deepEqual(selected, ["nufft_scratch_len", "nufft1", "nufft2"]);
 const generated = read("src/generated/line.rs");
 for (const name of selected) {
-  if (name !== "nufft_scratch_len") assert.ok(generated.includes(`fn ${name}_f32(`), name);
+  assert.ok(generated.includes(`fn ${name}_ratio(`), name);
 }
 // Given missing atan2, line cannot be ported as a module even though geometry needs no math.
 assert.ok(line.includes("libm::atan2(sin, cos)"));

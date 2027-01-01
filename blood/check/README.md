@@ -202,7 +202,9 @@ Run the dependency check from the repository root:
 node blood/check/tests/line_first_source.mjs
 ```
 
-The check identifies the original declarations and generated precision forms.
+The Rust functions are generic over f32 and f64. The generated file adds
+ratio wrappers, with no generated f32 twins for this group.
+The check identifies the original declarations and generated ratio wrappers.
 It checks the recorded missing math and cross-module dependency edges.
 It also rejects placeholder modules and copied input types.
 It does not claim to prove transform results for functions that are absent.
