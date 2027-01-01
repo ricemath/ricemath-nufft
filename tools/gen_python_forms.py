@@ -2,6 +2,7 @@
 
 import ast
 import csv
+import re
 import sys
 from pathlib import Path
 
@@ -45,8 +46,6 @@ def source() -> str:
                   f"    return dispatch(_api.{name}, locals(), FORMS[{name!r}])", "",
                   f"{name}.__doc__ = _api.{name}.__doc__", ""]
     header = (ROOT / "capi/include/ricemath_nufft.h").read_text(encoding="utf-8")
-    import re
-
     lines += ["# Native names use precision=32, dimension, or optional uncertainty in Python."]
     lines += ["# " + name for name in re.findall(r"int32_t (rm_nufft_\w+)\(", header)
               if not name.endswith(("_ratio", "_i64"))]
