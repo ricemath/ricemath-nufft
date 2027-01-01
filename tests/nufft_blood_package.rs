@@ -13,7 +13,9 @@ fn read(rel: &str) -> Option<String> {
 }
 
 fn blood_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else { return };
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
@@ -26,7 +28,9 @@ fn blood_files(dir: &Path, out: &mut Vec<PathBuf>) {
 
 #[test]
 fn pinned_native_workspace() {
-    let Some(ws) = read("blood/workspace.blood") else { return };
+    let Some(ws) = read("blood/workspace.blood") else {
+        return;
+    };
     assert!(ws.contains(r#"members: ["nufft", "check"]"#));
     assert!(ws.contains(r#"toolchain: "0.0.25""#));
     let pkg = read("blood/nufft/package.blood").unwrap_or_default();
@@ -46,14 +50,20 @@ fn native_package_restrictions() {
     let mut files = Vec::new();
     blood_files(&root().join("blood"), &mut files);
     let banned = [
-        "extern", "ffi", "exp(", "exp2(", "expm1(", "ln(", "log1p(", "log2(", "log10(",
-        "pow(", "sin(", "cos(", "sin_cos(", "tan(", "asin(", "acos(", "atan(", "atan2(",
-        "sinh(", "cosh(", "tanh(", "cbrt(", "hypot(", "erf(", "erfc(",
+        "extern", "ffi", "exp(", "exp2(", "expm1(", "ln(", "log1p(", "log2(", "log10(", "pow(",
+        "sin(", "cos(", "sin_cos(", "tan(", "asin(", "acos(", "atan(", "atan2(", "sinh(", "cosh(",
+        "tanh(", "cbrt(", "hypot(", "erf(", "erfc(",
     ];
     for file in files {
         let name = file.to_string_lossy().into_owned();
         let text = fs::read_to_string(&file).unwrap_or_default();
-        assert!(text.starts_with("namespace ") || name.ends_with(".blood"), "{name}");
+        assert!(
+            text.starts_with("namespace ")
+                || file
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("blood")),
+            "{name}"
+        );
         for word in banned {
             assert!(!text.contains(word), "{name} has {word}");
         }
@@ -68,7 +78,9 @@ fn native_package_restrictions() {
 
 #[test]
 fn compiler_bugs_template() {
-    let Some(text) = read("blood/COMPILER-BUGS.md") else { return };
+    let Some(text) = read("blood/COMPILER-BUGS.md") else {
+        return;
+    };
     assert!(text.starts_with("# "));
     assert!(!text.contains("<!-- user-page -->"));
 }
