@@ -109,7 +109,9 @@ def check(root: Path) -> int:
     if normalized(package.read_text()) != normalized(expected):
         sys.exit(f"{package}: require {expected}; no deps, test_deps, ffi or other capabilities")
     count = 0
-    for path in sorted((root / "blood").rglob("*.blood")):
+    paths = list((root / "blood").rglob("*.blood"))
+    paths += list((root / "blood").rglob("*.blood.in"))
+    for path in sorted(paths):
         if ".blood" in path.relative_to(root / "blood").parts:
             continue
         count += source(path, root)

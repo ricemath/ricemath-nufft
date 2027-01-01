@@ -18,33 +18,6 @@ priv fn k_sin_S4() -> f64 { 2.75573137070700676789e-06 } // 0x3EC71DE3, 0x57B1FE
 priv fn k_sin_S5() -> f64 { -2.50507602534068634195e-08 } // 0xBE5AE5E6, 0x8A2B9CEB
 priv fn k_sin_S6() -> f64 { 1.58969099521155010221e-10 } // 0x3DE5D93A, 0x5ACFD57C
 
-// kernel sin function on ~[-pi/4, pi/4] (except on -0), pi/4 ~ 0.7854
-// Input x is assumed to be bounded by ~pi/4 in magnitude.
-// Input y is the tail of x.
-// Input iy indicates whether y is 0. (if iy=0, y assume to be 0).
-//
-// Algorithm
-//      1. Since sin(-x) = -sin(x), we need only to consider positive x.
-//      2. Callers must return sin(-0) = -0 without calling here since our
-//         odd polynomial is not evaluated in a way that preserves -0.
-//         Callers may do the optimization sin(x) ~ x for tiny x.
-//      3. sin(x) is approximated by a polynomial of degree 13 on
-//         [0,pi/4]
-//                               3            13
-//              sin(x) ~ x + k_sin_S1()*x + ... + k_sin_S6()*x
-//         where
-//
-//      |sin(x)         2     4     6     8     10     12  |     -58
-//      |----- - (1+k_sin_S1()*x +k_sin_S2()*x +k_sin_S3()*x +k_sin_S4()*x +k_sin_S5()*x  +k_sin_S6()*x   )| <= 2
-//      |  x                                               |
-//
-//      4. sin(x+y) = sin(x) + sin'(x')*y
-//                  ~ sin(x) + (1-x*x/2)*y
-//         For better accuracy, let
-//                   3      2      2      2      2
-//              r = x *(k_sin_S2()+x *(k_sin_S3()+x *(k_sin_S4()+x *(k_sin_S5()+x *k_sin_S6()))))
-//         then                   3    2
-//              sin(x) = x + (k_sin_S1()*x + (x *(r-y/2)+y))
 priv fn k_sin(x: f64, y: f64, iy: i32) -> f64 {
     let z = x * x
     let w = z * z

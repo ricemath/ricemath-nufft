@@ -15,6 +15,7 @@
 // 
 
 // |cos(x) - c(x)| < 2**-34.1 (~[-5.37e-11, 5.295e-11]).
+
 namespace ricemath_nufft
 
 priv fn k_cosf_C0() -> f64 { -0.499999997251031003120 } // -0x1ffffffd0c5e81.0p-54

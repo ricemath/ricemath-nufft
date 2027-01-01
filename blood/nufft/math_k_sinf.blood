@@ -15,6 +15,7 @@
 // 
 
 // |sin(x)/x - s(x)| < 2**-37.5 (~[-4.89e-12, 4.824e-12]).
+
 namespace ricemath_nufft
 
 priv fn k_sinf_S1() -> f64 { -0.166666666416265235595 } // -0x15555554cbac77.0p-55

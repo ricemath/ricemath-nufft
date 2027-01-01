@@ -1,6 +1,7 @@
 step "Blood native workspace, fresh tests and Rust bit comparison"
 have blood || exit 1
 node tools/tests/blood_gate.mjs
+node blood/check/tests/math_source.mjs
 python3 -I tools/check_blood.py "$PWD"
 python3 -I - <<'PY'
 import shutil
