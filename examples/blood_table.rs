@@ -185,5 +185,12 @@ fn main() -> io::Result<()> {
             Error::Overflow { function }
         )?;
     }
-    out.flush()
+    out.flush()?;
+    if std::env::args().any(|arg| arg == "--math") {
+        let status = std::process::Command::new("python3")
+            .args(["-I", "tools/blood_math_reference.py"])
+            .status()?;
+        if !status.success() { return Err(io::Error::other("private libm reference failed")); }
+    }
+    Ok(())
 }
