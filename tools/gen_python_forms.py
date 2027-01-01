@@ -47,8 +47,24 @@ def source() -> str:
                   f"    return dispatch(_api.{name}, locals(), FORMS[{name!r}])", ""]
     header = (ROOT / "capi/include/ricemath_nufft.h").read_text(encoding="utf-8")
     lines += ["# Native names use precision=32, dimension, or optional uncertainty in Python."]
-    lines += ["# " + name for name in re.findall(r"int32_t (rm_nufft_\w+)\(", header)
-              if not name.endswith(("_ratio", "_i64"))]
+    registry = {row["function"]: row for row in rows}
+    for native in re.findall(r"int32_t (rm_nufft_\w+)\(", header):
+        name = native.removeprefix("rm_nufft_")
+        single = name.endswith("_f32")
+        name = name.removesuffix("_f32")
+        uncertain = name.endswith("_u")
+        name = name.removesuffix("_u")
+        name = {"scratch_len": "nufft_scratch_len"}.get(name, name)
+        if re.fullmatch(r"grid_scratch_len_[23]d", name):
+            name = "nufft_grid_scratch_len"
+        if re.fullmatch(r"nufft3(?:_scratch_len)?_[123]d", name):
+            name = name.rsplit("_", 1)[0]
+        row = registry.get(name)
+        if row and (not single or row["f32"] != "-") and (
+            not uncertain or row["uncertain"] != "-"
+        ):
+            lines.append(f"# {native}: {name}; precision={32 if single else 64}; "
+                         f"uncertainty={uncertain}")
     return "\n".join(lines) + "\n"
 
 

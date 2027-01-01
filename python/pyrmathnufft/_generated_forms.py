@@ -71,67 +71,67 @@ def polar(value: Number, variance: Sequence[Real], *, precision: int=64) -> Pola
     return dispatch(_api.polar, locals(), FORMS['polar'])
 
 # Native names use precision=32, dimension, or optional uncertainty in Python.
-# rm_nufft_nudft1_direct
-# rm_nufft_nudft1_direct_u
-# rm_nufft_nudft2_direct
-# rm_nufft_scratch_len
-# rm_nufft_nufft1
-# rm_nufft_nufft2
-# rm_nufft_nufft1_u
-# rm_nufft_nufft2_u
-# rm_nufft_polar
-# rm_nufft_nudft1_direct_f32
-# rm_nufft_nudft1_direct_u_f32
-# rm_nufft_nudft2_direct_f32
-# rm_nufft_scratch_len_f32
-# rm_nufft_nufft1_f32
-# rm_nufft_nufft2_f32
-# rm_nufft_nufft1_u_f32
-# rm_nufft_nufft2_u_f32
-# rm_nufft_polar_f32
-# rm_nufft_grid_scratch_len_2d
-# rm_nufft_nufft1_2d
-# rm_nufft_nufft2_2d
-# rm_nufft_nufft1_2d_u
-# rm_nufft_nufft2_2d_u
-# rm_nufft_grid_scratch_len_2d_f32
-# rm_nufft_nufft1_2d_f32
-# rm_nufft_nufft2_2d_f32
-# rm_nufft_nufft1_2d_u_f32
-# rm_nufft_nufft2_2d_u_f32
-# rm_nufft_grid_scratch_len_3d
-# rm_nufft_nufft1_3d
-# rm_nufft_nufft2_3d
-# rm_nufft_nufft1_3d_u
-# rm_nufft_nufft2_3d_u
-# rm_nufft_grid_scratch_len_3d_f32
-# rm_nufft_nufft1_3d_f32
-# rm_nufft_nufft2_3d_f32
-# rm_nufft_nufft1_3d_u_f32
-# rm_nufft_nufft2_3d_u_f32
-# rm_nufft_nufft3_scratch_len_1d
-# rm_nufft_nufft3_1d
-# rm_nufft_nufft3_1d_u
-# rm_nufft_nufft3_scratch_len_1d_f32
-# rm_nufft_nufft3_1d_f32
-# rm_nufft_nufft3_1d_u_f32
-# rm_nufft_nufft3_scratch_len_2d
-# rm_nufft_nufft3_2d
-# rm_nufft_nufft3_2d_u
-# rm_nufft_nufft3_scratch_len_2d_f32
-# rm_nufft_nufft3_2d_f32
-# rm_nufft_nufft3_2d_u_f32
-# rm_nufft_nufft3_scratch_len_3d
-# rm_nufft_nufft3_3d
-# rm_nufft_nufft3_3d_u
-# rm_nufft_nufft3_scratch_len_3d_f32
-# rm_nufft_nufft3_3d_f32
-# rm_nufft_nufft3_3d_u_f32
-# rm_nufft_nufft1_batch
-# rm_nufft_nufft2_batch
-# rm_nufft_nufft1_batch_u
-# rm_nufft_nufft2_batch_u
-# rm_nufft_nufft1_batch_f32
-# rm_nufft_nufft2_batch_f32
-# rm_nufft_nufft1_batch_u_f32
-# rm_nufft_nufft2_batch_u_f32
+# rm_nufft_nudft1_direct: nudft1_direct; precision=64; uncertainty=False
+# rm_nufft_nudft1_direct_u: nudft1_direct; precision=64; uncertainty=True
+# rm_nufft_nudft2_direct: nudft2_direct; precision=64; uncertainty=False
+# rm_nufft_scratch_len: nufft_scratch_len; precision=64; uncertainty=False
+# rm_nufft_nufft1: nufft1; precision=64; uncertainty=False
+# rm_nufft_nufft2: nufft2; precision=64; uncertainty=False
+# rm_nufft_nufft1_u: nufft1; precision=64; uncertainty=True
+# rm_nufft_nufft2_u: nufft2; precision=64; uncertainty=True
+# rm_nufft_polar: polar; precision=64; uncertainty=False
+# rm_nufft_nudft1_direct_f32: nudft1_direct; precision=32; uncertainty=False
+# rm_nufft_nudft1_direct_u_f32: nudft1_direct; precision=32; uncertainty=True
+# rm_nufft_nudft2_direct_f32: nudft2_direct; precision=32; uncertainty=False
+# rm_nufft_scratch_len_f32: nufft_scratch_len; precision=32; uncertainty=False
+# rm_nufft_nufft1_f32: nufft1; precision=32; uncertainty=False
+# rm_nufft_nufft2_f32: nufft2; precision=32; uncertainty=False
+# rm_nufft_nufft1_u_f32: nufft1; precision=32; uncertainty=True
+# rm_nufft_nufft2_u_f32: nufft2; precision=32; uncertainty=True
+# rm_nufft_polar_f32: polar; precision=32; uncertainty=False
+# rm_nufft_grid_scratch_len_2d: nufft_grid_scratch_len; precision=64; uncertainty=False
+# rm_nufft_nufft1_2d: nufft1_2d; precision=64; uncertainty=False
+# rm_nufft_nufft2_2d: nufft2_2d; precision=64; uncertainty=False
+# rm_nufft_nufft1_2d_u: nufft1_2d; precision=64; uncertainty=True
+# rm_nufft_nufft2_2d_u: nufft2_2d; precision=64; uncertainty=True
+# rm_nufft_grid_scratch_len_2d_f32: nufft_grid_scratch_len; precision=32; uncertainty=False
+# rm_nufft_nufft1_2d_f32: nufft1_2d; precision=32; uncertainty=False
+# rm_nufft_nufft2_2d_f32: nufft2_2d; precision=32; uncertainty=False
+# rm_nufft_nufft1_2d_u_f32: nufft1_2d; precision=32; uncertainty=True
+# rm_nufft_nufft2_2d_u_f32: nufft2_2d; precision=32; uncertainty=True
+# rm_nufft_grid_scratch_len_3d: nufft_grid_scratch_len; precision=64; uncertainty=False
+# rm_nufft_nufft1_3d: nufft1_3d; precision=64; uncertainty=False
+# rm_nufft_nufft2_3d: nufft2_3d; precision=64; uncertainty=False
+# rm_nufft_nufft1_3d_u: nufft1_3d; precision=64; uncertainty=True
+# rm_nufft_nufft2_3d_u: nufft2_3d; precision=64; uncertainty=True
+# rm_nufft_grid_scratch_len_3d_f32: nufft_grid_scratch_len; precision=32; uncertainty=False
+# rm_nufft_nufft1_3d_f32: nufft1_3d; precision=32; uncertainty=False
+# rm_nufft_nufft2_3d_f32: nufft2_3d; precision=32; uncertainty=False
+# rm_nufft_nufft1_3d_u_f32: nufft1_3d; precision=32; uncertainty=True
+# rm_nufft_nufft2_3d_u_f32: nufft2_3d; precision=32; uncertainty=True
+# rm_nufft_nufft3_scratch_len_1d: nufft3_scratch_len; precision=64; uncertainty=False
+# rm_nufft_nufft3_1d: nufft3; precision=64; uncertainty=False
+# rm_nufft_nufft3_1d_u: nufft3; precision=64; uncertainty=True
+# rm_nufft_nufft3_scratch_len_1d_f32: nufft3_scratch_len; precision=32; uncertainty=False
+# rm_nufft_nufft3_1d_f32: nufft3; precision=32; uncertainty=False
+# rm_nufft_nufft3_1d_u_f32: nufft3; precision=32; uncertainty=True
+# rm_nufft_nufft3_scratch_len_2d: nufft3_scratch_len; precision=64; uncertainty=False
+# rm_nufft_nufft3_2d: nufft3; precision=64; uncertainty=False
+# rm_nufft_nufft3_2d_u: nufft3; precision=64; uncertainty=True
+# rm_nufft_nufft3_scratch_len_2d_f32: nufft3_scratch_len; precision=32; uncertainty=False
+# rm_nufft_nufft3_2d_f32: nufft3; precision=32; uncertainty=False
+# rm_nufft_nufft3_2d_u_f32: nufft3; precision=32; uncertainty=True
+# rm_nufft_nufft3_scratch_len_3d: nufft3_scratch_len; precision=64; uncertainty=False
+# rm_nufft_nufft3_3d: nufft3; precision=64; uncertainty=False
+# rm_nufft_nufft3_3d_u: nufft3; precision=64; uncertainty=True
+# rm_nufft_nufft3_scratch_len_3d_f32: nufft3_scratch_len; precision=32; uncertainty=False
+# rm_nufft_nufft3_3d_f32: nufft3; precision=32; uncertainty=False
+# rm_nufft_nufft3_3d_u_f32: nufft3; precision=32; uncertainty=True
+# rm_nufft_nufft1_batch: nufft1_batch; precision=64; uncertainty=False
+# rm_nufft_nufft2_batch: nufft2_batch; precision=64; uncertainty=False
+# rm_nufft_nufft1_batch_u: nufft1_batch; precision=64; uncertainty=True
+# rm_nufft_nufft2_batch_u: nufft2_batch; precision=64; uncertainty=True
+# rm_nufft_nufft1_batch_f32: nufft1_batch; precision=32; uncertainty=False
+# rm_nufft_nufft2_batch_f32: nufft2_batch; precision=32; uncertainty=False
+# rm_nufft_nufft1_batch_u_f32: nufft1_batch; precision=32; uncertainty=True
+# rm_nufft_nufft2_batch_u_f32: nufft2_batch; precision=32; uncertainty=True
