@@ -15,7 +15,7 @@ for (const row of rows) {
     if (type === 3) { result = api.nufft3(points, values, extra, dim, options); op = 6; }
     else if (dim === 1) { result = type === 1 ? api.nufft1(points, values, n, options) : api.nufft2(points, values, options); op = type === 1 ? 2 : 3; }
     else { result = api[`nufft${type}${dim}d`](points, values, extra, options); op = type === 1 ? 4 : 5; }
-    close(result, row.value, 12 * options.eps * row.scale, row.name);
+    close(result, row.value, options.eps * row.scale, row.name);
     record(op, dim, points, values, dim === 1 && type !== 3 ? [] : extra, n, options, result);
     count++;
     if (dim === 1 && type !== 3) {
@@ -25,7 +25,7 @@ for (const row of rows) {
       // Batches share the same points, with two copies of the input vector.
       const batchOptions = { ...options, count: 2 };
       const batch = type === 1 ? api.nufft1Batch(points, [...values, ...values], n, batchOptions) : api.nufft2Batch(points, [...values, ...values], batchOptions);
-      close(batch, [...row.value, ...row.value], 12 * options.eps * row.scale, 'batch ' + row.name);
+      close(batch, [...row.value, ...row.value], options.eps * row.scale, 'batch ' + row.name);
       record(type === 1 ? 7 : 8, 1, points, [...values, ...values], [], n, batchOptions, batch);
     }
   }
@@ -47,7 +47,7 @@ for (const line of fresh) {
   for (const precision of [32, 64]) {
     const options = { sign: Number(sign), precision, eps: precision === 32 ? 1e-5 : 1e-12 };
     const result = name === 'type1_1d' ? api.nufft1(points, values, n, options) : api.nufft2(points, values, options);
-    close(result, list(value), 10 * options.eps * Number(scale || 1), 'fresh ' + name);
+    close(result, list(value), options.eps * Number(scale || 1), 'fresh ' + name);
     record(name === 'type1_1d' ? 2 : 3, 1, points, values, [], n, options, result);
     freshCount++;
   }

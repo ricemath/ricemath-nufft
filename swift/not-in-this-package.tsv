@@ -1,1 +1,3 @@
 # function	reason (one line for each C function that the Swift package does not have)
+rm_nufft_scratch_len_ratio	the forms of this language come with its own task
+rm_nufft_scratch_len_i64	the forms of this language come with its own task

@@ -7,3 +7,6 @@
 
 pub mod exports;
 pub mod support;
+
+/// Generated scalar number forms.
+pub mod number_forms;

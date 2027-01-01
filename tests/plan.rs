@@ -51,7 +51,7 @@ fn replay<T: Float>(eps: T) {
         let points = real::<T>(r.args[2]);
         let values = complex::<T>(r.args[3]);
         let expected = common::list::<f64>(r.value);
-        let limit = 10.0 * eps.to_f64() * r.scale.parse::<f64>().unwrap();
+        let limit = eps.to_f64() * r.scale.parse::<f64>().unwrap();
         let mut rising = vec![Complex::ZERO; n];
         for mode_order in [ModeOrder::Rising, ModeOrder::Fft] {
             let mut order = vec![0; points.len()];

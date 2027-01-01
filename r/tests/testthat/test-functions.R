@@ -71,3 +71,42 @@ test_that("single precision is close to double precision", {
 test_that("the direct sum of a point at zero is the strength", {
   expect_equal(nudft1_direct(0, 1, 3), complex(real = c(1, 1, 1), imaginary = 0))
 })
+
+test_that("type 3 selects each dimension and precision with uncertainty", {
+  # Given coordinates in each dimension, when precision or uncertainty is selected,
+  # then matrix and explicit-dimension calls agree and zero uncertainty keeps values.
+  for (prec in c(64L, 32L)) {
+    eps <- if (prec == 64L) 1e-9 else 1e-3
+    for (d in 1:3) {
+      p <- outer(pts, seq_len(d), "/")
+      t <- outer(c(-1, 0, 1), seq_len(d), "/")
+      for (sg in c(-1, 1)) {
+        plain <- nufft3(p, str, t, sign = sg, eps = eps, precision = prec)
+        explicit <- nufft3(as.vector(t(p)), str, as.vector(t(t)), sign = sg,
+                           eps = eps, dimension = d, precision = prec)
+        expect_identical(plain, explicit)
+        for (std in list(list(std_dev = 0), list(point_std_dev = 0))) {
+          measured <- do.call(nufft3, c(list(points = p, strengths = str, targets = t,
+                                           sign = sg, eps = eps, precision = prec), std))
+          expect_identical(plain, measured$values)
+          expect_identical(dim(measured$variance), c(3L, 3L))
+          expect_true(all(measured$variance == 0))
+        }
+      }
+      expect_identical(nufft3_scratch_len(p, t, eps = eps, precision = prec),
+                       nufft3_scratch_len(as.vector(t(p)), as.vector(t(t)), eps = eps,
+                                          dimension = d, precision = prec))
+      bad <- tryCatch(nufft3(p, str, t, eps = eps, precision = prec, std_dev = -1),
+                      ricemath_nufft_error = function(e) e)
+      expect_s3_class(bad, "ricemath_nufft_error")
+      expect_identical(bad$kind, "invalid_input")
+    }
+    for (shape in list(c(3, 4), c(2, 3, 2))) {
+      expect_gt(nufft_grid_scratch_len(shape, eps = eps, precision = prec), 0)
+      bad <- tryCatch(nufft_grid_scratch_len(shape, eps = -1, precision = prec),
+                      ricemath_nufft_error = function(e) e)
+      expect_s3_class(bad, "ricemath_nufft_error")
+      expect_identical(bad$kind, "invalid_input")
+    }
+  }
+})

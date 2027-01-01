@@ -1,0 +1,1 @@
+- Add generated C ratio and integer scalar forms with checked input and exact count output. Document the array forms that need conversion storage. Check every single precision C export against its plain form.
