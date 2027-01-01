@@ -62,6 +62,12 @@ for (let i = 0; i < rows.length; i += 1) {
   const last = cells.at(-1);
   cells[cells.length - 1] = last.slice(0, -1) + (last.endsWith("0") ? "1" : "0");
   replay(`bit-${i}`, rows.map((row, n) => n === i ? cells.join("\t") : row).join("\n") + "\n");
+  if (cells[0].startsWith("Complex") && cells[2] !== "-") {
+    const changed = rows[i].split("\t");
+    const input = changed[2];
+    changed[2] = input.slice(0, -1) + (input.endsWith("0") ? "1" : "0");
+    replay(`input-bit-${i}`, rows.map((row, n) => n === i ? changed.join("\t") : row).join("\n") + "\n");
+  }
 }
 replay("reordered", [...rows].reverse().join("\n") + "\n", true);
 for (const name of expectedNames) {
@@ -74,4 +80,4 @@ replay("error-reason", text.replace("must be positive", "must be negative"));
 replay("empty", "");
 replay("bad-input", text.replace("3ff0000000000000", "3ff0000000000001"));
 assert.ok(performance.now() - started < 60000, "Replay tests must finish under one minute");
-console.log(`Replay tests passed: ${rows.length} reference rows; every removed, duplicate and altered row rejected`);
+console.log(`Replay tests passed: ${rows.length} reference rows; every removed, duplicate and altered row rejected (${Math.round(performance.now() - started)} ms)`);
