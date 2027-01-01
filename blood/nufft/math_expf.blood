@@ -19,11 +19,11 @@ priv fn expf_P1() -> f32 { 1.6666625440e-1 }
 priv fn expf_P2() -> f32 { -2.7667332906e-3 }
 
 @overflow(wrap)
-priv fn math_expf(input: f32) -> f32 {
+priv fn math_expf (input: f32) -> f32 {
     let x = input
 
     let x1p127 = std.f32.from_bits(0x7f000000)
-    let x1p_126 = std.f32.from_bits(0x800000)
+    let _x1p_126 = std.f32.from_bits(0x800000)
     let hx = x.to_bits()
     let sign = ((hx >> 31)).to_i32()
     let signb: bool = sign != 0
@@ -77,11 +77,11 @@ priv fn math_expf(input: f32) -> f32 {
     let xx: f32 = x * x
     let c: f32 = x - xx * (expf_P1() + xx * expf_P2())
     let y: f32 = 1.0 + (x * c / (2.0 - c) - lo + hi)
-    if k == 0 { y } else { math_scalbnf(y, k) }
+    if k == 0 { y } else { math_scalbnf (y, k) }
 }
 
 // Specialization of libm generic/scalbn.rs for f32.
-priv fn math_scalbnf(value: f32, exponent: i32) -> f32 {
+priv fn math_scalbnf (value: f32, exponent: i32) -> f32 {
     let x = value
     let n = exponent
     let maximum = std.f32.from_bits(2130706432u32)

@@ -37,16 +37,16 @@ priv fn evaluate(name: str, input: str) -> str {
         let v = rem_pio2f(std.f32.from_bits(unhex(p[0]).to_u32()))
         return "${v.0},${hex(v.1.to_bits(), 16)}"
     }
-    if name == "atan" { return hex(math_atan(x).to_bits(), 16) }
-    if name == "atanf" { return hex(math_atanf(std.f32.from_bits(unhex(p[0]).to_u32())).to_bits().to_u64(), 8) }
-    if name == "atan2" { return hex(math_atan2(x, std.f64.from_bits(unhex(p[1]))).to_bits(), 16) }
-    if name == "atan2f" { return hex(math_atan2f(std.f32.from_bits(unhex(p[0]).to_u32()), std.f32.from_bits(unhex(p[1]).to_u32())).to_bits().to_u64(), 8) }
-    if name == "exp" { return hex(math_exp(x).to_bits(), 16) }
-    if name == "expf" { return hex(math_expf(std.f32.from_bits(unhex(p[0]).to_u32())).to_bits().to_u64(), 8) }
-    if name == "hypot" { return hex(math_hypot(x, std.f64.from_bits(unhex(p[1]))).to_bits(), 16) }
-    if name == "hypotf" { return hex(math_hypotf(std.f32.from_bits(unhex(p[0]).to_u32()), std.f32.from_bits(unhex(p[1]).to_u32())).to_bits().to_u64(), 8) }
-    if name == "log" { return hex(math_log(x).to_bits(), 16) }
-    if name == "logf" { return hex(math_logf(std.f32.from_bits(unhex(p[0]).to_u32())).to_bits().to_u64(), 8) }
+    if name == "atan" { return hex(math_atan (x).to_bits(), 16) }
+    if name == "atanf" { return hex(math_atanf (std.f32.from_bits(unhex(p[0]).to_u32())).to_bits().to_u64(), 8) }
+    if name == "atan2" { return hex(math_atan2 (x, std.f64.from_bits(unhex(p[1]))).to_bits(), 16) }
+    if name == "atan2f" { return hex(math_atan2f (std.f32.from_bits(unhex(p[0]).to_u32()), std.f32.from_bits(unhex(p[1]).to_u32())).to_bits().to_u64(), 8) }
+    if name == "exp" { return hex(math_exp (x).to_bits(), 16) }
+    if name == "expf" { return hex(math_expf (std.f32.from_bits(unhex(p[0]).to_u32())).to_bits().to_u64(), 8) }
+    if name == "hypot" { return hex(math_hypot (x, std.f64.from_bits(unhex(p[1]))).to_bits(), 16) }
+    if name == "hypotf" { return hex(math_hypotf (std.f32.from_bits(unhex(p[0]).to_u32()), std.f32.from_bits(unhex(p[1]).to_u32())).to_bits().to_u64(), 8) }
+    if name == "log" { return hex(math_log (x).to_bits(), 16) }
+    if name == "logf" { return hex(math_logf (std.f32.from_bits(unhex(p[0]).to_u32())).to_bits().to_u64(), 8) }
     let y = [0.0f64, 0.0f64, 0.0f64]
     let chunks = [x, std.f64.from_bits(unhex(p[1])), std.f64.from_bits(unhex(p[2]))]
     let n = rem_pio2_large(chunks[0..integer(p[5]).to_u64()], mut y, integer(p[3]), integer(p[4]).to_u64())

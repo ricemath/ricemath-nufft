@@ -107,18 +107,18 @@ test "scalar f64 special values and binary positions" {
         for sign in [0u64, 0x8000000000000000u64] {
             let x = std.f64.from_bits(bits | sign)
             if x.is_nan() {
-                assert math_atan(x).is_nan() && math_exp(x).is_nan() && math_log(x).is_nan()
-                assert math_atan2(x, 1.0f64).is_nan() && math_atan2(1.0f64, x).is_nan()
-                assert math_hypot(x, 1.0f64).is_nan() && math_hypot(1.0f64, x).is_nan()
+                assert math_atan (x).is_nan() && math_exp (x).is_nan() && math_log (x).is_nan()
+                assert math_atan2 (x, 1.0f64).is_nan() && math_atan2 (1.0f64, x).is_nan()
+                assert math_hypot (x, 1.0f64).is_nan() && math_hypot (1.0f64, x).is_nan()
             } else {
-                assert math_hypot(x, 0.0f64).to_bits() == x.abs().to_bits()
-                assert math_hypot(0.0f64, x).to_bits() == x.abs().to_bits()
-                assert math_atan(-x).to_bits() == (-math_atan(x)).to_bits()
-                if x < 0.0f64 { assert math_log(x).is_nan() }
+                assert math_hypot (x, 0.0f64).to_bits() == x.abs().to_bits()
+                assert math_hypot (0.0f64, x).to_bits() == x.abs().to_bits()
+                assert math_atan (-x).to_bits() == (-math_atan (x)).to_bits()
+                if x < 0.0f64 { assert math_log (x).is_nan() }
                 if x == 0.0f64 {
-                    assert math_atan(x).to_bits() == x.to_bits()
-                    assert math_exp(x) == 1.0f64
-                    assert math_log(x) == -std.f64.from_bits(0x7ff0000000000000u64)
+                    assert math_atan (x).to_bits() == x.to_bits()
+                    assert math_exp (x) == 1.0f64
+                    assert math_log (x) == -std.f64.from_bits(0x7ff0000000000000u64)
                 }
             }
         }
@@ -127,16 +127,16 @@ test "scalar f64 special values and binary positions" {
         for second in [0u64, 0x8000000000000000u64] {
             let x = std.f64.from_bits(first)
             let y = std.f64.from_bits(second)
-            assert math_hypot(x, y).to_bits() == 0u64
-            if second == 0 { assert math_atan2(x, y).to_bits() == first }
-            else { assert math_atan2(x, y).to_bits() == (atan2_PI() * (if first == 0 { 1.0f64 } else { -1.0f64 })).to_bits() }
+            assert math_hypot (x, y).to_bits() == 0u64
+            if second == 0 { assert math_atan2 (x, y).to_bits() == first }
+            else { assert math_atan2 (x, y).to_bits() == (atan2_PI() * (if first == 0 { 1.0f64 } else { -1.0f64 })).to_bits() }
         }
     }
     let infinity = std.f64.from_bits(0x7ff0000000000000u64)
     let nan = std.f64.from_bits(0x7ff8000000000000u64)
-    assert math_hypot(infinity, nan) == infinity && math_hypot(nan, infinity) == infinity
-    assert math_exp(-infinity).to_bits() == 0u64
-    assert math_exp(infinity) == infinity && math_log(infinity) == infinity
+    assert math_hypot (infinity, nan) == infinity && math_hypot (nan, infinity) == infinity
+    assert math_exp (-infinity).to_bits() == 0u64
+    assert math_exp (infinity) == infinity && math_log (infinity) == infinity
 }
 
 // Given every scalar branch threshold and neighbours, when both signs run, then ordering and symmetry hold.
@@ -145,12 +145,12 @@ test "scalar f64 threshold neighbours" {
         for bits in center - 1..=center + 1 {
             let x = std.f64.from_bits(bits)
             let next = std.f64.from_bits(bits + 1)
-            assert math_atan(x) <= math_atan(next)
-            assert math_log(x) <= math_log(next)
-            assert math_exp(x) <= math_exp(next)
-            assert math_exp(-x) >= math_exp(-next)
-            assert math_hypot(x, 1.0f64).to_bits() == math_hypot(1.0f64, -x).to_bits()
-            assert math_atan2(x, -1.0f64).to_bits() == (-math_atan2(-x, -1.0f64)).to_bits()
+            assert math_atan (x) <= math_atan (next)
+            assert math_log (x) <= math_log (next)
+            assert math_exp (x) <= math_exp (next)
+            assert math_exp (-x) >= math_exp (-next)
+            assert math_hypot (x, 1.0f64).to_bits() == math_hypot (1.0f64, -x).to_bits()
+            assert math_atan2 (x, -1.0f64).to_bits() == (-math_atan2 (-x, -1.0f64)).to_bits()
         }
     }
 }
@@ -161,18 +161,18 @@ test "scalar f32 special values and binary positions" {
         for sign in [0u32, 0x80000000u32] {
             let x = std.f32.from_bits(bits | sign)
             if x.is_nan() {
-                assert math_atanf(x).is_nan() && math_expf(x).is_nan() && math_logf(x).is_nan()
-                assert math_atan2f(x, 1.0f32).is_nan() && math_atan2f(1.0f32, x).is_nan()
-                assert math_hypotf(x, 1.0f32).is_nan() && math_hypotf(1.0f32, x).is_nan()
+                assert math_atanf (x).is_nan() && math_expf (x).is_nan() && math_logf (x).is_nan()
+                assert math_atan2f (x, 1.0f32).is_nan() && math_atan2f (1.0f32, x).is_nan()
+                assert math_hypotf (x, 1.0f32).is_nan() && math_hypotf (1.0f32, x).is_nan()
             } else {
-                assert math_hypotf(x, 0.0f32).to_bits() == x.abs().to_bits()
-                assert math_hypotf(0.0f32, x).to_bits() == x.abs().to_bits()
-                assert math_atanf(-x).to_bits() == (-math_atanf(x)).to_bits()
-                if x < 0.0f32 { assert math_logf(x).is_nan() }
+                assert math_hypotf (x, 0.0f32).to_bits() == x.abs().to_bits()
+                assert math_hypotf (0.0f32, x).to_bits() == x.abs().to_bits()
+                assert math_atanf (-x).to_bits() == (-math_atanf (x)).to_bits()
+                if x < 0.0f32 { assert math_logf (x).is_nan() }
                 if x == 0.0f32 {
-                    assert math_atanf(x).to_bits() == x.to_bits()
-                    assert math_expf(x) == 1.0f32
-                    assert math_logf(x) == -std.f32.from_bits(0x7f800000u32)
+                    assert math_atanf (x).to_bits() == x.to_bits()
+                    assert math_expf (x) == 1.0f32
+                    assert math_logf (x) == -std.f32.from_bits(0x7f800000u32)
                 }
             }
         }
@@ -181,16 +181,16 @@ test "scalar f32 special values and binary positions" {
         for second in [0u32, 0x80000000u32] {
             let x = std.f32.from_bits(first)
             let y = std.f32.from_bits(second)
-            assert math_hypotf(x, y).to_bits() == 0u32
-            if second == 0 { assert math_atan2f(x, y).to_bits() == first }
-            else { assert math_atan2f(x, y).to_bits() == (atan2f_PI() * (if first == 0 { 1.0f32 } else { -1.0f32 })).to_bits() }
+            assert math_hypotf (x, y).to_bits() == 0u32
+            if second == 0 { assert math_atan2f (x, y).to_bits() == first }
+            else { assert math_atan2f (x, y).to_bits() == (atan2f_PI() * (if first == 0 { 1.0f32 } else { -1.0f32 })).to_bits() }
         }
     }
     let infinity = std.f32.from_bits(0x7f800000u32)
     let nan = std.f32.from_bits(0x7fc00000u32)
-    assert math_hypotf(infinity, nan) == infinity && math_hypotf(nan, infinity) == infinity
-    assert math_expf(-infinity).to_bits() == 0u32
-    assert math_expf(infinity) == infinity && math_logf(infinity) == infinity
+    assert math_hypotf (infinity, nan) == infinity && math_hypotf (nan, infinity) == infinity
+    assert math_expf (-infinity).to_bits() == 0u32
+    assert math_expf (infinity) == infinity && math_logf (infinity) == infinity
 }
 
 // Given every scalar branch threshold and neighbours, when both signs run, then ordering and symmetry hold.
@@ -199,12 +199,12 @@ test "scalar f32 threshold neighbours" {
         for bits in center - 1..=center + 1 {
             let x = std.f32.from_bits(bits)
             let next = std.f32.from_bits(bits + 1)
-            assert math_atanf(x) <= math_atanf(next)
-            assert math_logf(x) <= math_logf(next)
-            assert math_expf(x) <= math_expf(next)
-            assert math_expf(-x) >= math_expf(-next)
-            assert math_hypotf(x, 1.0f32).to_bits() == math_hypotf(1.0f32, -x).to_bits()
-            assert math_atan2f(x, -1.0f32).to_bits() == (-math_atan2f(-x, -1.0f32)).to_bits()
+            assert math_atanf (x).to_bits() == (-math_atanf (-x)).to_bits()
+            assert math_logf (x) <= math_logf (next)
+            assert math_expf (x) <= math_expf (next)
+            assert math_expf (-x) >= math_expf (-next)
+            assert math_hypotf (x, 1.0f32).to_bits() == math_hypotf (1.0f32, -x).to_bits()
+            assert math_atan2f (x, -1.0f32).to_bits() == (-math_atan2f (-x, -1.0f32)).to_bits()
         }
     }
 }

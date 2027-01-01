@@ -15,7 +15,7 @@ priv fn atan2f_PI() -> f32 { 3.1415927410e+00 }
 priv fn atan2f_PI_LO() -> f32 { -8.7422776573e-08 }
 
 @overflow(wrap)
-priv fn math_atan2f(y: f32, x: f32) -> f32 {
+priv fn math_atan2f (y: f32, x: f32) -> f32 {
     if x.is_nan() || y.is_nan() {
         return x + y
     }
@@ -24,7 +24,7 @@ priv fn math_atan2f(y: f32, x: f32) -> f32 {
 
     if ix == 0x3f800000 {
 
-        return math_atanf(y)
+        return math_atanf (y)
     }
     let m = ((iy >> 31) & 1) | ((ix >> 30) & 2)
     ix &= 0x7fffffff
@@ -68,7 +68,7 @@ priv fn math_atan2f(y: f32, x: f32) -> f32 {
 
         0.0
     } else {
-        math_atanf((y / x).abs())
+        math_atanf ((y / x).abs())
     }
     match m {
         0 => z,

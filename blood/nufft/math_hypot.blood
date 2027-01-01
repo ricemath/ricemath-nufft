@@ -4,7 +4,6 @@ namespace ricemath_nufft
 
 priv fn hypot_SPLIT() -> f64 { 134217728.0 + 1.0 }
 
-@overflow(wrap)
 priv fn hypot_sq(x: f64) -> (f64, f64) {
     let xh: f64 = 0f64
     let xl: f64 = 0f64
@@ -18,7 +17,7 @@ priv fn hypot_sq(x: f64) -> (f64, f64) {
     (hi, lo)
 }
 
-priv fn math_hypot(input: f64, second: f64) -> f64 {
+priv fn math_hypot (input: f64, second: f64) -> f64 {
     let y = second
     let x = input
     let x1p700 = std.f64.from_bits(0x6bb0000000000000)

@@ -37,8 +37,8 @@ priv fn atan_AT() -> [f64; 11] { [
 ] }
 
 @overflow(wrap)
-priv fn math_atan(x: f64) -> f64 {
-    let x = x
+priv fn math_atan (input: f64) -> f64 {
+    let x = input
     let ix = ((x.to_bits() >> 32)).to_u32()
     let sign = ix >> 31
     ix &= 0x7fff_ffff

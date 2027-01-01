@@ -20,11 +20,11 @@ priv fn exp_P4() -> f64 { -1.65339022054652515390e-06 }
 priv fn exp_P5() -> f64 { 4.13813679705723846039e-08 }
 
 @overflow(wrap)
-priv fn math_exp(input: f64) -> f64 {
+priv fn math_exp (input: f64) -> f64 {
     let x = input
 
     let x1p1023 = std.f64.from_bits(0x7fe0000000000000)
-    let x1p_149 = std.f64.from_bits(0x36a0000000000000)
+    let _x1p_149 = std.f64.from_bits(0x36a0000000000000)
 
     let hi: f64 = 0f64
     let lo: f64 = 0f64
@@ -81,11 +81,11 @@ priv fn math_exp(input: f64) -> f64 {
     xx = x * x
     c = x - xx * (exp_P1() + xx * (exp_P2() + xx * (exp_P3() + xx * (exp_P4() + xx * exp_P5()))))
     y = 1.0 + (x * c / (2.0 - c) - lo + hi)
-    if k == 0 { y } else { math_scalbn(y, k) }
+    if k == 0 { y } else { math_scalbn (y, k) }
 }
 
 // Specialization of libm generic/scalbn.rs for f64.
-priv fn math_scalbn(value: f64, exponent: i32) -> f64 {
+priv fn math_scalbn (value: f64, exponent: i32) -> f64 {
     let x = value
     let n = exponent
     let maximum = std.f64.from_bits(9214364837600034816u64)
