@@ -66,6 +66,17 @@ try {
   assert.doesNotMatch(missing.stdout + missing.stderr, /skip|pass/i);
   const scope = spawnSync("python3", ["-I", "-c", 'import sys; sys.path.insert(0,"tools"); import gate_scope as g; assert g.owner("blood/nufft/a.blood") == "blood"; assert g.owner("docs/blood.md") == "blood"; assert g.language("Blood native checks") == "blood"'], { encoding: "utf8" });
   assert.equal(scope.status, 0, scope.stderr);
+  const bugs = readFileSync("blood/COMPILER-BUGS.md", "utf8");
+  assert.ok(bugs.startsWith("# Blood compiler faults"));
+  assert.ok(bugs.includes("This file lists faults") && bugs.includes("A limitation that is not a fault"));
+  for (const part of ["Minimized complete source", "package.blood", "exact commands", "blood --version", "OS version and architecture", "expected output", "actual full messages", "workaround", "sizes tried"]) assert.ok(bugs.includes(part), part);
+  assert.ok(!bugs.includes("<!-- user-page -->"));
+  const ignore = readFileSync(".gitignore", "utf8");
+  assert.ok(ignore.includes("/blood/.blood/") && ignore.includes("/blood/*/.blood/"));
+  const changelog = spawnSync("python3", ["-I", "tools/parts.py", "--show", "CHANGELOG.md"], { encoding: "utf8" });
+  assert.equal(changelog.status, 0);
+  const entry = readFileSync("CHANGELOG.d/blood-gate.md", "utf8").trim();
+  assert.equal(changelog.stdout.split(entry).length - 1, 1);
   const gate = readFileSync("tools/gate.sh", "utf8");
   assert.ok(gate.indexOf('step "Visual Basic') < gate.indexOf("for part in tools/gate.d/"));
   assert.ok(gate.indexOf("for part in tools/gate.d/") < gate.indexOf('step "user pages'));
