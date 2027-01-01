@@ -2,8 +2,7 @@ ricemath-nufft
 Copyright (c) 2026 Kevin J. Rice
 Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 
-The private Blood math files port libm 0.2.16 (MIT). These include the private atan, exp, hypot and log functions in both precisions.
-Each file retains its source notice. The atan2 modules record the bit-equality omissions.
+The private Blood math files port libm 0.2.16 (MIT). Each file retains its source notice.
 PROVENANCE.md names the sources of the methods and the packages that make the test values.
 
 The compiled packages (the wheel, the npm package and the C archive) contain machine code of the
