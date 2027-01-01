@@ -279,7 +279,7 @@ priv fn rem_pio2_large(x: [f64], mut y: [f64], e0: i32, prec: u64) -> i32 {
 // distill q[] into iq[] reversingly
         let i = 0i32
         z = q[jz]
-        for reverse_j in 0..=(jz - (1)) {
+        for reverse_j in 0..(if jz >= (1) { jz - (1) + 1 } else { 0 }) {
 let j = jz - reverse_j
             fw = ((x1p_24 * z)).to_i32().to_f64()
             iq[(i).to_u64()] = ((z - x1p24 * fw)).to_i32()
@@ -350,7 +350,7 @@ let j = jz - reverse_j
 // check if recomputation is needed
         if z == 0.0 {
             let j = 0
-            for reverse_i in 0..=(jz - 1 - (jk)) {
+            for reverse_i in 0..(if jz - 1 >= (jk) { jz - 1 - (jk) + 1 } else { 0 }) {
 let i = jz - 1 - reverse_i
                 j |= iq[i]
             }
@@ -406,14 +406,14 @@ let i = jz - 1 - reverse_i
 
 // convert integer "bit" chunk to floating-point value
     fw = math_scale(1.0, q0)
-    for reverse_i in 0..=(jz - (0)) {
+    for reverse_i in 0..(if jz >= (0) { jz - (0) + 1 } else { 0 }) {
 let i = jz - reverse_i
         q[i] = fw * ((iq[i]).to_f64())
         fw *= x1p_24
     }
 
 // compute PIo2[0,...,jp]*q[jz,...,0]
-    for reverse_i in 0..=(jz - (0)) {
+    for reverse_i in 0..(if jz >= (0) { jz - (0) + 1 } else { 0 }) {
 let i = jz - reverse_i
         fw = 0f64
         let k = 0
@@ -428,7 +428,7 @@ let i = jz - reverse_i
     match prec {
         0 => {
             fw = 0f64
-            for reverse_i in 0..=(jz - (0)) {
+            for reverse_i in 0..(if jz >= (0) { jz - (0) + 1 } else { 0 }) {
 let i = jz - reverse_i
                 fw += fq[i]
             }
@@ -436,7 +436,7 @@ let i = jz - reverse_i
         }
         1 | 2 => {
             fw = 0f64
-            for reverse_i in 0..=(jz - (0)) {
+            for reverse_i in 0..(if jz >= (0) { jz - (0) + 1 } else { 0 }) {
 let i = jz - reverse_i
                 fw += fq[i]
             }
@@ -450,20 +450,20 @@ let i = jz - reverse_i
         3 => {
 
 // painful
-            for reverse_i in 0..=(jz - (1)) {
+            for reverse_i in 0..(if jz >= (1) { jz - (1) + 1 } else { 0 }) {
 let i = jz - reverse_i
                 fw = fq[i - 1] + fq[i]
                 fq[i] += fq[i - 1] - fw
                 fq[i - 1] = fw
             }
-            for reverse_i in 0..=(jz - (2)) {
+            for reverse_i in 0..(if jz >= (2) { jz - (2) + 1 } else { 0 }) {
 let i = jz - reverse_i
                 fw = fq[i - 1] + fq[i]
                 fq[i] += fq[i - 1] - fw
                 fq[i - 1] = fw
             }
             fw = 0f64
-            for reverse_i in 0..=(jz - (2)) {
+            for reverse_i in 0..(if jz >= (2) { jz - (2) + 1 } else { 0 }) {
 let i = jz - reverse_i
                 fw += fq[i]
             }

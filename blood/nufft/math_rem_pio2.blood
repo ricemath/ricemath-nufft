@@ -164,7 +164,7 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
     tx[2] = z
 
 // skip zero terms, first term is non-zero
-    let i = 2
+    let i = 2u64
     while i != 0 && tx[i] == 0.0 {
         i -= 1
     }

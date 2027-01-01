@@ -33,5 +33,45 @@ fn main() -> io::Result<()> {
         writeln!(out,"k_cosf\t{id}\t{bits:016x}\t{:08x}",k_cosf(x).to_bits())?;
         writeln!(out,"k_sinf\t{id}\t{bits:016x}\t{:08x}",k_sinf(x).to_bits())?;
     }
+    let mut reduction = vec![0u64, 1, 0x000fffffffffffff, 0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000000];
+    for high in [0x3fe921fbu64, 0x400f6a7a, 0x4002d97c, 0x401c463b,
+                 0x4015fdbc, 0x4012d97c, 0x401921fb, 0x413921fb] {
+        for edge in [high << 32, (high << 32) | 0xffffffff] {
+            for bits in edge - 1..=edge + 1 { reduction.push(bits); }
+        }
+    }
+    for i in 0..2048u64 { reduction.push(i.wrapping_mul(0x9e3779b97f4a7c15) & 0x7fefffffffffffff); }
+    for (id, bits) in reduction.into_iter().enumerate() {
+        for (sign_id, sign) in [0, 1u64 << 63].into_iter().enumerate() {
+            let bits = bits | sign;
+            let (n, a, b) = rem_pio2(f64::from_bits(bits));
+            writeln!(out,"rem_pio2\t{}\t{bits:016x}\t{n},{:016x},{:016x}",id*2+sign_id,a.to_bits(),b.to_bits())?;
+        }
+    }
+    let mut small = vec![0u32, 1, 0x007fffff, 0x7f7fffff, 0x7f800000, 0x7fc00000];
+    for boundary in [0x4dc90fdbu32, 0x7f800000] {
+        for bits in boundary - 1..=boundary + 1 { small.push(bits); }
+    }
+    for i in 0..2048u32 { small.push(i.wrapping_mul(0x9e3779b9) & 0x7f7fffff); }
+    for (id, bits) in small.into_iter().enumerate() {
+        for (sign_id, sign) in [0, 1u32 << 31].into_iter().enumerate() {
+            let bits = bits | sign;
+            let (n,a) = rem_pio2f(f32::from_bits(bits));
+            writeln!(out,"rem_pio2f\t{}\t{bits:08x}\t{n},{:016x}",id*2+sign_id,a.to_bits())?;
+        }
+    }
+    // The large reducer requires nonzero positive 24-bit integer chunks, not IEEE specials.
+    for i in 0..2048u64 {
+        let word = i.wrapping_mul(0x9e3779b97f4a7c15);
+        let chunks = [((word & 0xffffff) | 0x800000) as f64,
+                      ((word >> 24) & 0xffffff) as f64, ((word >> 48) & 0xffff) as f64];
+        let e = (i % 995) as i32 - 23;
+        for prec in 0..4 {
+            let mut y = [0.0; 3];
+            let n = rem_pio2_large(&chunks, &mut y, e, prec);
+            writeln!(out,"rem_pio2_large\t{}\t{:016x},{:016x},{:016x},{e},{prec}\t{n},{:016x},{:016x},{:016x}",
+                i*4+prec as u64, chunks[0].to_bits(),chunks[1].to_bits(),chunks[2].to_bits(),y[0].to_bits(),y[1].to_bits(),y[2].to_bits())?;
+        }
+    }
     out.flush()
 }
