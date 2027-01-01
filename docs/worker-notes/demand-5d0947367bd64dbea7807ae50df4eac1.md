@@ -1,4 +1,4 @@
-# Worker notes: demand-5d0947367bd64dbea7807ae50df4eac1
-
-- 2027-01-01T06:09:24Z launcher: no commit for 62 s; 92 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/cobol-1.md, CHANGELOG.d/exact-numbers.md, CHANGELOG.d/go-1.md, CHANGELOG.d/npm-package-repository.md, CHANGELOG.d/npm-repository.md, CHANGELOG.d/r-1.md, CHANGELOG.d/sverif-fix-open-findings.md, capi/tests/exports.rs, cobol/README.md, docs/language-coverage.md, docs/sverif/followups.md.
-- 2027-01-01T06:10:27Z launcher: no commit for 62 s; 155 s elapsed. Files changed so far: AGENTS.md, CHANGELOG.d/cobol-1.md, CHANGELOG.d/exact-numbers.md, CHANGELOG.d/go-1.md, CHANGELOG.d/npm-package-repository.md, CHANGELOG.d/npm-repository.md, CHANGELOG.d/r-1.md, CHANGELOG.d/sverif-fix-open-findings.md, capi/tests/exports.rs, cobol/README.md, docs/language-coverage.md, docs/sverif/followups.md.
+Read the repository rules and inspect the retained Python number dispatch failure.
+Keep the existing work packet and the public API behavior.
+Add focused regression evidence for dispatch and the numbered acceptance criteria.
+Run the permitted focused checks; the launcher runs the full gate.
