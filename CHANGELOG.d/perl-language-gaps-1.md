@@ -1,1 +1,2 @@
 - Perl: select type 3 calls in one, two or three dimensions from coordinate rows. Document the grid scratch aliases and replay the saved API results.
+- Perl: use packed scratch for the empty-source replay cases and keep the target tests in the required format.

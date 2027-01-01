@@ -59,7 +59,8 @@ for my $dim ( 2, 3 ) {
         $length, "${dim}d scratch length replays tests/data" );
     my $len = Math::RiceMath::Nufft::nufft3_scratch_len( $points, $targets, $eps );
     my $n   = scalar @{$targets};
-    my ( $out, $var, $scratch ) = ( zeros( $n, 2 ), zeros( $n, 3 ), $dim == 2 ? zeros( $len, 2 ) : $len );
+    my ( $out, $var, $scratch )
+        = ( zeros( $n, 2 ), zeros( $n, 3 ), $dim == 2 ? zeros( $len, 2 ) : $len );
     Math::RiceMath::Nufft::nufft3( $points, $strengths, $targets, $sign, $eps, $out, $scratch );
     my $sign_name = $sign == 1 ? 'Plus'  : 'Minus';
     my $work      = $dim == 2  ? '40000' : '2_200_000';
@@ -102,6 +103,7 @@ for my $dim ( 2, 3 ) {
             { out => $value, variance => $variance },
             $size    # a count: no scratch list is built
         );
+
         for my $k ( 0 .. 2 ) {
             my $ref = $variance->[0][$k];
             ok( abs( $var->[$j][$k] - $ref ) < 1e-5 * ( 1 + abs $ref ),
@@ -150,7 +152,7 @@ for my $dim ( 2, 3 ) {
         "${dim}d empty sources use the target dimension"
     );
     my $out = [ [ 1, 1 ] ];
-    Math::RiceMath::Nufft::nufft3( [], [], $target, 1, 1e-6, $out, zeros( $len, 2 ) );
+    Math::RiceMath::Nufft::nufft3( [], [], $target, 1, 1e-6, $out, $len );
     is( $out, [ [ 0, 0 ] ], "${dim}d empty sources give zero" );
     is( Math::RiceMath::Nufft::nufft3_scratch_len( $target, [], 1e-6 ),
         $len, "${dim}d empty targets use the source dimension" );
