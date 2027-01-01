@@ -58,7 +58,8 @@ func unit[T Float](k, x T, sign Sign) Complex[T] {
 // It returns a *LengthError when strengths does not have the length of points,
 // or when out is empty or has more than 2^32 - 1 items, and an
 // *InvalidInputError when points or strengths is not finite. out is then
-// unchanged.
+// unchanged. It returns an *OverflowError naming nudft1_direct when a sum is
+// not finite; out is then not defined.
 func Nudft1Direct[T Float](points []T, strengths []Complex[T], sign Sign, out []Complex[T]) error {
 	if len(strengths) != len(points) {
 		return &LengthError{Name: "strengths", Expected: len(points), Found: len(strengths)}
@@ -82,6 +83,9 @@ func Nudft1Direct[T Float](points []T, strengths []Complex[T], sign Sign, out []
 		var sum Complex[T]
 		for j, x := range points {
 			sum = sum.Add(strengths[j].Mul(unit(k, x, sign)))
+		}
+		if !isFinite(sum.Re) || !isFinite(sum.Im) {
+			return &OverflowError{Function: "nudft1_direct"}
 		}
 		out[i] = sum
 	}

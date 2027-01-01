@@ -147,7 +147,7 @@ fn replay<T: Float, const D: usize>(shape: [usize; D], eps: T) {
             }
             let expected = common::list::<f64>(row.value);
             assert_eq!(expected.len(), 2 * out.len());
-            let limit = 10.0 * eps.to_f64() * row.scale.parse::<f64>().unwrap();
+            let limit = eps.to_f64() * row.scale.parse::<f64>().unwrap();
             for (a, b) in out.iter().flat_map(|v| [v.re, v.im]).zip(expected) {
                 assert!(
                     (a.to_f64() - b).abs() <= limit,
@@ -243,11 +243,11 @@ fn compare<T: Float>(a: &[Complex<T>], b: &[Complex<T>], eps: T, values: &[Compl
         .iter()
         .map(|v| v.re.to_f64().powi(2) + v.im.to_f64().powi(2))
         .sum();
-    assert!(error.sqrt() <= 10.0 * eps.to_f64() * norm.sqrt().max(1.0));
+    assert!(error.sqrt() <= eps.to_f64() * norm.sqrt().max(1.0));
     for (a, b) in a.iter().zip(b) {
         assert!(
             (a.re.to_f64() - b.re.to_f64()).hypot(a.im.to_f64() - b.im.to_f64())
-                <= 10.0 * eps.to_f64() * scale.max(1.0)
+                <= eps.to_f64() * scale.max(1.0)
         );
     }
 }
@@ -546,7 +546,7 @@ fn check_uncertainty<T: Float, const D: usize>(
                 .zip([b.re, b.im, b.covariance])
             {
                 assert!(
-                    (a.to_f64() - b).abs() < 10.0 * eps.to_f64() * b.abs().max(1.0),
+                    (a.to_f64() - b).abs() < eps.to_f64() * b.abs().max(1.0),
                     "{} {b}",
                     a.to_f64()
                 );
@@ -1467,11 +1467,15 @@ fn empty_points_and_large_finite_positions() {
     assert!((out[0].re - 2.0).abs() < 1e-8);
     assert!(matches!(
         nufft_grid_scratch_len([usize::MAX; 3], 1e-6_f64),
-        Err(Error::Overflow { .. })
+        Err(Error::Overflow {
+            function: "nufft_grid_scratch_len"
+        })
     ));
     assert!(matches!(
         nufft_grid_scratch_len([usize::MAX; 2], 1e-6_f64),
-        Err(Error::Overflow { .. })
+        Err(Error::Overflow {
+            function: "nufft_grid_scratch_len"
+        })
     ));
     assert!(matches!(
         nufft_grid_scratch_len([1], 1e-6_f64),
