@@ -61,11 +61,11 @@ priv fn math_atan2(y: f64, x: f64) -> f64 {
         }
     }
 
-    if (ix + 64 << 20) < iy || iy == 0x7ff00000 {
+    if (ix + (64 << 20)) < iy || iy == 0x7ff00000 {
         return if m & 1 != 0 { -atan2_PI() / 2.0 } else { atan2_PI() / 2.0 }
     }
 
-    let z: f64 = if (m & 2 != 0) && (iy + 64 << 20) < ix {
+    let z: f64 = if (m & 2 != 0) && (iy + (64 << 20)) < ix {
 
         0.0
     } else {
