@@ -1,0 +1,1 @@
+- The npm package `wasm/js/package.json` now has the `repository` field (LIB-PKG-04), checked by `tests/npm_package_fields.rs`.

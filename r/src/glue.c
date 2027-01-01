@@ -32,6 +32,40 @@ static SEXP mk_result(int st, const rm_nufft_error *e, SEXP out, SEXP var)
     return res;
 }
 
+/* Explicit C entry points keep both precision mappings visible to coverage checks. */
+#define F_grid_scratch_len_2d rm_nufft_grid_scratch_len_2d
+#define F_grid_scratch_len_3d rm_nufft_grid_scratch_len_3d
+#define F_nudft1_direct rm_nufft_nudft1_direct
+#define F_nudft1_direct_u rm_nufft_nudft1_direct_u
+#define F_nudft2_direct rm_nufft_nudft2_direct
+#define F_nufft1 rm_nufft_nufft1
+#define F_nufft1_2d rm_nufft_nufft1_2d
+#define F_nufft1_2d_u rm_nufft_nufft1_2d_u
+#define F_nufft1_3d rm_nufft_nufft1_3d
+#define F_nufft1_3d_u rm_nufft_nufft1_3d_u
+#define F_nufft1_batch rm_nufft_nufft1_batch
+#define F_nufft1_batch_u rm_nufft_nufft1_batch_u
+#define F_nufft1_u rm_nufft_nufft1_u
+#define F_nufft2 rm_nufft_nufft2
+#define F_nufft2_2d rm_nufft_nufft2_2d
+#define F_nufft2_2d_u rm_nufft_nufft2_2d_u
+#define F_nufft2_3d rm_nufft_nufft2_3d
+#define F_nufft2_3d_u rm_nufft_nufft2_3d_u
+#define F_nufft2_batch rm_nufft_nufft2_batch
+#define F_nufft2_batch_u rm_nufft_nufft2_batch_u
+#define F_nufft2_u rm_nufft_nufft2_u
+#define F_nufft3_1d rm_nufft_nufft3_1d
+#define F_nufft3_1d_u rm_nufft_nufft3_1d_u
+#define F_nufft3_2d rm_nufft_nufft3_2d
+#define F_nufft3_2d_u rm_nufft_nufft3_2d_u
+#define F_nufft3_3d rm_nufft_nufft3_3d
+#define F_nufft3_3d_u rm_nufft_nufft3_3d_u
+#define F_nufft3_scratch_len_1d rm_nufft_nufft3_scratch_len_1d
+#define F_nufft3_scratch_len_2d rm_nufft_nufft3_scratch_len_2d
+#define F_nufft3_scratch_len_3d rm_nufft_nufft3_scratch_len_3d
+#define F_polar rm_nufft_polar
+#define F_scratch_len rm_nufft_scratch_len
+
 #define T double
 #define SUF
 #define PS _d
@@ -39,6 +73,39 @@ static SEXP mk_result(int st, const rm_nufft_error *e, SEXP out, SEXP var)
 #undef T
 #undef SUF
 #undef PS
+
+#define F_grid_scratch_len_2d rm_nufft_grid_scratch_len_2d_f32
+#define F_grid_scratch_len_3d rm_nufft_grid_scratch_len_3d_f32
+#define F_nudft1_direct rm_nufft_nudft1_direct_f32
+#define F_nudft1_direct_u rm_nufft_nudft1_direct_u_f32
+#define F_nudft2_direct rm_nufft_nudft2_direct_f32
+#define F_nufft1 rm_nufft_nufft1_f32
+#define F_nufft1_2d rm_nufft_nufft1_2d_f32
+#define F_nufft1_2d_u rm_nufft_nufft1_2d_u_f32
+#define F_nufft1_3d rm_nufft_nufft1_3d_f32
+#define F_nufft1_3d_u rm_nufft_nufft1_3d_u_f32
+#define F_nufft1_batch rm_nufft_nufft1_batch_f32
+#define F_nufft1_batch_u rm_nufft_nufft1_batch_u_f32
+#define F_nufft1_u rm_nufft_nufft1_u_f32
+#define F_nufft2 rm_nufft_nufft2_f32
+#define F_nufft2_2d rm_nufft_nufft2_2d_f32
+#define F_nufft2_2d_u rm_nufft_nufft2_2d_u_f32
+#define F_nufft2_3d rm_nufft_nufft2_3d_f32
+#define F_nufft2_3d_u rm_nufft_nufft2_3d_u_f32
+#define F_nufft2_batch rm_nufft_nufft2_batch_f32
+#define F_nufft2_batch_u rm_nufft_nufft2_batch_u_f32
+#define F_nufft2_u rm_nufft_nufft2_u_f32
+#define F_nufft3_1d rm_nufft_nufft3_1d_f32
+#define F_nufft3_1d_u rm_nufft_nufft3_1d_u_f32
+#define F_nufft3_2d rm_nufft_nufft3_2d_f32
+#define F_nufft3_2d_u rm_nufft_nufft3_2d_u_f32
+#define F_nufft3_3d rm_nufft_nufft3_3d_f32
+#define F_nufft3_3d_u rm_nufft_nufft3_3d_u_f32
+#define F_nufft3_scratch_len_1d rm_nufft_nufft3_scratch_len_1d_f32
+#define F_nufft3_scratch_len_2d rm_nufft_nufft3_scratch_len_2d_f32
+#define F_nufft3_scratch_len_3d rm_nufft_nufft3_scratch_len_3d_f32
+#define F_polar rm_nufft_polar_f32
+#define F_scratch_len rm_nufft_scratch_len_f32
 
 #define T float
 #define SUF _f32
