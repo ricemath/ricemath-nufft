@@ -1,0 +1,114 @@
+// origin: FreeBSD /usr/src/lib/msun/src/e_expf.c
+// * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
+// * ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// 
+// Developed at SunPro, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+
+namespace ricemath_nufft
+
+priv fn expf_HALF() -> [f32; 2] { [0.5, -0.5] }
+priv fn expf_LN2_HI() -> f32 { 6.9314575195e-01 }
+priv fn expf_LN2_LO() -> f32 { 1.4286067653e-06 }
+priv fn expf_INV_LN2() -> f32 { 1.4426950216e+00 }
+priv fn expf_P1() -> f32 { 1.6666625440e-1 }
+priv fn expf_P2() -> f32 { -2.7667332906e-3 }
+
+@overflow(wrap)
+priv fn math_expf(x: f32) -> f32 {
+    
+
+    let x1p127 = std.f32.from_bits(0x7f000000) 
+    let x1p_126 = std.f32.from_bits(0x800000) 
+    let hx = x.to_bits()
+    let sign = ((hx >> 31)).to_i32() 
+    let signb: bool = sign != 0
+    hx &= 0x7fffffff 
+
+    
+    if hx >= 0x42aeac50 {
+        
+        if hx > 0x7f800000 {
+            
+            return x
+        }
+        if (hx >= 0x42b17218) && (!signb) {
+            
+            
+            x *= x1p127
+            return x
+        }
+        if signb {
+            
+            
+            if hx >= 0x42cff1b5 {
+                
+                return 0.
+            }
+        }
+    }
+
+    
+    let k: i32 = 0i32
+    let hi: f32 = 0f32
+    let lo: f32 = 0f32
+    if hx > 0x3eb17218 {
+        
+        if hx > 0x3f851592 {
+            
+            k = ((expf_INV_LN2() * x + expf_HALF()[(sign).to_u64()])).to_i32()
+        } else {
+            k = 1 - sign - sign
+        }
+        let kf = (k).to_f32()
+        hi = x - kf * expf_LN2_HI() 
+        lo = kf * expf_LN2_LO()
+        x = hi - lo
+    } else if hx > 0x39000000 {
+        
+        k = 0
+        hi = x
+        lo = 0.
+    } else {
+        
+        
+        return 1. + x
+    }
+
+    
+    let xx: f32 = x * x
+    let c: f32 = x - xx * (expf_P1() + xx * expf_P2())
+    let y: f32 = 1. + (x * c / (2. - c) - lo + hi)
+    if k == 0 { y } else { math_scalbnf(y, k) }
+}
+
+// Specialization of libm generic/scalbn.rs for f32.
+priv fn math_scalbnf(value: f32, exponent: i32) -> f32 {
+    let x = value
+    let n = exponent
+    let maximum = std.f32.from_bits(2130706432u32)
+    let minimum = std.f32.from_bits(8388608u32)
+    let normalize = std.f32.from_bits(1266679808u32)
+    if n > 127 {
+        x *= maximum
+        n -= 127
+        if n > 127 { x *= maximum
+            n -= 127
+            if n > 127 { n = 127 }
+        }
+    } else if n < -126 {
+        let mul = minimum * normalize
+        let add = 102i32
+        x *= mul
+        n += add
+        if n < -126 { x *= mul
+            n += add
+            if n < -126 { n = -126 }
+        }
+    }
+    x * std.f32.from_bits((127i32 + n).to_u32() << 23)
+}
