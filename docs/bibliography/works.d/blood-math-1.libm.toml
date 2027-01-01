@@ -2,6 +2,5 @@
 kind = "software"
 authors = ["Sun Microsystems, Inc."]
 title = "libm 0.2.16: private trigonometric kernels and argument reduction"
-year = 2026
 url = "https://crates.io/crates/libm/0.2.16"
 checked = "Locked offline Cargo source and MIT licence. Source notices retained in the Blood files."

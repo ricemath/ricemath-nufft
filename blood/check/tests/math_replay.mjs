@@ -37,10 +37,15 @@ function run(label, data, pass) {
 run("reference", text, true);
 for (const name of names) {
   const index = rows.findIndex(row => row.startsWith(`${name}\t`));
-  const cells = rows[index].split("\t");
-  const result = cells[3];
-  cells[3] = result.slice(0, -1) + (Number.parseInt(result.at(-1), 16) ^ 1).toString(16);
-  run(`changed-${name}`, rows.map((row, i) => i === index ? cells.join("\t") : row).join("\n") + "\n", false);
+  const components = rows[index].split("\t")[3].split(",");
+  for (let component = 0; component < components.length; component += 1) {
+    const cells = rows[index].split("\t");
+    const changed = [...components];
+    const result = changed[component];
+    changed[component] = name.startsWith("rem_") && component === 0 ? String(Number(result) + 1) : result.slice(0, -1) + (Number.parseInt(result.at(-1), 16) ^ 1).toString(16);
+    cells[3] = changed.join(",");
+    run(`changed-${name}-${component}`, rows.map((row, i) => i === index ? cells.join("\t") : row).join("\n") + "\n", false);
+  }
   run(`single-removed-${name}`, rows.filter((_, i) => i !== index).join("\n") + "\n", false);
   const changed = rows[index].split("\t");
   changed[2] = (BigInt("0x" + changed[2].split(",")[0]) ^ 1n).toString(16).padStart(16, "0") + (changed[2].includes(",") ? "," + changed[2].split(",").slice(1).join(",") : "");

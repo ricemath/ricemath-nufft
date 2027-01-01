@@ -39,7 +39,7 @@ priv fn evaluate(name: str, input: str) -> str {
     }
     let y = [0.0f64, 0.0f64, 0.0f64]
     let chunks = [x, std.f64.from_bits(unhex(p[1])), std.f64.from_bits(unhex(p[2]))]
-    let n = rem_pio2_large(chunks, mut y, integer(p[3]), integer(p[4]).to_u64())
+    let n = rem_pio2_large(chunks[0..integer(p[5]).to_u64()], mut y, integer(p[3]), integer(p[4]).to_u64())
     "$n,${hex(y[0].to_bits(), 16)},${hex(y[1].to_bits(), 16)},${hex(y[2].to_bits(), 16)}"
 }
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
