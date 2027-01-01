@@ -74,7 +74,7 @@ def main() -> None:
     libraries = [
         Path(name)
         for line in artifacts.splitlines()
-        for artifact in [json.loads(line)]
+        for artifact in (json.loads(line),)
         if artifact.get("reason") == "compiler-artifact"
         and artifact.get("package_id") == package["id"]
         for name in artifact["filenames"]
