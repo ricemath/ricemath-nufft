@@ -1,0 +1,1 @@
+- Add the required native Blood gate, fresh test counts and Rust bit comparison with fault checks.

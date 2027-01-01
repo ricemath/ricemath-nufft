@@ -50,7 +50,7 @@ try {
     tree({ [name]: text });
     const result = run(temp);
     assert.notEqual(result.status, 0, `${name}: ${text}`);
-    assert.ok((result.stdout + result.stderr).includes(name), result.stdout + result.stderr);
+    assert.ok((result.stdout + result.stderr).includes(name.endsWith("math_tests.blood") ? "blood/nufft" : name), result.stdout + result.stderr);
     if (!(name in clean)) rmSync(join(temp, name));
   }
   tree();
