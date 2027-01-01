@@ -1,0 +1,8 @@
+namespace ricemath_nufft
+
+test "kernel zero and signed zero" {
+    assert k_cos(0.0f64, 0.0f64) == 1.0f64
+    assert k_cosf(0.0f64) == 1.0f32
+    assert k_sin(0.0f64, 0.0f64, 0i32) == 0.0f64
+    assert k_sinf(0.0f64) == 0.0f32
+}
