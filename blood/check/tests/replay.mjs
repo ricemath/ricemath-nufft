@@ -1,0 +1,83 @@
+// Given a fresh Rust table, exercise the native replay and each damaged-table class.
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const binary = resolve(process.argv[2] ?? "target/blood/check");
+const text = readFileSync(process.argv[3] ?? "target/blood/table.tsv", "utf8");
+const rows = text.trimEnd().split("\n");
+// Given the two precisions and all error variants, the inventory has at least three cases per function.
+const counts = new Map();
+const keys = new Set();
+for (const row of rows) {
+  const cells = row.split("\t");
+  assert.equal(cells.length, 4);
+  const [name, id, input, output] = cells;
+  assert.match(id, /^(0|[1-9][0-9]*)$/);
+  const key = cells.slice(0, 3).join("\t");
+  assert.ok(!keys.has(key), key);
+  keys.add(key);
+  counts.set(name, (counts.get(name) ?? 0) + 1);
+  if (name.startsWith("Complex")) {
+    const width = name.startsWith("Complex_f32") ? 8 : 16;
+    const pattern = new RegExp(`^[0-9a-f]{${width}}$`);
+    for (const bits of output.split(",")) assert.match(bits, pattern);
+    assert.equal(output.split(",").length, 2);
+    if (name.endsWith(".zero")) assert.equal(input, "-");
+    else {
+      for (const bits of input.split(",")) assert.match(bits, pattern);
+      assert.equal(input.split(",").length, name.endsWith(".new") ? 2 : 4);
+    }
+  }
+}
+const expectedNames = ["Error.InvalidInput", "Error.Length", "Error.Overflow"];
+for (const type of ["Complex", "Complex_f32"]) {
+  for (const op of ["zero", "new", "add", "sub", "mul"]) expectedNames.push(`${type}.${op}`);
+}
+assert.deepEqual([...counts.keys()].sort(), expectedNames.sort());
+for (const [name, count] of counts) assert.ok(count >= 3, name);
+const started = performance.now();
+const dir = mkdtempSync(join(tmpdir(), "blood-replay-"));
+function replay(name, data, valid = false) {
+  const path = join(dir, `${name}.tsv`);
+  writeFileSync(path, data);
+  const result = spawnSync(binary, [path], { encoding: "utf8", timeout: 10000 });
+  assert.equal(result.error, undefined);
+  if (valid) {
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout.trim(), `Compared ${rows.length} lines`);
+  } else {
+    assert.notEqual(result.status, 0, name);
+    assert.match((result.stdout + result.stderr).trim().split("\n").at(-1),
+      /^ERROR: the Blood functions and the table/, name);
+  }
+}
+replay("reference", text, true);
+for (let i = 0; i < rows.length; i += 1) {
+  replay(`removed-${i}`, rows.filter((_, n) => n !== i).join("\n") + "\n");
+  replay(`duplicate-${i}`, text + rows[i] + "\n");
+  const cells = rows[i].split("\t");
+  const last = cells.at(-1);
+  cells[cells.length - 1] = last.slice(0, -1) + (last.endsWith("0") ? "1" : "0");
+  replay(`bit-${i}`, rows.map((row, n) => n === i ? cells.join("\t") : row).join("\n") + "\n");
+  if (cells[0].startsWith("Complex") && cells[2] !== "-") {
+    const changed = rows[i].split("\t");
+    const input = changed[2];
+    changed[2] = input.slice(0, -1) + (input.endsWith("0") ? "1" : "0");
+    replay(`input-bit-${i}`, rows.map((row, n) => n === i ? changed.join("\t") : row).join("\n") + "\n");
+  }
+}
+replay("reordered", [...rows].reverse().join("\n") + "\n", true);
+for (const name of expectedNames) {
+  replay(`missing-${name}`, rows.filter(row => !row.startsWith(`${name}\t`)).join("\n") + "\n");
+}
+replay("malformed", text + "bad\trow\n");
+replay("unknown", text.replace("Complex.zero", "Unknown.zero"));
+replay("missing-function", rows.filter(row => !row.startsWith("Complex.add\t")).join("\n") + "\n");
+replay("error-reason", text.replace("must be positive", "must be negative"));
+replay("empty", "");
+replay("bad-input", text.replace("3ff0000000000000", "3ff0000000000001"));
+assert.ok(performance.now() - started < 60000, "Replay tests must finish under one minute");
+console.log(`Replay tests passed: ${rows.length} reference rows; every removed, duplicate and altered row rejected (${Math.round(performance.now() - started)} ms)`);
