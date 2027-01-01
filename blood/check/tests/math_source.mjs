@@ -26,7 +26,7 @@ for (const name of names) {
   assert.match(strip(blood), new RegExp(`priv fn ${names.indexOf(name) >= 7 ? "math_" : ""}${name}\\s*\\(`));
   assert.doesNotMatch(strip(blood), /\bpub\b|\bextern\b/);
   const constants = new Map();
-  for (const match of strip(rust).matchAll(/const (\w+): [^=]+ = (\[[\s\S]*?\]|[^;]+);/g)) constants.set(match[1], match[2]);
+  for (const match of strip(rust.split("#[cfg(test)]")[0]).matchAll(/const (\w+): [^=]+ = (\[[\s\S]*?\]|[^;]+);/g)) constants.set(match[1], match[2]);
   for (const [key, raw] of constants) {
     let expression = raw.replace("f64::EPSILON", "2.2204460492503131e-16").replace(/\bFRAC_PI_2\b/g, `${name}_FRAC_PI_2()`);
     for (const other of constants.keys()) if (other !== key) expression = expression.replace(new RegExp(`\\b${other}\\b`, "g"), `${name}_${other}()`);
