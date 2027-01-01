@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ctypes
 import math
 import unittest
 from collections.abc import Callable
@@ -9,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pyrmathnufft as nufft
+from pyrmathnufft import _api
 
 
 class Errors(unittest.TestCase):
@@ -51,6 +53,25 @@ class Errors(unittest.TestCase):
             nufft.nudft1_direct([0.0, 0.0], [1.7e308, 1.7e308], 3)
         self.assertEqual(getattr(ctx.exception, "kind", ""), "overflow")
         self.assertEqual(getattr(ctx.exception, "name", ""), "nudft1_direct")
+
+    def test_native_short_variance_output(self) -> None:
+        """The native boundary maps short variance output in both precisions."""
+        for precision in (32, 64):
+            kit = _api._kit(precision)
+            points = (kit.real * 1)(0)
+            strengths = (kit.cx * 1)(kit.cx(1, 0))
+            out = (kit.cx * 3)()
+            variance = (kit.var * 2)()
+            with self.subTest(precision=precision), self.assertRaises(nufft.NufftError) as ctx:
+                _api._call(
+                    kit, "nudft1_direct_u", points, ctypes.c_size_t(1),
+                    strengths, ctypes.c_size_t(1), strengths, ctypes.c_size_t(1),
+                    points, ctypes.c_size_t(1), ctypes.c_int32(1),
+                    out, ctypes.c_size_t(3), variance, ctypes.c_size_t(2),
+                )
+            self.assertEqual((ctx.exception.kind, ctx.exception.name), ("length", "variance"))
+            self.assertEqual((ctx.exception.expected, ctx.exception.found), (3, 2))
+            self.assertEqual(ctx.exception.reason, "wrong length")
 
     def test_length_error_has_the_lengths(self) -> None:
         with self.assertRaises(nufft.NufftError) as ctx:

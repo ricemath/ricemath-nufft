@@ -49,7 +49,7 @@ fn replay<T: Float, const D: usize>(eps: T) {
             &mut scratch,
         )
         .unwrap();
-        let limit = 10.0 * eps.to_f64() * row.scale.parse::<f64>().unwrap();
+        let limit = eps.to_f64() * row.scale.parse::<f64>().unwrap();
         let expected = common::list::<f64>(row.value);
         assert_eq!(expected.len(), out.len() * 2);
         for (a, b) in out.iter().flat_map(|c| [c.re, c.im]).zip(expected) {
@@ -156,7 +156,7 @@ fn property<T: Float, const D: usize>(eps: T, count: usize, target_count: usize,
             .map(|v| v.re.to_f64().powi(2) + v.im.to_f64().powi(2))
             .sum();
         assert!(
-            error.sqrt() <= 10.0 * eps.to_f64() * norm.sqrt(),
+            error.sqrt() <= eps.to_f64() * norm.sqrt(),
             "D={D} eps={} relative={}",
             eps.to_f64(),
             (error / norm).sqrt()
@@ -301,7 +301,7 @@ fn uncertainty<T: Float, const D: usize>(eps: T, count: usize, target_count: usi
         )) {
             for (a, b) in [(a.re, b.re), (a.im, b.im), (a.covariance, b.covariance)] {
                 assert!(
-                    (a.to_f64() - b).abs() < 10.0 * eps.to_f64() * b.abs().max(1.0),
+                    (a.to_f64() - b).abs() < eps.to_f64() * b.abs().max(1.0),
                     "D={D} {} != {b}",
                     a.to_f64()
                 );
