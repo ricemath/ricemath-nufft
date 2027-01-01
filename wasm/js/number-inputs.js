@@ -49,7 +49,7 @@ export function numberOptions(options, single) {
   const deviation = x => typeof x === 'number' || typeof x === 'bigint' || 'num' in x
     ? scalar(x) : Array.from(x, scalar);
   return { ...rest, precision: single ? 32 : 64,
-    ...(eps === undefined ? {} : { eps: scalar(eps) }),
+    ...(eps === undefined ? (single ? { eps: Math.fround(1e-5) } : {}) : { eps: scalar(eps) }),
     ...(stdDev === undefined ? {} : { stdDev: deviation(stdDev) }),
     ...(pointStdDev === undefined ? {} : { pointStdDev: deviation(pointStdDev) }) };
 }

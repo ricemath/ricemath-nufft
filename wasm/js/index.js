@@ -79,7 +79,7 @@ export class Nufft {
   /** F32 form. Throws on invalid input. @param {number} modes @param {Options} [options] */
   nufftScratchLenF32(modes, options = {}) { return Math.fround(Number(this.nufftScratchLen(modes, numberOptions(options, true)))); }
   /** Ratio form. Throws on invalid input. @param {number} modes @param {RatioOptions} [options] */
-  nufftScratchLenRatio(modes, options = {}) { return Number(Number(this.nufftScratchLen(modes, numberOptions(options, false)))); }
+  nufftScratchLenRatio(modes, options = {}) { return { num: this.nufftScratchLen(modes, numberOptions(options, false)), den: 1n }; }
   /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
   nufft1F32(points, strengths, modes, options = {}) { return this.nufft1(singleArray(points), singleArray(strengths), modes, numberOptions(options, true)); }
   /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */

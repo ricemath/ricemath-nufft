@@ -26,7 +26,8 @@ def generate() -> dict[Path, str]:
         name = camel(row["function"])
         signature = re.search(rf"^  {name}\(([^\n]+)\): ([^;]+);", types, re.MULTILINE)
         if signature is None:
-            raise ValueError(f"missing JavaScript signature: {name}")
+            message = f"missing JavaScript signature: {name}"
+            raise ValueError(message)
         # The final overload carries optional uncertainty without losing its result type.
         signatures = list(re.finditer(rf"^  {name}\(([^\n]+)\): ([^;]+);", types, re.MULTILINE))
         params, result = signatures[-1].groups()
@@ -54,10 +55,10 @@ def generate() -> dict[Path, str]:
                 docs.append(f"@param {{{kind}}} {'[' + key + ']' if optional else key}")
                 default = " = {}" if key == "options" else " = 1" if optional else ""
                 arguments.append((key + default, argument))
-            output = "number" if result == "bigint" else result
+            output = ("number" if single else "Ratio") if result == "bigint" else result
             call = f"this.{name}({', '.join(arg for _, arg in arguments)})"
             if result == "bigint":
-                call = f"{'Math.fround' if single else 'Number'}(Number({call}))"
+                call = f"Math.fround(Number({call}))" if single else f"{{ num: {call}, den: 1n }}"
             methods.append(
                 f"  /** {suffix} form. Throws on invalid input. " + " ".join(docs) + " */\n"
                 f"  {name}{suffix}({', '.join(arg for arg, _ in arguments)}) {{ return {call}; }}"
@@ -71,7 +72,8 @@ def generate() -> dict[Path, str]:
         "export class Nufft {", "export class Nufft {\n" + "\n".join(declarations)
     )
     ratio_types = """/** Signed 64-bit integer or ratio components. */
-export type RatioInput = bigint | { num: bigint; den: bigint };
+export interface Ratio { num: bigint; den: bigint }
+export type RatioInput = bigint | Ratio;
 export type RatioNumeric = readonly RatioInput[];
 export type RatioOptions = Omit<Options, 'eps' | 'stdDev' | 'pointStdDev' | 'precision'> & {
   eps?: RatioInput;

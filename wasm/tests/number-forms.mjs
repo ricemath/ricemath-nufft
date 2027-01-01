@@ -46,7 +46,10 @@ for (const row of rows) {
     const dimension = name.startsWith('nufft3') ? [1] : [];
     const actual = api[form](...args, ...dimension, option);
     const expected = api[name](...examples[name], ...dimension, { eps: 0.01, precision: suffix === 'F32' ? 32 : 64 });
-    if (typeof expected === 'bigint') assert.equal(actual, Number(expected));
+    if (typeof expected === 'bigint') {
+      if (suffix === 'Ratio') assert.deepEqual(actual, { num: expected, den: 1n });
+      else assert.equal(actual, Math.fround(Number(expected)));
+    }
     else assert.deepEqual(actual, expected, form);
     calls++;
   }
