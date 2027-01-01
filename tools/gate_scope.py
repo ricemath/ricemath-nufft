@@ -208,6 +208,8 @@ def self_test() -> int:
         f"{files}: wrong languages"
         for files, want in (
             (["perl/a.pm", "src/lib.rs"], None),
+            (["blood/nufft/complex.blood"], {"blood"}),
+            (["docs/blood.md"], {"blood"}),
             (["CHANGELOG.md"], None),
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
