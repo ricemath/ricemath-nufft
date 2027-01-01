@@ -201,6 +201,15 @@ class NumberForms(unittest.TestCase):
         subprocess.run([sys.executable, "-I", "tools/gen_python_forms.py", "--check"],
                        cwd=ROOT, check=True)
 
+    def test_assistant_examples_support_number_hints(self) -> None:
+        """Given generated numeric unions, the assistant examples and self-test still pass."""
+        for mode in ([], ["--self-test"]):
+            with self.subTest(mode=mode):
+                subprocess.run(
+                    [sys.executable, "tools/check_assistant.py", "pyrmathnufft", *mode],
+                    cwd=ROOT, check=True,
+                )
+
 
 if __name__ == "__main__":
     unittest.main(defaultTest=NumberForms.__name__)
