@@ -247,7 +247,7 @@ def self_test() -> int:
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
             (["php/a.php"], {"php"}),
             (["kotlin/a.kt"], {"kotlin", "java"}),
-            (["excel/a.ts"], {"excel", "wasm"}),
+            (["excel/a.ts"], {"excel", "wasm", "xll"}),
             (["tests/a.rs"], {CORE_TAG}),
             (["tests/a.rs", "php/a.php"], {CORE_TAG, "php"}),
             (["src/a.rs", "tests/a.rs"], None),
