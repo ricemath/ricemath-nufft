@@ -1,0 +1,51 @@
+// Given a locked-source table, prove deterministic replay and reject damaged rows.
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const started = performance.now();
+const binary = resolve("target/blood/math-check");
+const text = readFileSync("target/blood/math.tsv", "utf8");
+assert.equal(text, readFileSync("target/blood/math-again.tsv", "utf8"));
+const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"];
+const rows = text.trimEnd().split("\n");
+const counts = new Map();
+const keys = new Set();
+for (const row of rows) {
+  const [name, id, input, output, extra] = row.split("\t");
+  assert.equal(extra, undefined);
+  assert.ok(names.includes(name));
+  assert.match(id, /^(0|[1-9][0-9]*)$/);
+  assert.ok(input.length && output.length);
+  const key = `${name}\t${id}`;
+  assert.ok(!keys.has(key));
+  keys.add(key);
+  counts.set(name, (counts.get(name) ?? 0) + 1);
+}
+for (const name of names) assert.ok(counts.get(name) >= 2000, name);
+const temp = mkdtempSync(join(tmpdir(), "blood-math-replay-"));
+function run(label, data, pass) {
+  const path = join(temp, `${label}.tsv`);
+  writeFileSync(path, data);
+  const result = spawnSync(binary, [path], { encoding: "utf8", timeout: 10000 });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status === 0, pass, `${label}: ${result.stdout}${result.stderr}`);
+  if (pass) assert.match(result.stdout, /^Math replay: \d+ rows bit equal\n$/);
+}
+run("reference", text, true);
+for (const name of names) {
+  const index = rows.findIndex(row => row.startsWith(`${name}\t`));
+  const cells = rows[index].split("\t");
+  const result = cells[3];
+  cells[3] = result.slice(0, -1) + (Number.parseInt(result.at(-1), 16) ^ 1).toString(16);
+  run(`changed-${name}`, rows.map((row, i) => i === index ? cells.join("\t") : row).join("\n") + "\n", false);
+  run(`removed-${name}`, rows.filter(row => !row.startsWith(`${name}\t`)).join("\n") + "\n", false);
+}
+run("duplicate", text + rows[0] + "\n", false);
+run("empty", "", false);
+run("malformed", text + "bad\trow\n", false);
+run("unknown", text.replace("k_cos\t", "unknown\t"), false);
+assert.ok(performance.now() - started < 60000);
+console.log(`Math replay tests: ${rows.length} exact rows, deterministic, damage rejected (${Math.round(performance.now() - started)} ms)`);

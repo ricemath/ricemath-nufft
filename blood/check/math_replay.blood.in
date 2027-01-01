@@ -45,17 +45,25 @@ priv fn evaluate(name: str, input: str) -> str {
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
     let args = std.os.args()
     let text = std.sys.Fs.read_text(args[0])?
+    let names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large"]
+    let counts = [0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64]
+    let seen = Set.new<str>()
     let count = 0u64
     for line in text.lines() {
         let p = line.split("\t")
-        if !p[0].starts_with("k_") && !p[0].starts_with("rem_") { continue }
+        if p.len() != 4 { return 1 }
+        let index = 7u64
+        for i in 0u64..7u64 { if p[0] == names[i] { index = i } }
+        if index == 7 || !seen.insert("${p[0]}\t${p[1]}") { return 1 }
         let actual = evaluate(p[0], p[2])
         if actual != p[3] {
             std.sys.Stdio.write_out("DIFFERENCE ${p[0]} input=${p[2]} expected=${p[3]} actual=$actual\n")?
             return 1
         }
+        counts[index] += 1
         count += 1
     }
+    for value in counts { if value < 2000 { return 1 } }
     std.sys.Stdio.write_out("Math replay: $count rows bit equal\n")?
     0
 }
