@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/{atan,atanf,atan2,atan2f,exp,expf,hypot,hypotf,log,logf}.rs` | MIT; retained Sun Microsystems permission notices | Locked offline sources read for the ten private Blood scalar functions and exact Rust replay. |

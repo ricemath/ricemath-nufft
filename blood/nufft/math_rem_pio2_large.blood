@@ -169,8 +169,8 @@ let j = jz - reverse_j
             i += 1
         }
 
-        z = math_scale(z, q0)
-        z -= 8.0 * math_floor(z * 0.125)
+        z = math_scale (z, q0)
+        z -= 8.0 * math_floor (z * 0.125)
         n = (z).to_i32()
         z -= (n).to_f64()
         ih = 0
@@ -217,7 +217,7 @@ let j = jz - reverse_j
             if ih == 2 {
                 z = 1.0 - z
                 if carry != 0 {
-                    z -= math_scale(1.0, q0)
+                    z -= math_scale (1.0, q0)
                 }
             }
         }
@@ -261,7 +261,7 @@ let i = jz - 1 - reverse_i
         }
     } else {
 
-        z = math_scale(z, -q0)
+        z = math_scale (z, -q0)
         if z >= x1p24 {
             fw = ((x1p_24 * z)).to_i32().to_f64()
             iq[jz] = ((z - x1p24 * fw)).to_i32()
@@ -273,7 +273,7 @@ let i = jz - 1 - reverse_i
         }
     }
 
-    fw = math_scale(1.0, q0)
+    fw = math_scale (1.0, q0)
     for reverse_i in 0..(if jz >= (0) { jz - (0) + 1 } else { 0 }) {
 let i = jz - reverse_i
         q[i] = fw * ((iq[i]).to_f64())
@@ -348,7 +348,7 @@ let i = jz - reverse_i
     n & 7
 }
 
-priv fn math_scale(value: f64, power: i32) -> f64 {
+priv fn math_scale (value: f64, power: i32) -> f64 {
     let x = value
     let n = power
     if n > 1023 {
@@ -372,4 +372,4 @@ priv fn math_scale(value: f64, power: i32) -> f64 {
     x * std.f64.from_bits((1023 + n).to_u64() << 52)
 }
 
-priv fn math_floor(x: f64) -> f64 { x.floor() }
+priv fn math_floor (x: f64) -> f64 { x.floor() }
