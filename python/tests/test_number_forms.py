@@ -8,15 +8,16 @@ import sys
 import unittest
 from fractions import Fraction
 from pathlib import Path
-from unittest.mock import patch
 from types import SimpleNamespace
+from typing import Any
+from unittest.mock import patch
 
 import pyrmathnufft as p
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def example(row):
+def example(row: dict[str, str]) -> tuple[list[Any], dict[str, Any]]:
     """Translate the real inputs of the registry example to the Python signature."""
     name, text = row["function"], row["example"]
     strength = re.search(r"Complex::new\(([0-9.]+),", text)
@@ -49,13 +50,19 @@ class Float32(float):
     """A scalar stand-in for testing optional NumPy type discovery without a dependency."""
 
 
-def single(value):
+def single(value: Any) -> Any:
     """Use a single scalar for every real leaf, while preserving shape/count integers."""
     if isinstance(value, float):
         return Float32(value)
     if isinstance(value, list):
         return [single(item) for item in value]
     return value
+
+
+def convert_points(items: list[Any], convert) -> list[Any]:
+    """Convert nested coordinates without changing size arguments."""
+    return [convert_points(value, convert) if isinstance(value, list) else convert(value)
+            for value in items]
 
 
 class NumberForms(unittest.TestCase):
@@ -82,7 +89,7 @@ class NumberForms(unittest.TestCase):
         page = (ROOT / "python/README.md").read_text()
         for row in rows:
             self.assertTrue(callable(getattr(p, row["function"])))
-            if row["ratio"] == "-" or row["integer"] == "-":
+            if "-" in (row["ratio"], row["integer"]):
                 self.assertIn("`" + row["function"] + "`", page)
             for form in ("f32", "ratio", "integer", "uncertain"):
                 self.assertEqual(FORMS[row["function"]][form], row[form])
@@ -99,52 +106,52 @@ class NumberForms(unittest.TestCase):
             with self.subTest(name=name, form="plain"):
                 self.assertEqual(fn(*args, **options), plain(*args, **options))
             if row["f32"] != "-":
-                single_args = single(args)
-                single_options = {key: single(value) for key, value in options.items()}
-                # Registry f64 examples below the native f32 accuracy floor must fail.
-                eps = options.get("eps", args[-1] if "scratch" in name else None)
-                with self.subTest(name=name, form="f32"), patch.dict(
-                        sys.modules, {"numpy": SimpleNamespace(float32=Float32)}):
-                    if eps is not None and eps < 1e-5:
-                        with self.assertRaises(p.NufftError):
-                            fn(*single_args, **single_options)
-                        # Then exercise a valid tolerance through the same native form.
-                        if "eps" in options:
-                            single_options["eps"] = Float32(1e-4)
-                        else:
-                            single_args[-1] = Float32(1e-4)
-                    self.assertEqual(fn(*single_args, **single_options),
-                                     plain(*single_args, **single_options, precision=32))
+                self.check_single_example(name, fn, plain, args, options)
             for form, convert in (("ratio", Fraction), ("integer", int)):
-                if row[form] == "-":
-                    continue
-                # Convert real point coordinates; sizes and enum arguments stay integers.
-                exact_args = list(args)
-                exact_options = dict(options)
-                if name == "nufft_scratch_len":
-                    exact_args[1] = Fraction(1, 10**9) if form == "ratio" else 0
-                else:
-                    def convert_points(items):
-                        return [convert_points(v) if isinstance(v, list) else convert(v) for v in items]
-                    exact_args[0] = convert_points(args[0])
-                with self.subTest(name=name, form=form):
-                    if form == "integer" and name == "nufft_scratch_len":
-                        with self.assertRaises(p.NufftError):
-                            fn(*exact_args, **exact_options)
-                    else:
-                        rounded_args = list(exact_args)
-                        if name == "nufft_scratch_len":
-                            rounded_args[1] = float(exact_args[1])
-                        else:
-                            def rounded(items):
-                                return [rounded(v) if isinstance(v, list) else float(v) for v in items]
-                            rounded_args[0] = rounded(exact_args[0])
-                        self.assertEqual(fn(*exact_args, **exact_options),
-                                         plain(*rounded_args, **exact_options))
+                if row[form] != "-":
+                    self.check_exact_example(name, form, convert, fn, plain, args, options)
             if row["uncertain"] != "-":
                 with self.subTest(name=name, form="uncertain"):
                     self.assertEqual(fn(*args, std_dev=0.0, **options),
                                      plain(*args, std_dev=0.0, **options))
+
+    def check_single_example(self, name, fn, plain, args, options) -> None:
+        single_args = single(args)
+        single_options = {key: single(value) for key, value in options.items()}
+        # Registry f64 examples below the native f32 accuracy floor must fail.
+        eps = options.get("eps", args[-1] if "scratch" in name else None)
+        with self.subTest(name=name, form="f32"), patch.dict(
+                sys.modules, {"numpy": SimpleNamespace(float32=Float32)}):
+            if eps is not None and eps < 1e-5:
+                with self.assertRaises(p.NufftError):
+                    fn(*single_args, **single_options)
+                # Then exercise a valid tolerance through the same native form.
+                if "eps" in options:
+                    single_options["eps"] = Float32(1e-4)
+                else:
+                    single_args[-1] = Float32(1e-4)
+            self.assertEqual(fn(*single_args, **single_options),
+                             plain(*single_args, **single_options, precision=32))
+
+    def check_exact_example(self, name, form, convert, fn, plain,
+                            args: list[Any], options: dict[str, Any]) -> None:
+        # Convert real point coordinates; sizes and enum arguments stay integers.
+        exact_args = args.copy()
+        if name == "nufft_scratch_len":
+            exact_args[1] = Fraction(1, 10**9) if form == "ratio" else 0
+        else:
+            exact_args[0] = convert_points(args[0], convert)
+        with self.subTest(name=name, form=form):
+            if form == "integer" and name == "nufft_scratch_len":
+                with self.assertRaises(p.NufftError):
+                    fn(*exact_args, **options)
+            else:
+                rounded_args = exact_args.copy()
+                if name == "nufft_scratch_len":
+                    rounded_args[1] = float(exact_args[1])
+                else:
+                    rounded_args[0] = convert_points(exact_args[0], float)
+                self.assertEqual(fn(*exact_args, **options), plain(*rounded_args, **options))
 
     def test_bool_and_overflow(self) -> None:
         for value in (True, False):
@@ -161,13 +168,15 @@ class NumberForms(unittest.TestCase):
 
     def test_invalid_precision_is_not_hidden_by_inference(self) -> None:
         with patch.dict(sys.modules, {"numpy": SimpleNamespace(float32=Float32)}):
-            for precision in (True, 16, "32"):
+            precisions: list[Any] = [True, 16, "32"]
+            for precision in precisions:
                 with self.subTest(precision=precision), self.assertRaises(p.NufftError):
                     p.nudft1_direct([Float32(0)], [Float32(1)], 1, precision=precision)
 
     def test_iterables_keep_their_values(self) -> None:
         expected = p.nudft1_direct([0.0, 0.5], [2.0, 2.0], 3)
-        self.assertEqual(p.nudft1_direct(iter([0.0, 0.5]), iter([2.0, 2.0]), 3), expected)
+        call: Any = p.nudft1_direct
+        self.assertEqual(call(iter([0.0, 0.5]), iter([2.0, 2.0]), 3), expected)
 
     def test_no_implicit_numpy_import(self) -> None:
         code = "import sys; import pyrmathnufft; assert 'numpy' not in sys.modules"
@@ -194,4 +203,4 @@ class NumberForms(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(defaultTest=NumberForms.__name__)
