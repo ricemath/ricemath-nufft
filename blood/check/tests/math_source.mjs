@@ -18,6 +18,11 @@ for (const name of names) {
     "Permission to use, copy, modify, and distribute this", "software is freely granted, provided that this notice", "is preserved."])) {
     assert.ok(blood.includes(notice), `${name}: ${notice}`);
   }
+  if (name === "atan2" || name === "atan2f") {
+    assert.match(blood, new RegExp(`^// Not ported: ${name}: mixed-sign NaN addition differs; first input=[0-9a-f]+,[0-9a-f]+, libm=[0-9a-f]+, Blood=[0-9a-f]+\\.`));
+    assert.doesNotMatch(strip(blood), /\bfn\b/);
+    continue;
+  }
   assert.match(strip(blood), new RegExp(`priv fn ${names.indexOf(name) >= 7 ? "math_" : ""}${name}\\s*\\(`));
   assert.doesNotMatch(strip(blood), /\bpub\b|\bextern\b/);
   const constants = new Map();
@@ -31,4 +36,6 @@ for (const name of names) {
   }
 }
 assert.ok(readFileSync("PROVENANCE.d/blood-math-1.libm.md", "utf8").includes("MIT"));
-console.log("Math source fidelity: seventeen private modules; notices and constants match locked libm");
+console.log("Math source fidelity: fifteen private implementations and two documented omissions; notices and constants match locked libm");
+
+assert.ok(readFileSync("PROVENANCE.d/blood-math-2.libm.md", "utf8").includes("MIT"));

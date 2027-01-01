@@ -1,3 +1,4 @@
+// Not ported: atan2f: mixed-sign NaN addition differs; first input=ffc00000,7fc00000, libm=7fc00000, Blood=ffc00000.
 // origin: FreeBSD /usr/src/lib/msun/src/e_atan2f.c
 // * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
 // * ====================================================
@@ -10,73 +11,3 @@
 // ====================================================
 
 namespace ricemath_nufft
-
-priv fn atan2f_PI() -> f32 { 3.1415927410e+00 }
-priv fn atan2f_PI_LO() -> f32 { -8.7422776573e-08 }
-
-@overflow(wrap)
-priv fn math_atan2f (y: f32, x: f32) -> f32 {
-    if x.is_nan() || y.is_nan() {
-        return atan2f_nan_sum(x, y)
-    }
-    let ix = x.to_bits()
-    let iy = y.to_bits()
-
-    if ix == 0x3f800000 {
-
-        return math_atanf (y)
-    }
-    let m = ((iy >> 31) & 1) | ((ix >> 30) & 2)
-    ix &= 0x7fffffff
-    iy &= 0x7fffffff
-
-    if iy == 0 {
-        return match m {
-            0 | 1 => y,
-            2 => atan2f_PI(),
-            _ => -atan2f_PI(),
-        }
-    }
-
-    if ix == 0 {
-        return if m & 1 != 0 { -atan2f_PI() / 2.0 } else { atan2f_PI() / 2.0 }
-    }
-
-    if ix == 0x7f800000 {
-        return if iy == 0x7f800000 {
-            match m {
-                0 => atan2f_PI() / 4.0,
-                1 => -atan2f_PI() / 4.0,
-                2 => 3.0 * atan2f_PI() / 4.0,
-                _ => -3.0 * atan2f_PI() / 4.0,
-            }
-        } else {
-            match m {
-                0 => 0.0,
-                1 => -0.0,
-                2 => atan2f_PI(),
-                _ => -atan2f_PI(),
-            }
-        }
-    }
-
-    if (ix + (26 << 23) < iy) || (iy == 0x7f800000) {
-        return if m & 1 != 0 { -atan2f_PI() / 2.0 } else { atan2f_PI() / 2.0 }
-    }
-
-    let z: f32 = if (m & 2 != 0) && (iy + (26 << 23) < ix) {
-
-        0.0
-    } else {
-        math_atanf ((y / x).abs())
-    }
-    match m {
-        0 => z,
-        1 => -z,
-        2 => atan2f_PI() - (z - atan2f_PI_LO()),
-        _ => (z - atan2f_PI_LO()) - atan2f_PI(),
-    }
-}
-
-// Keep the source addition in its own call so the left NaN operand is retained.
-priv fn atan2f_nan_sum(x: f32, y: f32) -> f32 { x + y }

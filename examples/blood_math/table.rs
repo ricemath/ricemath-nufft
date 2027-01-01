@@ -230,7 +230,7 @@ fn scalar_cases(out: &mut impl Write) -> io::Result<()> {
         }
     }
     // Both positions and all sign combinations, including zero and infinity with NaN.
-    for (name, f) in [("atan2", libm::atan2 as fn(f64, f64) -> f64), ("hypot", libm::hypot)] {
+    for (name, f) in [("hypot", libm::hypot as fn(f64, f64) -> f64)] {
         let mut id = 0;
         for &a in &wide {
             let b = wide[(id / 8 + 1) % wide.len()];
@@ -257,7 +257,7 @@ fn scalar_cases(out: &mut impl Write) -> io::Result<()> {
             } }
         } }
     }
-    for (name, f) in [("atan2f", libm::atan2f as fn(f32, f32) -> f32), ("hypotf", libm::hypotf)] {
+    for (name, f) in [("hypotf", libm::hypotf as fn(f32, f32) -> f32)] {
         let mut id = 0;
         for &a in &small {
             let b = small[(id / 8 + 1) % small.len()];

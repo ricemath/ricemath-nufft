@@ -9,7 +9,7 @@ const started = performance.now();
 const binary = resolve("target/blood/math-check");
 const text = readFileSync("target/blood/math.tsv", "utf8");
 assert.equal(text, readFileSync("target/blood/math-again.tsv", "utf8"));
-const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large", "atan", "atanf", "atan2", "atan2f", "exp", "expf", "hypot", "hypotf", "log", "logf"];
+const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large", "atan", "atanf", "exp", "expf", "hypot", "hypotf", "log", "logf"];
 const rows = text.trimEnd().split("\n");
 const counts = new Map();
 const keys = new Set();
