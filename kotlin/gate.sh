@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
+command -v kotlinc >/dev/null 2>&1 || { echo "MISSING TOOL: kotlinc" >&2; exit 1; }
 command -v javac >/dev/null 2>&1 || { echo "FAILED: javac is not installed; the Kotlin step cannot run"; exit 1; }
 command -v java >/dev/null 2>&1 || { echo "FAILED: java is not installed; the Kotlin step cannot run"; exit 1; }
 KOTLINC_REAL="$(readlink -f "$(command -v kotlinc)")"

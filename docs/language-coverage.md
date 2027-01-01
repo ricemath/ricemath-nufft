@@ -39,6 +39,7 @@ check. An entry for a function that is there fails the check too.
 
 | language | function | other name or reason |
 |---|---|---|
+<<<<<<< HEAD
 | go | nufft3_1d | the name is Nufft3 |
 | go | nufft3_1d_u | the name is Nufft3U |
 | go | nufft3_2d | the name is Nufft3 |
@@ -56,6 +57,19 @@ check. An entry for a function that is there fails the check too.
 | perl | nufft3_3d_u | the name is nufft3_u |
 | perl | nufft3_scratch_len_2d | the name is nufft3_scratch_len |
 | perl | nufft3_scratch_len_3d | the name is nufft3_scratch_len |
+=======
+| excel | grid_scratch_len_2d | the name is NUFFT.NUFFT_GRID_SCRATCH_LEN |
+| excel | grid_scratch_len_3d | the name is NUFFT.NUFFT_GRID_SCRATCH_LEN |
+| excel | nufft3_1d | the name is NUFFT.NUFFT3 |
+| excel | nufft3_1d_u | the name is NUFFT.NUFFT3_u |
+| excel | nufft3_scratch_len_1d | the name is NUFFT.NUFFT3_SCRATCH_LEN |
+| excel | nufft3_2d | the name is NUFFT.NUFFT3 |
+| excel | nufft3_2d_u | the name is NUFFT.NUFFT3_u |
+| excel | nufft3_scratch_len_2d | the name is NUFFT.NUFFT3_SCRATCH_LEN |
+| excel | nufft3_3d | the name is NUFFT.NUFFT3 |
+| excel | nufft3_3d_u | the name is NUFFT.NUFFT3_u |
+| excel | nufft3_scratch_len_3d | the name is NUFFT.NUFFT3_SCRATCH_LEN |
+>>>>>>> 869f78a2367b10274980508e886ad696d5a5e96d
 | excel | nudft1_direct_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel | nudft1_direct_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel | nudft2_direct_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
@@ -118,6 +132,12 @@ check. An entry for a function that is there fails the check too.
 | excel-xll | nufft2_batch_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft1_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft2_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
-
-The C scalar number forms are scratch-length helpers. The helper rule excludes them.
-Other language forms come with their own tasks.
+| go | nufft3_1d | the name is Nufft3 |
+| go | nufft3_1d_u | the name is Nufft3U |
+| go | nufft3_2d | the name is Nufft3 |
+| go | nufft3_2d_u | the name is Nufft3U |
+| go | nufft3_3d | the name is Nufft3 |
+| go | nufft3_3d_u | the name is Nufft3U |
+| go | nufft3_scratch_len_1d | the name is Nufft3ScratchLen |
+| go | nufft3_scratch_len_2d | the name is Nufft3ScratchLen |
+| go | nufft3_scratch_len_3d | the name is Nufft3ScratchLen |

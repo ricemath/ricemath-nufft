@@ -557,4 +557,34 @@ The structural check retains all 103 statement ids, findings F1 to F8,
 one ignored regression linked to open F8, four valid round 4 blocks and the final grade stamp.
 The full gate remains reserved for the factory by the session budget.
 
-SVERIF: C 2026-12-27 358964f709b5d9b053af750f824260d187d6fd6d
+## Recheck 5
+
+Base: a4543797b064ed08240f91286ced2ea749068011. Date: 2026-12-31.
+Every check ran in this checkout. The word `repaired` in older records was not taken as proof.
+The older sections above are history. This section gives the current state.
+
+### Statement table (former `no` and `SKIPPED` rows)
+
+| id | result | evidence |
+|---|---|---|
+| D5.5 | yes | `cargo test --offline --locked -p ricemath-nufft-capi --test exports` -> 8 passed, 0 failed (includes fresh_points_match_rust). |
+| D5.8 | yes | `node wasm/tests/fixtures.mjs` -> `fixtures: 648 native Rust bit comparisons PASS` and `Node fixture replay: 228 cases PASS`. It needs the release wasm file and the debug `reference` binary. |
+| D5.10 | yes | `tests/sverif.rs::pure_go_direct_overflow_is_named` passes, enabled; `go test ./` in go/ -> ok. |
+| D5.11 | no | `go test -v -run TestCgoAgreesWithGoOnTheLineFixtures` in go/cgo: f64 type 1 has 6 of 30 and 14 of 30 rows with equal bits, type 2 has 1 of 24 and 13 of 24. f32 rows: 30 of 30 and 24 of 24. The statement requires the Rust bits; the f64 result disproves it. Route tolerance holds (`go test ./` in go/cgo -> ok). |
+| D5.18 | yes | Native overflow agrees in C, wasm, cgo, pure Go and Python; `node wasm/tests/errors.mjs` -> PASS; go and go/cgo tests ok. Wasm cannot take a short output buffer: it allocates its own output. |
+| D7.4 | no | `cut -f1 tests/fixtures/values.tsv` lists no batch row; spec/nufft1_batch.yaml:25 and spec/nufft2_batch.yaml:25 say `fixture: "none"`. `batch_oracle_reuse` checks batch values through line rows. |
+| D7.5 | yes | `mw-test --full tests/line.rs tests/grid.rs tests/plan.rs tests/targets.rs` -> 10, 8, 14 and 8 passed, 0 failed; a search for `10 * eps` in these files gives no match. |
+| D7.6 | yes | `mw-test --full tests/sverif.rs` -> 54 passed, 0 failed, 0 ignored. |
+| D7.9 | yes | tests/grid.rs:1470 and :1476 match `Error::Overflow {` with the function field; the module tests pass. |
+| D7.10 | SKIPPED | This session may not run tools/gate.sh. The factory gate is the check. No GATE GREEN is claimed here. |
+
+### Findings after recheck 5
+
+- F1 to F4, F6, F7: closed, unchanged.
+- F5 (open, grade B): only D7.4 remains. It needs batch-named rows in values.tsv. The batch specs say `fixture: none` and the task plan may not change. This is a limit of the present fixture set. Grade B is kept.
+- F8 (open, grade C): D5.10 and D5.18 are closed with the evidence above. D5.11 stays open: Go uses its standard math package and Rust uses libm, so f64 bits differ. Exact bits need another arithmetic route. This is a limit with that reason. Grade C is kept.
+
+The overall grade is the lowest grade of the open findings: C.
+No code was changed in this task.
+
+SVERIF: C 2026-12-31 a4543797b064ed08240f91286ced2ea749068011
