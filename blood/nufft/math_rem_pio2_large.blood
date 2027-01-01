@@ -15,7 +15,7 @@
 // initial value for jk
 namespace ricemath_nufft
 
-priv fn rem_pio2_large_INIT_JK() -> [u64 4] { [3, 4, 4, 6] }
+priv fn rem_pio2_large_INIT_JK() -> [u64; 4] { [3, 4, 4, 6] }
 
 // Table of constants for 2/pi, 396 Hex digits (476 decimal) of 2/pi
 //
@@ -29,7 +29,7 @@ priv fn rem_pio2_large_INIT_JK() -> [u64 4] { [3, 4, 4, 6] }
 //     For quad precision (e0 <= 16360, jk = 6), this is 686.0
 
 
-priv fn rem_pio2_large_IPIO2() -> [i32 690] { [
+priv fn rem_pio2_large_IPIO2() -> [i32; 690] { [
     0xA2F983, 0x6E4E44, 0x1529FC, 0x2757D1, 0xF534DD, 0xC0DB62, 0x95993C, 0x439041, 0xFE5163,
     0xABDEBB, 0xC561B7, 0x246E3A, 0x424DD2, 0xE00649, 0x2EEA09, 0xD1921C, 0xFE1DEB, 0x1CB129,
     0xA73EE8, 0x8235F5, 0x2EBB44, 0x84E99C, 0x7026B4, 0x5F7E41, 0x3991D6, 0x398353, 0x39F49C,
@@ -109,7 +109,7 @@ priv fn rem_pio2_large_IPIO2() -> [i32 690] { [
     0x5B2746, 0xED3400, 0x7700D2, 0x55F4FC, 0x4D5901, 0x8071E0,
 ] }
 
-priv fn rem_pio2_large_PIO2() -> [f64 8] { [
+priv fn rem_pio2_large_PIO2() -> [f64; 8] { [
     1.57079625129699707031e+00,
 // 0x3FF921FB, 0x40000000
     7.54978941586159635335e-08,
@@ -219,7 +219,7 @@ priv fn rem_pio2_large_PIO2() -> [f64 8] { [
 /// skip the part of the product that are known to be a huge integer (
 /// more accurately, = 0 mod 8 ). Thus the number of operations are
 /// independent of the exponent of the input.
-priv fn rem_pio2_large(x: [f64], y: mut [f64], e0: i32, prec: u64) -> i32 {
+priv fn rem_pio2_large(x: [f64], mut y: [f64], e0: i32, prec: u64) -> i32 {
 
     let x1p24 = std.f64.from_bits(0x4170000000000000)
 // 0x1p24 === 2 ^ 24
@@ -233,10 +233,10 @@ priv fn rem_pio2_large(x: [f64], y: mut [f64], e0: i32, prec: u64) -> i32 {
     let n = 0i32
     let ih = 0i32
     let z = 0.0f64
-    let f: [f64 20] = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
-    let fq: [f64 20] = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
-    let q: [f64 20] = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
-    let iq: [i32 20] = [0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32]
+    let f: [f64; 20] = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let fq: [f64; 20] = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let q: [f64; 20] = [0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64]
+    let iq: [i32; 20] = [0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32, 0i32]
 
 // initialize jk
     let jk = rem_pio2_large_INIT_JK()[prec]
