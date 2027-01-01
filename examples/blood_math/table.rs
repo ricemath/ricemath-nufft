@@ -185,25 +185,65 @@ fn main() -> io::Result<()> {
 
 // Given IEEE boundaries and a fixed integer sequence, emit exact public libm results.
 fn scalar_cases(out: &mut impl Write) -> io::Result<()> {
-    let mut wide = vec![0u64, 1, 0x000fffffffffffff, 0x0010000000000000,
-        0x3ff0000000000000, 0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000000];
-    for high in [0x44100000u64, 0x3fdc0000, 0x3e400000, 0x00100000,
-        0x3ff30000, 0x3fe60000, 0x40038000, 0x4086232b, 0x3fd62e42,
-        0x3ff0a2b2, 0x3e300000, 0x3fe6a09e, 0x3ff00000,
-        (1023 + 510) << 20, (1023 - 450) << 20] {
+    let mut wide = vec![
+        0u64,
+        1,
+        0x000fffffffffffff,
+        0x0010000000000000,
+        0x3ff0000000000000,
+        0x7fefffffffffffff,
+        0x7ff0000000000000,
+        0x7ff8000000000000,
+    ];
+    for high in [
+        0x44100000u64,
+        0x3fdc0000,
+        0x3e400000,
+        0x00100000,
+        0x3ff30000,
+        0x3fe60000,
+        0x40038000,
+        0x4086232b,
+        0x3fd62e42,
+        0x3ff0a2b2,
+        0x3e300000,
+        0x3fe6a09e,
+        0x3ff00000,
+        (1023 + 510) << 20,
+        (1023 - 450) << 20,
+    ] {
         for edge in [high << 32, (high << 32) | 0xffffffff] {
             wide.extend(edge - 1..=edge + 1);
         }
     }
-    for x in [709.782712893383973096f64, -708.39641853226410622, -745.13321910194110842] {
+    for x in [
+        709.782712893383973096f64,
+        -708.39641853226410622,
+        -745.13321910194110842,
+    ] {
         wide.extend(x.to_bits() - 1..=x.to_bits() + 1);
     }
-    let mut small = vec![0u32, 1, 0x007fffff, 0x00800000, 0x3f800000,
-        0x7f7fffff, 0x7f800000, 0x7fc00000];
-    for edge in [0x4c800000u32, 0x3ee00000, 0x39800000, 0x00800000,
-        0x3f980000, 0x3f300000, 0x401c0000, 0x42aeac50, 0x42b17218,
-        0x42cff1b5, 0x3eb17218, 0x3f851592, 0x39000000, 0x3f3504f3,
-        (127 + 60) << 23, (127 - 60) << 23] {
+    let mut small = vec![
+        0u32, 1, 0x007fffff, 0x00800000, 0x3f800000, 0x7f7fffff, 0x7f800000, 0x7fc00000,
+    ];
+    for edge in [
+        0x4c800000u32,
+        0x3ee00000,
+        0x39800000,
+        0x00800000,
+        0x3f980000,
+        0x3f300000,
+        0x401c0000,
+        0x42aeac50,
+        0x42b17218,
+        0x42cff1b5,
+        0x3eb17218,
+        0x3f851592,
+        0x39000000,
+        0x3f3504f3,
+        (127 + 60) << 23,
+        (127 - 60) << 23,
+    ] {
         small.extend(edge - 1..=edge + 1);
     }
     for i in 0..2048u64 {
@@ -213,19 +253,37 @@ fn scalar_cases(out: &mut impl Write) -> io::Result<()> {
         wide.push((i as f64 * 1500.0 / 2047.0 - 750.0).to_bits());
         small.push((i as f32 * 210.0 / 2047.0 - 105.0).to_bits());
     }
-    for (name, f) in [("atan", libm::atan as fn(f64) -> f64), ("exp", libm::exp), ("log", libm::log)] {
+    for (name, f) in [
+        ("atan", libm::atan as fn(f64) -> f64),
+        ("exp", libm::exp),
+        ("log", libm::log),
+    ] {
         for (i, &bits) in wide.iter().enumerate() {
             for (j, sign) in [0, 1u64 << 63].into_iter().enumerate() {
                 let bits = bits ^ sign;
-                writeln!(out, "{name}\t{}\t{bits:016x}\t{:016x}", i * 2 + j, f(f64::from_bits(bits)).to_bits())?;
+                writeln!(
+                    out,
+                    "{name}\t{}\t{bits:016x}\t{:016x}",
+                    i * 2 + j,
+                    f(f64::from_bits(bits)).to_bits()
+                )?;
             }
         }
     }
-    for (name, f) in [("atanf", libm::atanf as fn(f32) -> f32), ("expf", libm::expf), ("logf", libm::logf)] {
+    for (name, f) in [
+        ("atanf", libm::atanf as fn(f32) -> f32),
+        ("expf", libm::expf),
+        ("logf", libm::logf),
+    ] {
         for (i, &bits) in small.iter().enumerate() {
             for (j, sign) in [0, 1u32 << 31].into_iter().enumerate() {
                 let bits = bits ^ sign;
-                writeln!(out, "{name}\t{}\t{bits:08x}\t{:08x}", i * 2 + j, f(f32::from_bits(bits)).to_bits())?;
+                writeln!(
+                    out,
+                    "{name}\t{}\t{bits:08x}\t{:08x}",
+                    i * 2 + j,
+                    f(f32::from_bits(bits)).to_bits()
+                )?;
             }
         }
     }
@@ -238,46 +296,98 @@ fn scalar_cases(out: &mut impl Write) -> io::Result<()> {
                 for sign in 0..4 {
                     let a = a ^ ((sign & 1) << 63);
                     let b = b ^ ((sign >> 1) << 63);
-                    writeln!(out, "{name}\t{id}\t{a:016x},{b:016x}\t{:016x}", f(f64::from_bits(a), f64::from_bits(b)).to_bits())?;
+                    writeln!(
+                        out,
+                        "{name}\t{id}\t{a:016x},{b:016x}\t{:016x}",
+                        f(f64::from_bits(a), f64::from_bits(b)).to_bits()
+                    )?;
                     id += 1;
                 }
             }
         }
-        for &a in &wide[..8] { for &b in &wide[..8] { for sign in 0..4 {
-            let a = a ^ ((sign & 1) << 63); let b = b ^ ((sign >> 1) << 63);
-            writeln!(out, "{name}\t{id}\t{a:016x},{b:016x}\t{:016x}", f(f64::from_bits(a), f64::from_bits(b)).to_bits())?;
-            id += 1;
-        } } }
+        for &a in &wide[..8] {
+            for &b in &wide[..8] {
+                for sign in 0..4 {
+                    let a = a ^ ((sign & 1) << 63);
+                    let b = b ^ ((sign >> 1) << 63);
+                    writeln!(
+                        out,
+                        "{name}\t{id}\t{a:016x},{b:016x}\t{:016x}",
+                        f(f64::from_bits(a), f64::from_bits(b)).to_bits()
+                    )?;
+                    id += 1;
+                }
+            }
+        }
         // Exponent-gap decisions at 64 bits and their neighbours.
-        for gap in [63u64, 64, 65] { for low in [0u64, 1, 0xffffffff] {
-            let a = 0x3ff0000000000000u64; let b = ((1023-gap)<<52) | low;
-            for (a,b) in [(a,b),(b,a)] { for sign in 0..4 {
-                let a = a ^ ((sign & 1)<<63); let b = b ^ ((sign >> 1)<<63);
-                writeln!(out, "{name}\t{id}\t{a:016x},{b:016x}\t{:016x}", f(f64::from_bits(a),f64::from_bits(b)).to_bits())?; id+=1;
-            } }
-        } }
+        for gap in [63u64, 64, 65] {
+            for low in [0u64, 1, 0xffffffff] {
+                let a = 0x3ff0000000000000u64;
+                let b = ((1023 - gap) << 52) | low;
+                for (a, b) in [(a, b), (b, a)] {
+                    for sign in 0..4 {
+                        let a = a ^ ((sign & 1) << 63);
+                        let b = b ^ ((sign >> 1) << 63);
+                        writeln!(
+                            out,
+                            "{name}\t{id}\t{a:016x},{b:016x}\t{:016x}",
+                            f(f64::from_bits(a), f64::from_bits(b)).to_bits()
+                        )?;
+                        id += 1;
+                    }
+                }
+            }
+        }
     }
     for (name, f) in [("hypotf", libm::hypotf as fn(f32, f32) -> f32)] {
         let mut id = 0;
         for &a in &small {
             let b = small[(id / 8 + 1) % small.len()];
-            for (a, b) in [(a, b), (b, a)] { for sign in 0..4 {
-                let a = a ^ ((sign & 1) << 31); let b = b ^ ((sign >> 1) << 31);
-                writeln!(out, "{name}\t{id}\t{a:08x},{b:08x}\t{:08x}", f(f32::from_bits(a), f32::from_bits(b)).to_bits())?;
-                id += 1;
-            } }
+            for (a, b) in [(a, b), (b, a)] {
+                for sign in 0..4 {
+                    let a = a ^ ((sign & 1) << 31);
+                    let b = b ^ ((sign >> 1) << 31);
+                    writeln!(
+                        out,
+                        "{name}\t{id}\t{a:08x},{b:08x}\t{:08x}",
+                        f(f32::from_bits(a), f32::from_bits(b)).to_bits()
+                    )?;
+                    id += 1;
+                }
+            }
         }
-        for &a in &small[..8] { for &b in &small[..8] { for sign in 0..4 {
-            let a = a ^ ((sign & 1) << 31); let b = b ^ ((sign >> 1) << 31);
-            writeln!(out, "{name}\t{id}\t{a:08x},{b:08x}\t{:08x}", f(f32::from_bits(a), f32::from_bits(b)).to_bits())?; id += 1;
-        } } }
-        for gap in [24u32, 25, 26, 27] { for low in [0u32, 1, 0x7fffff] {
-            let a = 0x3f800000u32; let b = ((127-gap)<<23) | low;
-            for (a,b) in [(a,b),(b,a)] { for sign in 0..4 {
-                let a = a ^ ((sign & 1)<<31); let b = b ^ ((sign >> 1)<<31);
-                writeln!(out, "{name}\t{id}\t{a:08x},{b:08x}\t{:08x}", f(f32::from_bits(a),f32::from_bits(b)).to_bits())?; id+=1;
-            } }
-        } }
+        for &a in &small[..8] {
+            for &b in &small[..8] {
+                for sign in 0..4 {
+                    let a = a ^ ((sign & 1) << 31);
+                    let b = b ^ ((sign >> 1) << 31);
+                    writeln!(
+                        out,
+                        "{name}\t{id}\t{a:08x},{b:08x}\t{:08x}",
+                        f(f32::from_bits(a), f32::from_bits(b)).to_bits()
+                    )?;
+                    id += 1;
+                }
+            }
+        }
+        for gap in [24u32, 25, 26, 27] {
+            for low in [0u32, 1, 0x7fffff] {
+                let a = 0x3f800000u32;
+                let b = ((127 - gap) << 23) | low;
+                for (a, b) in [(a, b), (b, a)] {
+                    for sign in 0..4 {
+                        let a = a ^ ((sign & 1) << 31);
+                        let b = b ^ ((sign >> 1) << 31);
+                        writeln!(
+                            out,
+                            "{name}\t{id}\t{a:08x},{b:08x}\t{:08x}",
+                            f(f32::from_bits(a), f32::from_bits(b)).to_bits()
+                        )?;
+                        id += 1;
+                    }
+                }
+            }
+        }
     }
     Ok(())
 }
