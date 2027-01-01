@@ -1,5 +1,4 @@
-
-
+// Ported from libm 0.2.16 (MIT). See NOTICE.
 namespace ricemath_nufft
 
 priv fn hypot_SPLIT() -> f64 { 134217728.0 + 1.0 }

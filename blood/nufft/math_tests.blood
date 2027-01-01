@@ -110,6 +110,9 @@ test "scalar f64 special values and binary positions" {
                 assert math_atan (x).is_nan() && math_exp (x).is_nan() && math_log (x).is_nan()
                 assert math_hypot (x, 1.0f64).is_nan() && math_hypot (1.0f64, x).is_nan()
             } else {
+                let exponential = math_exp (x)
+                assert !exponential.is_nan() && exponential >= 0.0f64
+                if x > 0.0f64 { assert !math_log (x).is_nan() }
                 assert math_hypot (x, 0.0f64).to_bits() == x.abs().to_bits()
                 assert math_hypot (0.0f64, x).to_bits() == x.abs().to_bits()
                 assert math_atan (-x).to_bits() == (-math_atan (x)).to_bits()
@@ -138,7 +141,7 @@ test "scalar f64 special values and binary positions" {
 
 // Given every scalar branch threshold and neighbours, when both signs run, then ordering and symmetry hold.
 test "scalar f64 threshold neighbours" {
-    for center in [0x4410000000000000u64, 0x3fdc000000000000u64, 0x3e40000000000000u64, 0x10000000000000u64, 0x3ff3000000000000u64, 0x3fe6000000000000u64, 0x4003800000000000u64, 0x4086232b00000000u64, 0x3fd62e4200000000u64, 0x3ff0a2b200000000u64, 0x3e30000000000000u64, 0x3fe6a09e00000000u64, 0x3ff0000000000000u64, 0x5fd0000000000000u64, 0x23d0000000000000u64] {
+    for center in [0x4410000000000000u64, 0x3fdc000000000000u64, 0x3e40000000000000u64, 0x10000000000000u64, 0x3ff3000000000000u64, 0x3fe6000000000000u64, 0x4003800000000000u64, 0x4086232b00000000u64, 0x3fd62e4200000000u64, 0x3ff0a2b200000000u64, 0x3e30000000000000u64, 0x3fe6a09e00000000u64, 0x3ff0000000000000u64, 0x5fd0000000000000u64, 0x23d0000000000000u64, 0x44100000ffffffffu64, 0x3fdc0000ffffffffu64, 0x3e400000ffffffffu64, 0x100000ffffffffu64, 0x3ff30000ffffffffu64, 0x3fe60000ffffffffu64, 0x40038000ffffffffu64, 0x4086232bffffffffu64, 0x3fd62e42ffffffffu64, 0x3ff0a2b2ffffffffu64, 0x3e300000ffffffffu64, 0x3fe6a09effffffffu64, 0x3ff00000ffffffffu64, 0x5fd00000ffffffffu64, 0x23d00000ffffffffu64, 0x40862e42fefa39efu64, 0x4086232bdd7abcd2u64, 0x40874910d52d3051u64] {
         for bits in center - 1..=center + 1 {
             let x = std.f64.from_bits(bits)
             let next = std.f64.from_bits(bits + 1)
@@ -160,6 +163,9 @@ test "scalar f32 special values and binary positions" {
                 assert math_atanf (x).is_nan() && math_expf (x).is_nan() && math_logf (x).is_nan()
                 assert math_hypotf (x, 1.0f32).is_nan() && math_hypotf (1.0f32, x).is_nan()
             } else {
+                let exponential = math_expf (x)
+                assert !exponential.is_nan() && exponential >= 0.0f32
+                if x > 0.0f32 { assert !math_logf (x).is_nan() }
                 assert math_hypotf (x, 0.0f32).to_bits() == x.abs().to_bits()
                 assert math_hypotf (0.0f32, x).to_bits() == x.abs().to_bits()
                 assert math_atanf (-x).to_bits() == (-math_atanf (x)).to_bits()

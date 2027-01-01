@@ -101,4 +101,3 @@ priv fn math_atan (input: f64) -> f64 {
 
     if sign != 0 { -z } else { z }
 }
-
