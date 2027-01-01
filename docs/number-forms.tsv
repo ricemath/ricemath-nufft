@@ -7,7 +7,7 @@ grid	nufft2_3d	yes	native	yes	rounded	yes		&[[0.0_f64; 3]], &[Complex::new(2.0, 
 line	nufft_scratch_len	yes	native	-	rounded	yes		16, 1e-9_f64	uncertain: the result is not a real number
 line	nufft1	yes	native	yes	rounded	yes		&[0.0], &[Complex::new(1.0, 0.0)], Sign::Plus, 1e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64]	ratio: complex inputs stay f64
 line	nufft2	yes	native	yes	rounded	yes		&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, 1e-6, &mut [Complex::ZERO; 1], &mut [Complex::ZERO; 64]	ratio: complex inputs stay f64
-line	nudft2_direct	yes	native	-	rounded	yes		&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut [Complex::ZERO; 1]	uncertain: to do
+line	nudft2_direct	yes	native	-	rounded	yes		&[0.0], &[Complex::new(2.0, 0.0)], Sign::Plus, &mut [Complex::ZERO; 1]	uncertain: the form is nufft2_u
 nudft	nudft1_direct	yes	native	yes	rounded	yes		&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], Sign::Plus, &mut [Complex::ZERO; 1]	ratio: complex inputs stay f64
 plan	nufft1_batch	yes	native	yes	rounded	yes		&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], BatchSetup { count: 1, sign: crate::Sign::Plus, eps: 1e-6, mode_order: crate::ModeOrder::Rising }, &mut [Complex::ZERO; 3], Memory { order: &mut [0; 2], scratch: &mut [Complex::ZERO; 64] }	ratio: complex inputs and setup stay f64
 plan	nufft2_batch	yes	native	yes	rounded	yes		&[0.0, 0.5], &[Complex::new(1.0, 0.0); 2], BatchSetup { count: 1, sign: crate::Sign::Plus, eps: 1e-6, mode_order: crate::ModeOrder::Rising }, &mut [Complex::ZERO; 2], Memory { order: &mut [0; 2], scratch: &mut [Complex::ZERO; 64] }	ratio: complex inputs and setup stay f64

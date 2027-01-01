@@ -1,0 +1,1 @@
+- Mark `nudft2_direct` in the number-form list: its form with uncertainty is `nufft2_u`. The mark `uncertain: to do` is gone.
