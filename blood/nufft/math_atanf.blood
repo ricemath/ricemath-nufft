@@ -55,7 +55,7 @@ priv fn math_atanf (input: f32) -> f32 {
         if ix < 0x39800000 {
 
             if ix < 0x00800000 {
-
+                let _underflow = x * x
             }
             return x
         }

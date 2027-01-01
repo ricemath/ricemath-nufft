@@ -50,6 +50,7 @@ priv fn math_exp (input: f64) -> f64 {
             return x
         }
         if x < -708.39641853226410622 {
+            let _underflow = (-_x1p_149 / x).to_f32()
 
             if x < -745.13321910194110842 {
                 return 0.0
@@ -75,6 +76,7 @@ priv fn math_exp (input: f64) -> f64 {
         lo = 0.0
     } else {
 
+        let _inexact = x1p1023 + x
         return 1.0 + x
     }
 
