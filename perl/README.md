@@ -21,7 +21,7 @@ The `_f32` twins use C `float` values.
 `$strengths` holds `[re, im]` pairs. `$std_dev` has `strengths` and `points` keys.
 Position deviations have one row per source, or one row for all sources.
 `$buffers` has `out` and `variance` keys. Each variance is `[re, im, covariance]`.
-The caller supplies each output and scratch list at its required length.
+The caller supplies each output and scratch list at its required length. A scratch argument can also be a plain count: the function then makes the packed buffer itself and copies nothing back, which keeps large scratch small.
 Errors throw a `Math::RiceMath::Nufft::Error` object. Invalid row widths throw a Perl error.
 
 The replay tests run with `prove -I perl/lib -r perl/t`.
