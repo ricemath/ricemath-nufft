@@ -73,12 +73,12 @@ my @TABLE = (
         scratch  => 'complexes_out'
     ],
     [ 'nufft_grid_scratch_len', 'grid_scratch_len_%Dd', 'size', shape => 'shape', eps => 'eps' ],
-    [   'nufft3_scratch_len', 'nufft3_scratch_len_1d', 'size',
+    [   'nufft3_scratch_len', 'nufft3_scratch_len_%Td', 'size',
         points  => 'reals',
         targets => 'reals',
         eps     => 'eps'
     ],
-    [   'nufft3', 'nufft3_1d', 'ok',
+    [   'nufft3', 'nufft3_%Td', 'ok',
         points    => 'reals',
         strengths => 'complexes',
         targets   => 'reals',
@@ -87,7 +87,7 @@ my @TABLE = (
         out       => 'complexes_out',
         scratch   => 'complexes_out'
     ],
-    [   'nufft3_u', 'nufft3_1d_u', 'ok',
+    [   'nufft3_u', 'nufft3_%Td_u', 'ok',
         points    => 'reals',
         strengths => 'complexes',
         targets   => 'reals',
@@ -395,7 +395,7 @@ sub _make_sub {
     };
 }
 
-# The C name; a name with %D takes the number of axes of the shape.
+# The C name takes its dimension from the shape (%D) or coordinate rows (%T).
 sub _full_name {
     my ( $c_name, $f32, $kinds, $args ) = @_;
     if ( $c_name =~ /%D/xms ) {
@@ -405,7 +405,28 @@ sub _full_name {
         Carp::croak("shape: expected 2 or 3 axes, got $dims") if $dims < 2 || $dims > 3;
         $c_name =~ s/%D/$dims/xms;
     }
+    if ( $c_name =~ /%T/xms ) {
+        my $dim = _target_dimension( $kinds, $args );
+        $c_name =~ s/%T/$dim/xms;
+    }
     return 'rm_nufft_' . $c_name . ( $f32 ? '_f32' : q{} );
+}
+
+# All source and target rows have the same width. Empty sets use the other set's width.
+sub _target_dimension {
+    my ( $kinds, $args ) = @_;
+    my $dim;
+    for my $at ( grep { $kinds->[$_] eq 'reals' } 0 .. $#{$kinds} ) {
+        for my $row ( @{ $args->[$at] } ) {
+            my $width = ref $row eq 'ARRAY' ? scalar @{$row} : 1;
+            $dim //= $width;
+            if ( $width < 1 || $width > 3 || $width != $dim ) {
+                require Carp;
+                Carp::croak('points and targets: expected rows of the same width, from 1 to 3');
+            }
+        }
+    }
+    return $dim // 1;
 }
 
 # The C types and the C arguments of one argument.
