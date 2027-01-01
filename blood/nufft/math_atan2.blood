@@ -17,7 +17,7 @@ priv fn atan2_PI_LO() -> f64 { 1.2246467991473531772E-16 }
 @overflow(wrap)
 priv fn math_atan2 (y: f64, x: f64) -> f64 {
     if x.is_nan() || y.is_nan() {
-        return x + y
+        return atan2_nan_sum(x, y)
     }
     let ix = ((x.to_bits() >> 32)).to_u32()
     let lx = (x.to_bits()).to_u32()
@@ -79,3 +79,6 @@ priv fn math_atan2 (y: f64, x: f64) -> f64 {
     }
 }
 
+
+// Keep the source addition in its own call so the left NaN operand is retained.
+priv fn atan2_nan_sum(x: f64, y: f64) -> f64 { x + y }

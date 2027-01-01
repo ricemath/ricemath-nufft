@@ -17,7 +17,7 @@ priv fn atan2f_PI_LO() -> f32 { -8.7422776573e-08 }
 @overflow(wrap)
 priv fn math_atan2f (y: f32, x: f32) -> f32 {
     if x.is_nan() || y.is_nan() {
-        return x + y
+        return atan2f_nan_sum(x, y)
     }
     let ix = x.to_bits()
     let iy = y.to_bits()
@@ -77,3 +77,6 @@ priv fn math_atan2f (y: f32, x: f32) -> f32 {
         _ => (z - atan2f_PI_LO()) - atan2f_PI(),
     }
 }
+
+// Keep the source addition in its own call so the left NaN operand is retained.
+priv fn atan2f_nan_sum(x: f32, y: f32) -> f32 { x + y }
