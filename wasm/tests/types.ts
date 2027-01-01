@@ -7,8 +7,8 @@ async function example(bytes: Uint8Array<ArrayBuffer>) {
   const three: UncertainResult = api.nufft3([0], [1, 0], [0], 1, { pointStdDev: 0 });
   const dynamicOptions: Options = Math.random() > 0.5 ? { stdDev: 0 } : {};
   const dynamic: Result = api.nufft1([0], [1, 0], 3, dynamicOptions);
-  const f32: Result = api.nufft1F32([0], [1, 0], 3, { eps: 0.01 });
-  const ratio: Result = api.nufft1Ratio([0n], [1n, { num: 0n, den: 1n }], 3,
+  const f32: Float32Array = api.nufft1F32([0], [1, 0], 3, { eps: 0.01 });
+  const ratio: UncertainResult = api.nufft1Ratio([0n], [1n, { num: 0n, den: 1n }], 3,
     { eps: { num: 1n, den: 100n }, stdDev: 0n });
   const exact: { num: bigint; den: bigint } = api.nufftScratchLenRatio(3,
     { eps: { num: 1n, den: 100n } });

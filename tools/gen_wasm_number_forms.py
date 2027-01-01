@@ -76,7 +76,27 @@ def generate() -> dict[Path, str]:
                 + " */\n"
                 f"  {name}{suffix}({', '.join(arg for arg, _ in arguments)}) {{ return {call}; }}"
             )
-            declarations.append(f"  {name}{suffix}({', '.join(form_params)}): {output};")
+            for original in signatures:
+                typed_params = []
+                for param in original[1].split(", "):
+                    key, kind = param.split(": ")
+                    if not single and kind == "Numeric" and key != "shape":
+                        kind = "RatioNumeric"
+                    if not single and kind.endswith("Options"):
+                        kind = "Ratio" + kind
+                    typed_params.append(f"{key}: {kind}")
+                declared_result = original[2]
+                if result == "bigint":
+                    declared_result = output
+                elif single:
+                    declared_result = {
+                        "Values": "Float32Array",
+                        "UncertainResult": "SingleUncertainResult",
+                        "Result": "SingleResult",
+                    }[declared_result]
+                declarations.append(
+                    f"  {name}{suffix}({', '.join(typed_params)}): {declared_result};"
+                )
     imports = "import { singleArray, ratioArray, numberOptions } from './number-inputs.js';\n"
     aliases = "/** @typedef {import('./index.d.ts').RatioNumeric} RatioNumeric */\n"
     aliases += "/** @typedef {import('./index.d.ts').RatioOptions} RatioOptions */\n"
@@ -88,11 +108,19 @@ def generate() -> dict[Path, str]:
 export interface Ratio { num: bigint; den: bigint }
 export type RatioInput = bigint | Ratio;
 export type RatioNumeric = readonly RatioInput[];
+export interface SingleUncertainResult { values: Float32Array; variance: Float32Array }
+export type SingleResult = Float32Array | SingleUncertainResult;
 export type RatioOptions = Omit<Options, 'eps' | 'stdDev' | 'pointStdDev' | 'precision'> & {
   eps?: RatioInput;
   stdDev?: RatioInput | RatioNumeric;
   pointStdDev?: RatioInput | RatioNumeric;
 };
+export type RatioValueOptions = Omit<RatioOptions, 'stdDev' | 'pointStdDev'> & {
+  stdDev?: never; pointStdDev?: never;
+};
+export type RatioUncertaintyOptions = RatioOptions & (
+  { stdDev: RatioInput | RatioNumeric } | { pointStdDev: RatioInput | RatioNumeric }
+);
 """
     return {
         ROOT / "wasm/js/index.js": HEADER + imports + aliases + js,
