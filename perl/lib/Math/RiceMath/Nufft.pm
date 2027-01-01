@@ -269,6 +269,16 @@ sub _c_args {
     if ( $kind eq 'variance_value' ) {
         return ( _record( $call, 'ComplexVariance', [ 're', 'im', 'covariance' ], $value ) );
     }
+    if ( $kind eq 'complexes_out' && !ref $value ) {
+
+        # A plain count makes a zero buffer of that many pairs; nothing is copied back.
+        my $n = $value // 0;
+        require Carp;
+        Carp::croak('scratch: expected a list or a count') if $n !~ /\A\d+\z/xms;
+        my $buf = "\0" x ( $n * 2 * $call->{size} );
+        push @{ $state->{keep} }, \$buf;
+        return ( $n ? ( FFI::Platypus::Buffer::scalar_to_buffer($buf) )[0] : 0, $n );
+    }
     if ( $kind =~ /_out\z/xms ) {
         my $n    = scalar @{$value};
         my $unit = $kind eq 'order_out' ? 8 : $call->{size};
@@ -395,7 +405,7 @@ sub _make_sub {
     };
 }
 
-# The C name; a name with %D takes the number of axes of the shape.
+# Grid calls take their dimension from the shape; type 3 calls use coordinate rows.
 sub _full_name {
     my ( $c_name, $f32, $kinds, $args ) = @_;
     if ( $c_name =~ /%D/xms ) {
@@ -405,7 +415,28 @@ sub _full_name {
         Carp::croak("shape: expected 2 or 3 axes, got $dims") if $dims < 2 || $dims > 3;
         $c_name =~ s/%D/$dims/xms;
     }
+    if ( $c_name =~ /\Anufft3(?:_scratch_len)?_1d/xms ) {
+        my $dim = _target_dimension( $kinds, $args );
+        $c_name =~ s/_1d/_${dim}d/xms;
+    }
     return 'rm_nufft_' . $c_name . ( $f32 ? '_f32' : q{} );
+}
+
+# All source and target rows have the same width. Empty sets use the other set's width.
+sub _target_dimension {
+    my ( $kinds, $args ) = @_;
+    my $dim;
+    for my $at ( grep { $kinds->[$_] eq 'reals' } 0 .. $#{$kinds} ) {
+        for my $row ( @{ $args->[$at] } ) {
+            my $width = ref $row eq 'ARRAY' ? scalar @{$row} : 1;
+            $dim //= $width;
+            if ( $width < 1 || $width > 3 || $width != $dim ) {
+                require Carp;
+                Carp::croak('points and targets: expected rows of the same width, from 1 to 3');
+            }
+        }
+    }
+    return $dim // 1;
 }
 
 # The C types and the C arguments of one argument.
@@ -491,7 +522,7 @@ Math::RiceMath::Nufft - Perl binding of the ricemath NUFFT C library
 =head1 DESCRIPTION
 
 This module binds the C library of the ricemath NUFFT crate with
-L<FFI::Platypus>. Later releases add the functions.
+L<FFI::Platypus>.
 
 Each function has a twin with the suffix C<_f32> that works on C<float> values. A list of points is
 an array ref of numbers. A list of complex values is an array ref of C<[re, im]> pairs. The
@@ -542,6 +573,9 @@ The exact sum of type 2. It fills C<out>.
 The C<float> version of L</nudft2_direct>.
 
 =head2 nufft_scratch_len
+
+The C<scratch> argument of every call can be a plain count instead of a list. The function then
+makes a packed buffer of that many pairs itself and copies nothing back. Use it for large scratch.
 
     my $len = nufft_scratch_len( $n, $eps );
 
@@ -723,6 +757,11 @@ The C<float> version of L</nufft2_batch_u>.
 
 =head2 nufft3_scratch_len
 
+The coordinate width selects one, two or three dimensions. Flat lists select one
+axis. Rows must have the same width. An empty set takes the width of the other
+set. Two empty sets select one axis. Invalid widths throw a Perl error.
+
+
     my $len = nufft3_scratch_len( $points, $targets, $eps );
 
 Returns the length of the scratch list of type 3.
@@ -733,6 +772,10 @@ The C<float> version of L</nufft3_scratch_len>.
 
 =head2 nufft3
 
+The coordinate rule is the same as L</nufft3_scratch_len>. Use coordinate rows
+for two or three dimensions. Each output is a complex pair.
+
+
     nufft3( $points, $strengths, $targets, $sign, $eps, $out, $scratch );
 
 The transform of type 3: the values at the targets.
@@ -742,6 +785,10 @@ The transform of type 3: the values at the targets.
 The C<float> version of L</nufft3>.
 
 =head2 nufft3_u
+
+The coordinate rule is the same as L</nufft3_scratch_len>. Position deviations
+are rows of the coordinate width, with one row per source or one row for all.
+
 
     nufft3_u( $points, $strengths, $targets, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
 

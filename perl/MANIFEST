@@ -6,9 +6,11 @@ lib/Math/RiceMath/Nufft/Error.pm
 lib/Math/RiceMath/Nufft/FFI.pm
 Makefile.PL
 MANIFEST
+README.md
 t/00-dist.t
 t/02-part2.t
 t/03-part3.t
+t/04-targets.t
 t/10-replay.t
 t/lib/Replay.pm
 t/20-docs.t
