@@ -1,0 +1,1 @@
+- Add native Blood uncertainty types and zero values in both precisions, with unit tests and strict Rust replay. Record the polar math dependency omissions and defer FFT until its nudft dependency is ported.

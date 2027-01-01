@@ -1,7 +1,7 @@
 //! Input-only reference cases for the native Blood replay.
 //! Columns: function, decimal case ordinal, comma-separated input bits, result bits or error text.
 //! The ordinal distinguishes three independent calls of each zero constructor.
-use ricemath_nufft::{Complex, Error};
+use ricemath_nufft::{Complex, ComplexVariance, Error};
 use std::io::{self, Write};
 
 const CASES_64: [[u64; 4]; 10] = [
@@ -159,6 +159,24 @@ fn main() -> io::Result<()> {
     let mut out = io::BufWriter::new(io::stdout().lock());
     cases_64(&mut out)?;
     cases_32(&mut out)?;
+    for id in 0..3 {
+        let v = ComplexVariance::<f64>::ZERO;
+        writeln!(
+            out,
+            "ComplexVariance.zero\t{id}\t-\t{:016x},{:016x},{:016x}",
+            v.re.to_bits(),
+            v.im.to_bits(),
+            v.covariance.to_bits()
+        )?;
+        let v = ComplexVariance::<f32>::ZERO;
+        writeln!(
+            out,
+            "ComplexVariance_f32.zero\t{id}\t-\t{:08x},{:08x},{:08x}",
+            v.re.to_bits(),
+            v.im.to_bits(),
+            v.covariance.to_bits()
+        )?;
+    }
     for (id, (name, reason)) in [
         ("n", "must be positive"),
         ("points", "must be finite"),

@@ -1,0 +1,59 @@
+namespace ricemath_nufft
+
+test "uncertainty zero has positive zero bits" {
+    let v = ComplexVariance.zero()
+    assert v.re.to_bits() == 0u64
+    assert v.im.to_bits() == 0u64
+    assert v.covariance.to_bits() == 0u64
+}
+
+test "uncertainty f32 zero has positive zero bits" {
+    let v = ComplexVariance_f32.zero()
+    assert v.re.to_bits() == 0u32
+    assert v.im.to_bits() == 0u32
+    assert v.covariance.to_bits() == 0u32
+}
+
+test "uncertainty variance fields retain their values" {
+    let v = ComplexVariance { re: 1.0f64, im: 2.0f64, covariance: -0.5f64 }
+    assert v.re == 1.0f64 && v.im == 2.0f64 && v.covariance == -0.5f64
+    let s = ComplexVariance_f32 { re: 1.0f32, im: 2.0f32, covariance: -0.5f32 }
+    assert s.re == 1.0f32 && s.im == 2.0f32 && s.covariance == -0.5f32
+}
+
+test "uncertainty polar fields retain their values" {
+    let p = Polar { amplitude: 5.0f64, amplitude_std_dev: 0.5f64, phase: -1.0f64, phase_std_dev: 0.25f64 }
+    assert p.amplitude == 5.0f64 && p.amplitude_std_dev == 0.5f64
+    assert p.phase == -1.0f64 && p.phase_std_dev == 0.25f64
+    let s = Polar_f32 { amplitude: 5.0f32, amplitude_std_dev: 0.5f32, phase: -1.0f32, phase_std_dev: 0.25f32 }
+    assert s.amplitude == 5.0f32 && s.amplitude_std_dev == 0.5f32
+    assert s.phase == -1.0f32 && s.phase_std_dev == 0.25f32
+}
+
+test "uncertainty types store edge bits without validation" {
+    let negative_zero = std.f64.from_bits(0x8000000000000000u64)
+    let tiny = std.f64.from_bits(1u64)
+    let nan = std.f64.from_bits(0x7ff8000000000001u64)
+    let v = ComplexVariance { re: negative_zero, im: tiny, covariance: nan }
+    assert v.re.to_bits() == negative_zero.to_bits()
+    assert v.im.to_bits() == 1u64 && v.covariance.to_bits() == nan.to_bits()
+    let p = Polar { amplitude: v.re, amplitude_std_dev: v.im, phase: v.covariance, phase_std_dev: 1.0f64 / 0.0f64 }
+    assert p.amplitude.to_bits() == negative_zero.to_bits()
+    assert p.amplitude_std_dev.to_bits() == 1u64
+    assert p.phase.to_bits() == nan.to_bits()
+    assert p.phase_std_dev.to_bits() == 0x7ff0000000000000u64
+}
+
+test "uncertainty f32 types store edge bits without validation" {
+    let negative_zero = std.f32.from_bits(0x80000000u32)
+    let tiny = std.f32.from_bits(1u32)
+    let nan = std.f32.from_bits(0x7fc00001u32)
+    let v = ComplexVariance_f32 { re: negative_zero, im: tiny, covariance: nan }
+    assert v.re.to_bits() == negative_zero.to_bits()
+    assert v.im.to_bits() == 1u32 && v.covariance.to_bits() == nan.to_bits()
+    let p = Polar_f32 { amplitude: v.re, amplitude_std_dev: v.im, phase: v.covariance, phase_std_dev: 1.0f32 / 0.0f32 }
+    assert p.amplitude.to_bits() == negative_zero.to_bits()
+    assert p.amplitude_std_dev.to_bits() == 1u32
+    assert p.phase.to_bits() == nan.to_bits()
+    assert p.phase_std_dev.to_bits() == 0x7f800000u32
+}
