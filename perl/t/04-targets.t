@@ -128,11 +128,12 @@ for my $case (
 {
     my ( $shape, $key, $eps, $f32 ) = @{$case};
     my ($want) = replay_value($key) =~ /Ok\((\d+)\)/xms;
-    my $got
-        = $f32
-        ? Math::RiceMath::Nufft::nufft_grid_scratch_len_f32( $shape, $eps )
-        : Math::RiceMath::Nufft::nufft_grid_scratch_len( $shape, $eps );
-    is( $got, $want, 'grid scratch alias replays tests/data' );
+    is( Math::RiceMath::Nufft::nufft_grid_scratch_len( $shape, $eps ),
+        $want, 'f64 grid scratch alias replays tests/data' );
+    if ($f32) {
+        is( Math::RiceMath::Nufft::nufft_grid_scratch_len_f32( $shape, $eps ),
+            $want, 'f32 grid scratch alias replays tests/data' );
+    }
 }
 
 like( dies { Math::RiceMath::Nufft::nufft3_scratch_len( [ [ 0, 0 ] ], [ [0] ], 1e-6 ) },

@@ -7,8 +7,7 @@ use Math::RiceMath::Nufft qw();
 
 our $VERSION = '0.1.0';
 
-# The fixture functions that the Perl dist cannot call: the C library has these names, but the
-# dist binds only the one-dimensional type 3 function. A test fails when this list changes.
+# The fixture functions that the Perl dist cannot call. A test fails when this list changes.
 our @MISSING = ();
 
 # One line for each fixture function: the public sub and the positions (from 0) of the integer
