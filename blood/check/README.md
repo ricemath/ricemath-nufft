@@ -49,12 +49,90 @@ Each function has at least 2000 fixed-sequence inputs. It also has special value
 and threshold neighbours. The large reducer gets valid positive 24-bit chunks.
 Zero and nonfinite chunks are outside its source preconditions.
 
-`tools/blood_math_stage.py` copies the seven Blood files into a test package in
+`tools/blood_math_stage.py` copies the private Blood files into a test package in
 `target/blood/math`. It changes only the namespace. The checker compiles those
 private functions directly. It links no C or Rust library. The second reference
 table supplies the complete input inventory. The checker rejects a missing row,
 a repeated row, an unknown input and a changed output component.
 
 `tests/math_source.mjs` checks private visibility, source notices and constants.
-`tests/math_replay.mjs` checks both tables and damaged copies. All seven functions
-are ported. No omission or compiler fault was found in this step.
+`tests/math_replay.mjs` checks both tables and damaged copies. The seven earlier functions and eight scalar functions are ported.
+The two atan2 functions are omitted for the reason below.
+
+## Mixed-sign NaN addition
+
+The scalar port retains the source operations and their order.
+The locked Rust result and Blood result differ for these first inputs:
+
+| Function | Input bits, y then x | Rust bits | Blood bits |
+|---|---|---|---|
+| atan2 | fff8000000000000,7ff8000000000000 | 7ff8000000000000 | fff8000000000000 |
+| atan2f | ffc00000,7fc00000 | 7fc00000 | ffc00000 |
+
+Both source functions return `x + y` when an argument is NaN.
+An addition helper with the same operand order did not fix the full replay.
+The small program below shows the language limitation: NaN operand selection
+is sensitive to the surrounding code. This reduced program preserves `x`.
+The full replay preserves `y` for the inputs above. This is a bit-replay
+limitation, not a claim that either NaN result violates the language rules.
+
+Save this complete source as `main.blood` in a separate test package:
+
+```blood
+namespace nan_probe
+priv fn sum64(y: f64, x: f64) -> f64 { x + y }
+priv fn sum32(y: f32, x: f32) -> f32 { x + y }
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = sum64(std.f64.from_bits(0xfff8000000000000u64), std.f64.from_bits(0x7ff8000000000000u64))
+    let b = sum32(std.f32.from_bits(0xffc00000u32), std.f32.from_bits(0x7fc00000u32))
+    std.sys.Stdio.write_out("${a.to_bits()}\n${b.to_bits()}\n")?
+    0
+}
+```
+
+The complete `package.blood` is:
+
+```blood
+Package { name: "nan_probe", entry: "nan_probe.main", caps: [.Stdio] }
+```
+
+Run these commands from that package:
+
+```sh
+ulimit -v 8388608
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood --version
+BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood build nan_probe.main -o probe
+nice -n 10 ./probe
+```
+
+The version is `blood 0.0.25 (store vintage #e480e909)`.
+The system is Ubuntu 24.04.5 LTS on x86_64.
+The reduced build reports `ok: built nan_probe.main -> probe`.
+Its full standard output is:
+
+```text
+9221120237041090560
+2143289344
+```
+
+These are the positive NaN bits in the Rust column.
+The full replay instead reports:
+
+```text
+DIFFERENCE atan2 input=fff8000000000000,7ff8000000000000 expected=7ff8000000000000 actual=fff8000000000000
+DIFFERENCE atan2f input=ffc00000,7fc00000 expected=7fc00000 actual=ffc00000
+```
+
+The workaround is to omit both functions. No other scalar function depends
+on them. Both modules retain the source notices and the first differing row.
+The tests require these omission records and forbid function bodies there.
+No false implementation, changed operand order or tolerance is used.
+A useful language enhancement would specify stable NaN operand propagation.
+Both f32 and f64 were tried, with direct addition and an addition helper.
+No compiler fault is asserted, so this adds no COMPILER-BUGS.md section.
+
+The reference still covers all earlier functions. Each scalar function that
+is ported has more than 2000 inputs. The fixed sequence covers all exponent
+ranges, the primary intervals and the exponential overflow and underflow ranges.
+The f32 atan source has a downward step at its large-input cutoff. Its threshold
+test checks odd symmetry; exact replay checks the source bits at that cutoff.
