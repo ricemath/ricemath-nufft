@@ -31,3 +31,6 @@ vb/**/obj/
 r/src/*.o
 r/src/*.so
 *.a
+
+/blood/.blood/
+/blood/*/.blood/
