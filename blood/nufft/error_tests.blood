@@ -1,0 +1,23 @@
+namespace ricemath_nufft
+
+test "error invalid input text" {
+    let e = Error.InvalidInput { name: "n", reason: "must be positive" }
+    assert e.message() == "n: must be positive"
+}
+
+test "error length text" {
+    let e = Error.Length { name: "out", expected: 8, found: 3 }
+    assert e.message() == "out: length 3, expected 8"
+}
+
+test "error overflow text" {
+    let e = Error.Overflow { function: "plan" }
+    assert e.message() == "plan: the value does not fit"
+}
+
+test "error equality" {
+    let a = Error.Overflow { function: "a" }
+    let b = Error.Overflow { function: "b" }
+    assert a == a
+    assert a != b
+}
