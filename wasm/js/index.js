@@ -58,57 +58,57 @@ function shapeCount(shape) {
 
 /** A synchronous transform interface. Construct it with createNufft. */
 export class Nufft {
-  /** F32 form. Throws on invalid input. @param {Numeric} shape @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft_grid_scratch_len_f32, grid_scratch_len_2d_f32, grid_scratch_len_3d_f32. @param {Numeric} shape @param {Options} [options] */
   nufftGridScratchLenF32(shape, options = {}) { return Math.fround(Number(this.nufftGridScratchLen(shape, numberOptions(options, true)))); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {Numeric} shape @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft1_2d_f32, nufft1_2d_u_f32. @param {Numeric} points @param {Numeric} strengths @param {Numeric} shape @param {Options} [options] */
   nufft12dF32(points, strengths, shape, options = {}) { return this.nufft12d(singleArray(points), singleArray(strengths), shape, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {Numeric} shape @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft1_2d_ratio. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {Numeric} shape @param {RatioOptions} [options] */
   nufft12dRatio(points, strengths, shape, options = {}) { return this.nufft12d(ratioArray(points), ratioArray(strengths), shape, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} modes @param {Numeric} shape @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft2_2d_f32, nufft2_2d_u_f32. @param {Numeric} points @param {Numeric} modes @param {Numeric} shape @param {Options} [options] */
   nufft22dF32(points, modes, shape, options = {}) { return this.nufft22d(singleArray(points), singleArray(modes), shape, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} modes @param {Numeric} shape @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft2_2d_ratio. @param {RatioNumeric} points @param {RatioNumeric} modes @param {Numeric} shape @param {RatioOptions} [options] */
   nufft22dRatio(points, modes, shape, options = {}) { return this.nufft22d(ratioArray(points), ratioArray(modes), shape, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {Numeric} shape @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft1_3d_f32, nufft1_3d_u_f32. @param {Numeric} points @param {Numeric} strengths @param {Numeric} shape @param {Options} [options] */
   nufft13dF32(points, strengths, shape, options = {}) { return this.nufft13d(singleArray(points), singleArray(strengths), shape, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {Numeric} shape @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft1_3d_ratio. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {Numeric} shape @param {RatioOptions} [options] */
   nufft13dRatio(points, strengths, shape, options = {}) { return this.nufft13d(ratioArray(points), ratioArray(strengths), shape, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} modes @param {Numeric} shape @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft2_3d_f32, nufft2_3d_u_f32. @param {Numeric} points @param {Numeric} modes @param {Numeric} shape @param {Options} [options] */
   nufft23dF32(points, modes, shape, options = {}) { return this.nufft23d(singleArray(points), singleArray(modes), shape, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} modes @param {Numeric} shape @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft2_3d_ratio. @param {RatioNumeric} points @param {RatioNumeric} modes @param {Numeric} shape @param {RatioOptions} [options] */
   nufft23dRatio(points, modes, shape, options = {}) { return this.nufft23d(ratioArray(points), ratioArray(modes), shape, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {number} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft_scratch_len_f32. @param {number} modes @param {Options} [options] */
   nufftScratchLenF32(modes, options = {}) { return Math.fround(Number(this.nufftScratchLen(modes, numberOptions(options, true)))); }
-  /** Ratio form. Throws on invalid input. @param {number} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft_scratch_len_ratio. @param {number} modes @param {RatioOptions} [options] */
   nufftScratchLenRatio(modes, options = {}) { return { num: this.nufftScratchLen(modes, numberOptions(options, false)), den: 1n }; }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft1_f32, nufft1_u_f32. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
   nufft1F32(points, strengths, modes, options = {}) { return this.nufft1(singleArray(points), singleArray(strengths), modes, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft1_ratio. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */
   nufft1Ratio(points, strengths, modes, options = {}) { return this.nufft1(ratioArray(points), ratioArray(strengths), modes, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft2_f32, nufft2_u_f32. @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
   nufft2F32(points, modes, options = {}) { return this.nufft2(singleArray(points), singleArray(modes), numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft2_ratio. @param {RatioNumeric} points @param {RatioNumeric} modes @param {RatioOptions} [options] */
   nufft2Ratio(points, modes, options = {}) { return this.nufft2(ratioArray(points), ratioArray(modes), numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nudft2_direct_f32. @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
   nudft2DirectF32(points, modes, options = {}) { return this.nudft2Direct(singleArray(points), singleArray(modes), numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nudft2_direct_ratio. @param {RatioNumeric} points @param {RatioNumeric} modes @param {RatioOptions} [options] */
   nudft2DirectRatio(points, modes, options = {}) { return this.nudft2Direct(ratioArray(points), ratioArray(modes), numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nudft1_direct_f32, nudft1_direct_u_f32. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
   nudft1DirectF32(points, strengths, modes, options = {}) { return this.nudft1Direct(singleArray(points), singleArray(strengths), modes, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nudft1_direct_ratio. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */
   nudft1DirectRatio(points, strengths, modes, options = {}) { return this.nudft1Direct(ratioArray(points), ratioArray(strengths), modes, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft1_batch_f32, nufft1_batch_u_f32. @param {Numeric} points @param {Numeric} strengths @param {number} modes @param {Options} [options] */
   nufft1BatchF32(points, strengths, modes, options = {}) { return this.nufft1Batch(singleArray(points), singleArray(strengths), modes, numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft1_batch_ratio. @param {RatioNumeric} points @param {RatioNumeric} strengths @param {number} modes @param {RatioOptions} [options] */
   nufft1BatchRatio(points, strengths, modes, options = {}) { return this.nufft1Batch(ratioArray(points), ratioArray(strengths), modes, numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft2_batch_f32, nufft2_batch_u_f32. @param {Numeric} points @param {Numeric} modes @param {Options} [options] */
   nufft2BatchF32(points, modes, options = {}) { return this.nufft2Batch(singleArray(points), singleArray(modes), numberOptions(options, true)); }
-  /** Ratio form. Throws on invalid input. @param {RatioNumeric} points @param {RatioNumeric} modes @param {RatioOptions} [options] */
+  /** Ratio form. Throws on invalid input. Rust/C forms: nufft2_batch_ratio. @param {RatioNumeric} points @param {RatioNumeric} modes @param {RatioOptions} [options] */
   nufft2BatchRatio(points, modes, options = {}) { return this.nufft2Batch(ratioArray(points), ratioArray(modes), numberOptions(options, false)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} targets @param {number} [dimension] @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft3_scratch_len_f32, nufft3_scratch_len_1d_f32, nufft3_scratch_len_2d_f32, nufft3_scratch_len_3d_f32. @param {Numeric} points @param {Numeric} targets @param {number} [dimension] @param {Options} [options] */
   nufft3ScratchLenF32(points, targets, dimension = 1, options = {}) { return Math.fround(Number(this.nufft3ScratchLen(singleArray(points), singleArray(targets), dimension, numberOptions(options, true)))); }
-  /** F32 form. Throws on invalid input. @param {Numeric} points @param {Numeric} strengths @param {Numeric} targets @param {number} [dimension] @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: nufft3_f32, nufft3_u_f32, nufft3_1d_f32, nufft3_2d_f32, nufft3_3d_f32, nufft3_1d_u_f32, nufft3_2d_u_f32, nufft3_3d_u_f32. @param {Numeric} points @param {Numeric} strengths @param {Numeric} targets @param {number} [dimension] @param {Options} [options] */
   nufft3F32(points, strengths, targets, dimension = 1, options = {}) { return this.nufft3(singleArray(points), singleArray(strengths), singleArray(targets), dimension, numberOptions(options, true)); }
-  /** F32 form. Throws on invalid input. @param {Numeric} value @param {Numeric} variance @param {Options} [options] */
+  /** F32 form. Throws on invalid input. Rust/C forms: polar_f32. @param {Numeric} value @param {Numeric} variance @param {Options} [options] */
   polarF32(value, variance, options = {}) { return this.polar(singleArray(value), singleArray(variance), numberOptions(options, true)); }
   /** @param {Bridge} bridge */
   constructor(bridge) { this.bridge = bridge; }

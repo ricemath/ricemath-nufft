@@ -36,9 +36,17 @@ const UNBOUND: readonly string[] = [
   "plan1",
   ...Object.keys(BOUND).map((name) => `${name}F32`),
   ...[
-    "nudft1Direct", "nudft2Direct", "nufft1", "nufft2",
-    "nufft12d", "nufft22d", "nufft13d", "nufft23d",
-    "nufft1Batch", "nufft2Batch", "nufftScratchLen",
+    "nudft1Direct",
+    "nudft2Direct",
+    "nufft1",
+    "nufft2",
+    "nufft12d",
+    "nufft22d",
+    "nufft13d",
+    "nufft23d",
+    "nufft1Batch",
+    "nufft2Batch",
+    "nufftScratchLen",
   ].map((name) => `${name}Ratio`),
 ];
 
@@ -162,10 +170,7 @@ await describe("replay of tests/fixtures/values.tsv", async (): Promise<void> =>
       [],
       `wrapper member without a custom function: ${missing.join(", ")}`,
     );
-    assert.deepEqual(
-      members.filter((m) => UNBOUND.includes(m)).sort(),
-      [...UNBOUND].sort(),
-    );
+    assert.deepEqual(members.filter((m) => UNBOUND.includes(m)).sort(), [...UNBOUND].sort());
     for (const names of Object.values(BOUND)) {
       for (const name of names) {
         assert.equal(typeof functions[name], "function", name);

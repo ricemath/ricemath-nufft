@@ -59,8 +59,21 @@ def generate() -> dict[Path, str]:
             call = f"this.{name}({', '.join(arg for _, arg in arguments)})"
             if result == "bigint":
                 call = f"Math.fround(Number({call}))" if single else f"{{ num: {call}, den: 1n }}"
+            rust_names = [row["function"] + ("_f32" if single else "_ratio")]
+            if single and row["uncertain"] != "-":
+                rust_names.append(row["function"] + "_u_f32")
+            if single and name in {"nufft3", "nufft3ScratchLen", "nufftGridScratchLen"}:
+                dims = (2, 3) if name == "nufftGridScratchLen" else (1, 2, 3)
+                stem = "grid_scratch_len" if name == "nufftGridScratchLen" else row["function"]
+                rust_names.extend(f"{stem}_{dim}d_f32" for dim in dims)
+                if name == "nufft3":
+                    rust_names.extend(f"nufft3_{dim}d_u_f32" for dim in dims)
+            references = "Rust/C forms: " + ", ".join(rust_names) + ". "
             methods.append(
-                f"  /** {suffix} form. Throws on invalid input. " + " ".join(docs) + " */\n"
+                f"  /** {suffix} form. Throws on invalid input. "
+                + references
+                + " ".join(docs)
+                + " */\n"
                 f"  {name}{suffix}({', '.join(arg for arg, _ in arguments)}) {{ return {call}; }}"
             )
             declarations.append(f"  {name}{suffix}({', '.join(form_params)}): {output};")
