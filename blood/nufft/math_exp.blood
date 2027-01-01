@@ -54,7 +54,7 @@ priv fn math_exp(x: f64) -> f64 {
             
             
             if x < -745.13321910194110842 {
-                return 0.
+                return 0.0
             }
         }
     }
@@ -75,17 +75,17 @@ priv fn math_exp(x: f64) -> f64 {
         
         k = 0
         hi = x
-        lo = 0.
+        lo = 0.0
     } else {
         
         
-        return 1. + x
+        return 1.0 + x
     }
 
     
     xx = x * x
     c = x - xx * (exp_P1() + xx * (exp_P2() + xx * (exp_P3() + xx * (exp_P4() + xx * exp_P5()))))
-    y = 1. + (x * c / (2. - c) - lo + hi)
+    y = 1.0 + (x * c / (2.0 - c) - lo + hi)
     if k == 0 { y } else { math_scalbn(y, k) }
 }
 

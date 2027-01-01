@@ -47,7 +47,7 @@ priv fn math_expf(x: f32) -> f32 {
             
             if hx >= 0x42cff1b5 {
                 
-                return 0.
+                return 0.0
             }
         }
     }
@@ -72,17 +72,17 @@ priv fn math_expf(x: f32) -> f32 {
         
         k = 0
         hi = x
-        lo = 0.
+        lo = 0.0
     } else {
         
         
-        return 1. + x
+        return 1.0 + x
     }
 
     
     let xx: f32 = x * x
     let c: f32 = x - xx * (expf_P1() + xx * expf_P2())
-    let y: f32 = 1. + (x * c / (2. - c) - lo + hi)
+    let y: f32 = 1.0 + (x * c / (2.0 - c) - lo + hi)
     if k == 0 { y } else { math_scalbnf(y, k) }
 }
 

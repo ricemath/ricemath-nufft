@@ -31,7 +31,7 @@ priv fn math_log(x: f64) -> f64 {
     if (hx < 0x00100000) || ((hx >> 31) != 0) {
         
         if ui << 1 == 0 {
-            return -1. / (x * x) 
+            return -1.0 / (x * x) 
         }
         if hx >> 31 != 0 {
             return (x - x) / 0.0 
@@ -44,7 +44,7 @@ priv fn math_log(x: f64) -> f64 {
     } else if hx >= 0x7ff00000 {
         return x
     } else if hx == 0x3ff00000 && ui << 32 == 0 {
-        return 0.
+        return 0.0
     }
 
     

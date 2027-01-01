@@ -9,7 +9,7 @@ const libm = metadata.packages.find(p => p.name === "libm");
 assert.equal(libm.version, "0.2.16");
 assert.equal(libm.license, "MIT");
 const strip = text => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
-const normalize = text => strip(text).replace(/\s/g, "");
+const normalize = text => strip(text).replace(/(?<![\w.])(\d+)\.(?![\w\d])/g, "$1.0").replace(/\s/g, "");
 const names = ["k_cos", "k_cosf", "k_sin", "k_sinf", "rem_pio2", "rem_pio2f", "rem_pio2_large", "atan", "atanf", "atan2", "atan2f", "exp", "expf", "hypot", "hypotf", "log", "logf"];
 for (const name of names) {
   const rust = readFileSync(join(dirname(libm.manifest_path), "src/math", `${name}.rs`), "utf8");

@@ -2,7 +2,7 @@
 
 namespace ricemath_nufft
 
-priv fn hypot_SPLIT() -> f64 { 134217728. + 1. }
+priv fn hypot_SPLIT() -> f64 { 134217728.0 + 1.0 }
 
 @overflow(wrap)
 priv fn hypot_sq(x: f64) -> (f64, f64) {
@@ -13,8 +13,8 @@ priv fn hypot_sq(x: f64) -> (f64, f64) {
     xc = x * hypot_SPLIT()
     xh = x - xc + xc
     xl = x - xh
-    let hi = x * x
-    let lo = xh * xh - hi + 2. * xh * xl + xl * xl
+    let hi: f64 = x * x
+    let lo = xh * xh - hi + 2.0 * xh * xl + xl * xl
     (hi, lo)
 }
 
@@ -58,7 +58,7 @@ priv fn math_hypot(x: f64, y: f64) -> f64 {
 
     
     
-    z = 1.
+    z = 1.0
     if ex > 0x3ff + 510 {
         z = x1p700
         x *= x1p_700

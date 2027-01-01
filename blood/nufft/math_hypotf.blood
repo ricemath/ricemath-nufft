@@ -31,7 +31,7 @@ priv fn math_hypotf(x: f32, y: f32) -> f32 {
         return x + y
     }
 
-    z = 1.
+    z = 1.0
     if uxi >= (0x7f + 60) << 23 {
         z = x1p90
         x *= x1p_90

@@ -40,21 +40,21 @@ priv fn math_atan2f(y: f32, x: f32) -> f32 {
     }
     
     if ix == 0 {
-        return if m & 1 != 0 { -atan2f_PI() / 2. } else { atan2f_PI() / 2. }
+        return if m & 1 != 0 { -atan2f_PI() / 2.0 } else { atan2f_PI() / 2.0 }
     }
     
     if ix == 0x7f800000 {
         return if iy == 0x7f800000 {
             match m {
-                0 => atan2f_PI() / 4.,       
-                1 => -atan2f_PI() / 4.,      
-                2 => 3. * atan2f_PI() / 4.,  
-                _ => -3. * atan2f_PI() / 4., 
+                0 => atan2f_PI() / 4.0,       
+                1 => -atan2f_PI() / 4.0,      
+                2 => 3.0 * atan2f_PI() / 4.0,  
+                _ => -3.0 * atan2f_PI() / 4.0, 
             }
         } else {
             match m {
-                0 => 0.,  
-                1 => -0., 
+                0 => 0.0,  
+                1 => -0.0, 
                 2 => atan2f_PI(),  
                 _ => -atan2f_PI(), 
             }
@@ -62,13 +62,13 @@ priv fn math_atan2f(y: f32, x: f32) -> f32 {
     }
     
     if (ix + (26 << 23) < iy) || (iy == 0x7f800000) {
-        return if m & 1 != 0 { -atan2f_PI() / 2. } else { atan2f_PI() / 2. }
+        return if m & 1 != 0 { -atan2f_PI() / 2.0 } else { atan2f_PI() / 2.0 }
     }
 
     
     let z: f32 = if (m & 2 != 0) && (iy + (26 << 23) < ix) {
         
-        0.
+        0.0
     } else {
         math_atanf((y / x).abs())
     }

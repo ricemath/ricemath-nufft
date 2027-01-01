@@ -28,10 +28,10 @@ priv fn math_logf(x: f32) -> f32 {
     if (ix < 0x00800000) || ((ix >> 31) != 0) {
         
         if ix << 1 == 0 {
-            return -1. / (x * x) 
+            return -1.0 / (x * x) 
         }
         if (ix >> 31) != 0 {
-            return (x - x) / 0. 
+            return (x - x) / 0.0 
         }
         
         k -= 25
@@ -40,7 +40,7 @@ priv fn math_logf(x: f32) -> f32 {
     } else if ix >= 0x7f800000 {
         return x
     } else if ix == 0x3f800000 {
-        return 0.
+        return 0.0
     }
 
     
@@ -49,8 +49,8 @@ priv fn math_logf(x: f32) -> f32 {
     ix = (ix & 0x007fffff) + 0x3f3504f3
     x = std.f32.from_bits(ix)
 
-    let f: f32 = x - 1.
-    let s: f32 = f / (2. + f)
+    let f: f32 = x - 1.0
+    let s: f32 = f / (2.0 + f)
     let z: f32 = s * s
     let w: f32 = z * z
     let t1: f32 = w * (logf_LG2() + w * logf_LG4())
