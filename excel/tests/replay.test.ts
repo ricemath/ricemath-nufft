@@ -31,7 +31,24 @@ const BOUND: Record<string, readonly string[]> = {
 };
 
 /** Wrapper members with no custom function: a stateful plan object, not a function of cells. */
-const UNBOUND: readonly string[] = ["plan1"];
+// Cells hold doubles, so explicit f32 rounding and bigint ratios have no cell binding.
+const UNBOUND: readonly string[] = [
+  "plan1",
+  ...Object.keys(BOUND).map((name) => `${name}F32`),
+  ...[
+    "nudft1Direct",
+    "nudft2Direct",
+    "nufft1",
+    "nufft2",
+    "nufft12d",
+    "nufft22d",
+    "nufft13d",
+    "nufft23d",
+    "nufft1Batch",
+    "nufft2Batch",
+    "nufftScratchLen",
+  ].map((name) => `${name}Ratio`),
+];
 
 const NOT_MEMBERS = new Set(["constructor", "call"]);
 
@@ -191,10 +208,7 @@ await describe("replay of tests/fixtures/values.tsv", async (): Promise<void> =>
       [],
       `wrapper member without a custom function: ${missing.join(", ")}`,
     );
-    assert.deepEqual(
-      members.filter((m) => UNBOUND.includes(m)),
-      [...UNBOUND],
-    );
+    assert.deepEqual(members.filter((m) => UNBOUND.includes(m)).sort(), [...UNBOUND].sort());
     for (const names of Object.values(BOUND)) {
       for (const name of names) {
         assert.equal(typeof functions[name], "function", name);

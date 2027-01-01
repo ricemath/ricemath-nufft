@@ -1,0 +1,1 @@
+- Move JavaScript number-form generator notes into Technical notes to meet the language page layout rule.
