@@ -18,7 +18,7 @@ priv fn k_cos_C4() -> f64 { -2.75573143513906633035e-07 } // 0xBE927E4F, 0x809C5
 priv fn k_cos_C5() -> f64 { 2.08757232129817482790e-09 } // 0x3E21EE9E, 0xBDB4B1C4
 priv fn k_cos_C6() -> f64 { -1.13596475577881948265e-11 } // 0xBDA8FAE9, 0xBE8838D4
 
-priv fn k_cos(x: f64, y: f64) -> f64 {
+priv fn k_cos (x: f64, y: f64) -> f64 {
     let z = x * x
     let w = z * z
     let r = z * (k_cos_C1() + z * (k_cos_C2() + z * k_cos_C3())) + w * w * (k_cos_C4() + z * (k_cos_C5() + z * k_cos_C6()))

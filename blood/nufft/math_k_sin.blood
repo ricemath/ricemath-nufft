@@ -18,7 +18,7 @@ priv fn k_sin_S4() -> f64 { 2.75573137070700676789e-06 } // 0x3EC71DE3, 0x57B1FE
 priv fn k_sin_S5() -> f64 { -2.50507602534068634195e-08 } // 0xBE5AE5E6, 0x8A2B9CEB
 priv fn k_sin_S6() -> f64 { 1.58969099521155010221e-10 } // 0x3DE5D93A, 0x5ACFD57C
 
-priv fn k_sin(x: f64, y: f64, iy: i32) -> f64 {
+priv fn k_sin (x: f64, y: f64, iy: i32) -> f64 {
     let z = x * x
     let w = z * z
     let r = k_sin_S2() + z * (k_sin_S3() + z * k_sin_S4()) + z * w * (k_sin_S5() + z * k_sin_S6())

@@ -18,7 +18,7 @@ for (const name of names) {
     "Permission to use, copy, modify, and distribute this", "software is freely granted, provided that this notice", "is preserved."]) {
     assert.ok(blood.includes(notice), `${name}: ${notice}`);
   }
-  assert.match(strip(blood), new RegExp(`priv fn ${name}\\(`));
+  assert.match(strip(blood), new RegExp(`priv fn ${name}\\s*\\(`));
   assert.doesNotMatch(strip(blood), /\bpub\b|\bextern\b/);
   const constants = new Map();
   for (const match of strip(rust).matchAll(/const (\w+): [^=]+ = (\[[\s\S]*?\]|[^;]+);/g)) constants.set(match[1], match[2]);

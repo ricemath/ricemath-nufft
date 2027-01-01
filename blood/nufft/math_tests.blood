@@ -4,9 +4,9 @@ namespace ricemath_nufft
 test "kernel zero and signed zero" {
     for bits in [0u64, 0x8000000000000000u64] {
         let x = std.f64.from_bits(bits)
-        assert k_cos(x, 0.0f64).to_bits() == 1.0f64.to_bits()
+        assert k_cos (x, 0.0f64).to_bits() == 1.0f64.to_bits()
         assert k_cosf(x).to_bits() == 1.0f32.to_bits()
-        assert k_sin(x, 0.0f64, 0i32) == 0.0f64
+        assert k_sin (x, 0.0f64, 0i32) == 0.0f64
         assert k_sinf(x) == 0.0f32
     }
 }
@@ -17,10 +17,10 @@ test "kernel subnormal and domain boundaries" {
         for bits in center - 1..=center + 1 {
             let x = std.f64.from_bits(bits)
             let y = std.f64.from_bits(0x3c80000000000000u64)
-            assert k_cos(x, y).to_bits() == k_cos(-x, -y).to_bits()
+            assert k_cos (x, y).to_bits() == k_cos (-x, -y).to_bits()
             assert k_cosf(x).to_bits() == k_cosf(-x).to_bits()
             if x != 0.0f64 {
-                assert k_sin(x, y, 1i32).to_bits() == (-k_sin(-x, -y, 1i32)).to_bits()
+                assert k_sin (x, y, 1i32).to_bits() == (-k_sin (-x, -y, 1i32)).to_bits()
                 assert k_sinf(x).to_bits() == (-k_sinf(-x)).to_bits()
             }
         }
@@ -32,10 +32,10 @@ test "kernel nonfinite and largest values" {
     for bits in [0x7fefffffffffffffu64, 0x7ff0000000000000u64, 0x7ff8000000000000u64] {
         for sign in [0u64, 0x8000000000000000u64] {
             let x = std.f64.from_bits(bits | sign)
-            assert !k_cos(x, 0.0f64).is_finite()
+            assert !k_cos (x, 0.0f64).is_finite()
             assert !k_cosf(x).is_finite()
-            assert !k_sin(x, 0.0f64, 0i32).is_finite()
-            assert !k_sin(x, 0.0f64, 1i32).is_finite()
+            assert !k_sin (x, 0.0f64, 0i32).is_finite()
+            assert !k_sin (x, 0.0f64, 1i32).is_finite()
             assert !k_sinf(x).is_finite()
         }
     }
