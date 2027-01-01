@@ -53,6 +53,49 @@ Options are `sign: -1 | 1` (default -1), `eps` (default 1e-6), `precision: 32 | 
 Only batches and plans use `modeOrder`. Counts and lengths must fit wasm32:
 integers from 0 through 4294967295. Scratch lengths return `bigint`.
 
+## Number types
+
+The plain names take JavaScript numbers and keep their current results.
+Names that end in `F32` round each real input with `Math.fround` and use the
+Rust single precision path. Transform results hold single precision numbers in
+`Float32Array`. Scratch counts from these forms are single precision numbers.
+The default `eps` for these forms is 1e-5, the Rust single precision limit.
+Inputs that become infinite after rounding cause an error.
+
+Names that end in `Ratio` accept `bigint` integers and `{ num, den }` ratios.
+Each part must be a signed 64-bit bigint. Mix both forms in the same input array.
+A zero denominator causes an error. An integer that cannot convert to a number
+without loss also causes an error. For example, `2n ** 53n + 1n` is rejected.
+Real options (`eps`, `stdDev`, `pointStdDev`) use the same input types.
+Counts, dimensions, shapes, signs and mode order keep their current types.
+
+Transform ratio forms give rounded numbers in `Float64Array`, or the existing
+uncertainty result object. `nufftScratchLenRatio` gives the exact integer result
+as `{ num, den }`, with bigint parts and a denominator of `1n`.
+
+```js
+Array.from(api.nudft1Direct([0], [2, 1], 1)); // [2, 1]
+Array.from(api.nudft1DirectF32([0], [2, 1], 1)); // [2, 1]
+Array.from(api.nudft1DirectRatio([0n], [2n, 1n], 1)); // [2, 1]
+Array.from(api.nudft1DirectRatio([0n], [{ num: 3n, den: 2n }, 0n], 1)); // [1.5, 0]
+```
+
+The flat-array bridge carries these forms with the same library buffers as the
+plain calls. It adds no allocation in the Rust library. The registry in
+`docs/number-forms.tsv` sets which forms exist. A `-` means no such form.
+`nufftGridScratchLen`, `nufft3ScratchLen` and `nufft3` have no ratio or integer
+form: the Rust ratio generator cannot keep their dimension parameter.
+`polar` has no ratio or integer form: its inputs are a complex value and a
+covariance structure. Each of these functions has an `F32` form.
+The stateful `plan1`, `setPoints`, `execute1` and `execute2` methods have no
+separate number forms in the registry. Use the batch forms for those calls.
+Uncertainty stays in the optional arguments of each supported form.
+
+Generate the wrapper and declarations with
+`python3 -I tools/gen_wasm_number_forms.py`. The generator reads the registry and
+`wasm/templates/`. Its `--check` mode rejects stale output in the gate.
+Conversion errors in the new forms are `RangeError` or `TypeError`.
+
 ## Functions
 
 Each name below is a method of the object from `createNufft(bytes)`.
