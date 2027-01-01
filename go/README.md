@@ -21,6 +21,17 @@ Grid calls cover two and three dimensions.
 Use `Plan1` or `Nufft1Batch` and `Nufft2Batch` to reuse points.
 The `U` forms propagate uncertainties; `NewPolar` returns amplitude and phase.
 Scratch length functions size the caller's work buffers.
+
+For type 3, the same Go function handles one, two or three dimensions.
+Each point and target is a slice with one coordinate per axis.
+The C header names map to Go as follows:
+
+| C header name without `rm_nufft_` | Go name |
+|---|---|
+| `nufft3_1d`, `nufft3_2d`, `nufft3_3d` | `Nufft3` |
+| `nufft3_1d_u`, `nufft3_2d_u`, `nufft3_3d_u` | `Nufft3U` |
+| `nufft3_scratch_len_1d`, `nufft3_scratch_len_2d`, `nufft3_scratch_len_3d` | `Nufft3ScratchLen` |
+
 These calls support `float32` and `float64`.
 The `cgo` package exposes the C calls with the same Go value types.
 

@@ -21,10 +21,7 @@ fn fast_transforms_match_direct_sums() {
         &mut scratch,
     )
     .unwrap();
-    for (a, b) in out.iter().zip(direct) {
-        assert!((a.re - b.re).abs() < 1e-9);
-        assert!((a.im - b.im).abs() < 1e-9);
-    }
+    compare(&out, &direct, &strengths, 1e-10);
     let mut values = [Complex::ZERO; 3];
     nufft2(&points, &out, Sign::Minus, 1e-10, &mut values, &mut scratch).unwrap();
 }
@@ -47,7 +44,7 @@ fn complex<T: ricemath_nufft::Float>(text: &str) -> Vec<Complex<T>> {
 
 #[cfg(test)]
 fn close<T: ricemath_nufft::Float>(got: &[T], row: &common::Row, eps: T) {
-    let limit = 10.0 * eps.to_f64() * row.scale.parse::<f64>().unwrap();
+    let limit = eps.to_f64() * row.scale.parse::<f64>().unwrap();
     let expected = common::list::<f64>(row.value);
     assert_eq!(got.len(), expected.len());
     for (a, b) in got.iter().zip(expected) {
@@ -170,14 +167,25 @@ fn properties<T: ricemath_nufft::Float>(minimum_power: i32) {
                         )
                     })
                     .collect();
+                // Reference arithmetic uses f64 on the represented inputs. A same-precision
+                // direct sum adds f32 summation error to the fast transform error.
+                let reference_points: Vec<_> = points.iter().map(|x| x.to_f64()).collect();
+                let reference_strengths: Vec<_> = strengths
+                    .iter()
+                    .map(|x| Complex::new(x.re.to_f64(), x.im.to_f64()))
+                    .collect();
+                let reference_modes: Vec<_> = modes
+                    .iter()
+                    .map(|x| Complex::new(x.re.to_f64(), x.im.to_f64()))
+                    .collect();
                 let mut direct = vec![Complex::ZERO; n];
-                let mut fast = direct.clone();
-                nudft1_direct(&points, &strengths, sign, &mut direct).unwrap();
+                let mut fast = vec![Complex::ZERO; n];
+                nudft1_direct(&reference_points, &reference_strengths, sign, &mut direct).unwrap();
                 nufft1(&points, &strengths, sign, eps, &mut fast, &mut scratch).unwrap();
                 compare(&fast, &direct, &strengths, eps);
                 direct.resize(points.len(), Complex::ZERO);
                 fast.resize(points.len(), Complex::ZERO);
-                nudft2_direct(&points, &modes, sign, &mut direct).unwrap();
+                nudft2_direct(&reference_points, &reference_modes, sign, &mut direct).unwrap();
                 nufft2(&points, &modes, sign, eps, &mut fast, &mut scratch).unwrap();
                 compare(&fast, &direct, &modes, eps);
             }
@@ -188,7 +196,7 @@ fn properties<T: ricemath_nufft::Float>(minimum_power: i32) {
 #[cfg(test)]
 fn compare<T: ricemath_nufft::Float>(
     fast: &[Complex<T>],
-    direct: &[Complex<T>],
+    direct: &[Complex<f64>],
     values: &[Complex<T>],
     eps: T,
 ) {
@@ -196,20 +204,20 @@ fn compare<T: ricemath_nufft::Float>(
         .iter()
         .map(|c| c.re.to_f64().hypot(c.im.to_f64()))
         .sum();
-    let limit = 10.0 * eps.to_f64() * scale.max(1.0);
+    let limit = eps.to_f64() * scale.max(1.0);
     let mut error_squared = 0.0;
     let mut reference_squared = 0.0;
     for (a, b) in fast.iter().zip(direct) {
-        let error = (a.re.to_f64() - b.re.to_f64()).hypot(a.im.to_f64() - b.im.to_f64());
+        let error = (a.re.to_f64() - b.re).hypot(a.im.to_f64() - b.im);
         error_squared += error * error;
-        reference_squared += b.re.to_f64().powi(2) + b.im.to_f64().powi(2);
+        reference_squared += b.re.powi(2) + b.im.powi(2);
         assert!(
             error <= limit,
             "error {error} limit {limit} eps {}",
             eps.to_f64()
         );
     }
-    assert!(error_squared.sqrt() <= 10.0 * eps.to_f64() * reference_squared.sqrt().max(1e-12));
+    assert!(error_squared.sqrt() <= eps.to_f64() * reference_squared.sqrt().max(1e-12));
 }
 
 #[test]
@@ -311,7 +319,7 @@ fn variance_close<T: ricemath_nufft::Float>(
 ) {
     for (x, y) in a.iter().zip(b) {
         for (got, expected) in [(x.re, y.re), (x.im, y.im), (x.covariance, y.covariance)] {
-            let limit = 10.0 * eps.to_f64() * (y.re.to_f64() + y.im.to_f64()).max(1e-9);
+            let limit = eps.to_f64() * (y.re.to_f64() + y.im.to_f64()).max(1e-9);
             assert!(
                 (got.to_f64() - expected.to_f64()).abs() <= limit,
                 "{got} {expected} {limit}"
