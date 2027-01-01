@@ -1,10 +1,10 @@
-import assert from node:assert/strict;
-import { readFileSync } from node:fs;
-import { api } from ./common.mjs;
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { api } from './common.mjs';
 
 // Registry coverage is independent of the generator and rejects added, unbound rows.
-const rows = readFileSync(new URL(../../docs/number-forms.tsv, import.meta.url), utf8)
-  .trimEnd().split(n).slice(1).map(line => line.split(t));
+const rows = readFileSync(new URL('../../docs/number-forms.tsv', import.meta.url), 'utf8')
+  .trimEnd().split('\n').slice(1).map(line => line.split('\t'));
 const camel = name => name.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 const examples = {
   nudft1Direct: [[0, 0.5], [1, 0, 1, 0], 1],
@@ -28,23 +28,23 @@ let calls = 0;
 for (const row of rows) {
   const name = camel(row[1]);
   assert.ok(name in examples, `example required for ${name}`);
-  for (const [column, suffix] of [[3, F32], [5, Ratio]]) {
+  for (const [column, suffix] of [[3, 'F32'], [5, 'Ratio']]) {
     const form = name + suffix;
-    if (row[column] === -) {
+    if (row[column] === '-') {
       assert.equal(api[form], undefined, form);
       continue;
     }
-    assert.equal(typeof api[form], function, form);
+    assert.equal(typeof api[form], 'function', form);
     const args = structuredClone(examples[name]);
-    if (suffix === Ratio) {
+    if (suffix === 'Ratio') {
       // Shape is an integer geometry parameter, not a real input.
       args.forEach((arg, i) => {
         if (Array.isArray(arg) && !(i === 2 && /[23]d$/.test(name))) args[i] = arg.map(rational);
       });
     }
     const actual = api[form](...args);
-    const expected = api[name](...examples[name], ...(name.startsWith(nufft3) ? [1] : []), { precision: suffix === F32 ? 32 : 64 });
-    if (typeof expected === bigint) assert.equal(actual, Number(expected));
+    const expected = api[name](...examples[name], ...(name.startsWith('nufft3') ? [1] : []), { precision: suffix === 'F32' ? 32 : 64 });
+    if (typeof expected === 'bigint') assert.equal(actual, Number(expected));
     else assert.deepEqual(actual, expected, form);
     calls++;
   }
