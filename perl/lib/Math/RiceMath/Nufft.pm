@@ -73,12 +73,12 @@ my @TABLE = (
         scratch  => 'complexes_out'
     ],
     [ 'nufft_grid_scratch_len', 'grid_scratch_len_%Dd', 'size', shape => 'shape', eps => 'eps' ],
-    [   'nufft3_scratch_len', 'nufft3_scratch_len_%Td', 'size',
+    [   'nufft3_scratch_len', 'nufft3_scratch_len_1d', 'size',
         points  => 'reals',
         targets => 'reals',
         eps     => 'eps'
     ],
-    [   'nufft3', 'nufft3_%Td', 'ok',
+    [   'nufft3', 'nufft3_1d', 'ok',
         points    => 'reals',
         strengths => 'complexes',
         targets   => 'reals',
@@ -87,7 +87,7 @@ my @TABLE = (
         out       => 'complexes_out',
         scratch   => 'complexes_out'
     ],
-    [   'nufft3_u', 'nufft3_%Td_u', 'ok',
+    [   'nufft3_u', 'nufft3_1d_u', 'ok',
         points    => 'reals',
         strengths => 'complexes',
         targets   => 'reals',
@@ -395,7 +395,7 @@ sub _make_sub {
     };
 }
 
-# The C name takes its dimension from the shape (%D) or coordinate rows (%T).
+# Grid calls take their dimension from the shape; type 3 calls use coordinate rows.
 sub _full_name {
     my ( $c_name, $f32, $kinds, $args ) = @_;
     if ( $c_name =~ /%D/xms ) {
@@ -405,9 +405,9 @@ sub _full_name {
         Carp::croak("shape: expected 2 or 3 axes, got $dims") if $dims < 2 || $dims > 3;
         $c_name =~ s/%D/$dims/xms;
     }
-    if ( $c_name =~ /%T/xms ) {
+    if ( $c_name =~ /\Anufft3(?:_scratch_len)?_1d/xms ) {
         my $dim = _target_dimension( $kinds, $args );
-        $c_name =~ s/%T/$dim/xms;
+        $c_name =~ s/_1d/_${dim}d/xms;
     }
     return 'rm_nufft_' . $c_name . ( $f32 ? '_f32' : q{} );
 }
