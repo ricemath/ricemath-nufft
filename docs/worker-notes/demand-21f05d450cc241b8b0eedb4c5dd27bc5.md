@@ -2,3 +2,4 @@ I will check the Perl API and the eight reported language gaps.
 I will add missing bindings and replay tests using existing repository data.
 I will update Perl documentation and regenerate its gap list.
 I will run focused checks; the full gate is reserved for factory validation.
+The grid scratch API already selects dimensions by shape. Type 3 can use its existing public names with coordinate rows; I will test this dispatch and record the aliases.

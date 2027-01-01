@@ -34,12 +34,7 @@ is( [ sort keys %by_name ],
     'the file has no function outside the table and the missing list'
 );
 
-# The functions of the C library that the dist does not bind; the test fails when this changes.
-is( \@Replay::MISSING, [qw(type3_2d type3_3d)], 'the list of functions with no Perl sub' );
-for my $name (@Replay::MISSING) {
-    my $perl_name = $name =~ s/\Atype/nufft/xmsr;
-    ok( !Math::RiceMath::Nufft->can($perl_name), "no Perl sub $perl_name for $name" );
-}
+is( \@Replay::MISSING, [], 'all fixture functions have a Perl sub' );
 
 # Every R line of a bound function gives the same status, bits and detail field.
 my ( $replayed, $skipped, @diff ) = ( 0, 0 );

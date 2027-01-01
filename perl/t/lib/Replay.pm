@@ -9,7 +9,7 @@ our $VERSION = '0.1.0';
 
 # The fixture functions that the Perl dist cannot call: the C library has these names, but the
 # dist binds only the one-dimensional type 3 function. A test fails when this list changes.
-our @MISSING = qw(type3_2d type3_3d);
+our @MISSING = ();
 
 # One line for each fixture function: the public sub and the positions (from 0) of the integer
 # arguments in the line of the results file.
@@ -22,6 +22,8 @@ my %TABLE = (
     type1_3d   => { sub => 'nufft1_3d',       ints => [ 0, 1 ] },
     type2_3d   => { sub => 'nufft2_3d',       ints => [ 0, 1 ] },
     type3_1d   => { sub => 'nufft3',          ints => [0] },
+    type3_2d   => { sub => 'nufft3',          ints => [0] },
+    type3_3d   => { sub => 'nufft3',          ints => [0] },
     type1_1d_u => { sub => 'nudft1_direct_u', ints => [0] },
 );
 
@@ -154,7 +156,9 @@ sub _call {
         return map { @{$_} } @{$out}, @{$var};
     }
     my ( $sign, $extra, $first, $other ) = @{$args};
-    if ( $name eq 'type3_1d' ) {
+    if ( $name =~ /\Atype3_/xms ) {
+        $first = _rows( $first, $dim ) if $dim > 1;
+        $extra = _rows( $extra, $dim ) if $dim > 1;
         my $len = _fn( 'nufft3_scratch_len', $type )->( $first, $extra, $eps );
         my ( $out, $scratch ) = ( _zeros( scalar @{$extra}, 2 ), _zeros( $len, 2 ) );
         $call->( $first, _pairs($other), $extra, $sign, $eps, $out, $scratch );
