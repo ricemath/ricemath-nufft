@@ -549,10 +549,6 @@ PY
 env -u RICEMATH_NUFFT_LIB PATH="$PYW/venv/bin:$PATH" python -m unittest discover -s python/tests -v
 rm -rf "$PYW"
 
-step "user pages (mark, language line, footer, release notes)"
-python3 -I tools/check_pages.py --user-pages
-cargo test --offline --locked $J --test user_pages
-
 step "Kotlin package tests"
 if [ -f kotlin/gate.sh ]; then bash kotlin/gate.sh; else echo "Kotlin: no kotlin/gate.sh, the package is in preparation"; fi
 
@@ -570,4 +566,8 @@ for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
     (. "./$part")
 done
+step "user pages (mark, language line, footer, release notes)"
+python3 -I tools/check_pages.py --user-pages
+cargo test --offline --locked $J --test user_pages
+
 printf '\nGATE GREEN\n'

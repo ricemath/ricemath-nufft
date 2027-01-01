@@ -60,12 +60,12 @@ for (let i = 0; i < rows.length; i += 1) {
   replay(`duplicate-${i}`, text + rows[i] + "\n");
   const cells = rows[i].split("\t");
   const last = cells.at(-1);
-  cells[cells.length - 1] = last.slice(0, -1) + (last.endsWith("0") ? "1" : "0");
+  cells[cells.length - 1] = last.slice(0, -1) + (cells[0].startsWith("Complex") ? (Number.parseInt(last.at(-1), 16) ^ 1).toString(16) : (last.endsWith("0") ? "1" : "0"));
   replay(`bit-${i}`, rows.map((row, n) => n === i ? cells.join("\t") : row).join("\n") + "\n");
   if (cells[0].startsWith("Complex") && cells[2] !== "-") {
     const changed = rows[i].split("\t");
     const input = changed[2];
-    changed[2] = input.slice(0, -1) + (input.endsWith("0") ? "1" : "0");
+    changed[2] = input.slice(0, -1) + (Number.parseInt(input.at(-1), 16) ^ 1).toString(16);
     replay(`input-bit-${i}`, rows.map((row, n) => n === i ? changed.join("\t") : row).join("\n") + "\n");
   }
 }
