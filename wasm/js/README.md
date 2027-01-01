@@ -78,6 +78,7 @@ Array.from(api.nudft1Direct([0], [2, 1], 1)); // [2, 1]
 Array.from(api.nudft1DirectF32([0], [2, 1], 1)); // [2, 1]
 Array.from(api.nudft1DirectRatio([0n], [2n, 1n], 1)); // [2, 1]
 Array.from(api.nudft1DirectRatio([0n], [{ num: 3n, den: 2n }, 0n], 1)); // [1.5, 0]
+api.nufftScratchLenRatio(16, { eps: { num: 1n, den: 1000000000n } }); // { num: 32n, den: 1n }
 ```
 
 The flat-array bridge carries these forms with the same library buffers as the

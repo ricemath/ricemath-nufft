@@ -16,7 +16,7 @@ const examples = {
   nufft13d: [[0, 0, 0], [2, 0], [1, 1, 1]],
   nufft23d: [[0, 0, 0], [2, 0], [1, 1, 1]],
   nufft1Batch: [[0, 0.5], [1, 0, 1, 0], 3],
-  nufft2Batch: [[0, 0.5], [1, 0, 1, 0, 1, 0]],
+  nufft2Batch: [[0, 0.5], [1, 0, 1, 0]],
   nufft3: [[0], [2, 0], [1]],
   nufftScratchLen: [16],
   nufftGridScratchLen: [[3, 4]],
@@ -42,10 +42,13 @@ for (const row of rows) {
         if (Array.isArray(arg) && !(i === 2 && /[23]d$/.test(name))) args[i] = arg.map(rational);
       });
     }
-    const option = suffix === 'Ratio' ? { eps: { num: 1n, den: 100n } } : { eps: 0.01 };
+    // Keep the listed tolerance unless it is below the Rust f32 precision limit.
+    const listed = Number(/\b(1e-\d+|0\.1)(?:_f64)?/.exec(row[8])?.[1] ?? 1e-6);
+    const eps = suffix === 'F32' ? Math.max(listed, 1e-5) : listed;
+    const option = suffix === 'Ratio' ? { eps: { num: 1n, den: BigInt(Math.round(1 / eps)) } } : { eps };
     const dimension = name.startsWith('nufft3') ? [1] : [];
     const actual = api[form](...args, ...dimension, option);
-    const expected = api[name](...examples[name], ...dimension, { eps: 0.01, precision: suffix === 'F32' ? 32 : 64 });
+    const expected = api[name](...examples[name], ...dimension, { eps, precision: suffix === 'F32' ? 32 : 64 });
     if (typeof expected === 'bigint') {
       if (suffix === 'Ratio') assert.deepEqual(actual, { num: expected, den: 1n });
       else assert.equal(actual, Math.fround(Number(expected)));
