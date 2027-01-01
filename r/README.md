@@ -121,14 +121,14 @@ The dimension-specific C names use these R functions:
 
 | C header function (without `rm_nufft_`) | R call |
 |---|---|
-| `grid_scratch_len_2d` | `nufft_grid_scratch_len(shape, eps, precision) with length(shape) = 2` |
-| `grid_scratch_len_3d` | `nufft_grid_scratch_len(shape, eps, precision) with length(shape) = 3` |
+| `grid_scratch_len_2d` | `nufft_grid_scratch_len(shape, eps, precision)` with `length(shape) = 2` |
+| `grid_scratch_len_3d` | `nufft_grid_scratch_len(shape, eps, precision)` with `length(shape) = 3` |
 | `nufft3_1d` | `nufft3(points, strengths, targets, dimension = 1)` |
-| `nufft3_1d_u` | `nufft3(points, strengths, targets, dimension = 1, std_dev, point_std_dev)` |
+| `nufft3_1d_u` | `nufft3(points, strengths, targets, dimension = 1, std_dev = sd, point_std_dev = psd)` |
 | `nufft3_2d` | `nufft3(points, strengths, targets, dimension = 2)` |
-| `nufft3_2d_u` | `nufft3(points, strengths, targets, dimension = 2, std_dev, point_std_dev)` |
+| `nufft3_2d_u` | `nufft3(points, strengths, targets, dimension = 2, std_dev = sd, point_std_dev = psd)` |
 | `nufft3_3d` | `nufft3(points, strengths, targets, dimension = 3)` |
-| `nufft3_3d_u` | `nufft3(points, strengths, targets, dimension = 3, std_dev, point_std_dev)` |
+| `nufft3_3d_u` | `nufft3(points, strengths, targets, dimension = 3, std_dev = sd, point_std_dev = psd)` |
 | `nufft3_scratch_len_1d` | `nufft3_scratch_len(points, targets, dimension = 1)` |
 | `nufft3_scratch_len_2d` | `nufft3_scratch_len(points, targets, dimension = 2)` |
 | `nufft3_scratch_len_3d` | `nufft3_scratch_len(points, targets, dimension = 3)` |

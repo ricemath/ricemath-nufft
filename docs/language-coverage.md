@@ -101,14 +101,14 @@ check. An entry for a function that is there fails the check too.
 | excel-xll | nufft2_batch_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft1_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft2_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
-| r | grid_scratch_len_2d | the name is `nufft_grid_scratch_len(shape, eps, precision) with length(shape) = 2` |
-| r | grid_scratch_len_3d | the name is `nufft_grid_scratch_len(shape, eps, precision) with length(shape) = 3` |
+| r | grid_scratch_len_2d | the name is `nufft_grid_scratch_len(shape, eps, precision)` with `length(shape) = 2` |
+| r | grid_scratch_len_3d | the name is `nufft_grid_scratch_len(shape, eps, precision)` with `length(shape) = 3` |
 | r | nufft3_1d | the name is `nufft3(points, strengths, targets, dimension = 1)` |
-| r | nufft3_1d_u | the name is `nufft3(points, strengths, targets, dimension = 1, std_dev, point_std_dev)` |
+| r | nufft3_1d_u | the name is `nufft3(points, strengths, targets, dimension = 1, std_dev = sd, point_std_dev = psd)` |
 | r | nufft3_2d | the name is `nufft3(points, strengths, targets, dimension = 2)` |
-| r | nufft3_2d_u | the name is `nufft3(points, strengths, targets, dimension = 2, std_dev, point_std_dev)` |
+| r | nufft3_2d_u | the name is `nufft3(points, strengths, targets, dimension = 2, std_dev = sd, point_std_dev = psd)` |
 | r | nufft3_3d | the name is `nufft3(points, strengths, targets, dimension = 3)` |
-| r | nufft3_3d_u | the name is `nufft3(points, strengths, targets, dimension = 3, std_dev, point_std_dev)` |
+| r | nufft3_3d_u | the name is `nufft3(points, strengths, targets, dimension = 3, std_dev = sd, point_std_dev = psd)` |
 | r | nufft3_scratch_len_1d | the name is `nufft3_scratch_len(points, targets, dimension = 1)` |
 | r | nufft3_scratch_len_2d | the name is `nufft3_scratch_len(points, targets, dimension = 2)` |
 | r | nufft3_scratch_len_3d | the name is `nufft3_scratch_len(points, targets, dimension = 3)` |
