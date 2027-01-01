@@ -39,6 +39,14 @@ check. An entry for a function that is there fails the check too.
 
 | language | function | other name or reason |
 |---|---|---|
+| perl | grid_scratch_len_2d | the name is nufft_grid_scratch_len |
+| perl | grid_scratch_len_3d | the name is nufft_grid_scratch_len |
+| perl | nufft3_2d | the name is nufft3 |
+| perl | nufft3_2d_u | the name is nufft3_u |
+| perl | nufft3_3d | the name is nufft3 |
+| perl | nufft3_3d_u | the name is nufft3_u |
+| perl | nufft3_scratch_len_2d | the name is nufft3_scratch_len |
+| perl | nufft3_scratch_len_3d | the name is nufft3_scratch_len |
 | r | nudft1_direct_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
 | r | nudft1_direct_u_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
 | r | nudft2_direct_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |

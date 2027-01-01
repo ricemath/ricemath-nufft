@@ -512,7 +512,7 @@ Math::RiceMath::Nufft - Perl binding of the ricemath NUFFT C library
 =head1 DESCRIPTION
 
 This module binds the C library of the ricemath NUFFT crate with
-L<FFI::Platypus>. Later releases add the functions.
+L<FFI::Platypus>.
 
 Each function has a twin with the suffix C<_f32> that works on C<float> values. A list of points is
 an array ref of numbers. A list of complex values is an array ref of C<[re, im]> pairs. The
@@ -744,6 +744,11 @@ The C<float> version of L</nufft2_batch_u>.
 
 =head2 nufft3_scratch_len
 
+The coordinate width selects one, two or three dimensions. Flat lists select one
+axis. Rows must have the same width. An empty set takes the width of the other
+set. Two empty sets select one axis. Invalid widths throw a Perl error.
+
+
     my $len = nufft3_scratch_len( $points, $targets, $eps );
 
 Returns the length of the scratch list of type 3.
@@ -754,6 +759,10 @@ The C<float> version of L</nufft3_scratch_len>.
 
 =head2 nufft3
 
+The coordinate rule is the same as L</nufft3_scratch_len>. Use coordinate rows
+for two or three dimensions. Each output is a complex pair.
+
+
     nufft3( $points, $strengths, $targets, $sign, $eps, $out, $scratch );
 
 The transform of type 3: the values at the targets.
@@ -763,6 +772,10 @@ The transform of type 3: the values at the targets.
 The C<float> version of L</nufft3>.
 
 =head2 nufft3_u
+
+The coordinate rule is the same as L</nufft3_scratch_len>. Position deviations
+are rows of the coordinate width, with one row per source or one row for all.
+
 
     nufft3_u( $points, $strengths, $targets, $std_dev, $sign, $eps, { out => $out, variance => $variance }, $scratch );
 
