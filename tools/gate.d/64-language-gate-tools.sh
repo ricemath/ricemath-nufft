@@ -1,5 +1,5 @@
 set -euo pipefail
-step "language gate scripts fail when their tool is missing"
+echo "== language gate scripts fail when their tool is missing"
 
 BIN="$PWD/target/language-gate-tools/bin"
 mkdir -p "$BIN"
@@ -20,7 +20,7 @@ for pair in "kotlin kotlinc" "php php" "swift swift" "vb dotnet"; do
     red=1
   fi
   unset status
- done
+done
 
 if grep -nE 'S[K]IPPED' kotlin/gate.sh php/gate.sh swift/gate.sh vb/gate.sh; then
   echo "FAILED: a language gate still has a skipped check" >&2
