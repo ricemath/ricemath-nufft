@@ -18,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GATE = ROOT / "tools/gate.sh"
 WHOLE = 3
+CORE_TAG = "@core"
+DOC_TAG = "@doc"
 # Language: the start of its step titles, its folders, and the names of its pages and tools.
 LANGUAGES = {
     "blood": (r"Blood", ("blood/",), ("blood",)),
@@ -61,8 +63,27 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
+def part_owner(name: str) -> str | None:
+    """Return the language that a tools/gate.d, tools/language_gaps or tools/lint file names."""
+    match = re.fullmatch(r"tools/(gate\.d|language_gaps|lint/baseline\.d)/([^/]+)", name)
+    if not match:
+        return None
+    base = "-" + re.sub(r"[^a-z0-9]+", "-", match[2].lower().rsplit(".", 1)[0]) + "-"
+    found = [
+        (len(stem), lang)
+        for lang, (_, _, stems) in LANGUAGES.items()
+        for stem in stems
+        if f"-{stem.replace('_', '-')}-" in base
+    ]
+    return max(found)[1] if found else None
+
+
 def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file and None for each other file."""
+    """Return the language of a changed file.
+
+    "" is a neutral file, CORE_TAG a file of tests/, DOC_TAG a page that no language step reads,
+    and None each other file.
+    """
     if name.startswith(NEUTRAL):
         return ""
     for lang, (_, folders, stems) in LANGUAGES.items():
@@ -72,16 +93,26 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
+    if part_owner(name):
+        return part_owner(name)
+    if name.startswith("tests/"):
+        return CORE_TAG
+    if name in ("AGENTS.md", "README.md") or name.startswith("docs/"):
+        return DOC_TAG
     return None
 
 
 def kept(changed: list[str]) -> set[str] | None:
-    """Return the languages whose steps run, or None for the whole gate."""
+    """Return the languages whose steps run, or None for the whole gate.
+
+    The tag CORE_TAG in the result keeps the Rust steps.
+    """
     owners = [owner(name) for name in changed]
     if None in owners or not any(owners):
         return None
-    langs = {str(x) for x in owners if x}
-    langs |= {lang for lang, uses in NEEDS.items() if langs & set(uses)}
+    langs = {str(x) for x in owners if x and x != DOC_TAG}
+    real = langs - {CORE_TAG}
+    langs |= {lang for lang, uses in NEEDS.items() if real & set(uses)}
     for _ in NEEDS:
         langs |= {use for lang in langs for use in NEEDS.get(lang, ())}
     return langs
@@ -161,7 +192,7 @@ def shorten(text: str, langs: set[str]) -> tuple[str, list[str]]:
         i
         for i, (title, _) in enumerate(parts[:-1])
         if title
-        and (language(title) not in {None, *langs} or CORE.match(title) or TOGETHER.search(title))
+        and (language(title) not in {None, *langs} or (CORE.match(title) and CORE_TAG not in langs) or TOGETHER.search(title))
     }
     # The setup lines before a step belong to it.
     out |= {i for i, (title, _) in enumerate(parts) if i and not title and i + 1 in out}
@@ -214,6 +245,24 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
+            (["php/a.php"], {"php"}),
+            (["kotlin/a.kt"], {"kotlin", "java"}),
+            (["excel/a.ts"], {"excel", "wasm"}),
+            (["tests/a.rs"], {CORE_TAG}),
+            (["tests/a.rs", "php/a.php"], {CORE_TAG, "php"}),
+            (["src/a.rs", "tests/a.rs"], None),
+            (["capi/a.h"], None),
+            (["tools/gate.d/64-php-gate.sh"], {"php"}),
+            (["tools/gate.d/60-excel-xll.sh"], {"xll", "excel", "wasm"}),
+            (["tools/gate.d/70-lint-script.sh"], None),
+            (["tools/language_gaps/go.txt"], {"go"}),
+            (["tools/lint/baseline.d/perl.txt"], {"perl"}),
+            (["tools/lint/check_lints.py"], None),
+            (["AGENTS.md"], set()),
+            (["README.md", "docs/guide/x.md"], set()),
+            (["docs/php.md", "README.md"], {"php"}),
+            (["unknown/file.txt"], None),
+            (["unknown/file.txt", "php/a.php"], None),
         )
         if kept(files) != want
     ]
@@ -225,6 +274,12 @@ def self_test() -> int:
             errors.append(f"{lang}: its own step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
+    if any(CORE.match(t) for t in shorten(text, {CORE_TAG})[1]):
+        errors.append("tests/ only: a Rust step is left out")
+    if not any(language(t) for t in shorten(text, {CORE_TAG})[1]):
+        errors.append("tests/ only: no language step is left out")
+    if not any(CORE.match(t) for t in shorten(text, set())[1]):
+        errors.append("docs only: the Rust steps must be left out")
     print("\n".join(errors) or "gate_scope self-test: ok")
     return 1 if errors else 0
 
