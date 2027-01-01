@@ -70,6 +70,9 @@ priv fn inventory() -> Vec<str> {
             for op in ["add", "sub", "mul"] { keys.push("$name.$op\t$id\t$input") }
         }
     }
+    for name in ["ComplexVariance", "ComplexVariance_f32"] {
+        for id in 0..3 { keys.push("$name.zero\t$id\t-") }
+    }
     for (id, input) in [(0u64, "n,must be positive"), (1u64, "points,must be finite"), (2u64, ",")] {
         keys.push("Error.InvalidInput\t$id\t$input")
     }
@@ -92,6 +95,14 @@ priv fn evaluate(name: str, input: str) -> str {
     }
     if name == "Error.Overflow" {
         return ricemath_nufft.Error.Overflow { function: input.clone() }.message()
+    }
+    if name == "ComplexVariance.zero" {
+        let v = ricemath_nufft.ComplexVariance.zero()
+        return "${hex(v.re.to_bits(), 16)},${hex(v.im.to_bits(), 16)},${hex(v.covariance.to_bits(), 16)}"
+    }
+    if name == "ComplexVariance_f32.zero" {
+        let v = ricemath_nufft.ComplexVariance_f32.zero()
+        return "${hex(v.re.to_bits().to_u64(), 8)},${hex(v.im.to_bits().to_u64(), 8)},${hex(v.covariance.to_bits().to_u64(), 8)}"
     }
     let small = name.starts_with("Complex_f32.")
     let op = name.split(".")[1]

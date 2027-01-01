@@ -136,3 +136,34 @@ is ported has more than 2000 inputs. The fixed sequence covers all exponent
 ranges, the primary intervals and the exponential overflow and underflow ranges.
 The f32 atan source has a downward step at its large-input cutoff. Its threshold
 test checks odd symmetry; exact replay checks the source bits at that cutoff.
+
+## Uncertainty dependencies
+
+`uncertainty.blood` preserves `ComplexVariance` and `Polar` fields in both
+precisions. The two zero methods map the Rust `ComplexVariance::ZERO` constants
+to native Blood calls, as the complex zero methods do. Each has three replay
+rows. The adjacent tests check positive zero and field storage, including signed
+zero, subnormal values, infinity and NaN payloads. These types do not validate
+fields. They have no Rust default implementation or fallible constructor.
+
+`polar` and `polar_f32` are not ported. They require `atan2` and `atan2f`, which
+the earlier math task omitted for the mixed-sign NaN addition limitation above.
+The omission records are at the head of `uncertainty.blood`. There is no replay
+limit and no replacement function. No uncertainty calculation is ported, so its
+fixture inputs and error cases do not add table rows. Run the source coverage
+check separately:
+
+```sh
+node blood/check/tests/uncertainty_source.mjs
+```
+
+`float.rs` contains the sealed numeric trait and two implementations. It needs
+no Blood module. No unused numeric helper is ported.
+
+FFT is deferred under the module order rule. It requires `nudft::Sign`.
+Porting the whole `nudft` module also requires `line::finite_out` and
+`line::finite_variance`. The whole line module depends on FFT and the nudft
+input types. Bringing that module group forward with both precisions, unit tests
+and replay cases exceeds this child's size and shared line budget. No private
+copy of `Sign` or the line helpers is added. The later module task must resolve
+this group before porting FFT. There is no `fft.blood` omission placeholder.

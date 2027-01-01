@@ -1,4 +1,5 @@
 // Given a fresh Rust table, exercise the native replay and each damaged-table class.
+import "./uncertainty_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,10 +22,10 @@ for (const row of rows) {
   keys.add(key);
   counts.set(name, (counts.get(name) ?? 0) + 1);
   if (name.startsWith("Complex")) {
-    const width = name.startsWith("Complex_f32") ? 8 : 16;
+    const width = name.includes("_f32") ? 8 : 16;
     const pattern = new RegExp(`^[0-9a-f]{${width}}$`);
     for (const bits of output.split(",")) assert.match(bits, pattern);
-    assert.equal(output.split(",").length, 2);
+    assert.equal(output.split(",").length, name.startsWith("ComplexVariance") ? 3 : 2);
     if (name.endsWith(".zero")) assert.equal(input, "-");
     else {
       for (const bits of input.split(",")) assert.match(bits, pattern);
@@ -32,7 +33,7 @@ for (const row of rows) {
     }
   }
 }
-const expectedNames = ["Error.InvalidInput", "Error.Length", "Error.Overflow"];
+const expectedNames = ["Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero"];
 for (const type of ["Complex", "Complex_f32"]) {
   for (const op of ["zero", "new", "add", "sub", "mul"]) expectedNames.push(`${type}.${op}`);
 }
