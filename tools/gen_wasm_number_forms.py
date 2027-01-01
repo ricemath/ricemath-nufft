@@ -124,7 +124,7 @@ def generate() -> dict[Path, str]:
         if not signatures:
             message = f"missing JavaScript signature: {name}"
             raise ValueError(message)
-        for column, suffix in [("f32", "F32"), ("ratio", "Ratio")]:
+        for column, suffix in (("f32", "F32"), ("ratio", "Ratio")):
             if row[column] != "-":
                 methods.append(method(row, signatures, single=suffix == "F32"))
                 typed.extend(declarations(signatures, name + suffix, single=suffix == "F32"))
