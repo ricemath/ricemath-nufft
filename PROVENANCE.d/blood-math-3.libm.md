@@ -1,0 +1,1 @@
+| libm 0.2.16, `src/math/{cos,cosf,sincos,sincosf}.rs` | MIT; retained Sun Microsystems permission notices | Locked offline sources read for the four private Blood cosine and sine-cosine functions and exact Rust replay. |
