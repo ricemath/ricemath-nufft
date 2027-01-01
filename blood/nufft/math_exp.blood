@@ -1,7 +1,7 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_exp.c
 // * ====================================================
 // Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
 // is preserved.
@@ -20,11 +20,11 @@ priv fn exp_P4() -> f64 { -1.65339022054652515390e-06 }
 priv fn exp_P5() -> f64 { 4.13813679705723846039e-08 }
 
 @overflow(wrap)
-priv fn math_exp(x: f64) -> f64 {
-    
+priv fn math_exp(input: f64) -> f64 {
+    let x = input
 
-    let x1p1023 = std.f64.from_bits(0x7fe0000000000000) 
-    let x1p_149 = std.f64.from_bits(0x36a0000000000000) 
+    let x1p1023 = std.f64.from_bits(0x7fe0000000000000)
+    let x1p_149 = std.f64.from_bits(0x36a0000000000000)
 
     let hi: f64 = 0f64
     let lo: f64 = 0f64
@@ -37,52 +37,47 @@ priv fn math_exp(x: f64) -> f64 {
 
     hx = ((x.to_bits() >> 32)).to_u32()
     sign = ((hx >> 31)).to_i32()
-    hx &= 0x7fffffff 
+    hx &= 0x7fffffff
 
-    
     if hx >= 0x4086232b {
-        
+
         if x.is_nan() {
             return x
         }
         if x > 709.782712893383973096 {
-            
+
             x *= x1p1023
             return x
         }
         if x < -708.39641853226410622 {
-            
-            
+
             if x < -745.13321910194110842 {
                 return 0.0
             }
         }
     }
 
-    
     if hx > 0x3fd62e42 {
-        
+
         if hx >= 0x3ff0a2b2 {
-            
+
             k = ((exp_INVLN2() * x + exp_HALF()[(sign).to_u64()])).to_i32()
         } else {
             k = 1 - sign - sign
         }
-        hi = x - (k).to_f64() * exp_LN2HI() 
+        hi = x - (k).to_f64() * exp_LN2HI()
         lo = (k).to_f64() * exp_LN2LO()
         x = hi - lo
     } else if hx > 0x3e300000 {
-        
+
         k = 0
         hi = x
         lo = 0.0
     } else {
-        
-        
+
         return 1.0 + x
     }
 
-    
     xx = x * x
     c = x - xx * (exp_P1() + xx * (exp_P2() + xx * (exp_P3() + xx * (exp_P4() + xx * exp_P5()))))
     y = 1.0 + (x * c / (2.0 - c) - lo + hi)

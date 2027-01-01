@@ -2,7 +2,7 @@
 // * Conversion to float by Ian Lance Taylor, Cygnus Support, ian@cygnus.com.
 // * ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunPro, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
@@ -19,67 +19,61 @@ priv fn expf_P1() -> f32 { 1.6666625440e-1 }
 priv fn expf_P2() -> f32 { -2.7667332906e-3 }
 
 @overflow(wrap)
-priv fn math_expf(x: f32) -> f32 {
-    
+priv fn math_expf(input: f32) -> f32 {
+    let x = input
 
-    let x1p127 = std.f32.from_bits(0x7f000000) 
-    let x1p_126 = std.f32.from_bits(0x800000) 
+    let x1p127 = std.f32.from_bits(0x7f000000)
+    let x1p_126 = std.f32.from_bits(0x800000)
     let hx = x.to_bits()
-    let sign = ((hx >> 31)).to_i32() 
+    let sign = ((hx >> 31)).to_i32()
     let signb: bool = sign != 0
-    hx &= 0x7fffffff 
+    hx &= 0x7fffffff
 
-    
     if hx >= 0x42aeac50 {
-        
+
         if hx > 0x7f800000 {
-            
+
             return x
         }
         if (hx >= 0x42b17218) && (!signb) {
-            
-            
+
             x *= x1p127
             return x
         }
         if signb {
-            
-            
+
             if hx >= 0x42cff1b5 {
-                
+
                 return 0.0
             }
         }
     }
 
-    
     let k: i32 = 0i32
     let hi: f32 = 0f32
     let lo: f32 = 0f32
     if hx > 0x3eb17218 {
-        
+
         if hx > 0x3f851592 {
-            
+
             k = ((expf_INV_LN2() * x + expf_HALF()[(sign).to_u64()])).to_i32()
         } else {
             k = 1 - sign - sign
         }
         let kf = (k).to_f32()
-        hi = x - kf * expf_LN2_HI() 
+        hi = x - kf * expf_LN2_HI()
         lo = kf * expf_LN2_LO()
         x = hi - lo
     } else if hx > 0x39000000 {
-        
+
         k = 0
         hi = x
         lo = 0.0
     } else {
-        
-        
+
         return 1.0 + x
     }
 
-    
     let xx: f32 = x * x
     let c: f32 = x - xx * (expf_P1() + xx * expf_P2())
     let y: f32 = 1.0 + (x * c / (2.0 - c) - lo + hi)

@@ -1,7 +1,7 @@
 // origin: FreeBSD /usr/src/lib/msun/src/e_log.c
 // * ====================================================
 // Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
-// 
+//
 // Developed at SunSoft, a Sun Microsystems, Inc. business.
 // Permission to use, copy, modify, and distribute this
 // software is freely granted, provided that this notice
@@ -21,22 +21,23 @@ priv fn log_LG6() -> f64 { 1.531383769920937332e-01 }
 priv fn log_LG7() -> f64 { 1.479819860511658591e-01 }
 
 @overflow(wrap)
-priv fn math_log(x: f64) -> f64 {
-    let x1p54 = std.f64.from_bits(0x4350000000000000) 
+priv fn math_log(input: f64) -> f64 {
+    let x = input
+    let x1p54 = std.f64.from_bits(0x4350000000000000)
 
     let ui = x.to_bits()
     let hx: u32 = ((ui >> 32)).to_u32()
     let k: i32 = 0
 
     if (hx < 0x00100000) || ((hx >> 31) != 0) {
-        
+
         if ui << 1 == 0 {
-            return -1.0 / (x * x) 
+            return -1.0 / (x * x)
         }
         if hx >> 31 != 0 {
-            return (x - x) / 0.0 
+            return (x - x) / 0.0
         }
-        
+
         k -= 54
         x *= x1p54
         ui = x.to_bits()
@@ -47,7 +48,6 @@ priv fn math_log(x: f64) -> f64 {
         return 0.0
     }
 
-    
     hx += 0x3ff00000 - 0x3fe6a09e
     k += (((hx >> 20)).to_i32()) - 0x3ff
     hx = (hx & 0x000fffff) + 0x3fe6a09e

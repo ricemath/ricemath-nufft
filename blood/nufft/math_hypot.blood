@@ -18,9 +18,11 @@ priv fn hypot_sq(x: f64) -> (f64, f64) {
     (hi, lo)
 }
 
-priv fn math_hypot(x: f64, y: f64) -> f64 {
-    let x1p700 = std.f64.from_bits(0x6bb0000000000000) 
-    let x1p_700 = std.f64.from_bits(0x1430000000000000) 
+priv fn math_hypot(input: f64, second: f64) -> f64 {
+    let y = second
+    let x = input
+    let x1p700 = std.f64.from_bits(0x6bb0000000000000)
+    let x1p_700 = std.f64.from_bits(0x1430000000000000)
 
     let uxi = x.to_bits()
     let uyi = y.to_bits()
@@ -29,7 +31,6 @@ priv fn math_hypot(x: f64, y: f64) -> f64 {
     let ey: i64 = 0i64
     let z: f64 = 0f64
 
-    
     uxi &= 0x7fffffffffffffffu64
     uyi &= 0x7fffffffffffffffu64
     if uxi < uyi {
@@ -38,26 +39,22 @@ priv fn math_hypot(x: f64, y: f64) -> f64 {
         uyi = uti
     }
 
-    
     ex = ((uxi >> 52)).to_i64()
     ey = ((uyi >> 52)).to_i64()
     x = std.f64.from_bits(uxi)
     y = std.f64.from_bits(uyi)
-    
+
     if ey == 0x7ff {
         return y
     }
     if ex == 0x7ff || uyi == 0 {
         return x
     }
-    
-    
+
     if ex - ey > 64 {
         return x + y
     }
 
-    
-    
     z = 1.0
     if ex > 0x3ff + 510 {
         z = x1p700
