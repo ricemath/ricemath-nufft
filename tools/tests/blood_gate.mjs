@@ -1,6 +1,6 @@
 // Given isolated trees, prove the Blood gate's source and execution guards without a compiler.
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -77,6 +77,12 @@ try {
   assert.equal(changelog.status, 0);
   const entry = readFileSync("CHANGELOG.d/blood-gate.md", "utf8").trim();
   assert.equal(changelog.stdout.split(entry).length - 1, 1);
+  const parts = readdirSync("tools/gate.d").filter(name => /^\d\d-.*\.sh$/.test(name)).sort();
+  const bloodParts = parts.filter(name => /^step "Blood /m.test(readFileSync(join("tools/gate.d", name), "utf8")));
+  assert.deepEqual(bloodParts, ["49-blood.sh"]);
+  const bloodIndex = parts.indexOf(bloodParts[0]);
+  assert.ok(parts.indexOf("12-number-forms.sh") < bloodIndex);
+  assert.ok(bloodIndex < parts.indexOf("50-basics.sh"));
   const gate = readFileSync("tools/gate.sh", "utf8");
   assert.ok(gate.indexOf('step "Visual Basic') < gate.indexOf("for part in tools/gate.d/"));
   assert.ok(gate.indexOf("for part in tools/gate.d/") < gate.indexOf('step "user pages'));
