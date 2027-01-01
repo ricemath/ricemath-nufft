@@ -53,7 +53,7 @@ target/ada/tests/run_tests
 
 ## Release notes
 
-There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/ada/CHANGELOG.md) for the changes of the Ada package.
+There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for the changes of the library.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
