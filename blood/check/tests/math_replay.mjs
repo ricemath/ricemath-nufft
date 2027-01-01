@@ -26,15 +26,28 @@ for (const row of rows) {
 }
 for (const name of names) assert.ok(counts.get(name) >= 2000, name);
 const temp = mkdtempSync(join(tmpdir(), "blood-math-replay-"));
-function run(label, data, pass) {
+// Damage cases use a subset of 2100 rows of each function, so that each run is short.
+const taken = new Map();
+const subset = rows.filter(row => {
+  const name = row.split("\t")[0];
+  taken.set(name, (taken.get(name) ?? 0) + 1);
+  return taken.get(name) <= 2100;
+});
+const inventoryPath = join(temp, "inventory.tsv");
+writeFileSync(inventoryPath, subset.join("\n") + "\n");
+function run(label, data, pass, full = false) {
   const path = join(temp, `${label}.tsv`);
   writeFileSync(path, data);
-  const result = spawnSync(binary, [path, resolve("target/blood/math-again.tsv")], { encoding: "utf8", timeout: 10000 });
+  const result = spawnSync(binary, [path, full ? resolve("target/blood/math-again.tsv") : inventoryPath], { encoding: "utf8", timeout: 10000 });
   assert.equal(result.error, undefined);
   assert.equal(result.status === 0, pass, `${label}: ${result.stdout}${result.stderr}`);
   if (pass) assert.match(result.stdout, /^Math replay: \d+ rows bit equal\n$/);
 }
-run("reference", text, true);
+run("reference", text, true, true);
+run("subset", subset.join("\n") + "\n", true);
+const all = [...rows];
+rows.length = 0;
+rows.push(...subset);
 for (const name of names) {
   const index = rows.findIndex(row => row.startsWith(`${name}\t`));
   const components = rows[index].split("\t")[3].split(",");
@@ -52,9 +65,9 @@ for (const name of names) {
   run(`input-${name}`, rows.map((row, i) => i === index ? changed.join("\t") : row).join("\n") + "\n", false);
   run(`removed-${name}`, rows.filter(row => !row.startsWith(`${name}\t`)).join("\n") + "\n", false);
 }
-run("duplicate", text + rows[0] + "\n", false);
+run("duplicate", rows.join("\n") + "\n" + rows[0] + "\n", false);
 run("empty", "", false);
-run("malformed", text + "bad\trow\n", false);
-run("unknown", text.replace("k_cos\t", "unknown\t"), false);
+run("malformed", rows.join("\n") + "\n" + "bad\trow\n", false);
+run("unknown", rows.join("\n").replace("k_cos\t", "unknown\t") + "\n", false);
 assert.ok(performance.now() - started < 60000);
-console.log(`Math replay tests: ${rows.length} exact rows, deterministic, damage rejected (${Math.round(performance.now() - started)} ms)`);
+console.log(`Math replay tests: ${all.length} exact rows, deterministic, damage rejected (${Math.round(performance.now() - started)} ms)`);
