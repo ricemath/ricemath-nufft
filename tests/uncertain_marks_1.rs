@@ -21,7 +21,7 @@ fn no_function_of_this_task_says_to_do() {
             .lines()
             .find(|l| l.split('\t').next() == Some(name))
             .unwrap_or_else(|| panic!("{module}::{name} has no line"));
-        let reason = row.split('\t').last().unwrap_or("");
+        let reason = row.split('\t').next_back().unwrap_or("");
         assert!(!reason.contains("to do"), "{module}::{name} says `to do`");
     }
 }
