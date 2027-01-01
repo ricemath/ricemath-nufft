@@ -1,6 +1,4 @@
 # Functions of the C header that this language does not have yet. Write them; add no line.
-grid_scratch_len_2d
-grid_scratch_len_3d
 nudft1_direct_u
 nufft1_2d_u
 nufft1_3d_u
@@ -10,12 +8,3 @@ nufft2_2d_u
 nufft2_3d_u
 nufft2_batch_u
 nufft2_u
-nufft3_1d
-nufft3_1d_u
-nufft3_2d
-nufft3_2d_u
-nufft3_3d
-nufft3_3d_u
-nufft3_scratch_len_1d
-nufft3_scratch_len_2d
-nufft3_scratch_len_3d

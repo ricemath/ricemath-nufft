@@ -101,9 +101,6 @@ check. An entry for a function that is there fails the check too.
 | excel-xll | nufft2_batch_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft1_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
 | excel-xll | nufft2_batch_u_f32 | A cell number is a 64-bit double: the sheet has no 32-bit type, so the `_f32` form has no meaning |
-
-The C scalar number forms are scratch-length helpers. The helper rule excludes them.
-Other language forms come with their own tasks.
 | r | grid_scratch_len_2d | the name is `nufft_grid_scratch_len(shape, eps, precision) with length(shape) = 2` |
 | r | grid_scratch_len_3d | the name is `nufft_grid_scratch_len(shape, eps, precision) with length(shape) = 3` |
 | r | nufft3_1d | the name is `nufft3(points, strengths, targets, dimension = 1)` |
@@ -145,3 +142,6 @@ Other language forms come with their own tasks.
 | r | nufft2_batch_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
 | r | nufft1_batch_u_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
 | r | nufft2_batch_u_f32 | R has no 32-bit number type: a numeric vector holds 64-bit doubles, so the `_f32` form has no meaning |
+
+The C scalar number forms are scratch-length helpers. The helper rule excludes them.
+Other language forms come with their own tasks.
