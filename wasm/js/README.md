@@ -92,9 +92,6 @@ The stateful `plan1`, `setPoints`, `execute1` and `execute2` methods have no
 separate number forms in the registry. Use the batch forms for those calls.
 Uncertainty stays in the optional arguments of each supported form.
 
-Generate the wrapper and declarations with
-`python3 -I tools/gen_wasm_number_forms.py`. The generator reads the registry and
-`wasm/templates/`. Its `--check` mode rejects stale output in the gate.
 Conversion errors in the new forms are `RangeError` or `TypeError`.
 
 ## Functions
@@ -170,6 +167,10 @@ Errors throw before a result is returned; call buffers are released.
 There is no release yet. See [CHANGELOG.md](https://github.com/ricemath/ricemath-nufft/blob/main/CHANGELOG.md) for the changes of the library.
 
 ## Technical notes
+
+Generate the wrapper and declarations with
+`python3 -I tools/gen_wasm_number_forms.py`. The generator reads the registry and
+`wasm/templates/`. Its `--check` mode rejects stale output in the gate.
 
 The gate builds the same file and
 runs the examples, types and fixture checks.
