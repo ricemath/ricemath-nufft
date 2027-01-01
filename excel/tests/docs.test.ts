@@ -99,3 +99,20 @@ await describe("C header names in Excel", async (): Promise<void> => {
     }
   });
 });
+
+await describe("excel/README.md", async (): Promise<void> => {
+  await it("Given the Excel page, When read, Then it keeps the user page metadata", async (): Promise<void> => {
+    const doc = await readFile("excel/README.md", "utf8");
+    for (const part of [
+      "<!-- user-page -->",
+      "**Languages:**",
+      "justanyone.com",
+      "LICENSE-MIT",
+      "LICENSE-APACHE",
+      "\n## Release notes\n",
+    ]) {
+      assert.ok(doc.includes(part), `excel/README.md is missing ${part}`);
+    }
+    assert.ok(doc.trimEnd().endsWith("<!-- user-page -->"));
+  });
+});
