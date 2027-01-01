@@ -188,7 +188,8 @@ forward, even though `nufft_scratch_len` alone needs no elementary math.
 The module-order rule requires no Blood file for a deferred module.
 There is no `line.blood`, `fft.blood` or `nudft.blood` placeholder.
 There are no line unit tests or new table rows to replay.
-The existing uncertainty and math replay remain required without changes.
+The existing uncertainty and math replay remain required.
+The replay tests reject table rows for each of the six deferred line names.
 
 NUFFT-BLOOD-4-MODULES-FROM-NUDFT must resolve the module group when its
 prerequisites are present. Line waits for the two nudft types and the omitted
