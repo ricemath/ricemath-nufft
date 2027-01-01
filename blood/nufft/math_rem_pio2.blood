@@ -169,4 +169,3 @@ priv fn rem_pio2(x: f64) -> (i32, f64, f64) {
         let y1 = (r - y0) - w
         (n, y0, y1)
     }
-
