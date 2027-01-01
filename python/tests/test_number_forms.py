@@ -79,8 +79,11 @@ class NumberForms(unittest.TestCase):
         with (ROOT / "docs/number-forms.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
         self.assertEqual(set(FORMS), {row["function"] for row in rows})
+        page = (ROOT / "python/README.md").read_text()
         for row in rows:
             self.assertTrue(callable(getattr(p, row["function"])))
+            if row["ratio"] == "-" or row["integer"] == "-":
+                self.assertIn("`" + row["function"] + "`", page)
             for form in ("f32", "ratio", "integer", "uncertain"):
                 self.assertEqual(FORMS[row["function"]][form], row[form])
 

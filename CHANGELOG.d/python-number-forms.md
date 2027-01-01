@@ -1,0 +1,1 @@
+- Add generated Python number dispatch from the shared registry. Check integer conversion, accept fractions, and infer f32 from loaded NumPy scalar types.
