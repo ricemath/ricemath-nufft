@@ -78,6 +78,25 @@ def normalized(text: str) -> list[str]:
     return tokens(re.sub(r",\s*([}\]])", r"\1", uncomment(text)))
 
 
+def source(path: Path, root: Path) -> int:
+    """Check one source and count its test declarations."""
+    words = tokens(path.read_text())
+    if path.name == "package.blood" and "ffi" in words:
+        sys.exit(f"{path}: ffi is forbidden")
+    if "extern" in words:
+        sys.exit(f"{path}: extern is forbidden")
+    native = path.is_relative_to(root / "blood/nufft")
+    test = path.stem.endswith("_tests") or "tests" in path.relative_to(root / "blood").parts
+    count = 0
+    for index, word in enumerate(words[:-1]):
+        count += int(word == "test" and words[index + 1].startswith('"'))
+        if native and word in MATH and words[index + 1] == "(":
+            sys.exit(f"{path}: standard math call {word} is forbidden")
+        if native and not test and words[index : index + 4] == ["std", ".", "sys", "."]:
+            sys.exit(f"{path}: non-test std.sys access is forbidden")
+    return count
+
+
 def check(root: Path) -> int:
     """Validate the manifests and native-only rules; return the positive test count."""
     workspace = root / "blood/workspace.blood"
@@ -93,22 +112,7 @@ def check(root: Path) -> int:
     for path in sorted((root / "blood").rglob("*.blood")):
         if ".blood" in path.relative_to(root / "blood").parts:
             continue
-        words = tokens(path.read_text())
-        if path.name == "package.blood" and "ffi" in words:
-            sys.exit(f"{path}: ffi is forbidden")
-        if "extern" in words:
-            sys.exit(f"{path}: extern is forbidden")
-        for index, word in enumerate(words[:-1]):
-            count += int(word == "test" and words[index + 1].startswith('"'))
-            if path.is_relative_to(root / "blood/nufft"):
-                if word in MATH and words[index + 1] == "(":
-                    sys.exit(f"{path}: standard math call {word} is forbidden")
-                test = (
-                    path.stem.endswith("_tests")
-                    or "tests" in path.relative_to(package.parent).parts
-                )
-                if not test and words[index : index + 4] == ["std", ".", "sys", "."]:
-                    sys.exit(f"{path}: non-test std.sys access is forbidden")
+        count += source(path, root)
     if count == 0:
         sys.exit(f"{root}/blood/nufft: no source tests")
     return count
