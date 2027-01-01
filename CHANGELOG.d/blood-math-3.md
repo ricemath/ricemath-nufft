@@ -1,0 +1,1 @@
+- Port private Blood cos, cosf, sincos and sincosf from libm with exact replay, special-value and threshold tests.

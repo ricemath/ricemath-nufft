@@ -389,5 +389,51 @@ fn scalar_cases(out: &mut impl Write) -> io::Result<()> {
             }
         }
     }
+    // Trigonometric functions: special values, each threshold with neighbours, dense ranges
+    // and a fixed multiplicative sequence. Signs are applied in the loops below.
+    let mut trig = vec![0u64, 1, 0x000fffffffffffff, 0x0010000000000000, 0x7fefffffffffffff, 0x7ff0000000000000, 0x7ff8000000000000];
+    for high in [
+        0x3e46a09eu64, 0x3fe921fb, 0x400f6a7a, 0x4002d97c, 0x401c463b, 0x4015fdbc,
+        0x4012d97c, 0x401921fb, 0x413921fb, 0x7ff00000,
+    ] {
+        for edge in [high << 32, (high << 32) | 0xffffffff] {
+            trig.extend(edge - 1..=edge + 1);
+        }
+    }
+    for i in 0..2048u64 {
+        trig.push((i as f64 * 40.0 / 2047.0 - 20.0).to_bits());
+        trig.push(i.wrapping_mul(0x9e3779b97f4a7c15) & 0x7fefffffffffffff);
+    }
+    let mut trigf = vec![0u32, 1, 0x007fffff, 0x00800000, 0x7f7fffff, 0x7f800000, 0x7fc00000];
+    for edge in [
+        0x39800000u32, 0x3f490fda, 0x4016cbe3, 0x407b53d1, 0x40afeddf, 0x40e231d5, 0x4dc90fdb,
+        0x7f800000,
+    ] {
+        trigf.extend(edge - 1..=edge + 1);
+    }
+    for i in 0..2048u32 {
+        trigf.push((i as f32 * 40.0 / 2047.0 - 20.0).to_bits());
+        trigf.push(i.wrapping_mul(0x9e3779b9) & 0x7f7fffff);
+    }
+    for (i, &bits) in trig.iter().enumerate() {
+        for (j, sign) in [0, 1u64 << 63].into_iter().enumerate() {
+            let bits = bits ^ sign;
+            let x = f64::from_bits(bits);
+            let id = i * 2 + j;
+            writeln!(out, "cos\t{id}\t{bits:016x}\t{:016x}", libm::cos(x).to_bits())?;
+            let (s, c) = libm::sincos(x);
+            writeln!(out, "sincos\t{id}\t{bits:016x}\t{:016x},{:016x}", s.to_bits(), c.to_bits())?;
+        }
+    }
+    for (i, &bits) in trigf.iter().enumerate() {
+        for (j, sign) in [0, 1u32 << 31].into_iter().enumerate() {
+            let bits = bits ^ sign;
+            let x = f32::from_bits(bits);
+            let id = i * 2 + j;
+            writeln!(out, "cosf\t{id}\t{bits:08x}\t{:08x}", libm::cosf(x).to_bits())?;
+            let (s, c) = libm::sincosf(x);
+            writeln!(out, "sincosf\t{id}\t{bits:08x}\t{:08x},{:08x}", s.to_bits(), c.to_bits())?;
+        }
+    }
     Ok(())
 }
