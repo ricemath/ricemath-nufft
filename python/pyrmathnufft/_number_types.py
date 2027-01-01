@@ -108,8 +108,7 @@ def ratio_scratch(arguments: Mapping[str, Any]) -> Fraction:
 
 def dispatch(fn: Callable[..., Any], arguments: dict[str, Any], forms: Mapping[str, str]) -> Any:
     """Choose a precision from supplied real inputs, then call the existing binding."""
-    signature = inspect.signature(fn)
-    supplied = signature.bind(**arguments)
+    supplied = inspect.signature(fn).bind(**arguments)
     # Wrappers pass defaults too. Default eps must not force an otherwise f32 call to f64.
     real_names = [name for name in arguments if name not in _DISCRETE]
     if "modes" in arguments and not isinstance(arguments["modes"], int):
@@ -124,7 +123,7 @@ def dispatch(fn: Callable[..., Any], arguments: dict[str, Any], forms: Mapping[s
         typed = [leaf for name in real_names if name != "eps" for leaf in scalars(arguments[name])
                  if not isinstance(leaf, complex)]
     if typed and all(is_float32(value) for value in typed) and forms["f32"] != "-":
-        precision = arguments["precision"] = 32
+        precision = 32
     _api._kit(precision)
     exact = any(isinstance(value, (int, Fraction)) and not isinstance(value, bool) for value in values)
     for name in real_names:
