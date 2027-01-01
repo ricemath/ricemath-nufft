@@ -1,5 +1,5 @@
 namespace check
 
-pub fn main() needs { std.sys.Stdio } {
-    std.io.println("ricemath_nufft check: replay not yet implemented")
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("ricemath_nufft check: replay not yet implemented\n")?
 }

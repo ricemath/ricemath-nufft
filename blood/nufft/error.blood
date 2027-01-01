@@ -1,7 +1,7 @@
 namespace ricemath_nufft
 
 /// Why a function gave no result.
-@derive(Copy, Eq, Show)
+@derive(Eq, Show)
 pub enum Error {
     /// An argument breaks an input rule.
     InvalidInput { name: str, reason: str },
