@@ -32,6 +32,7 @@ static SEXP mk_result(int st, const rm_nufft_error *e, SEXP out, SEXP var)
     return res;
 }
 
+/* Explicit C entry points keep both precision mappings visible to coverage checks. */
 #define F_grid_scratch_len_2d rm_nufft_grid_scratch_len_2d
 #define F_grid_scratch_len_3d rm_nufft_grid_scratch_len_3d
 #define F_nudft1_direct rm_nufft_nudft1_direct
