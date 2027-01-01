@@ -85,13 +85,13 @@ priv fn inventory() -> Vec<str> {
 priv fn evaluate(name: str, input: str) -> str {
     let p = input.split(",")
     if name == "Error.InvalidInput" {
-        return ricemath_nufft.Error.InvalidInput { name: p[0], reason: p[1] }.message()
+        return ricemath_nufft.Error.InvalidInput { name: p[0].clone(), reason: p[1].clone() }.message()
     }
     if name == "Error.Length" {
-        return ricemath_nufft.Error.Length { name: p[0], expected: decimal(p[1]), found: decimal(p[2]) }.message()
+        return ricemath_nufft.Error.Length { name: p[0].clone(), expected: decimal(p[1]), found: decimal(p[2]) }.message()
     }
     if name == "Error.Overflow" {
-        return ricemath_nufft.Error.Overflow { function: input }.message()
+        return ricemath_nufft.Error.Overflow { function: input.clone() }.message()
     }
     let small = name.starts_with("Complex_f32.")
     let op = name.split(".")[1]
