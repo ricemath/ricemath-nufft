@@ -33,19 +33,25 @@ def is_float32(value: object) -> bool:
     return scalar is not None and isinstance(value, scalar)
 
 
+def _rounded(value: int | Fraction, name: str) -> float:
+    """Round an exact input, checking integer representability first."""
+    try:
+        rounded = float(value)
+    except OverflowError as error:
+        raise _api.NufftOverflowError("overflow", name, "the value does not fit") from error
+    if (not isinstance(value, Fraction) or value.denominator == 1) and (
+        not math.isfinite(rounded) or int(rounded) != value
+    ):
+        raise _api.NufftError("invalid_input", name, "integer is not exactly representable")
+    return rounded
+
+
 def checked(value: Any, name: str, precision: int = 64) -> Any:
     """Convert supported scalars and sequences; reject bool and lossy integers."""
     if isinstance(value, bool):
         raise _api.NufftError("invalid_input", name, "bool is not a real number")
     if isinstance(value, (int, Fraction)):
-        try:
-            rounded = float(value)
-        except OverflowError as error:
-            raise _api.NufftOverflowError("overflow", name, "the value does not fit") from error
-        if not isinstance(value, Fraction) or value.denominator == 1:
-            if not math.isfinite(rounded) or int(rounded) != value:
-                raise _api.NufftError("invalid_input", name, "integer is not exactly representable")
-        value = rounded
+        value = _rounded(value, name)
     elif is_float32(value):
         value = float(value)
     if isinstance(value, complex):
@@ -118,7 +124,7 @@ def dispatch(fn: Callable[..., Any], arguments: dict[str, Any], forms: Mapping[s
         typed = [leaf for name in real_names if name != "eps" for leaf in scalars(arguments[name])
                  if not isinstance(leaf, complex)]
     if typed and all(is_float32(value) for value in typed) and forms["f32"] != "-":
-        precision = 32
+        precision = arguments["precision"] = 32
     _api._kit(precision)
     exact = any(isinstance(value, (int, Fraction)) and not isinstance(value, bool) for value in values)
     for name in real_names:

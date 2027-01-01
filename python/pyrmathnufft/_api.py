@@ -137,9 +137,9 @@ def _complexes(kit: _Kit, data: object, name: str) -> Any:
         raise NufftError("invalid_input", name, "must be a sequence of numbers")
     from ._number_types import checked
 
-    data = checked(data, name, 32 if kit.suffix else 64)
+    values = checked(data, name, 32 if kit.suffix else 64)
     items: list[tuple[float, float]] = []
-    for z in data:
+    for z in values:
         if isinstance(z, bool) or not isinstance(z, (int, float, complex)):
             raise NufftError("invalid_input", name, "must hold numbers")
         c = complex(z)
