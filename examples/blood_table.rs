@@ -2,8 +2,9 @@
 //! Columns: function, decimal case ordinal, comma-separated input bits, result bits or error text.
 //! The ordinal distinguishes three independent calls of each zero constructor.
 use ricemath_nufft::{
-    Complex, ComplexVariance, Error, Float, InputStdDev, ModeOrder, Plan1, Sign, nudft1_direct,
-    nudft1_direct_u, nufft_scratch_len, nufft3, nufft3_scratch_len,
+    Complex, ComplexVariance, Error, Float, GridStdDev, InputStdDev, ModeOrder, Plan1, Sign,
+    nudft1_direct, nudft1_direct_u, nufft_grid_scratch_len, nufft_scratch_len, nufft1_2d,
+    nufft1_2d_u, nufft3, nufft3_scratch_len, nufft3_u,
 };
 use std::io::{self, Write};
 
@@ -145,6 +146,63 @@ fn cases_32(out: &mut impl Write) -> io::Result<()> {
                 value.im.to_bits()
             )?;
         }
+    }
+    Ok(())
+}
+
+/// One result of `nufft_grid_scratch_len` for a shape of one to four axes.
+fn grid_result<T: Float>(shape: &[usize], eps: T) -> String {
+    let result = match *shape {
+        [a] => nufft_grid_scratch_len([a], eps),
+        [a, b] => nufft_grid_scratch_len([a, b], eps),
+        [a, b, c] => nufft_grid_scratch_len([a, b, c], eps),
+        [a, b, c, d] => nufft_grid_scratch_len([a, b, c, d], eps),
+        _ => return String::from("unsupported"),
+    };
+    match result {
+        Ok(v) => v.to_string(),
+        Err(e) => e.to_string(),
+    }
+}
+
+fn shape_text(shape: &[usize]) -> String {
+    let parts: Vec<String> = shape.iter().map(ToString::to_string).collect();
+    parts.join(",")
+}
+
+fn grid_cases(out: &mut impl Write) -> io::Result<()> {
+    // Inputs: the axis sizes, then the bits of eps. Normal, three axes, one and four axes,
+    // a zero axis, eps out of range, a product above 2^32 - 1, and a size that overflows.
+    let shapes: [&[usize]; 9] = [
+        &[3, 4],
+        &[1, 1],
+        &[2, 3, 4],
+        &[3],
+        &[3, 0],
+        &[3, 4],
+        &[65536, 65536],
+        &[usize::MAX, 1],
+        &[1, 1, 1, 1],
+    ];
+    let eps64 = [1e-9_f64, 1e-6, 1e-3, 1e-9, 1e-9, 0.5, 1e-9, 1e-9, 1e-9];
+    for (id, (shape, eps)) in shapes.into_iter().zip(eps64).enumerate() {
+        writeln!(
+            out,
+            "nufft_grid_scratch_len\t{id}\t{};{:016x}\t{}",
+            shape_text(shape),
+            eps.to_bits(),
+            grid_result(shape, eps)
+        )?;
+    }
+    let eps32 = [1e-3_f32, 1e-5, 1e-3, 1e-3, 1e-3, 0.5, 1e-3, 1e-3, 1e-7];
+    for (id, (shape, eps)) in shapes.into_iter().zip(eps32).enumerate() {
+        writeln!(
+            out,
+            "nufft_grid_scratch_len_f32\t{id}\t{};{:08x}\t{}",
+            shape_text(shape),
+            eps.to_bits(),
+            grid_result(shape, eps)
+        )?;
     }
     Ok(())
 }
@@ -764,6 +822,645 @@ fn targets_rows<T: Bits>(out: &mut impl Write, suffix: &str) -> io::Result<()> {
     Ok(())
 }
 
+struct Grid1Case {
+    sign: u8,
+    shape: [usize; 2],
+    points: Vec<f64>,
+    strengths: Vec<f64>,
+    eps64: f64,
+    eps32: f32,
+    out: usize,
+    scratch: usize,
+}
+
+fn grid1_fixture_sets() -> Vec<(Vec<f64>, Vec<f64>)> {
+    let p20 = vec![
+        -2.689_453_125,
+        -2.409_179_687_5,
+        -2.462_890_625,
+        -0.253_906_25,
+        -1.789_062_5,
+        2.746_093_75,
+        2.215_820_312_5,
+        -0.676_757_812_5,
+        -1.129_882_812_5,
+        1.705_078_125,
+        -1.444_335_937_5,
+        1.711_914_062_5,
+        -2.856_445_312_5,
+        1.507_812_5,
+        2.307_617_187_5,
+        -1.875,
+        0.303_710_937_5,
+        1.965_820_312_5,
+        0.005_859_375,
+        2.641_601_562_5,
+        0.930_664_062_5,
+        -0.166_015_625,
+        1.210_937_5,
+        0.416_992_187_5,
+        0.874_023_437_5,
+        -0.996_093_75,
+        -2.854_492_187_5,
+        -2.922_851_562_5,
+        -0.229_492_187_5,
+        0.577_148_437_5,
+        -0.594_726_562_5,
+        -0.101_562_5,
+        0.247_070_312_5,
+        1.063_476_562_5,
+        -1.826_171_875,
+        1.341_796_875,
+        -1.722_656_25,
+        -1.252_929_687_5,
+        -1.296_875,
+        -2.951_171_875,
+    ];
+    let s20 = vec![
+        1.078_125, 1.359_375, -1.687_5, 0.062_5, 1.875, 1.234_375, 0.421_875, 1.812_5, 0.859_375,
+        -0.265_625, -0.890_625, 0.25, -0.890_625, -1.25, 0.0, -0.828_125, 0.468_75, -1.218_75,
+        -1.421_875, 0.640_625, 1.765_625, -1.203_125, 0.828_125, 1.468_75, 0.515_625, -0.375,
+        1.812_5, 1.531_25, 0.078_125, -1.515_625, -1.890_625, -1.265_625, 1.187_5, -2.0, 1.937_5,
+        0.656_25, -0.062_5, 0.593_75, -1.5, -0.484_375,
+    ];
+    let p1 = [-2.689_453_125, -2.409_179_687_5];
+    let p5: Vec<f64> = (0..5).flat_map(|_| p1).collect();
+    let s5 = vec![
+        -0.937_5, -1.5, 0.031_25, -1.062_5, 1.953_125, 1.593_75, 1.765_625, 1.031_25, -0.328_125,
+        -1.25,
+    ];
+    let p3 = [
+        -2.689_453_125,
+        -2.409_179_687_5,
+        -2.462_890_625,
+        -0.253_906_25,
+        -1.789_062_5,
+        2.746_093_75,
+    ];
+    let p6: Vec<f64> = (0..2).flat_map(|_| p3).collect();
+    let s6 = vec![
+        -1.562_5, -1.281_25, -1.328_125, 0.875, -0.656_25, 0.453_125, 0.0, -0.312_5, -1.718_75,
+        -0.734_375, 1.437_5, 1.140_625,
+    ];
+    vec![
+        (p20, s20),
+        (p5, s5),
+        (p6, s6),
+        (p1.to_vec(), vec![-0.109_375, -0.968_75]),
+        (Vec::new(), Vec::new()),
+    ]
+}
+
+fn grid1_case(
+    sign: u8,
+    shape: [usize; 2],
+    points: &[f64],
+    strengths: &[f64],
+    eps: (f64, f32),
+    sizes: (usize, usize),
+) -> Grid1Case {
+    Grid1Case {
+        sign,
+        shape,
+        points: points.to_vec(),
+        strengths: strengths.to_vec(),
+        eps64: eps.0,
+        eps32: eps.1,
+        out: sizes.0,
+        scratch: sizes.1,
+    }
+}
+
+fn grid1_extra_a() -> Vec<Grid1Case> {
+    let big = f64::MAX;
+    vec![
+        grid1_case(
+            1,
+            [3, 4],
+            &[0.1, -0.4],
+            &[2.0, -1.0],
+            (1e-9, 1e-5),
+            (12, 2200),
+        ),
+        grid1_case(
+            1,
+            [1, 1],
+            &[big, -big],
+            &[2.0, 0.0],
+            (1e-9, 1e-5),
+            (1, 2200),
+        ),
+        grid1_case(1, [0, 1], &[0.1, 0.1], &[0.2, 0.3], (1e-6, 1e-5), (1, 1056)),
+        grid1_case(
+            1,
+            [65536, 65536],
+            &[0.1, 0.1],
+            &[0.2, 0.3],
+            (1e-6, 1e-5),
+            (1, 1056),
+        ),
+        grid1_case(1, [1, 1], &[0.1, 0.1], &[], (1e-6, 1e-5), (1, 1056)),
+        grid1_case(1, [1, 1], &[0.1, 0.1], &[0.2, 0.3], (1e-6, 1e-5), (0, 1056)),
+    ]
+}
+
+fn grid1_extra_b() -> Vec<Grid1Case> {
+    let big = f64::MAX;
+    vec![
+        grid1_case(
+            1,
+            [1, 1],
+            &[f64::NAN, 0.1],
+            &[0.2, 0.3],
+            (1e-6, 1e-5),
+            (1, 1056),
+        ),
+        grid1_case(
+            1,
+            [1, 1],
+            &[0.1, 0.1],
+            &[f64::INFINITY, 0.3],
+            (1e-6, 1e-5),
+            (1, 1056),
+        ),
+        grid1_case(
+            1,
+            [1, 1],
+            &[0.1, 0.1],
+            &[0.2, 0.3],
+            (1e-15, 1e-7),
+            (1, 1056),
+        ),
+        grid1_case(1, [1, 1], &[0.1, 0.1], &[0.2, 0.3], (1e-6, 1e-5), (1, 0)),
+        grid1_case(
+            1,
+            [1, 1],
+            &[0.0; 4],
+            &[big, 0.0, big, 0.0],
+            (1e-6, 1e-5),
+            (1, 1056),
+        ),
+    ]
+}
+
+fn grid1_inputs() -> Vec<Grid1Case> {
+    let mut cases = Vec::new();
+    for (pts, strs) in grid1_fixture_sets() {
+        for sign in [0, 1] {
+            cases.push(grid1_case(
+                sign,
+                [3, 4],
+                &pts,
+                &strs,
+                (1e-12, 1e-5),
+                (12, 5000),
+            ));
+        }
+    }
+    cases.extend(grid1_extra_a());
+    cases.extend(grid1_extra_b());
+    cases
+}
+
+fn grid1_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    for (id, c) in grid1_inputs().iter().enumerate() {
+        let eps = if single {
+            T::from_f64(f64::from(c.eps32))
+        } else {
+            make::<T>(c.eps64)
+        };
+        let points = split::<T, 2>(&c.points);
+        let strengths: Vec<Complex<T>> = c
+            .strengths
+            .chunks(2)
+            .map(|p| {
+                Complex::new(
+                    make::<T>(p.first().copied().unwrap_or(0.0)),
+                    make::<T>(p.get(1).copied().unwrap_or(0.0)),
+                )
+            })
+            .collect();
+        let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+        let mut buf = vec![Complex::<T>::ZERO; c.out];
+        let mut work = vec![Complex::<T>::ZERO; c.scratch];
+        let text = match nufft1_2d(&points, &strengths, c.shape, sign, eps, &mut buf, &mut work) {
+            Ok(()) => pairs(&buf),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft1_2d{suffix}\t{id}\t{};{},{};{};{};{};{};{}\t{text}",
+            c.sign,
+            c.shape[0],
+            c.shape[1],
+            flat(&c.points),
+            flat(&c.strengths),
+            eps.hex(),
+            c.out,
+            c.scratch
+        )?;
+    }
+    Ok(())
+}
+
+struct Grid1UCase {
+    sign: u8,
+    shape: [usize; 2],
+    points: Vec<f64>,
+    strengths: Vec<f64>,
+    s_dev: Vec<f64>,
+    p_dev: Vec<f64>,
+    eps64: f64,
+    eps32: f32,
+    out: usize,
+    var: usize,
+    scratch: usize,
+}
+
+fn grid1u_case(
+    sign: u8,
+    shape: [usize; 2],
+    inputs: (&[f64], &[f64]),
+    devs: (&[f64], &[f64]),
+    sizes: (usize, usize, usize),
+) -> Grid1UCase {
+    Grid1UCase {
+        sign,
+        shape,
+        points: inputs.0.to_vec(),
+        strengths: inputs.1.to_vec(),
+        s_dev: devs.0.to_vec(),
+        p_dev: devs.1.to_vec(),
+        eps64: 1e-9,
+        eps32: 1e-5,
+        out: sizes.0,
+        var: sizes.1,
+        scratch: sizes.2,
+    }
+}
+
+fn grid1u_normal() -> Vec<Grid1UCase> {
+    let big = f64::MAX;
+    vec![
+        grid1u_case(
+            1,
+            [3, 2],
+            (
+                &[0.0, 0.4, 0.3, 0.7, 0.6, 1.0],
+                &[0.2, -0.3, 0.3, -0.3, 0.4, -0.3],
+            ),
+            (
+                &[0.1, 0.2, 0.11, 0.2, 0.12, 0.2],
+                &[0.001, 0.002, 0.002, 0.003, 0.003, 0.004],
+            ),
+            (6, 6, 2200),
+        ),
+        grid1u_case(
+            0,
+            [3, 2],
+            (&[0.0, 0.4, 0.7, 0.9], &[0.7, -0.4, 0.7, -0.4]),
+            (&[0.05, 0.1], &[0.0001, 0.0002]),
+            (6, 6, 2200),
+        ),
+        grid1u_case(
+            1,
+            [1, 1],
+            (&[0.2, -0.3], &[2.0, -1.0]),
+            (&[0.0, 0.0], &[0.0, 0.0]),
+            (1, 1, 2200),
+        ),
+        grid1u_case(0, [1, 1], (&[], &[]), (&[], &[]), (1, 1, 2200)),
+        grid1u_case(
+            1,
+            [1, 1],
+            (&[big, -big], &[2.0, 0.0]),
+            (&[0.1, 0.2], &[0.0, 0.0]),
+            (1, 1, 2200),
+        ),
+    ]
+}
+
+fn grid1u_errors_a() -> Vec<Grid1UCase> {
+    let base = (&[0.1, 0.1][..], &[0.2, 0.3][..]);
+    let dev = (&[0.1, 0.1][..], &[0.0, 0.0][..]);
+    let mut bad_eps = grid1u_case(1, [1, 1], base, dev, (1, 1, 2200));
+    bad_eps.eps64 = 1e-15;
+    bad_eps.eps32 = 1e-7;
+    vec![
+        grid1u_case(1, [0, 1], base, dev, (1, 1, 2200)),
+        grid1u_case(1, [1, 1], (&[0.1, 0.1], &[]), dev, (1, 1, 2200)),
+        grid1u_case(1, [1, 1], base, dev, (0, 0, 2200)),
+        grid1u_case(
+            1,
+            [1, 1],
+            (&[f64::NAN, 0.1], &[0.2, 0.3]),
+            dev,
+            (1, 1, 2200),
+        ),
+        bad_eps,
+        grid1u_case(1, [1, 1], base, dev, (1, 1, 0)),
+    ]
+}
+
+fn grid1u_errors_b() -> Vec<Grid1UCase> {
+    let base = (&[0.1, 0.1][..], &[0.2, 0.3][..]);
+    let big = f64::MAX;
+    vec![
+        grid1u_case(1, [1, 1], base, (&[], &[0.0, 0.0]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], base, (&[0.1, 0.1], &[]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], base, (&[-0.1, 0.0], &[0.0, 0.0]), (1, 1, 2200)),
+        grid1u_case(
+            1,
+            [1, 1],
+            base,
+            (&[0.0, f64::NAN], &[0.0, 0.0]),
+            (1, 1, 2200),
+        ),
+        grid1u_case(1, [1, 1], base, (&[0.0, 0.0], &[0.0, -0.1]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], base, (&[0.0, 0.0], &[0.0, 0.0]), (1, 0, 2200)),
+        grid1u_case(1, [1, 1], base, (&[big, 0.0], &[0.0, 0.0]), (1, 1, 2200)),
+    ]
+}
+
+fn grid1u_inputs() -> Vec<Grid1UCase> {
+    let mut cases = grid1u_normal();
+    cases.extend(grid1u_errors_a());
+    cases.extend(grid1u_errors_b());
+    cases
+}
+
+fn grid1u_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    let cx = |v: &[f64]| -> Vec<Complex<T>> {
+        v.chunks(2)
+            .map(|p| {
+                Complex::new(
+                    make::<T>(p.first().copied().unwrap_or(0.0)),
+                    make::<T>(p.get(1).copied().unwrap_or(0.0)),
+                )
+            })
+            .collect()
+    };
+    for (id, c) in grid1u_inputs().iter().enumerate() {
+        let eps = if single {
+            T::from_f64(f64::from(c.eps32))
+        } else {
+            make::<T>(c.eps64)
+        };
+        let points = split::<T, 2>(&c.points);
+        let strengths = cx(&c.strengths);
+        let s_dev = cx(&c.s_dev);
+        let p_dev = split::<T, 2>(&c.p_dev);
+        let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+        let mut buf = vec![Complex::<T>::ZERO; c.out];
+        let mut var = vec![ComplexVariance::<T>::ZERO; c.var];
+        let mut work = vec![Complex::<T>::ZERO; c.scratch];
+        let sd = GridStdDev {
+            strengths: &s_dev,
+            points: &p_dev,
+        };
+        let text = match nufft1_2d_u(
+            &points,
+            &strengths,
+            c.shape,
+            sd,
+            sign,
+            eps,
+            (&mut buf, &mut var),
+            &mut work,
+        ) {
+            Ok(()) => format!("{};{}", pairs(&buf), triples(&var)),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft1_2d_u{suffix}\t{id}\t{};{},{};{};{};{};{};{};{};{};{}\t{text}",
+            c.sign,
+            c.shape[0],
+            c.shape[1],
+            flat(&c.points),
+            flat(&c.strengths),
+            flat(&c.s_dev),
+            flat(&c.p_dev),
+            eps.hex(),
+            c.out,
+            c.var,
+            c.scratch
+        )?;
+    }
+    Ok(())
+}
+
+struct Case3U {
+    d: usize,
+    sign: u8,
+    points: Vec<f64>,
+    strengths: Vec<f64>,
+    aims: Vec<f64>,
+    s_dev: Vec<f64>,
+    p_dev: Vec<f64>,
+    eps64: f64,
+    eps32: f32,
+    out: usize,
+    var: usize,
+    scratch: usize,
+}
+
+fn case3u(
+    header: (usize, u8),
+    inputs: (&[f64], &[f64], &[f64]),
+    devs: (&[f64], &[f64]),
+    sizes: (usize, usize, usize),
+) -> Case3U {
+    Case3U {
+        d: header.0,
+        sign: header.1,
+        points: inputs.0.to_vec(),
+        strengths: inputs.1.to_vec(),
+        aims: inputs.2.to_vec(),
+        s_dev: devs.0.to_vec(),
+        p_dev: devs.1.to_vec(),
+        eps64: 1e-9,
+        eps32: 1e-4,
+        out: sizes.0,
+        var: sizes.1,
+        scratch: sizes.2,
+    }
+}
+
+fn targets_u_normal() -> Vec<Case3U> {
+    let fast = large(1, 1);
+    vec![
+        case3u(
+            (1, 1),
+            (&[0.5, -0.25], &[2.0, -0.5, 0.5, 1.0], &[0.0, 0.3]),
+            (&[0.1, 0.2, 0.05, 0.15], &[0.01, 0.02]),
+            (2, 2, 500),
+        ),
+        case3u(
+            (2, 0),
+            (
+                &[0.3, -0.4, -0.8, 0.1],
+                &[0.8, -0.2, -0.3, 0.6],
+                &[0.7, -1.2],
+            ),
+            (&[0.05, 0.1], &[0.001, 0.002]),
+            (1, 1, 5000),
+        ),
+        case3u(
+            (3, 1),
+            (&[0.1, 0.2, 0.3], &[1.0, -1.0], &[0.5, 0.25, 0.125]),
+            (&[0.1, 0.2], &[0.01, 0.02, 0.03]),
+            (1, 1, 300_000),
+        ),
+        case3u(
+            (1, 1),
+            (&[0.5], &[2.0, 0.0], &[0.3]),
+            (&[0.0, 0.0], &[0.0]),
+            (1, 1, 300),
+        ),
+        case3u((1, 1), (&[], &[], &[0.0]), (&[], &[]), (1, 1, 300)),
+        Case3U {
+            d: 1,
+            sign: 1,
+            points: fast.points,
+            strengths: fast.strengths,
+            aims: fast.aims,
+            s_dev: vec![0.1, 0.05],
+            p_dev: vec![0.001],
+            eps64: 1e-4,
+            eps32: 1e-4,
+            out: 65,
+            var: 65,
+            scratch: 1000,
+        },
+    ]
+}
+
+fn targets_u_errors_a() -> Vec<Case3U> {
+    let dev = (&[0.1, 0.1][..], &[0.0][..]);
+    let mut bad_eps = case3u(
+        (1, 1),
+        (&[0.5], &[1.0, 0.0], &[0.3]),
+        (&[0.1, 0.2], &[0.0]),
+        (1, 1, 300),
+    );
+    bad_eps.eps64 = 0.5;
+    bad_eps.eps32 = 0.5;
+    vec![
+        case3u((1, 1), (&[0.5, 1.0], &[1.0, 0.0], &[0.0]), dev, (1, 1, 300)),
+        case3u((1, 1), (&[0.5], &[1.0, 0.0], &[0.0]), dev, (2, 2, 300)),
+        case3u((1, 1), (&[f64::NAN], &[1.0, 0.0], &[0.0]), dev, (1, 1, 300)),
+        case3u(
+            (4, 1),
+            (&[0.0; 4], &[1.0, 0.0], &[0.0; 4]),
+            (&[0.1, 0.1], &[0.0; 4]),
+            (1, 1, 300),
+        ),
+        bad_eps,
+        case3u((1, 1), (&[0.5], &[1.0, 0.0], &[0.0]), dev, (1, 1, 1)),
+    ]
+}
+
+fn targets_u_errors_b() -> Vec<Case3U> {
+    let base = (&[0.5][..], &[1.0, 0.0][..], &[0.0][..]);
+    let big = f64::MAX;
+    vec![
+        case3u((1, 1), base, (&[], &[0.0]), (1, 1, 300)),
+        case3u((1, 1), base, (&[0.1, 0.1], &[]), (1, 1, 300)),
+        case3u((1, 1), base, (&[-0.1, 0.0], &[0.0]), (1, 1, 300)),
+        case3u((1, 1), base, (&[0.1, f64::NAN], &[0.0]), (1, 1, 300)),
+        case3u((1, 1), base, (&[0.1, 0.1], &[-0.1]), (1, 1, 300)),
+        case3u((1, 1), base, (&[0.1, 0.1], &[0.0]), (1, 0, 300)),
+        case3u((1, 1), base, (&[big, 0.0], &[0.0]), (1, 1, 300)),
+    ]
+}
+
+fn targets_u_inputs() -> Vec<Case3U> {
+    let mut cases = targets_u_normal();
+    cases.extend(targets_u_errors_a());
+    cases.extend(targets_u_errors_b());
+    cases
+}
+
+fn targets_u_text<T: Bits, const D: usize>(c: &Case3U, single: bool) -> String {
+    let points = split::<T, D>(&c.points);
+    let targets = split::<T, D>(&c.aims);
+    let p_dev = split::<T, D>(&c.p_dev);
+    let cx = |v: &[f64]| -> Vec<Complex<T>> {
+        v.chunks(2)
+            .map(|p| {
+                Complex::new(
+                    make::<T>(p.first().copied().unwrap_or(0.0)),
+                    make::<T>(p.get(1).copied().unwrap_or(0.0)),
+                )
+            })
+            .collect()
+    };
+    let strengths = cx(&c.strengths);
+    let s_dev = cx(&c.s_dev);
+    let eps = if single {
+        T::from_f64(f64::from(c.eps32))
+    } else {
+        make::<T>(c.eps64)
+    };
+    let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+    let mut out = vec![Complex::<T>::ZERO; c.out];
+    let mut var = vec![ComplexVariance::<T>::ZERO; c.var];
+    let mut work = vec![Complex::<T>::ZERO; c.scratch];
+    let sd = GridStdDev {
+        strengths: &s_dev,
+        points: &p_dev,
+    };
+    match nufft3_u(
+        &points,
+        &strengths,
+        &targets,
+        sd,
+        sign,
+        eps,
+        (&mut out, &mut var),
+        &mut work,
+    ) {
+        Ok(()) => format!("{};{}", pairs(&out), triples(&var)),
+        Err(e) => e.to_string(),
+    }
+}
+
+fn targets_u_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    for (id, c) in targets_u_inputs().iter().enumerate() {
+        let eps = if single {
+            T::from_f64(f64::from(c.eps32))
+        } else {
+            make::<T>(c.eps64)
+        };
+        let text = match c.d {
+            1 => targets_u_text::<T, 1>(c, single),
+            2 => targets_u_text::<T, 2>(c, single),
+            3 => targets_u_text::<T, 3>(c, single),
+            _ => targets_u_text::<T, 4>(c, single),
+        };
+        writeln!(
+            out,
+            "nufft3_u{suffix}\t{id}\t{};{};{};{};{};{};{};{};{};{};{}\t{text}",
+            c.d,
+            c.sign,
+            flat(&c.points),
+            flat(&c.strengths),
+            flat(&c.aims),
+            flat(&c.s_dev),
+            flat(&c.p_dev),
+            eps.hex(),
+            c.out,
+            c.var,
+            c.scratch
+        )?;
+    }
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     if std::env::args().any(|arg| arg == "--math") {
         let status = std::process::Command::new("python3")
@@ -831,10 +1528,17 @@ fn main() -> io::Result<()> {
         )?;
     }
     scratch_cases(&mut out)?;
+    grid_cases(&mut out)?;
+    grid1_rows::<f64>(&mut out, "", false)?;
+    grid1_rows::<f32>(&mut out, "_f32", true)?;
+    grid1u_rows::<f64>(&mut out, "", false)?;
+    grid1u_rows::<f32>(&mut out, "_f32", true)?;
     plan_cases(&mut out)?;
     nudft_rows(&mut out)?;
     targets_rows::<f64>(&mut out, "")?;
     targets_rows::<f32>(&mut out, "_f32")?;
+    targets_u_rows::<f64>(&mut out, "", false)?;
+    targets_u_rows::<f32>(&mut out, "_f32", true)?;
     out.flush()?;
     Ok(())
 }

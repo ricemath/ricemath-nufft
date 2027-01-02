@@ -115,7 +115,42 @@ test "targets private fft" {
     assert x[1].re == 1.0f32
 }
 
-test "targets nufft3_u stays unported" {
-    // nufft3_u needs GridStdDev of the later grid task; its reason is at the head of targets.blood.
-    assert nufft3_scratch_len(1u64, [[0.5f64]], [[1.0f64]], 1e-6f64)? > 0u64
+test "targets nufft3_u normal, zero uncertainty and errors" {
+    let points: Vec<Vec<f64>> = [[0.5f64]]
+    let targets: Vec<Vec<f64>> = [[0.0f64], [0.3f64]]
+    let strengths: Vec<Complex> = [Complex.new(2.0f64, 0.0f64)]
+    let need = nufft3_scratch_len(1u64, points, targets, 1e-9f64)?
+    let plain = tt_many(2u64, 0.0f64)
+    let out = tt_many(2u64, 0.0f64)
+    let variance: Vec<ComplexVariance> = [ComplexVariance.zero(), ComplexVariance.zero()]
+    let scratch = tt_many(need, 0.0f64)
+    let sd = GridStdDev { strengths: [Complex.new(0.1f64, 0.2f64)], points: [[0.05f64]] }
+    nufft3(1u64, points, strengths, targets, Sign.Plus, 1e-9f64, mut plain, mut scratch)?
+    nufft3_u(1u64, points, strengths, targets, sd, Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch)?
+    assert plain[0].re.to_bits() == out[0].re.to_bits()
+    assert plain[1].re.to_bits() == out[1].re.to_bits()
+    assert (variance[0].re - 0.01f64).abs() < 1e-12f64
+    assert variance[1].re > 0.01f64
+
+    let bad_sd = GridStdDev { strengths: [Complex.new(-0.1f64, 0.0f64)], points: [[0.0f64]] }
+    let msg = ""
+    nufft3_u(1u64, points, strengths, targets, bad_sd, Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch) catch { e => msg = e.message() }
+    assert msg == "std_dev: must be finite and not negative"
+
+    let short_var: Vec<ComplexVariance> = [ComplexVariance.zero()]
+    let msg2 = ""
+    nufft3_u(1u64, points, strengths, targets, sd, Sign.Plus, 1e-9f64, mut out, mut short_var, mut scratch) catch { e => msg2 = e.message() }
+    assert msg2 == "variance: length 1, expected 2"
+
+    let pts32: Vec<Vec<f32>> = [[0.5f32]]
+    let tgt32: Vec<Vec<f32>> = [[0.0f32]]
+    let str32: Vec<Complex_f32> = [Complex_f32.new(2.0f32, 0.0f32)]
+    let need32 = nufft3_scratch_len_f32(1u64, pts32, tgt32, 1e-4f32)?
+    let out32 = tt_many_f32(1u64, 0.0f32)
+    let var32: Vec<ComplexVariance_f32> = [ComplexVariance_f32.zero()]
+    let work32 = tt_many_f32(need32, 0.0f32)
+    let sd32 = GridStdDev_f32 { strengths: [Complex_f32.new(0.1f32, 0.2f32)], points: [[0.0f32]] }
+    nufft3_u_f32(1u64, pts32, str32, tgt32, sd32, Sign.Plus, 1e-4f32, mut out32, mut var32, mut work32)?
+    assert out32[0].re == 2.0f32
+    assert (var32[0].re - 0.01f32).abs() < 1e-5f32
 }
