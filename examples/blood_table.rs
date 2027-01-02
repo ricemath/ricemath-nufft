@@ -370,6 +370,23 @@ fn uncertain_inputs() -> Vec<Uncertain> {
             3,
         ),
         case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[0.0], 3, 2),
+    ]
+}
+
+fn uncertain_inputs_more() -> Vec<Uncertain> {
+    let case =
+        |sign, points: &[f64], strengths: &[[f64; 2]], s_dev: &[[f64; 2]], p_dev: &[f64], n, v| {
+            Uncertain {
+                sign,
+                points: points.to_vec(),
+                strengths: strengths.to_vec(),
+                s_dev: s_dev.to_vec(),
+                p_dev: p_dev.to_vec(),
+                n,
+                v,
+            }
+        };
+    vec![
         case(
             Sign::Plus,
             &[0.0, 0.5],
@@ -410,7 +427,11 @@ fn uncertain_inputs() -> Vec<Uncertain> {
 }
 
 fn uncertain_rows<T: Bits>(out: &mut impl Write, name: &str) -> io::Result<()> {
-    for (id, c) in uncertain_inputs().into_iter().enumerate() {
+    for (id, c) in uncertain_inputs()
+        .into_iter()
+        .chain(uncertain_inputs_more())
+        .enumerate()
+    {
         let points: Vec<T> = c.points.iter().map(|&v| make::<T>(v)).collect();
         let cx =
             |[re, im]: &[f64; 2]| Complex::new(make::<T>(re.to_owned()), make::<T>(im.to_owned()));
