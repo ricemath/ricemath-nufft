@@ -655,9 +655,9 @@ priv fn g2_inputs() -> Vec<G1> {
     let big = 1.7976931348623157e308f64
     let nan = std.f64.NAN
     let inf = std.f64.INFINITY
-    let pts3 = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64]
-    let pts2 = [0.3f64, -0.2f64, 1.1f64, 2.5f64]
-    let one = [0.2f64, -0.3f64]
+    let pts3: Vec<f64> = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64]
+    let pts2: Vec<f64> = [0.3f64, -0.2f64, 1.1f64, 2.5f64]
+    let one: Vec<f64> = [0.2f64, -0.3f64]
     let none: Vec<f64> = []
     [
         g2_mk(1u64, 3u64, 4u64, pts3, g2_seq(24u64), 1e-9f64, 1e-5f32, 3u64, 2200u64),
@@ -691,10 +691,10 @@ priv fn grid2_keys(single: bool) -> Vec<str> {
 priv fn g2u_inputs() -> Vec<G1U> {
     let big = 1.7976931348623157e308f64
     let nan = std.f64.NAN
-    let pts3 = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64]
-    let one = [0.2f64, -0.3f64]
-    let m1 = [2.0f64, -1.0f64]
-    let z = [0.0f64, 0.0f64]
+    let pts3: Vec<f64> = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64]
+    let one: Vec<f64> = [0.2f64, -0.3f64]
+    let m1: Vec<f64> = [2.0f64, -1.0f64]
+    let z: Vec<f64> = [0.0f64, 0.0f64]
     let none: Vec<f64> = []
     let bad_eps = g1u_mk(1u64, 1u64, 1u64, one, m1, z, z, 1u64, 1u64, 2200u64)
     bad_eps.eps64 = 1e-15f64
@@ -741,9 +741,9 @@ priv fn g3_inputs() -> Vec<G3> {
     let big = 1.7976931348623157e308f64
     let nan = std.f64.NAN
     let inf = std.f64.INFINITY
-    let pts3 = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64, -1.4f64, 0.9f64, 2.2f64]
-    let one = [0.2f64, -0.3f64, 0.1f64]
-    let unit = [1u64, 1u64, 1u64]
+    let pts3: Vec<f64> = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64, -1.4f64, 0.9f64, 2.2f64]
+    let one: Vec<f64> = [0.2f64, -0.3f64, 0.1f64]
+    let unit: Vec<u64> = [1u64, 1u64, 1u64]
     let none: Vec<f64> = []
     let s = 300000u64
     [
