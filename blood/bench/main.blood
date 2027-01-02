@@ -42,13 +42,13 @@ priv fn vars(n: u64) -> Vec<ricemath_nufft.ComplexVariance> {
 
 priv fn fold(out: Vec<ricemath_nufft.Complex>) -> u64 {
     let acc = out.len()
-    for i in 0..out.len() { acc = acc.wrapping_add(out[i].re.to_f64().to_bits()).wrapping_add(out[i].im.to_f64().to_bits()) }
+    for i in 0..out.len() { acc = acc.wrapping_add(out[i].re.to_bits()).wrapping_add(out[i].im.to_bits()) }
     acc
 }
 
 priv fn fold_var(v: Vec<ricemath_nufft.ComplexVariance>) -> u64 {
     let acc = v.len()
-    for i in 0..v.len() { acc = acc.wrapping_add(v[i].re.to_f64().to_bits()).wrapping_add(v[i].covariance.to_f64().to_bits()) }
+    for i in 0..v.len() { acc = acc.wrapping_add(v[i].re.to_bits()).wrapping_add(v[i].covariance.to_bits()) }
     acc
 }
 
@@ -123,7 +123,7 @@ pub fn bench_nufft_grid_scratch_len(mut b: std.perf.Bencher) -> u64 {
 }
 
 pub fn bench_nudft1_direct(mut b: std.perf.Bencher) -> u64 {
-    let points = [0.25f64, -1.0f64, 2.0f64, 0.5f64]
+    let points: Vec<f64> = [0.25f64, -1.0f64, 2.0f64, 0.5f64]
     let strengths = cx(4u64)
     let out = zeros(8u64)
     let acc: u64 = 0u64
@@ -137,10 +137,10 @@ pub fn bench_nudft1_direct(mut b: std.perf.Bencher) -> u64 {
 }
 
 pub fn bench_nudft1_direct_u(mut b: std.perf.Bencher) -> u64 {
-    let points = [0.25f64, -1.0f64, 2.0f64, 0.5f64]
+    let points: Vec<f64> = [0.25f64, -1.0f64, 2.0f64, 0.5f64]
     let strengths = cx(4u64)
     let out = zeros(8u64)
-    let sd = ricemath_nufft.InputStdDev { strengths: dev_cx(4u64), points: [0.01f64, 0.0f64, 0.5f64, 0.25f64] }
+    let sd = ricemath_nufft.InputStdDev { strengths: dev_cx(4u64), points: points.clone() }
     let variance = vars(8u64)
     let acc: u64 = 0u64
     while b.step() {
@@ -202,7 +202,7 @@ pub fn bench_nufft3_u(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_2d(mut b: std.perf.Bencher) -> u64 {
     let points = rows(2u64, 2u64)
     let strengths = cx(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
@@ -220,7 +220,7 @@ pub fn bench_nufft1_2d(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_2d_u(mut b: std.perf.Bencher) -> u64 {
     let points = rows(2u64, 2u64)
     let strengths = cx(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
@@ -238,7 +238,7 @@ pub fn bench_nufft1_2d_u(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_2d(mut b: std.perf.Bencher) -> u64 {
     let points = rows(2u64, 2u64)
     let modes = cx(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
@@ -256,7 +256,7 @@ pub fn bench_nufft2_2d(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_2d_u(mut b: std.perf.Bencher) -> u64 {
     let points = rows(2u64, 2u64)
     let modes = cx(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
@@ -274,7 +274,7 @@ pub fn bench_nufft2_2d_u(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_3d(mut b: std.perf.Bencher) -> u64 {
     let points = rows(3u64, 3u64)
     let strengths = cx(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
@@ -292,7 +292,7 @@ pub fn bench_nufft1_3d(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_3d_u(mut b: std.perf.Bencher) -> u64 {
     let points = rows(3u64, 3u64)
     let strengths = cx(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
@@ -310,7 +310,7 @@ pub fn bench_nufft1_3d_u(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_3d(mut b: std.perf.Bencher) -> u64 {
     let points = rows(3u64, 3u64)
     let modes = cx(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
@@ -328,7 +328,7 @@ pub fn bench_nufft2_3d(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_3d_u(mut b: std.perf.Bencher) -> u64 {
     let points = rows(3u64, 3u64)
     let modes = cx(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
@@ -366,7 +366,7 @@ pub fn bench_nufft_grid_scratch_len_f32(mut b: std.perf.Bencher) -> u64 {
 }
 
 pub fn bench_nudft1_direct_f32(mut b: std.perf.Bencher) -> u64 {
-    let points = [0.25f32, -1.0f32, 2.0f32, 0.5f32]
+    let points: Vec<f32> = [0.25f32, -1.0f32, 2.0f32, 0.5f32]
     let strengths = cx_f32(4u64)
     let out = zeros_f32(8u64)
     let acc: u64 = 0u64
@@ -380,10 +380,10 @@ pub fn bench_nudft1_direct_f32(mut b: std.perf.Bencher) -> u64 {
 }
 
 pub fn bench_nudft1_direct_u_f32(mut b: std.perf.Bencher) -> u64 {
-    let points = [0.25f32, -1.0f32, 2.0f32, 0.5f32]
+    let points: Vec<f32> = [0.25f32, -1.0f32, 2.0f32, 0.5f32]
     let strengths = cx_f32(4u64)
     let out = zeros_f32(8u64)
-    let sd = ricemath_nufft.InputStdDev_f32 { strengths: dev_cx_f32(4u64), points: [0.01f32, 0.0f32, 0.5f32, 0.25f32] }
+    let sd = ricemath_nufft.InputStdDev_f32 { strengths: dev_cx_f32(4u64), points: points.clone() }
     let variance = vars_f32(8u64)
     let acc: u64 = 0u64
     while b.step() {
@@ -445,7 +445,7 @@ pub fn bench_nufft3_u_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_2d_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(2u64, 2u64)
     let strengths = cx_f32(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
@@ -463,7 +463,7 @@ pub fn bench_nufft1_2d_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(2u64, 2u64)
     let strengths = cx_f32(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
@@ -481,7 +481,7 @@ pub fn bench_nufft1_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_2d_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(2u64, 2u64)
     let modes = cx_f32(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
@@ -499,7 +499,7 @@ pub fn bench_nufft2_2d_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(2u64, 2u64)
     let modes = cx_f32(12u64)
-    let shape = [3u64, 4u64]
+    let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
@@ -517,7 +517,7 @@ pub fn bench_nufft2_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_3d_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(3u64, 3u64)
     let strengths = cx_f32(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
@@ -535,7 +535,7 @@ pub fn bench_nufft1_3d_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft1_3d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(3u64, 3u64)
     let strengths = cx_f32(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
@@ -553,7 +553,7 @@ pub fn bench_nufft1_3d_u_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_3d_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(3u64, 3u64)
     let modes = cx_f32(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
@@ -571,7 +571,7 @@ pub fn bench_nufft2_3d_f32(mut b: std.perf.Bencher) -> u64 {
 pub fn bench_nufft2_3d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(3u64, 3u64)
     let modes = cx_f32(6u64)
-    let shape = [2u64, 1u64, 3u64]
+    let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
