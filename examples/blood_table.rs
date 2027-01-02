@@ -4,7 +4,8 @@
 use ricemath_nufft::{
     Complex, ComplexVariance, Error, Float, GridStdDev, InputStdDev, ModeOrder, Plan1, Sign,
     nudft1_direct, nudft1_direct_u, nufft_grid_scratch_len, nufft_scratch_len, nufft1_2d,
-    nufft1_2d_u, nufft1_3d, nufft1_3d_u, nufft2_2d, nufft2_2d_u, nufft2_3d, nufft2_3d_u, nufft3, nufft3_scratch_len, nufft3_u,
+    nufft1_2d_u, nufft1_3d, nufft1_3d_u, nufft2_2d, nufft2_2d_u, nufft2_3d, nufft2_3d_u, nufft3,
+    nufft3_scratch_len, nufft3_u,
 };
 use std::io::{self, Write};
 
@@ -1681,7 +1682,7 @@ fn grid3_inputs(two: bool) -> Vec<Grid3Case> {
         mk(1, [2, 1, 3], &pts3, &g2_seq(main_n), 6, big_s),
         mk(0, [2, 1, 3], &pts3, &g2_seq(main_n), 6, big_s),
         mk(1, [1, 1, 1], &one, &[2.0, -1.0], 1, big_s),
-        mk(0, [1, 1, 1], &[], &empty_vals, if two { 0 } else { 1 }, big_s),
+        mk(0, [1, 1, 1], &[], empty_vals, usize::from(!two), big_s),
         mk(1, [0, 1, 1], &one, &[2.0, 0.0], 1, big_s),
         mk(1, [1, 1, 1], &one, &[], 1, big_s),
         mk(1, [1, 1, 1], &one, &[2.0, 0.0], 0, big_s),
@@ -1775,13 +1776,25 @@ fn grid3u_inputs(two: bool) -> Vec<Grid3UCase> {
         mk(0, [0, 1, 1], one, z, (1, 1, s)),
         mk(1, [1, 1, 1], (&[0.2, -0.3, 0.1], &[]), z, (1, 1, s)),
         mk(1, [1, 1, 1], one, z, (0, 0, s)),
-        mk(1, [1, 1, 1], (&[f64::NAN, 0.1, 0.2], &[2.0, 0.0]), z, (1, 1, s)),
+        mk(
+            1,
+            [1, 1, 1],
+            (&[f64::NAN, 0.1, 0.2], &[2.0, 0.0]),
+            z,
+            (1, 1, s),
+        ),
         bad_eps,
         mk(1, [1, 1, 1], one, z, (1, 1, 0)),
         mk(1, [1, 1, 1], one, (&[], &[0.0, 0.0, 0.0]), (1, 1, s)),
         mk(1, [1, 1, 1], one, (&[0.1, 0.1], &[]), (1, 1, s)),
         mk(1, [1, 1, 1], one, (&[-0.1, 0.0], &[0.0; 3]), (1, 1, s)),
-        mk(1, [1, 1, 1], one, (&[0.0; 2], &[0.0, f64::NAN, 0.0]), (1, 1, s)),
+        mk(
+            1,
+            [1, 1, 1],
+            one,
+            (&[0.0; 2], &[0.0, f64::NAN, 0.0]),
+            (1, 1, s),
+        ),
         mk(1, [1, 1, 1], one, z, (1, 0, s)),
         mk(1, [1, 1, 1], one, (&[big, 0.0], &[0.0; 3]), (1, 1, s)),
     ]
@@ -1854,7 +1867,8 @@ fn middle_grid_rows(out: &mut impl Write) -> io::Result<()> {
     grid2u_rows::<f64>(out, "", false)?;
     grid2u_rows::<f32>(out, "_f32", true)?;
     grid3_rows::<f64>(out, "", false, false)?;
-    grid3_rows::<f32>(out, "_f32", true, false)
+    grid3_rows::<f32>(out, "_f32", true, false)?;
+    last_grid_rows(out)
 }
 
 /// Rows for grid declarations seven to nine.
@@ -1940,7 +1954,6 @@ fn main() -> io::Result<()> {
     grid1u_rows::<f64>(&mut out, "", false)?;
     grid1u_rows::<f32>(&mut out, "_f32", true)?;
     middle_grid_rows(&mut out)?;
-    last_grid_rows(&mut out)?;
     plan_cases(&mut out)?;
     nudft_rows(&mut out)?;
     targets_rows::<f64>(&mut out, "")?;
