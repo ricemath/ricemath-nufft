@@ -40,7 +40,7 @@ priv fn grid_cells(shape: Vec<u64>, lengths: Vec<u64>) -> u64 fails { Error } {
 /// Errors: zero axes, other than two or three axes, eps outside [1e-12, 0.1], overflow.
 /// Example: nufft_grid_scratch_len([3, 4], 1e-9) > 12.
 pub fn nufft_grid_scratch_len(shape: Vec<u64>, eps: f64) -> u64 fails { Error } {
-    grid_count(shape.clone())?
+    grid_count(shape)?
     let lengths: Vec<u64> = []
     for n in shape.clone() {
         if n > 9223372036854775807u64 { fail .Overflow { function: "nufft_grid_scratch_len" } }
@@ -51,7 +51,7 @@ pub fn nufft_grid_scratch_len(shape: Vec<u64>, eps: f64) -> u64 fails { Error } 
 
 /// The f32 form. The limit of eps is 1e-5; the geometry is computed in f64 as in Rust.
 pub fn nufft_grid_scratch_len_f32(shape: Vec<u64>, eps: f32) -> u64 fails { Error } {
-    grid_count(shape.clone())?
+    grid_count(shape)?
     let lengths: Vec<u64> = []
     for n in shape.clone() {
         if n > 9223372036854775807u64 { fail .Overflow { function: "nufft_grid_scratch_len" } }
