@@ -3,7 +3,7 @@
 //! The ordinal distinguishes three independent calls of each zero constructor.
 use ricemath_nufft::{
     Complex, ComplexVariance, Error, Float, InputStdDev, ModeOrder, Plan1, Sign, nudft1_direct,
-    nudft1_direct_u, nufft_scratch_len, nufft3, nufft3_scratch_len,
+    nudft1_direct_u, nufft_grid_scratch_len, nufft_scratch_len, nufft3, nufft3_scratch_len,
 };
 use std::io::{self, Write};
 
@@ -145,6 +145,63 @@ fn cases_32(out: &mut impl Write) -> io::Result<()> {
                 value.im.to_bits()
             )?;
         }
+    }
+    Ok(())
+}
+
+/// One result of `nufft_grid_scratch_len` for a shape of one to four axes.
+fn grid_result<T: Float>(shape: &[usize], eps: T) -> String {
+    let result = match *shape {
+        [a] => nufft_grid_scratch_len([a], eps),
+        [a, b] => nufft_grid_scratch_len([a, b], eps),
+        [a, b, c] => nufft_grid_scratch_len([a, b, c], eps),
+        [a, b, c, d] => nufft_grid_scratch_len([a, b, c, d], eps),
+        _ => return String::from("unsupported"),
+    };
+    match result {
+        Ok(v) => v.to_string(),
+        Err(e) => e.to_string(),
+    }
+}
+
+fn shape_text(shape: &[usize]) -> String {
+    let parts: Vec<String> = shape.iter().map(ToString::to_string).collect();
+    parts.join(",")
+}
+
+fn grid_cases(out: &mut impl Write) -> io::Result<()> {
+    // Inputs: the axis sizes, then the bits of eps. Normal, three axes, one and four axes,
+    // a zero axis, eps out of range, a product above 2^32 - 1, and a size that overflows.
+    let shapes: [&[usize]; 9] = [
+        &[3, 4],
+        &[1, 1],
+        &[2, 3, 4],
+        &[3],
+        &[3, 0],
+        &[3, 4],
+        &[65536, 65536],
+        &[usize::MAX, 1],
+        &[1, 1, 1, 1],
+    ];
+    let eps64 = [1e-9_f64, 1e-6, 1e-3, 1e-9, 1e-9, 0.5, 1e-9, 1e-9, 1e-9];
+    for (id, (shape, eps)) in shapes.into_iter().zip(eps64).enumerate() {
+        writeln!(
+            out,
+            "nufft_grid_scratch_len\t{id}\t{};{:016x}\t{}",
+            shape_text(shape),
+            eps.to_bits(),
+            grid_result(shape, eps)
+        )?;
+    }
+    let eps32 = [1e-3_f32, 1e-5, 1e-3, 1e-3, 1e-3, 0.5, 1e-3, 1e-3, 1e-7];
+    for (id, (shape, eps)) in shapes.into_iter().zip(eps32).enumerate() {
+        writeln!(
+            out,
+            "nufft_grid_scratch_len_f32\t{id}\t{};{:08x}\t{}",
+            shape_text(shape),
+            eps.to_bits(),
+            grid_result(shape, eps)
+        )?;
     }
     Ok(())
 }
@@ -831,6 +888,7 @@ fn main() -> io::Result<()> {
         )?;
     }
     scratch_cases(&mut out)?;
+    grid_cases(&mut out)?;
     plan_cases(&mut out)?;
     nudft_rows(&mut out)?;
     targets_rows::<f64>(&mut out, "")?;

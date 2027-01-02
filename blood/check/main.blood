@@ -88,6 +88,12 @@ priv fn inventory() -> Vec<str> {
     for (id, input) in [(0u64, "16,3a83126f"), (1u64, "3,3727c5ac"), (2u64, "1,3dcccccd"), (3u64, "0,3a83126f"), (4u64, "4,33d6bf95"), (5u64, "4,3f000000"), (6u64, "18446744073709551615,3a83126f")] {
         keys.push("nufft_scratch_len_f32\t$id\t$input")
     }
+    for (id, input) in [(0u64, "3,4;3e112e0be826d695"), (1u64, "1,1;3eb0c6f7a0b5ed8d"), (2u64, "2,3,4;3f50624dd2f1a9fc"), (3u64, "3;3e112e0be826d695"), (4u64, "3,0;3e112e0be826d695"), (5u64, "3,4;3fe0000000000000"), (6u64, "65536,65536;3e112e0be826d695"), (7u64, "18446744073709551615,1;3e112e0be826d695"), (8u64, "1,1,1,1;3e112e0be826d695")] {
+        keys.push("nufft_grid_scratch_len\t$id\t$input")
+    }
+    for (id, input) in [(0u64, "3,4;3a83126f"), (1u64, "1,1;3727c5ac"), (2u64, "2,3,4;3a83126f"), (3u64, "3;3a83126f"), (4u64, "3,0;3a83126f"), (5u64, "3,4;3f000000"), (6u64, "65536,65536;3a83126f"), (7u64, "18446744073709551615,1;3a83126f"), (8u64, "1,1,1,1;33d6bf95")] {
+        keys.push("nufft_grid_scratch_len_f32\t$id\t$input")
+    }
     for (id, input) in [(0u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3"), (1u64, "0;3fd0000000000000,bff0000000000000,4000000000000000;3ff0000000000000,4000000000000000,bfe0000000000000,3fd0000000000000,4008000000000000,bff0000000000000;4"), (2u64, "1;-;-;5"), (3u64, "1;0000000000000000,3ff0000000000000;3ff0000000000000,0000000000000000;3"), (4u64, "0;3fe0000000000000;3ff0000000000000,0000000000000000;0"), (5u64, "1;7ff8000000000000;3ff0000000000000,0000000000000000;2"), (6u64, "1;3fe0000000000000;7ff0000000000000,0000000000000000;2"), (7u64, "1;0000000000000000,0000000000000000;7fefffffffffffff,0000000000000000,7fefffffffffffff,0000000000000000;1"), (8u64, "0;4008000000000000;4000000000000000,bff0000000000000;1"), (9u64, "0;412e848000000000,3ff8000000000000;3ff0000000000000,3ff0000000000000,3fe0000000000000,c000000000000000;6")] {
         keys.push("nudft1_direct\t$id\t$input")
     }
@@ -486,6 +492,22 @@ priv fn evaluate(name: str, input: str) -> str {
             }
         } else {
             ricemath_nufft.nufft_scratch_len_f32(n, std.f32.from_bits(bits.to_u32())) catch {
+                e => return e.message()
+            }
+        }
+        return "$value"
+    }
+    if name == "nufft_grid_scratch_len" || name == "nufft_grid_scratch_len_f32" {
+        let p = input.split(";")
+        let shape: Vec<u64> = []
+        for part in p[0].split(",") { shape.push(decimal(part)) }
+        let bits = unhex(p[1])
+        let value = if name == "nufft_grid_scratch_len" {
+            ricemath_nufft.nufft_grid_scratch_len(shape, std.f64.from_bits(bits)) catch {
+                e => return e.message()
+            }
+        } else {
+            ricemath_nufft.nufft_grid_scratch_len_f32(shape, std.f32.from_bits(bits.to_u32())) catch {
                 e => return e.message()
             }
         }
