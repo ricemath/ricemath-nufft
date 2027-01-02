@@ -1463,12 +1463,16 @@ fn targets_u_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> 
 
 /// Exact test sequence shared with the Blood checker: ((i * 7) mod 11 - 5) / 8.
 fn g2_seq(n: usize) -> Vec<f64> {
-    (0..n).map(|i| ((i * 7 % 11) as f64 - 5.0) / 8.0).collect()
+    (0..n)
+        .map(|i| (f64::from(u32::try_from(i * 7 % 11).unwrap_or(0)) - 5.0) / 8.0)
+        .collect()
 }
 
 /// Exact non-negative deviations shared with the Blood checker: (i mod 5) / 32.
 fn g2_dev(n: usize) -> Vec<f64> {
-    (0..n).map(|i| (i % 5) as f64 / 32.0).collect()
+    (0..n)
+        .map(|i| f64::from(u32::try_from(i % 5).unwrap_or(0)) / 32.0)
+        .collect()
 }
 
 fn grid2_inputs() -> Vec<Grid1Case> {
@@ -1567,7 +1571,13 @@ fn grid2u_inputs() -> Vec<Grid1UCase> {
             (3, 3, 2200),
         ),
         grid1u_case(1, [1, 1], one, z, (1, 1, 2200)),
-        grid1u_case(0, [1, 1], (&[], &[1.0, 0.0]), (&[0.1, 0.1], &[]), (0, 0, 2200)),
+        grid1u_case(
+            0,
+            [1, 1],
+            (&[], &[1.0, 0.0]),
+            (&[0.1, 0.1], &[]),
+            (0, 0, 2200),
+        ),
         grid1u_case(1, [0, 1], one, z, (1, 1, 2200)),
         grid1u_case(1, [1, 1], (&[0.2, -0.3], &[]), z, (1, 1, 2200)),
         grid1u_case(1, [1, 1], one, z, (0, 0, 2200)),
@@ -1577,7 +1587,13 @@ fn grid2u_inputs() -> Vec<Grid1UCase> {
         grid1u_case(1, [1, 1], one, (&[], &[0.0, 0.0]), (1, 1, 2200)),
         grid1u_case(1, [1, 1], one, (&[0.1, 0.1], &[]), (1, 1, 2200)),
         grid1u_case(1, [1, 1], one, (&[-0.1, 0.0], &[0.0, 0.0]), (1, 1, 2200)),
-        grid1u_case(1, [1, 1], one, (&[0.0, f64::NAN], &[0.0, 0.0]), (1, 1, 2200)),
+        grid1u_case(
+            1,
+            [1, 1],
+            one,
+            (&[0.0, f64::NAN], &[0.0, 0.0]),
+            (1, 1, 2200),
+        ),
         grid1u_case(1, [1, 1], one, (&[0.0, 0.0], &[0.0, -0.1]), (1, 1, 2200)),
         grid1u_case(1, [1, 1], one, z, (1, 0, 2200)),
         grid1u_case(1, [1, 1], one, (&[big, 0.0], &[0.0, 0.0]), (1, 1, 2200)),
@@ -1705,6 +1721,16 @@ fn grid3_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::
     Ok(())
 }
 
+/// Rows for grid declarations four to six.
+fn middle_grid_rows(out: &mut impl Write) -> io::Result<()> {
+    grid2_rows::<f64>(out, "", false)?;
+    grid2_rows::<f32>(out, "_f32", true)?;
+    grid2u_rows::<f64>(out, "", false)?;
+    grid2u_rows::<f32>(out, "_f32", true)?;
+    grid3_rows::<f64>(out, "", false)?;
+    grid3_rows::<f32>(out, "_f32", true)
+}
+
 fn main() -> io::Result<()> {
     if std::env::args().any(|arg| arg == "--math") {
         let status = std::process::Command::new("python3")
@@ -1777,12 +1803,7 @@ fn main() -> io::Result<()> {
     grid1_rows::<f32>(&mut out, "_f32", true)?;
     grid1u_rows::<f64>(&mut out, "", false)?;
     grid1u_rows::<f32>(&mut out, "_f32", true)?;
-    grid2_rows::<f64>(&mut out, "", false)?;
-    grid2_rows::<f32>(&mut out, "_f32", true)?;
-    grid2u_rows::<f64>(&mut out, "", false)?;
-    grid2u_rows::<f32>(&mut out, "_f32", true)?;
-    grid3_rows::<f64>(&mut out, "", false)?;
-    grid3_rows::<f32>(&mut out, "_f32", true)?;
+    middle_grid_rows(&mut out)?;
     plan_cases(&mut out)?;
     nudft_rows(&mut out)?;
     targets_rows::<f64>(&mut out, "")?;
