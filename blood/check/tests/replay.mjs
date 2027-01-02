@@ -3,11 +3,12 @@ import "./uncertainty_source.mjs";
 import "./line_first_source.mjs";
 import "./nudft_source.mjs";
 import "./grid_first_source.mjs";
+import "./grid_middle_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 
 const binary = resolve(process.argv[2] ?? "target/blood/check");
 const text = readFileSync(process.argv[3] ?? "target/blood/table.tsv", "utf8");
@@ -36,7 +37,7 @@ for (const row of rows) {
     }
   }
 }
-const expectedNames = ["nudft1_direct", "nudft1_direct_f32", "nudft1_direct_u", "nudft1_direct_u_f32", "nufft_scratch_len", "nufft_scratch_len_f32", "nufft_grid_scratch_len", "nufft_grid_scratch_len_f32", "nufft1_2d", "nufft1_2d_f32", "nufft1_2d_u", "nufft1_2d_u_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero", "nufft3", "nufft3_f32", "nufft3_scratch_len", "nufft3_scratch_len_f32", "nufft3_u", "nufft3_u_f32", "Plan1.new", "Plan1_f32.new"];
+const expectedNames = ["nudft1_direct", "nudft1_direct_f32", "nudft1_direct_u", "nudft1_direct_u_f32", "nufft_scratch_len", "nufft_scratch_len_f32", "nufft_grid_scratch_len", "nufft_grid_scratch_len_f32", "nufft1_2d", "nufft1_2d_f32", "nufft1_2d_u", "nufft1_2d_u_f32", "nufft2_2d", "nufft2_2d_f32", "nufft2_2d_u", "nufft2_2d_u_f32", "nufft1_3d", "nufft1_3d_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero", "nufft3", "nufft3_f32", "nufft3_scratch_len", "nufft3_scratch_len_f32", "nufft3_u", "nufft3_u_f32", "Plan1.new", "Plan1_f32.new"];
 for (const type of ["Complex", "Complex_f32"]) {
   for (const op of ["zero", "new", "add", "sub", "mul"]) expectedNames.push(`${type}.${op}`);
 }
@@ -44,19 +45,33 @@ assert.deepEqual([...counts.keys()].sort(), expectedNames.sort());
 for (const [name, count] of counts) assert.ok(count >= 3, name);
 const started = performance.now();
 const dir = mkdtempSync(join(tmpdir(), "blood-replay-"));
+const jobs = [];
+// Each damaged-table replay is independent, so queue them and run a few at once.
 function replay(name, data, valid = false) {
   const path = join(dir, `${name}.tsv`);
   writeFileSync(path, data);
-  const result = spawnSync(binary, [path], { encoding: "utf8", timeout: 10000 });
-  assert.equal(result.error, undefined);
-  if (valid) {
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.equal(result.stdout.trim(), `Compared ${rows.length} lines`);
-  } else {
-    assert.notEqual(result.status, 0, name);
-    assert.match((result.stdout + result.stderr).trim().split("\n").at(-1),
-      /^ERROR: the Blood functions and the table/, name);
-  }
+  jobs.push(() => new Promise((done, fail) => {
+    const child = spawn(binary, [path]);
+    let output = "";
+    child.stdout.on("data", chunk => { output += chunk; });
+    child.stderr.on("data", chunk => { output += chunk; });
+    const timer = setTimeout(() => child.kill(), 10000);
+    child.on("error", fail);
+    child.on("close", status => {
+      clearTimeout(timer);
+      try {
+        if (valid) {
+          assert.equal(status, 0, output);
+          assert.equal(output.trim(), `Compared ${rows.length} lines`);
+        } else {
+          assert.notEqual(status, 0, name);
+          assert.match(output.trim().split("\n").at(-1),
+            /^ERROR: the Blood functions and the table/, name);
+        }
+        done();
+      } catch (error) { fail(error); }
+    });
+  }));
 }
 replay("reference", text, true);
 for (let i = 0; i < rows.length; i += 1) {
@@ -91,5 +106,9 @@ replay("missing-function", rows.filter(row => !row.startsWith("Complex.add\t")).
 replay("error-reason", text.replace("must be positive", "must be negative"));
 replay("empty", "");
 replay("bad-input", text.replace("3ff0000000000000", "3ff0000000000001"));
+const queue = [...jobs];
+await Promise.all(Array.from({ length: 8 }, async () => {
+  for (let job = queue.shift(); job; job = queue.shift()) await job();
+}));
 assert.ok(performance.now() - started < 60000, "Replay tests must finish under one minute");
 console.log(`Replay tests passed: ${rows.length} reference rows; every removed, duplicate and altered row rejected (${Math.round(performance.now() - started)} ms)`);
