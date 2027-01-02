@@ -638,3 +638,232 @@ pub fn nufft1_2d_u_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape
     line_finite_out_f32(out, "nufft1_2d_u")?
     line_finite_variance_f32(variance, "nufft1_2d_u")?
 }
+
+/// Product of validated axis sizes.
+priv fn grid_cells_of(shape: Vec<u64>) -> u64 {
+    let n = 1u64
+    for v in shape { n *= v }
+    n
+}
+
+/// Fill deconvolved modes, then take each axis Fourier sum.
+priv fn grid_modes(shape: Vec<u64>, values: Vec<Complex>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex>) {
+    for i in 0..g.cells { scratch[i] = Complex.zero() }
+    let total = values.len()
+    for i in 0..total {
+        let cf = grid_term(grid_frequency(i, shape), g, 1.0f64)
+        if cf.0 < g.cells {
+            scratch[cf.0] = values[i].mul(Complex.new(cf.1, 0.0f64))
+        }
+    }
+    grid_transform(mut scratch, g.lengths, g.cells, sign)
+}
+
+/// Interpolate a point from a periodic tensor grid.
+priv fn grid_interpolate(point: Vec<f64>, scratch: Vec<Complex>, g: GridGeometry, factor: f64) -> Complex {
+    let sum = Complex.zero()
+    let hits = grid_stencil(point, g, factor)
+    for h in hits {
+        if h.0 < g.cells {
+            sum = sum.add(scratch[h.0].mul(Complex.new(h.1, 0.0f64)))
+        }
+    }
+    sum
+}
+
+/// Propagate independent mode errors through a doubled Type 2 Fourier transform.
+priv fn grid_sample_variance_two(points: Vec<Vec<f64>>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry) {
+    let samples = grid_cells_of(shape)
+    let total = 0.0f64
+    let generated: Vec<Complex> = []
+    for j in 0..samples {
+        let s = grid_dev_strength(std_dev.strengths, j)
+        total = total + s.re * s.re + s.im * s.im
+        generated.push(Complex.new(s.re * s.re - s.im * s.im, 0.0f64))
+    }
+    grid_modes(shape, generated, sign, g, mut scratch)
+    let half = 0.5f64
+    for i in 0..variance.len() {
+        let q = if i < points.len() { grid_interpolate(points[i], scratch, g, 2.0f64) } else { Complex.zero() }
+        variance[i] = ComplexVariance {
+            re: half * (total + q.re),
+            im: half * (total - q.re),
+            covariance: half * q.im,
+        }
+    }
+}
+
+/// Type 2 position covariance transforms one derivative per axis.
+priv fn grid_positions_two(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry) {
+    for axis in 0..d {
+        let generated: Vec<Complex> = []
+        for j in 0..values.len() {
+            let c = values[j]
+            let k = grid_frequency(j, shape)[axis]
+            generated.push(Complex.new(-k * c.im, k * c.re))
+        }
+        grid_modes(shape, generated, sign, g, mut scratch)
+        for j in 0..points.len() {
+            if j < variance.len() {
+                let p = grid_dev_point(std_dev.points, j, axis)
+                let t = grid_interpolate(points[j], scratch, g, 1.0f64).mul(Complex.new(p, 0.0f64))
+                let cur = variance[j]
+                variance[j] = ComplexVariance {
+                    re: cur.re + t.re * t.re,
+                    im: cur.im + t.im * t.im,
+                    covariance: cur.covariance + t.re * t.im,
+                }
+            }
+        }
+    }
+}
+
+/// Type 2 Fourier sum in 2 dimensions: a 2D block of rising Fourier modes to scattered points (x, y).
+/// Errors in Rust order: shape, modes length, out length, non-finite points or modes, eps/overflow, scratch length, non-finite output.
+/// Example: nufft2_2d([[0.0, 0.0]], [Complex.new(2.0, 0.0)], [1, 1], Sign.Plus, 1e-6, mut out, mut scratch) -> out[0].re near 2.0.
+pub fn nufft2_2d(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
+    let g = grid_validate(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
+    grid_modes(shape, modes, sign, g, mut scratch)
+    for p in 0..points.len() {
+        out[p] = grid_interpolate(points[p], scratch, g, 1.0f64)
+    }
+    line_finite_out(out, "nufft2_2d")?
+}
+
+/// Type 2 Fourier sum in 2 dimensions with independent input uncertainties.
+/// Errors: those of nufft2_2d, then std_dev lengths and values, variance length, and non-finite outputs.
+pub fn nufft2_2d_u(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, std_dev: GridStdDev, sign: Sign, eps: f64, mut out: Vec<Complex>, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>) fails { Error } {
+    let g = grid_validate(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
+    grid_deviations(2u64, std_dev, modes.len(), points.len())?
+    grid_length(variance.len(), out.len(), "variance")?
+    grid_modes(shape, modes, sign, g, mut scratch)
+    for p in 0..points.len() {
+        out[p] = grid_interpolate(points[p], scratch, g, 1.0f64)
+    }
+    grid_sample_variance_two(points, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_positions_two(2u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g)
+    line_finite_out(out, "nufft2_2d_u")?
+    line_finite_variance(variance, "nufft2_2d_u")?
+}
+
+/// Type 1 Fourier sum in 3 dimensions: scattered points (x, y, z) to a 3D block of rising Fourier modes.
+/// Errors in Rust order: shape, strengths length, out length, non-finite points or strengths, eps/overflow, scratch length, non-finite output.
+pub fn nufft1_3d(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
+    let g = grid_validate(3u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
+    grid_spread(points, strengths, sign, g, mut scratch)
+    for i in 0..out.len() {
+        out[i] = grid_read(scratch, grid_frequency(i, shape), g, 1.0f64)
+    }
+    line_finite_out(out, "nufft1_3d")?
+}
+
+/// Fill deconvolved modes, then take each axis Fourier sum.
+priv fn grid_modes_f32(shape: Vec<u64>, values: Vec<Complex_f32>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex_f32>) {
+    for i in 0..g.cells { scratch[i] = Complex_f32.zero() }
+    let total = values.len()
+    for i in 0..total {
+        let cf = grid_term(grid_frequency(i, shape), g, 1.0f64)
+        if cf.0 < g.cells {
+            scratch[cf.0] = values[i].mul(Complex_f32.new(cf.1.to_f32(), 0.0f32))
+        }
+    }
+    grid_transform_f32(mut scratch, g.lengths, g.cells, sign)
+}
+
+/// Interpolate a point from a periodic tensor grid.
+priv fn grid_interpolate_f32(point: Vec<f32>, scratch: Vec<Complex_f32>, g: GridGeometry, factor: f64) -> Complex_f32 {
+    let sum = Complex_f32.zero()
+    let hits = grid_stencil_f32(point, g, factor)
+    for h in hits {
+        if h.0 < g.cells {
+            sum = sum.add(scratch[h.0].mul(Complex_f32.new(h.1, 0.0f32)))
+        }
+    }
+    sum
+}
+
+/// Propagate independent mode errors through a doubled Type 2 Fourier transform.
+priv fn grid_sample_variance_two_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry) {
+    let samples = grid_cells_of(shape)
+    let total = 0.0f32
+    let generated: Vec<Complex_f32> = []
+    for j in 0..samples {
+        let s = grid_dev_strength_f32(std_dev.strengths, j)
+        total = total + s.re * s.re + s.im * s.im
+        generated.push(Complex_f32.new(s.re * s.re - s.im * s.im, 0.0f32))
+    }
+    grid_modes_f32(shape, generated, sign, g, mut scratch)
+    let half = 0.5f32
+    for i in 0..variance.len() {
+        let q = if i < points.len() { grid_interpolate_f32(points[i], scratch, g, 2.0f64) } else { Complex_f32.zero() }
+        variance[i] = ComplexVariance_f32 {
+            re: half * (total + q.re),
+            im: half * (total - q.re),
+            covariance: half * q.im,
+        }
+    }
+}
+
+/// Type 2 position covariance transforms one derivative per axis.
+priv fn grid_positions_two_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry) {
+    for axis in 0..d {
+        let generated: Vec<Complex_f32> = []
+        for j in 0..values.len() {
+            let c = values[j]
+            let k = grid_frequency(j, shape)[axis].to_f32()
+            generated.push(Complex_f32.new(-k * c.im, k * c.re))
+        }
+        grid_modes_f32(shape, generated, sign, g, mut scratch)
+        for j in 0..points.len() {
+            if j < variance.len() {
+                let p = grid_dev_point_f32(std_dev.points, j, axis)
+                let t = grid_interpolate_f32(points[j], scratch, g, 1.0f64).mul(Complex_f32.new(p, 0.0f32))
+                let cur = variance[j]
+                variance[j] = ComplexVariance_f32 {
+                    re: cur.re + t.re * t.re,
+                    im: cur.im + t.im * t.im,
+                    covariance: cur.covariance + t.re * t.im,
+                }
+            }
+        }
+    }
+}
+
+/// Type 2 Fourier sum in 2 dimensions: a 2D block of rising Fourier modes to scattered points (x, y).
+/// Errors in Rust order: shape, modes length, out length, non-finite points or modes, eps/overflow, scratch length, non-finite output.
+/// Example: nufft2_2d([[0.0, 0.0]], [Complex.new(2.0, 0.0)], [1, 1], Sign.Plus, 1e-6, mut out, mut scratch) -> out[0].re near 2.0.
+pub fn nufft2_2d_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Vec<u64>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
+    let g = grid_validate_f32(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
+    grid_modes_f32(shape, modes, sign, g, mut scratch)
+    for p in 0..points.len() {
+        out[p] = grid_interpolate_f32(points[p], scratch, g, 1.0f64)
+    }
+    line_finite_out_f32(out, "nufft2_2d")?
+}
+
+/// Type 2 Fourier sum in 2 dimensions with independent input uncertainties.
+/// Errors: those of nufft2_2d, then std_dev lengths and values, variance length, and non-finite outputs.
+pub fn nufft2_2d_u_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Vec<u64>, std_dev: GridStdDev_f32, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
+    let g = grid_validate_f32(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
+    grid_deviations_f32(2u64, std_dev, modes.len(), points.len())?
+    grid_length(variance.len(), out.len(), "variance")?
+    grid_modes_f32(shape, modes, sign, g, mut scratch)
+    for p in 0..points.len() {
+        out[p] = grid_interpolate_f32(points[p], scratch, g, 1.0f64)
+    }
+    grid_sample_variance_two_f32(points, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_positions_two_f32(2u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g)
+    line_finite_out_f32(out, "nufft2_2d_u")?
+    line_finite_variance_f32(variance, "nufft2_2d_u")?
+}
+
+/// Type 1 Fourier sum in 3 dimensions: scattered points (x, y, z) to a 3D block of rising Fourier modes.
+/// Errors in Rust order: shape, strengths length, out length, non-finite points or strengths, eps/overflow, scratch length, non-finite output.
+pub fn nufft1_3d_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape: Vec<u64>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
+    let g = grid_validate_f32(3u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
+    grid_spread_f32(points, strengths, sign, g, mut scratch)
+    for i in 0..out.len() {
+        out[i] = grid_read_f32(scratch, grid_frequency(i, shape), g, 1.0f64)
+    }
+    line_finite_out_f32(out, "nufft1_3d")?
+}
