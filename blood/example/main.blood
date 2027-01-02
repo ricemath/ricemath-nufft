@@ -1,0 +1,40 @@
+namespace example
+
+// Six decimals of x, with no sign for a zero.
+priv fn show(x: f64) -> str {
+    let scaled = x * 1000000.0f64
+    let n = if scaled < 0.0f64 { 0.0f64 - scaled } else { scaled }
+    let r = (n + 0.5f64).to_u64()
+    let digits = "$r"
+    while digits.len() < 7u64 { digits = "0$digits" }
+    let cut = digits.len() - 6u64
+    let text = "${digits[0..cut]}.${digits[cut..digits.len()]}"
+    if scaled < 0.0f64 && r > 0u64 { "-$text" } else { text }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let points: Vec<f64> = []
+    points.push(0.0f64)
+    points.push(0.5f64)
+    let strengths: Vec<ricemath_nufft.Complex> = []
+    strengths.push(ricemath_nufft.Complex.new(1.0f64, 0.0f64))
+    strengths.push(ricemath_nufft.Complex.new(0.0f64, 1.0f64))
+    let out: Vec<ricemath_nufft.Complex> = []
+    for i in 0..3u64 { out.push(ricemath_nufft.Complex.zero()) }
+    ricemath_nufft.nudft1_direct(points, strengths, ricemath_nufft.Sign.Plus, mut out) catch {
+        e => {
+            std.sys.Stdio.write_out("error: ${e.message()}\n")?
+            return 1u8
+        }
+    }
+    for i in 0..out.len() {
+        let k = i.to_i64() - 1i64
+        std.sys.Stdio.write_out("mode $k: ${show(out[i].re)} ${show(out[i].im)}\n")?
+    }
+    let bad: Vec<ricemath_nufft.Complex> = []
+    bad.push(ricemath_nufft.Complex.zero())
+    ricemath_nufft.nudft1_direct(points, strengths, ricemath_nufft.Sign.Plus, mut bad) catch {
+        e => std.sys.Stdio.write_out("error: ${e.message()}\n")?
+    }
+    0u8
+}
