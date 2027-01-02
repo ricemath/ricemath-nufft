@@ -98,7 +98,7 @@ pub fn nudft1_direct_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, sign: Si
         }
         out[i] = sum
     }
-    nudft_finite_out_f32(out, "nudft1_direct_f32")?
+    nudft_finite_out_f32(out, "nudft1_direct")?
 }
 
 priv fn nudft_finite_out(out: Vec<Complex>, function: str) fails { Error } {
@@ -217,10 +217,10 @@ pub fn nudft1_direct_u_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, std_de
         }
         variance[i] = sum
     }
-    nudft_finite_out_f32(out, "nudft1_direct_u_f32")?
+    nudft_finite_out_f32(out, "nudft1_direct_u")?
     for v in variance {
         if !(v.re.is_finite() && v.im.is_finite() && v.covariance.is_finite()) {
-            fail .Overflow { function: "nudft1_direct_u_f32" }
+            fail .Overflow { function: "nudft1_direct_u" }
         }
     }
 }
