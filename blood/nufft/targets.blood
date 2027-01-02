@@ -1,0 +1,438 @@
+namespace ricemath_nufft
+
+// Not ported: nufft3_u: needs GridStdDev of src/grid.rs, a module of the later task NUFFT-BLOOD-6-MODULE-GRID (1200 lines, beyond the limit of this part). That task ports it with nufft3_u.
+// Not ported: nufft3_u_f32: needs GridStdDev of src/grid.rs, a module of the later task NUFFT-BLOOD-6-MODULE-GRID.
+
+/// The Gaussian gridding geometry of src/targets.rs. Every value is computed in f64, for f32 too.
+priv struct TargetsGeometry {
+    center: Vec<f64>, target: Vec<f64>, step: Vec<f64>, shape: Vec<u64>, fft: Vec<u64>,
+    cells: u64, modes: u64, radius: u64, alpha: f64, needed: u64,
+}
+
+/// A bounded grid index as a real number.
+priv fn targets_real(n: u64) -> f64 {
+    let v = if n > 4294967295u64 { 4294967295u64 } else { n }
+    v.to_f64()
+}
+
+/// A nonnegative coordinate as a grid index, by the bits as in Rust.
+priv fn targets_index(v: f64) -> u64 {
+    let bits = v.to_bits()
+    let exponent = ((bits >> 52u64) & 2047u64).to_i64() - 1023i64
+    if exponent < 0i64 { return 0u64 }
+    let mantissa = (bits & 4503599627370495u64) | 4503599627370496u64
+    let shift = 52i64 - exponent
+    if shift < 0i64 { return mantissa >> 52u64 }
+    mantissa >> shift.to_u64()
+}
+
+priv fn targets_down(x: f64) -> f64 { x }
+priv fn targets_down_f32(x: f64) -> f32 { x.to_f32() }
+priv fn targets_up(x: f64) -> f64 { x }
+priv fn targets_up_f32(x: f32) -> f64 { x.to_f64() }
+
+priv fn targets_wide(values: Vec<Vec<f64>>) -> Vec<Vec<f64>> { values.clone() }
+priv fn targets_wide_f32(values: Vec<Vec<f32>>) -> Vec<Vec<f64>> {
+    let out: Vec<Vec<f64>> = []
+    for row in values {
+        let wide: Vec<f64> = []
+        for x in row { wide.push(x.to_f64()) }
+        out.push(wide)
+    }
+    out
+}
+
+/// Unit complex phase, computed in f64 for either sample type.
+priv fn targets_phase(angle: f64, sign: Sign) -> Complex {
+    let sc = math_sincos (angle)
+    Complex.new(sc.1, if sign == Sign.Plus { sc.0 } else { -sc.0 })
+}
+
+priv fn targets_phase_f32(angle: f64, sign: Sign) -> Complex_f32 {
+    let sc = math_sincos (angle)
+    Complex_f32.new(sc.1.to_f32(), (if sign == Sign.Plus { sc.0 } else { -sc.0 }).to_f32())
+}
+
+/// Continuous Gaussian Fourier integral at an angular frequency.
+priv fn targets_response(v: f64, alpha: f64) -> f64 {
+    std.f64.sqrt(3.141592653589793f64 / alpha) * math_exp (-v * v / (4.0f64 * alpha))
+}
+
+/// The compact Gaussian weights as (flat index, weight) pairs in the visit order of Rust.
+priv fn targets_stencil(d: u64, position: Vec<f64>, shape: Vec<u64>, radius: u64, alpha: f64) -> Vec<(u64, f64)> {
+    let hits: Vec<(u64, f64)> = [(0u64, 1.0f64)]
+    for a in 0..d {
+        let n = shape[a]
+        let x = position[a]
+        let center = x.floor()
+        let axis: Vec<(u64, f64)> = []
+        for offset in 0..(2u64 * radius + 1u64) {
+            let cell = center + targets_real(offset) - targets_real(radius)
+            let distance = cell - x
+            axis.push((targets_index((cell + targets_real(n)) % targets_real(n)), math_exp (-alpha * distance * distance)))
+        }
+        let next: Vec<(u64, f64)> = []
+        for h in hits {
+            for w in axis { next.push((h.0 * n + w.0, h.1 * w.1)) }
+        }
+        hits = next
+    }
+    hits
+}
+
+/// The dot product in f64; the sum starts at -0.0 as the Rust float sum does.
+priv fn targets_dot(d: u64, p: Vec<f64>, q: Vec<f64>) -> f64 {
+    let sum = -0.0f64
+    for a in 0..d { sum = sum + p[a] * q[a] }
+    sum
+}
+
+/// Center and half range of one axis without overflow in the subtraction.
+priv fn targets_range(values: Vec<Vec<f64>>, axis: u64) -> (f64, f64) {
+    let low = std.f64.INFINITY
+    let high = -std.f64.INFINITY
+    for p in values {
+        let x = p[axis]
+        if x < low { low = x }
+        if x > high { high = x }
+    }
+    if values.len() == 0u64 { (0.0f64, 0.0f64) } else { (low * 0.5f64 + high * 0.5f64, high * 0.5f64 - low * 0.5f64) }
+}
+
+/// Bound every grid product by 2^32 cells.
+priv fn targets_product(shape: Vec<u64>) -> u64 fails { Error } {
+    let a = 1u64
+    for b in shape {
+        if a > 4294967295u64 / b {
+            fail .InvalidInput { name: "targets", reason: "grid must have fewer than 2^32 cells" }
+        }
+        a *= b
+    }
+    a
+}
+
+/// Select scales from the products of source and target ranges. single is true for the f32 forms.
+priv fn targets_geometry(d: u64, points: Vec<Vec<f64>>, targets: Vec<Vec<f64>>, eps: f64, single: bool) -> TargetsGeometry fails { Error } {
+    if d < 1u64 || d > 3u64 {
+        fail .InvalidInput { name: "points", reason: "dimension must be 1, 2 or 3" }
+    }
+    if single { nufft_scratch_len_f32(1u64, eps.to_f32())? } else { nufft_scratch_len(1u64, eps)? }
+    for p in points {
+        for x in p {
+            if !x.is_finite() { fail .InvalidInput { name: "points", reason: "must be finite" } }
+        }
+    }
+    for p in targets {
+        for x in p {
+            if !x.is_finite() { fail .InvalidInput { name: "targets", reason: "must be finite" } }
+        }
+    }
+    let log = -math_log (eps * 0.0001f64)
+    let alpha = (3.141592653589793f64 * 3.141592653589793f64) / (2.0f64 * log)
+    let radius = targets_index(std.f64.sqrt(1.25f64 * log / alpha).ceil()) + 1u64
+    let g = TargetsGeometry { center: [], target: [], step: [], shape: [], fft: [], cells: 0u64, modes: 0u64, radius, alpha, needed: 0u64 }
+    let phase_bound = 0.0f64
+    for axis in 0..d {
+        let xr_pair = targets_range(points, axis)
+        let sr_pair = targets_range(targets, axis)
+        let x = xr_pair.0
+        let xr = xr_pair.1
+        let s = sr_pair.0
+        let sr = sr_pair.1
+        let xm = if xr > 1.0f64 { xr } else { 1.0f64 }
+        let h = if sr > 0.0f64 {
+            let q = 0.7853981633974483f64 / sr
+            if q < xm { q } else { xm }
+        } else { xm }
+        let extent = xr / h + targets_real(radius) + 2.0f64
+        phase_bound += (x.abs() + xr) * (s.abs() + sr) * 2.0f64
+        if !extent.is_finite() || extent > 1073741823.0f64 || !phase_bound.is_finite() || h == 0.0f64 {
+            fail .InvalidInput { name: "targets", reason: "range product or phase is too large" }
+        }
+        let n = targets_index(extent.ceil()) * 2u64 + 1u64
+        let fft = 1u64
+        loop {
+            if fft >= n * 2u64 { break }
+            fft *= 2u64
+        }
+        g.center.push(x)
+        g.target.push(s)
+        g.step.push(h)
+        g.shape.push(n)
+        g.fft.push(fft)
+    }
+    g.cells = targets_product(g.fft)?
+    g.modes = targets_product(g.shape)?
+    let widest = 0u64
+    for f in g.fft { if f > widest { widest = f } }
+    g.needed = g.cells + g.modes + widest
+    g
+}
+
+/// One spread, type 2 sum and interpolation of src/targets.rs for f64.
+priv fn targets_execute(d: u64, points: Vec<Vec<f64>>, targets: Vec<Vec<f64>>, strengths: Vec<Complex>, sign: Sign, factor: f64, mut scratch: Vec<Complex>, g: TargetsGeometry, mut out: Vec<Complex>) {
+    let p64 = targets_wide(points)
+    let s64 = targets_wide(targets)
+    // Small sums avoid the FFT.
+    let large = points.len() > 0u64 && targets.len() > 4096u64 / points.len()
+    if !large {
+        for k in 0..targets.len() {
+            let sum = Complex.zero()
+            for j in 0..points.len() {
+                sum = sum.add(strengths[j].mul(targets_phase(factor * targets_dot(d, p64[j], s64[k]), sign)))
+            }
+            out[k] = sum
+        }
+        return
+    }
+    targets_spread(d, points, strengths, sign, factor, mut scratch, g)
+    targets_type_two(d, mut scratch, g, sign)
+    for k in 0..targets.len() {
+        let correction = Complex.new(1.0f64, 0.0f64)
+        let position: Vec<f64> = []
+        for a in 0..d {
+            let v = factor * (s64[k][a] - g.target[a]) * g.step[a]
+            correction = correction.mul(Complex.new(targets_down(1.0f64 / targets_response(v, g.alpha)), 0.0f64))
+            position.push((v / 6.283185307179586f64 + 1.0f64) % 1.0f64 * targets_real(g.fft[a]))
+        }
+        let sum = Complex.zero()
+        let hits = targets_stencil(d, position, g.fft, g.radius, g.alpha)
+        for h in hits {
+            sum = sum.add(scratch[g.modes + h.0].mul(Complex.new(targets_down(h.1), 0.0f64)))
+        }
+        let shift = -0.0f64
+        for a in 0..d { shift = shift + s64[k][a] * g.center[a] * factor }
+        out[k] = sum.mul(correction).mul(targets_phase(shift, sign))
+    }
+}
+
+/// Spread centered, modulated sources onto an aperiodic integer grid, in scratch[0..modes].
+priv fn targets_spread(d: u64, points: Vec<Vec<f64>>, strengths: Vec<Complex>, sign: Sign, factor: f64, mut scratch: Vec<Complex>, g: TargetsGeometry) {
+    for i in 0..g.modes { scratch[i] = Complex.zero() }
+    for j in 0..points.len() {
+        let shift = 0.0f64
+        let position: Vec<f64> = []
+        for a in 0..d {
+            let x = targets_up(points[j][a]) - g.center[a]
+            shift += x * g.target[a] * factor
+            position.push(x / g.step[a] + targets_real(g.shape[a] / 2u64))
+        }
+        let c = strengths[j].mul(targets_phase(shift, sign))
+        let hits = targets_stencil(d, position, g.shape, g.radius, g.alpha)
+        for h in hits {
+            scratch[h.0] = scratch[h.0].add(c.mul(Complex.new(targets_down(h.1), 0.0f64)))
+        }
+    }
+}
+
+/// Deconvolve integer modes and FFT the padded grid. The grid is scratch[modes..modes + cells].
+priv fn targets_type_two(d: u64, mut scratch: Vec<Complex>, g: TargetsGeometry, sign: Sign) {
+    for i in 0..g.cells { scratch[g.modes + i] = Complex.zero() }
+    for i in 0..g.modes {
+        let c = scratch[i]
+        let flat = i
+        let index = 0u64
+        let stride = 1u64
+        let scale = 1.0f64
+        let axis = d
+        loop {
+            if axis == 0u64 { break }
+            axis -= 1u64
+            let n = g.shape[axis]
+            let fft = g.fft[axis]
+            let j = flat % n
+            flat = flat / n
+            let k = targets_real(j) - targets_real(n / 2u64)
+            let wrapped = if j < n / 2u64 { fft - (n / 2u64 - j) } else { j - n / 2u64 }
+            index += wrapped * stride
+            stride *= fft
+            scale /= targets_response(6.283185307179586f64 * k / targets_real(fft), g.alpha)
+        }
+        scratch[g.modes + index] = c.mul(Complex.new(targets_down(scale), 0.0f64))
+    }
+    // Transform each tensor axis with a line buffer.
+    let stride = 1u64
+    let axis = d
+    loop {
+        if axis == 0u64 { break }
+        axis -= 1u64
+        let n = g.fft[axis]
+        let blocks = g.cells / (n * stride)
+        for b in 0..blocks {
+            let base = g.modes + b * n * stride
+            for offset in 0..stride {
+                let line: Vec<Complex> = []
+                for j in 0..n { line.push(scratch[base + offset + j * stride]) }
+                fft_transform(mut line, sign)
+                for j in 0..n { scratch[base + offset + j * stride] = line[j] }
+            }
+        }
+        stride *= n
+    }
+}
+
+/// Check all inputs before changing an output buffer.
+priv fn targets_validate(d: u64, points: Vec<Vec<f64>>, strengths: Vec<Complex>, targets: Vec<Vec<f64>>, eps: f64, out: u64, scratch: u64) -> TargetsGeometry fails { Error } {
+    if strengths.len() != points.len() {
+        fail .Length { name: "strengths", expected: points.len(), found: strengths.len() }
+    }
+    if out != targets.len() {
+        fail .Length { name: "out", expected: targets.len(), found: out }
+    }
+    for c in strengths {
+        if !(c.re.is_finite() && c.im.is_finite()) {
+            fail .InvalidInput { name: "strengths", reason: "must be finite" }
+        }
+    }
+    let g = targets_geometry(d, targets_wide(points), targets_wide(targets), targets_up(eps), false)?
+    if scratch < g.needed {
+        fail .Length { name: "scratch", expected: g.needed, found: scratch }
+    }
+    g
+}
+
+/// The number of complex scratch elements of nufft3. Errors in Rust order: dimension, eps, points, targets, range product.
+pub fn nufft3_scratch_len(d: u64, points: Vec<Vec<f64>>, targets: Vec<Vec<f64>>, eps: f64) -> u64 fails { Error } {
+    targets_geometry(d, targets_wide(points), targets_wide(targets), targets_up(eps), false)?.needed
+}
+
+/// The type 3 sum: out[k] = sum of strengths[j] e^(sign i dot(points[j], targets[k])). d is the length of each coordinate list.
+pub fn nufft3(d: u64, points: Vec<Vec<f64>>, strengths: Vec<Complex>, targets: Vec<Vec<f64>>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
+    let g = targets_validate(d, points, strengths, targets, eps, out.len(), scratch.len())?
+    targets_execute(d, points, targets, strengths, sign, 1.0f64, mut scratch, g, mut out)
+    line_finite_out(out, "nufft3")?
+}
+
+/// One spread, type 2 sum and interpolation of src/targets.rs for f32.
+priv fn targets_execute_f32(d: u64, points: Vec<Vec<f32>>, targets: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, sign: Sign, factor: f64, mut scratch: Vec<Complex_f32>, g: TargetsGeometry, mut out: Vec<Complex_f32>) {
+    let p64 = targets_wide_f32(points)
+    let s64 = targets_wide_f32(targets)
+    // Small sums avoid the FFT.
+    let large = points.len() > 0u64 && targets.len() > 4096u64 / points.len()
+    if !large {
+        for k in 0..targets.len() {
+            let sum = Complex_f32.zero()
+            for j in 0..points.len() {
+                sum = sum.add(strengths[j].mul(targets_phase_f32(factor * targets_dot(d, p64[j], s64[k]), sign)))
+            }
+            out[k] = sum
+        }
+        return
+    }
+    targets_spread_f32(d, points, strengths, sign, factor, mut scratch, g)
+    targets_type_two_f32(d, mut scratch, g, sign)
+    for k in 0..targets.len() {
+        let correction = Complex_f32.new(1.0f32, 0.0f32)
+        let position: Vec<f64> = []
+        for a in 0..d {
+            let v = factor * (s64[k][a] - g.target[a]) * g.step[a]
+            correction = correction.mul(Complex_f32.new(targets_down_f32(1.0f64 / targets_response(v, g.alpha)), 0.0f32))
+            position.push((v / 6.283185307179586f64 + 1.0f64) % 1.0f64 * targets_real(g.fft[a]))
+        }
+        let sum = Complex_f32.zero()
+        let hits = targets_stencil(d, position, g.fft, g.radius, g.alpha)
+        for h in hits {
+            sum = sum.add(scratch[g.modes + h.0].mul(Complex_f32.new(targets_down_f32(h.1), 0.0f32)))
+        }
+        let shift = -0.0f64
+        for a in 0..d { shift = shift + s64[k][a] * g.center[a] * factor }
+        out[k] = sum.mul(correction).mul(targets_phase_f32(shift, sign))
+    }
+}
+
+/// Spread centered, modulated sources onto an aperiodic integer grid, in scratch[0..modes].
+priv fn targets_spread_f32(d: u64, points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, sign: Sign, factor: f64, mut scratch: Vec<Complex_f32>, g: TargetsGeometry) {
+    for i in 0..g.modes { scratch[i] = Complex_f32.zero() }
+    for j in 0..points.len() {
+        let shift = 0.0f64
+        let position: Vec<f64> = []
+        for a in 0..d {
+            let x = targets_up_f32(points[j][a]) - g.center[a]
+            shift += x * g.target[a] * factor
+            position.push(x / g.step[a] + targets_real(g.shape[a] / 2u64))
+        }
+        let c = strengths[j].mul(targets_phase_f32(shift, sign))
+        let hits = targets_stencil(d, position, g.shape, g.radius, g.alpha)
+        for h in hits {
+            scratch[h.0] = scratch[h.0].add(c.mul(Complex_f32.new(targets_down_f32(h.1), 0.0f32)))
+        }
+    }
+}
+
+/// Deconvolve integer modes and FFT the padded grid. The grid is scratch[modes..modes + cells].
+priv fn targets_type_two_f32(d: u64, mut scratch: Vec<Complex_f32>, g: TargetsGeometry, sign: Sign) {
+    for i in 0..g.cells { scratch[g.modes + i] = Complex_f32.zero() }
+    for i in 0..g.modes {
+        let c = scratch[i]
+        let flat = i
+        let index = 0u64
+        let stride = 1u64
+        let scale = 1.0f64
+        let axis = d
+        loop {
+            if axis == 0u64 { break }
+            axis -= 1u64
+            let n = g.shape[axis]
+            let fft = g.fft[axis]
+            let j = flat % n
+            flat = flat / n
+            let k = targets_real(j) - targets_real(n / 2u64)
+            let wrapped = if j < n / 2u64 { fft - (n / 2u64 - j) } else { j - n / 2u64 }
+            index += wrapped * stride
+            stride *= fft
+            scale /= targets_response(6.283185307179586f64 * k / targets_real(fft), g.alpha)
+        }
+        scratch[g.modes + index] = c.mul(Complex_f32.new(targets_down_f32(scale), 0.0f32))
+    }
+    // Transform each tensor axis with a line buffer.
+    let stride = 1u64
+    let axis = d
+    loop {
+        if axis == 0u64 { break }
+        axis -= 1u64
+        let n = g.fft[axis]
+        let blocks = g.cells / (n * stride)
+        for b in 0..blocks {
+            let base = g.modes + b * n * stride
+            for offset in 0..stride {
+                let line: Vec<Complex_f32> = []
+                for j in 0..n { line.push(scratch[base + offset + j * stride]) }
+                fft_transform_f32(mut line, sign)
+                for j in 0..n { scratch[base + offset + j * stride] = line[j] }
+            }
+        }
+        stride *= n
+    }
+}
+
+/// Check all inputs before changing an output buffer.
+priv fn targets_validate_f32(d: u64, points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, targets: Vec<Vec<f32>>, eps: f32, out: u64, scratch: u64) -> TargetsGeometry fails { Error } {
+    if strengths.len() != points.len() {
+        fail .Length { name: "strengths", expected: points.len(), found: strengths.len() }
+    }
+    if out != targets.len() {
+        fail .Length { name: "out", expected: targets.len(), found: out }
+    }
+    for c in strengths {
+        if !(c.re.is_finite() && c.im.is_finite()) {
+            fail .InvalidInput { name: "strengths", reason: "must be finite" }
+        }
+    }
+    let g = targets_geometry(d, targets_wide_f32(points), targets_wide_f32(targets), targets_up_f32(eps), true)?
+    if scratch < g.needed {
+        fail .Length { name: "scratch", expected: g.needed, found: scratch }
+    }
+    g
+}
+
+/// The number of complex scratch elements of nufft3_f32. Errors in Rust order: dimension, eps, points, targets, range product.
+pub fn nufft3_scratch_len_f32(d: u64, points: Vec<Vec<f32>>, targets: Vec<Vec<f32>>, eps: f32) -> u64 fails { Error } {
+    targets_geometry(d, targets_wide_f32(points), targets_wide_f32(targets), targets_up_f32(eps), true)?.needed
+}
+
+/// The type 3 sum: out[k] = sum of strengths[j] e^(sign i dot(points[j], targets[k])). d is the length of each coordinate list.
+pub fn nufft3_f32(d: u64, points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, targets: Vec<Vec<f32>>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
+    let g = targets_validate_f32(d, points, strengths, targets, eps, out.len(), scratch.len())?
+    targets_execute_f32(d, points, targets, strengths, sign, 1.0f64, mut scratch, g, mut out)
+    line_finite_out_f32(out, "nufft3_f32")?
+}

@@ -100,6 +100,8 @@ priv fn inventory() -> Vec<str> {
     for (id, input) in [(0u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000;3;3"), (1u64, "0;3e800000,bf800000,40000000;3f800000,40000000,bf000000,3e800000,40400000,bf800000;3dcccccd,3e4ccccd,00000000,3f000000,3e800000,3e000000;3c23d70a,00000000,3f000000;4;4"), (2u64, "1;-;-;3f000000,3f000000;00000000;2;2"), (3u64, "1;00000000,3f000000,3f800000;3f800000,00000000,3f800000,00000000,3f800000,00000000;3f000000,00000000,3f000000,00000000;00000000;3;3"), (4u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;bf000000;3;3"), (5u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,7fc00000;00000000;3;3"), (6u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000,00000000,00000000;3;3"), (7u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000;3;2"), (8u64, "1;00000000,3f000000;3f800000,00000000;3f000000,00000000;00000000;3;3"), (9u64, "1;00000000,3f000000;7f800000,00000000,7f800000,00000000;3f000000,00000000;00000000;3;3"), (10u64, "1;3f000000;3f800000,00000000;7f7fffff,00000000;00000000;3;3"), (11u64, "0;49742400,3fc00000;3f800000,3f800000,3f000000,c0000000;3f000000,3e800000;358637bd;6;6")] {
         keys.push("nudft1_direct_u_f32\t$id\t$input")
     }
+    for k in t3_keys(false) { keys.push(k.clone()) }
+    for k in t3_keys(true) { keys.push(k.clone()) }
     keys
 }
 
@@ -251,6 +253,189 @@ priv fn nudft_uncertain_row_f32(input: str) -> str {
     "${nudft_show_complexes_f32(out)};${nudft_show_variances_f32(variance)}"
 }
 
+priv struct T3 { d: u64, sign: u64, points: Vec<f64>, strengths: Vec<f64>, targets: Vec<f64>, eps: f64, out: u64, scratch: u64 }
+
+priv fn t3_plain(d: u64, sign: u64, points: Vec<f64>, strengths: Vec<f64>, targets: Vec<f64>, out: u64) -> T3 {
+    T3 { d, sign, points: points.clone(), strengths: strengths.clone(), targets: targets.clone(), eps: 1e-9f64, out, scratch: 300000u64 }
+}
+
+priv fn t3_axis(i: u64, a: u64) -> f64 {
+    if a == 0u64 { i.to_f64() * 0.125f64 } else if a == 1u64 { (i % 9u64).to_f64() * 0.25f64 } else { (i % 4u64).to_f64() * 0.5f64 }
+}
+
+priv fn t3_large(d: u64, sign: u64) -> T3 {
+    let points: Vec<f64> = []
+    let strengths: Vec<f64> = []
+    let targets: Vec<f64> = []
+    for i in 0..65u64 {
+        for a in 0..d { points.push(t3_axis(i, a)) }
+        strengths.push((i % 7u64).to_f64() - 3.0f64)
+        strengths.push((i % 5u64).to_f64() * 0.5f64)
+        for a in 0..d { targets.push(t3_axis(i, a) * 0.5f64 - 2.0f64) }
+    }
+    let scratch = if d == 1u64 { 1000u64 } else if d == 2u64 { 10000u64 } else { 600000u64 }
+    T3 { d, sign, points, strengths, targets, eps: 1e-4f64, out: 65u64, scratch }
+}
+
+priv fn t3_inputs() -> Vec<T3> {
+    let nan = std.f64.NAN
+    let inf = std.f64.INFINITY
+    let big = 1.7976931348623157e308f64
+    let short = t3_plain(1u64, 1u64, [0.5f64], [1.0f64, 0.0f64], [0.0f64, 1.0f64], 2u64)
+    short.scratch = 1u64
+    let loose = t3_plain(1u64, 1u64, [0.5f64], [1.0f64, 0.0f64], [0.0f64, 1.0f64], 2u64)
+    loose.eps = 0.5f64
+    [
+        t3_plain(1u64, 1u64, [0.5f64], [2.0f64, 0.0f64], [0.0f64, 0.3f64], 2u64),
+        t3_plain(2u64, 0u64, [0.0f64, 0.5f64, 1.0f64, -1.0f64], [1.0f64, 0.5f64, -2.0f64, 0.25f64], [0.25f64, 0.75f64, -0.5f64, 1.5f64], 2u64),
+        t3_plain(3u64, 1u64, [0.1f64, 0.2f64, 0.3f64], [1.0f64, -1.0f64], [1.0f64, 2.0f64, 3.0f64, 0.5f64, 0.25f64, 0.125f64], 2u64),
+        t3_plain(1u64, 1u64, [0.5f64, 1.0f64], [1.0f64, 0.0f64], [0.0f64], 1u64),
+        t3_plain(1u64, 1u64, [0.5f64], [1.0f64, 0.0f64], [0.0f64, 1.0f64], 3u64),
+        t3_plain(1u64, 1u64, [0.5f64], [nan, 0.0f64], [0.0f64], 1u64),
+        t3_plain(1u64, 1u64, [nan], [1.0f64, 0.0f64], [0.0f64], 1u64),
+        t3_plain(1u64, 1u64, [0.5f64, 1.0f64], [1.0f64, 0.0f64, inf, 0.0f64], [0.0f64], 2u64),
+        t3_plain(1u64, 1u64, [inf], [1.0f64, 0.0f64], [nan], 1u64),
+        t3_plain(1u64, 1u64, [0.5f64], [big, 0.0f64], [0.0f64, 0.0f64], 2u64),
+        t3_plain(1u64, 1u64, [0.5f64, 1.5f64], [big, 0.0f64, big, 0.0f64], [0.0f64], 1u64),
+        short,
+        loose,
+        t3_plain(4u64, 1u64, [0.0f64, 0.0f64, 0.0f64, 0.0f64], [1.0f64, 0.0f64], [0.0f64, 0.0f64, 0.0f64, 0.0f64], 1u64),
+        t3_large(1u64, 1u64),
+        t3_large(2u64, 0u64),
+    ]
+}
+
+priv fn t3_scratch(d: u64, points: Vec<f64>, targets: Vec<f64>, eps: f64) -> T3 {
+    let none: Vec<f64> = []
+    T3 { d, sign: 1u64, points: points.clone(), strengths: none, targets: targets.clone(), eps, out: 0u64, scratch: 0u64 }
+}
+
+priv fn t3_scratch_inputs() -> Vec<T3> {
+    let nan = std.f64.NAN
+    let inf = std.f64.INFINITY
+    let none: Vec<f64> = []
+    [
+        t3_scratch(1u64, [0.5f64], [1.0f64], 1e-6f64),
+        t3_scratch(2u64, [0.0f64, 0.0f64, 1.0f64, 2.0f64], [0.5f64, 0.25f64, -1.0f64, 3.0f64], 1e-9f64),
+        t3_scratch(3u64, [0.0f64, 1.0f64, 2.0f64], [0.5f64, 0.25f64, 0.125f64], 1e-3f64),
+        t3_scratch(4u64, [0.0f64, 0.0f64, 0.0f64, 0.0f64], [0.0f64, 0.0f64, 0.0f64, 0.0f64], 1e-6f64),
+        t3_scratch(1u64, [0.5f64], [1.0f64], 0.5f64),
+        t3_scratch(1u64, [nan], [1.0f64], 1e-6f64),
+        t3_scratch(1u64, [0.5f64], [inf], 1e-6f64),
+        t3_scratch(1u64, [1e300f64], [1e300f64], 1e-6f64),
+        t3_scratch(1u64, none, none, 1e-6f64),
+        t3_scratch(2u64, [0.0f64, 0.0f64, 1e6f64, 1e6f64], [0.0f64, 0.0f64, 1.0f64, 1.0f64], 1e-6f64),
+    ]
+}
+
+/// The bits of an input as the example makes them: a finite f64 too large for f32 becomes the largest f32.
+priv fn t3_hex(v: f64, single: bool) -> str {
+    if !single { return hex(v.to_bits(), 16) }
+    let r = v.to_f32()
+    if !r.is_finite() && v.is_finite() {
+        return if v < 0.0f64 { "ff7fffff" } else { "7f7fffff" }
+    }
+    hex(r.to_bits().to_u64(), 8)
+}
+
+priv fn t3_list(values: Vec<f64>, single: bool) -> str {
+    if values.len() == 0u64 { return "-" }
+    let out = ""
+    for i in 0..values.len() {
+        if i > 0u64 { out.push(",") }
+        out.push(t3_hex(values[i], single))
+    }
+    out
+}
+
+priv fn t3_keys(single: bool) -> Vec<str> {
+    let keys: Vec<str> = []
+    let tail = if single { "_f32" } else { "" }
+    let id = 0u64
+    for c in t3_scratch_inputs() {
+        keys.push("nufft3_scratch_len$tail\t$id\t${c.d};${t3_list(c.points, single)};${t3_list(c.targets, single)};${t3_hex(c.eps, single)}")
+        id += 1u64
+    }
+    id = 0u64
+    for c in t3_inputs() {
+        keys.push("nufft3$tail\t$id\t${c.d};${c.sign};${t3_list(c.points, single)};${t3_list(c.strengths, single)};${t3_list(c.targets, single)};${t3_hex(c.eps, single)};${c.out};${c.scratch}")
+        id += 1u64
+    }
+    keys
+}
+
+priv fn t3_sign(text: str) -> ricemath_nufft.Sign {
+    if text == "0" { ricemath_nufft.Sign.Minus } else { ricemath_nufft.Sign.Plus }
+}
+
+priv fn t3_rows(flat: Vec<f64>, d: u64) -> Vec<Vec<f64>> {
+    let rows: Vec<Vec<f64>> = []
+    let i = 0u64
+    loop {
+        if i >= flat.len() { break }
+        let row: Vec<f64> = []
+        for a in 0..d { row.push(flat[i + a]) }
+        rows.push(row)
+        i += d
+    }
+    rows
+}
+
+priv fn t3_rows_f32(flat: Vec<f32>, d: u64) -> Vec<Vec<f32>> {
+    let rows: Vec<Vec<f32>> = []
+    let i = 0u64
+    loop {
+        if i >= flat.len() { break }
+        let row: Vec<f32> = []
+        for a in 0..d { row.push(flat[i + a]) }
+        rows.push(row)
+        i += d
+    }
+    rows
+}
+
+priv fn t3_scratch_row(input: str) -> str {
+    let p = input.split(";")
+    let d = decimal(p[0])
+    let n = ricemath_nufft.nufft3_scratch_len(d, t3_rows(nudft_floats(p[1]), d), t3_rows(nudft_floats(p[2]), d), std.f64.from_bits(unhex(p[3]))) catch {
+        e => return e.message()
+    }
+    "$n"
+}
+
+priv fn t3_scratch_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let d = decimal(p[0])
+    let n = ricemath_nufft.nufft3_scratch_len_f32(d, t3_rows_f32(nudft_floats_f32(p[1]), d), t3_rows_f32(nudft_floats_f32(p[2]), d), std.f32.from_bits(unhex(p[3]).to_u32())) catch {
+        e => return e.message()
+    }
+    "$n"
+}
+
+priv fn t3_row(input: str) -> str {
+    let p = input.split(";")
+    let d = decimal(p[0])
+    let out = nudft_zeros(decimal(p[6]))
+    let scratch = nudft_zeros(decimal(p[7]))
+    ricemath_nufft.nufft3(d, t3_rows(nudft_floats(p[2]), d), nudft_complexes(p[3]), t3_rows(nudft_floats(p[4]), d), t3_sign(p[1]), std.f64.from_bits(unhex(p[5])), mut out, mut scratch) catch {
+        e => return e.message()
+    }
+    if out.len() == 0u64 { return "-" }
+    nudft_show_complexes(out)
+}
+
+priv fn t3_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let d = decimal(p[0])
+    let out = nudft_zeros_f32(decimal(p[6]))
+    let scratch = nudft_zeros_f32(decimal(p[7]))
+    ricemath_nufft.nufft3_f32(d, t3_rows_f32(nudft_floats_f32(p[2]), d), nudft_complexes_f32(p[3]), t3_rows_f32(nudft_floats_f32(p[4]), d), t3_sign(p[1]), std.f32.from_bits(unhex(p[5]).to_u32()), mut out, mut scratch) catch {
+        e => return e.message()
+    }
+    if out.len() == 0u64 { return "-" }
+    nudft_show_complexes_f32(out)
+}
+
 priv fn evaluate(name: str, input: str) -> str {
     let p = input.split(",")
     if name == "Error.InvalidInput" {
@@ -276,6 +461,10 @@ priv fn evaluate(name: str, input: str) -> str {
         }
         return "$value"
     }
+    if name == "nufft3_scratch_len" { return t3_scratch_row(input) }
+    if name == "nufft3_scratch_len_f32" { return t3_scratch_row_f32(input) }
+    if name == "nufft3" { return t3_row(input) }
+    if name == "nufft3_f32" { return t3_row_f32(input) }
     if name == "nudft1_direct" { return nudft_direct_row(input) }
     if name == "nudft1_direct_f32" { return nudft_direct_row_f32(input) }
     if name == "nudft1_direct_u" { return nudft_uncertain_row(input) }
