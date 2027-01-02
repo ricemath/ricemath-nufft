@@ -29,7 +29,7 @@ priv fn nudft_real_f32(i: u64) -> f32 {
 
 /// e^(-+i k x) with the libm twin of sin_cos.
 priv fn nudft_unit(k: f64, x: f64, sign: Sign) -> Complex {
-    let sc = math_sincos(k * x)
+    let sc = math_sincos (k * x)
     match sign {
         .Minus => Complex.new(sc.1, -sc.0),
         .Plus => Complex.new(sc.1, sc.0),
@@ -37,7 +37,7 @@ priv fn nudft_unit(k: f64, x: f64, sign: Sign) -> Complex {
 }
 
 priv fn nudft_unit_f32(k: f32, x: f32, sign: Sign) -> Complex_f32 {
-    let sc = math_sincosf(k * x)
+    let sc = math_sincosf (k * x)
     match sign {
         .Minus => Complex_f32.new(sc.1, -sc.0),
         .Plus => Complex_f32.new(sc.1, sc.0),
