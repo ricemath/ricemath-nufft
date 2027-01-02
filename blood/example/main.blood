@@ -32,7 +32,6 @@ pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
         std.sys.Stdio.write_out("mode $k: ${show(out[i].re)} ${show(out[i].im)}\n")?
     }
     let bad: Vec<ricemath_nufft.Complex> = []
-    bad.push(ricemath_nufft.Complex.zero())
     ricemath_nufft.nudft1_direct(points, strengths, ricemath_nufft.Sign.Plus, mut bad) catch {
         e => std.sys.Stdio.write_out("error: ${e.message()}\n")?
     }
