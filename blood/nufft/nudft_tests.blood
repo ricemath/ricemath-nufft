@@ -52,8 +52,8 @@ test "nudft1_direct minus is the conjugate of plus for real strengths" {
     let a = nt_zeros(4u64)
     let b = nt_zeros(4u64)
     let pts: Vec<f64> = [0.25f64, -1.0f64, 2.0f64]
-    nudft1_direct(pts.clone(), nt_ones(3u64), Sign.Plus, mut a) catch { _ => assert false }
-    nudft1_direct(pts.clone(), nt_ones(3u64), Sign.Minus, mut b) catch { _ => assert false }
+    nudft1_direct(pts, nt_ones(3u64), Sign.Plus, mut a) catch { _ => assert false }
+    nudft1_direct(pts, nt_ones(3u64), Sign.Minus, mut b) catch { _ => assert false }
     for i in 0..4 {
         assert a[i].re == b[i].re
         assert a[i].im == -b[i].im
@@ -152,28 +152,28 @@ test "nudft1_direct_u errors in Rust order" {
     let pts: Vec<f64> = [0.0f64, 0.5f64, 1.0f64]
     let sd2 = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64), Complex.new(0.5f64, 0.0f64)], points: [0.0f64] }
     let m1: str = ""
-    nudft1_direct_u(pts.clone(), nt_ones(3u64), sd2, Sign.Plus, mut out, mut variance) catch { e => m1 = nt_message(e) }
+    nudft1_direct_u(pts, nt_ones(3u64), sd2, Sign.Plus, mut out, mut variance) catch { e => m1 = nt_message(e) }
     let e1: str = "std_dev: length 2, expected 3"
     assert m1 == e1
     let sd3 = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64)], points: [-0.5f64] }
     let m2: str = ""
-    nudft1_direct_u(pts.clone(), nt_ones(3u64), sd3, Sign.Plus, mut out, mut variance) catch { e => m2 = nt_message(e) }
+    nudft1_direct_u(pts, nt_ones(3u64), sd3, Sign.Plus, mut out, mut variance) catch { e => m2 = nt_message(e) }
     let e2: str = "point_std_dev: must be finite and not negative"
     assert m2 == e2
     let nan = std.f64.from_bits(0x7ff8000000000000u64)
     let sd4 = InputStdDev { strengths: [Complex.new(0.5f64, nan)], points: [0.0f64] }
     let m3: str = ""
-    nudft1_direct_u(pts.clone(), nt_ones(3u64), sd4, Sign.Plus, mut out, mut variance) catch { e => m3 = nt_message(e) }
+    nudft1_direct_u(pts, nt_ones(3u64), sd4, Sign.Plus, mut out, mut variance) catch { e => m3 = nt_message(e) }
     let e3: str = "std_dev: must be finite and not negative"
     assert m3 == e3
     let sd = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64)], points: [0.0f64] }
     let short = nt_variances(2u64)
     let m4: str = ""
-    nudft1_direct_u(pts.clone(), nt_ones(3u64), sd, Sign.Plus, mut out, mut short) catch { e => m4 = nt_message(e) }
+    nudft1_direct_u(pts, nt_ones(3u64), sd, Sign.Plus, mut out, mut short) catch { e => m4 = nt_message(e) }
     let e4: str = "variance: length 2, expected 3"
     assert m4 == e4
     let m5: str = ""
-    nudft1_direct_u(pts.clone(), nt_ones(1u64), sd, Sign.Plus, mut out, mut variance) catch { e => m5 = nt_message(e) }
+    nudft1_direct_u(pts, nt_ones(1u64), sd, Sign.Plus, mut out, mut variance) catch { e => m5 = nt_message(e) }
     let e5: str = "strengths: length 1, expected 3"
     assert m5 == e5
     let big = std.f64.from_bits(0x7fefffffffffffffu64)

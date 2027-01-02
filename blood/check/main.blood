@@ -156,7 +156,7 @@ priv fn nudft_direct_row(input: str) -> str {
     let points = nudft_floats(p[1])
     let strengths = nudft_complexes(p[2])
     let out = nudft_zeros(decimal(p[3]))
-    ricemath_nufft.nudft1_direct(points.clone(), strengths.clone(), sign, mut out) catch {
+    ricemath_nufft.nudft1_direct(points, strengths, sign, mut out) catch {
         e => return e.message()
     }
     nudft_show_complexes(out)
@@ -171,7 +171,7 @@ priv fn nudft_uncertain_row(input: str) -> str {
     let out = nudft_zeros(decimal(p[5]))
     let variance: Vec<ricemath_nufft.ComplexVariance> = []
     for i in 0..decimal(p[6]) { variance.push(ricemath_nufft.ComplexVariance.zero()) }
-    ricemath_nufft.nudft1_direct_u(points.clone(), strengths.clone(), std_dev, sign, mut out, mut variance) catch {
+    ricemath_nufft.nudft1_direct_u(points, strengths, std_dev, sign, mut out, mut variance) catch {
         e => return e.message()
     }
     "${nudft_show_complexes(out)};${nudft_show_variances(variance)}"
@@ -230,7 +230,7 @@ priv fn nudft_direct_row_f32(input: str) -> str {
     let points = nudft_floats_f32(p[1])
     let strengths = nudft_complexes_f32(p[2])
     let out = nudft_zeros_f32(decimal(p[3]))
-    ricemath_nufft.nudft1_direct_f32(points.clone(), strengths.clone(), sign, mut out) catch {
+    ricemath_nufft.nudft1_direct_f32(points, strengths, sign, mut out) catch {
         e => return e.message()
     }
     nudft_show_complexes_f32(out)
@@ -245,7 +245,7 @@ priv fn nudft_uncertain_row_f32(input: str) -> str {
     let out = nudft_zeros_f32(decimal(p[5]))
     let variance: Vec<ricemath_nufft.ComplexVariance_f32> = []
     for i in 0..decimal(p[6]) { variance.push(ricemath_nufft.ComplexVariance_f32.zero()) }
-    ricemath_nufft.nudft1_direct_u_f32(points.clone(), strengths.clone(), std_dev, sign, mut out, mut variance) catch {
+    ricemath_nufft.nudft1_direct_u_f32(points, strengths, std_dev, sign, mut out, mut variance) catch {
         e => return e.message()
     }
     "${nudft_show_complexes_f32(out)};${nudft_show_variances_f32(variance)}"

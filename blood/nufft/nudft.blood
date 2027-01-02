@@ -139,7 +139,7 @@ pub fn nudft1_direct_u(points: Vec<f64>, strengths: Vec<Complex>, std_dev: Input
     if variance.len() != out.len() {
         fail .Length { name: "variance", expected: out.len(), found: variance.len() }
     }
-    nudft1_direct(points.clone(), strengths.clone(), sign, mut out)?
+    nudft1_direct(points, strengths, sign, mut out)?
     let middle = nudft_real(out.len() / 2u64)
     for i in 0..variance.len() {
         let k = nudft_real(i) - middle
@@ -195,7 +195,7 @@ pub fn nudft1_direct_u_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, std_de
     if variance.len() != out.len() {
         fail .Length { name: "variance", expected: out.len(), found: variance.len() }
     }
-    nudft1_direct_f32(points.clone(), strengths.clone(), sign, mut out)?
+    nudft1_direct_f32(points, strengths, sign, mut out)?
     let middle = nudft_real_f32(out.len() / 2u64)
     for i in 0..variance.len() {
         let k = nudft_real_f32(i) - middle

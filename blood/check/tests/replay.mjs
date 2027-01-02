@@ -1,6 +1,7 @@
 // Given a fresh Rust table, exercise the native replay and each damaged-table class.
 import "./uncertainty_source.mjs";
 import "./line_first_source.mjs";
+import "./nudft_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,7 +35,7 @@ for (const row of rows) {
     }
   }
 }
-const expectedNames = ["nufft_scratch_len", "nufft_scratch_len_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero"];
+const expectedNames = ["nudft1_direct", "nudft1_direct_f32", "nudft1_direct_u", "nudft1_direct_u_f32", "nufft_scratch_len", "nufft_scratch_len_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero"];
 for (const type of ["Complex", "Complex_f32"]) {
   for (const op of ["zero", "new", "add", "sub", "mul"]) expectedNames.push(`${type}.${op}`);
 }
