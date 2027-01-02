@@ -2,8 +2,8 @@
 //! Columns: function, decimal case ordinal, comma-separated input bits, result bits or error text.
 //! The ordinal distinguishes three independent calls of each zero constructor.
 use ricemath_nufft::{
-    Complex, ComplexVariance, Error, Float, InputStdDev, ModeOrder, Plan1, Sign, nudft1_direct, nudft1_direct_u,
-    nufft_scratch_len, nufft3, nufft3_scratch_len,
+    Complex, ComplexVariance, Error, Float, InputStdDev, ModeOrder, Plan1, Sign, nudft1_direct,
+    nudft1_direct_u, nufft_scratch_len, nufft3, nufft3_scratch_len,
 };
 use std::io::{self, Write};
 
@@ -202,7 +202,13 @@ fn plan_cases(out: &mut impl Write) -> io::Result<()> {
     // Inputs: n, the bits of eps, the sign, the mode order and the scratch length.
     // Cases: normal, exact scratch, too short scratch, each error, and the order of checks.
     let sign_text = |s: Sign| if s == Sign::Plus { "Plus" } else { "Minus" };
-    let order_text = |m: ModeOrder| if m == ModeOrder::Rising { "Rising" } else { "Fft" };
+    let order_text = |m: ModeOrder| {
+        if m == ModeOrder::Rising {
+            "Rising"
+        } else {
+            "Fft"
+        }
+    };
     let cases_64 = [
         (3_usize, 1e-6_f64, Sign::Plus, ModeOrder::Fft, 64_usize),
         (16, 1e-9, Sign::Minus, ModeOrder::Rising, 32),
