@@ -92,5 +92,6 @@ replay("missing-function", rows.filter(row => !row.startsWith("Complex.add\t")).
 replay("error-reason", text.replace("must be positive", "must be negative"));
 replay("empty", "");
 replay("bad-input", text.replace("3ff0000000000000", "3ff0000000000001"));
+console.log("elapsed ms", performance.now() - started);
 assert.ok(performance.now() - started < 60000, "Replay tests must finish under one minute");
 console.log(`Replay tests passed: ${rows.length} reference rows; every removed, duplicate and altered row rejected (${Math.round(performance.now() - started)} ms)`);
