@@ -350,15 +350,15 @@ priv fn t3_list(values: Vec<f64>, single: bool) -> str {
 
 priv fn t3_keys(single: bool) -> Vec<str> {
     let keys: Vec<str> = []
-    let suffix = if single { "_f32" } else { "" }
+    let tail = if single { "_f32" } else { "" }
     let id = 0u64
     for c in t3_scratch_inputs() {
-        keys.push("nufft3_scratch_len$suffix\t$id\t${c.d};${t3_list(c.points, single)};${t3_list(c.targets, single)};${t3_hex(c.eps, single)}")
+        keys.push("nufft3_scratch_len$tail\t$id\t${c.d};${t3_list(c.points, single)};${t3_list(c.targets, single)};${t3_hex(c.eps, single)}")
         id += 1u64
     }
     id = 0u64
     for c in t3_inputs() {
-        keys.push("nufft3$suffix\t$id\t${c.d};${c.sign};${t3_list(c.points, single)};${t3_list(c.strengths, single)};${t3_list(c.targets, single)};${t3_hex(c.eps, single)};${c.out};${c.scratch}")
+        keys.push("nufft3$tail\t$id\t${c.d};${c.sign};${t3_list(c.points, single)};${t3_list(c.strengths, single)};${t3_list(c.targets, single)};${t3_hex(c.eps, single)};${c.out};${c.scratch}")
         id += 1u64
     }
     keys
