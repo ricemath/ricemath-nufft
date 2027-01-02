@@ -510,9 +510,9 @@ fn large(d: usize, sign: u8) -> Targets {
         targets: (0..n)
             .flat_map(|j| (0..d).map(move |a| axis(j, a) * 0.5 - 2.0))
             .collect(),
-        eps: 1e-6,
+        eps: 1e-4,
         out: 65,
-        scratch: 1,
+        scratch: [1_000, 10_000, 600_000][d - 1],
     }
 }
 
