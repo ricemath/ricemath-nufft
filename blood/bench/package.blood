@@ -1,5 +1,1 @@
-Package {
-    name: "bench"
-    deps: [Dep { name: "ricemath_nufft" }]
-    caps: []
-}
+Package { name: "bench", deps: [Dep { name: "ricemath_nufft" }], caps: [] }
