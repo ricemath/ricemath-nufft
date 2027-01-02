@@ -1,0 +1,1 @@
+- Blood native library (`blood/nufft/`): precomputed FFT plans, cached per-axis deconvolution terms, zero-allocation 2D/3D stencils, and buffer reuse in `fft`, `grid`, `targets`, and `nudft` (2.2x to 4.3x faster 2D/3D transforms with bit-identical Rust results; no public signature changes; measurements in `blood/PERFORMANCE.md`).
