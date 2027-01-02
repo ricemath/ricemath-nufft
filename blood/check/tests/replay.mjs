@@ -3,6 +3,7 @@ import "./uncertainty_source.mjs";
 import "./line_first_source.mjs";
 import "./nudft_source.mjs";
 import "./grid_first_source.mjs";
+import "./grid_middle_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,7 +37,7 @@ for (const row of rows) {
     }
   }
 }
-const expectedNames = ["nudft1_direct", "nudft1_direct_f32", "nudft1_direct_u", "nudft1_direct_u_f32", "nufft_scratch_len", "nufft_scratch_len_f32", "nufft_grid_scratch_len", "nufft_grid_scratch_len_f32", "nufft1_2d", "nufft1_2d_f32", "nufft1_2d_u", "nufft1_2d_u_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero", "nufft3", "nufft3_f32", "nufft3_scratch_len", "nufft3_scratch_len_f32", "nufft3_u", "nufft3_u_f32", "Plan1.new", "Plan1_f32.new"];
+const expectedNames = ["nudft1_direct", "nudft1_direct_f32", "nudft1_direct_u", "nudft1_direct_u_f32", "nufft_scratch_len", "nufft_scratch_len_f32", "nufft_grid_scratch_len", "nufft_grid_scratch_len_f32", "nufft1_2d", "nufft1_2d_f32", "nufft1_2d_u", "nufft1_2d_u_f32", "nufft2_2d", "nufft2_2d_f32", "nufft2_2d_u", "nufft2_2d_u_f32", "nufft1_3d", "nufft1_3d_f32", "Error.InvalidInput", "Error.Length", "Error.Overflow", "ComplexVariance.zero", "ComplexVariance_f32.zero", "nufft3", "nufft3_f32", "nufft3_scratch_len", "nufft3_scratch_len_f32", "nufft3_u", "nufft3_u_f32", "Plan1.new", "Plan1_f32.new"];
 for (const type of ["Complex", "Complex_f32"]) {
   for (const op of ["zero", "new", "add", "sub", "mul"]) expectedNames.push(`${type}.${op}`);
 }

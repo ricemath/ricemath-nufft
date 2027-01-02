@@ -3,3 +3,4 @@ Plan: append grid_modes/interpolate/variance-two helpers + nufft2_2d(_f32), nuff
 Blood fns appended (untested). Next: example rust cases, check main.blood rows, tests, run.
 example rust cases written; building
 Rust example ok (445 rows). Next: check/main.blood rows + tests + blood test.
+blood test (69) + lint ok, replay 445 ok. Next: update mjs tests, node replay, cargo test, commit
