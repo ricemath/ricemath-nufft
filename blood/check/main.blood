@@ -120,8 +120,14 @@ priv fn inventory() -> Vec<str> {
     for k in grid2_keys(true) { keys.push(k.clone()) }
     for k in grid2u_keys(false) { keys.push(k.clone()) }
     for k in grid2u_keys(true) { keys.push(k.clone()) }
-    for k in grid3_keys(false) { keys.push(k.clone()) }
-    for k in grid3_keys(true) { keys.push(k.clone()) }
+    for k in grid3_keys(false, false) { keys.push(k.clone()) }
+    for k in grid3_keys(true, false) { keys.push(k.clone()) }
+    for k in grid3u_keys(false, false) { keys.push(k.clone()) }
+    for k in grid3u_keys(true, false) { keys.push(k.clone()) }
+    for k in grid3_keys(false, true) { keys.push(k.clone()) }
+    for k in grid3_keys(true, true) { keys.push(k.clone()) }
+    for k in grid3u_keys(false, true) { keys.push(k.clone()) }
+    for k in grid3u_keys(true, true) { keys.push(k.clone()) }
     for k in t3_keys(false) { keys.push(k.clone()) }
     for k in t3_keys(true) { keys.push(k.clone()) }
     for k in t3u_keys(false) { keys.push(k.clone()) }
@@ -737,7 +743,7 @@ priv fn g3_mk(sign: u64, shape: Vec<u64>, points: Vec<f64>, strengths: Vec<f64>,
     G3 { sign, s0: shape[0], s1: shape[1], s2: shape[2], points: points.clone(), strengths: strengths.clone(), out, scratch }
 }
 
-priv fn g3_inputs() -> Vec<G3> {
+priv fn g3_inputs(two: bool) -> Vec<G3> {
     let big = 1.7976931348623157e308f64
     let nan = std.f64.NAN
     let inf = std.f64.INFINITY
@@ -746,11 +752,14 @@ priv fn g3_inputs() -> Vec<G3> {
     let unit: Vec<u64> = [1u64, 1u64, 1u64]
     let none: Vec<f64> = []
     let s = 300000u64
+    let main_n = if two { 12u64 } else { 6u64 }
+    let empty_vals: Vec<f64> = if two { [1.0f64, 0.0f64] } else { none.clone() }
+    let empty_out = if two { 0u64 } else { 1u64 }
     [
-        g3_mk(1u64, [2u64, 1u64, 3u64], pts3, g2_seq(6u64), 6u64, s),
-        g3_mk(0u64, [2u64, 1u64, 3u64], pts3, g2_seq(6u64), 6u64, s),
+        g3_mk(1u64, [2u64, 1u64, 3u64], pts3, g2_seq(main_n), 6u64, s),
+        g3_mk(0u64, [2u64, 1u64, 3u64], pts3, g2_seq(main_n), 6u64, s),
         g3_mk(1u64, unit, one, [2.0f64, -1.0f64], 1u64, s),
-        g3_mk(0u64, unit, none, none, 1u64, s),
+        g3_mk(0u64, unit, none, empty_vals, empty_out, s),
         g3_mk(1u64, [0u64, 1u64, 1u64], one, [2.0f64, 0.0f64], 1u64, s),
         g3_mk(1u64, unit, one, none, 1u64, s),
         g3_mk(1u64, unit, one, [2.0f64, 0.0f64], 0u64, s),
@@ -762,12 +771,68 @@ priv fn g3_inputs() -> Vec<G3> {
     ]
 }
 
-priv fn grid3_keys(single: bool) -> Vec<str> {
+priv fn grid3_keys(single: bool, two: bool) -> Vec<str> {
     let keys: Vec<str> = []
     let tail = if single { "_f32" } else { "" }
+    let name = if two { "nufft2_3d" } else { "nufft1_3d" }
     let id = 0u64
-    for c in g3_inputs() {
-        keys.push("nufft1_3d$tail\t$id\t${c.sign};${c.s0},${c.s1},${c.s2};${t3_list(c.points, single)};${t3_list(c.strengths, single)};${eps_bits(1e-6f64, 1e-5f32, single)};${c.out};${c.scratch}")
+    for c in g3_inputs(two) {
+        keys.push("$name$tail\t$id\t${c.sign};${c.s0},${c.s1},${c.s2};${t3_list(c.points, single)};${t3_list(c.strengths, single)};${eps_bits(1e-6f64, 1e-5f32, single)};${c.out};${c.scratch}")
+        id += 1u64
+    }
+    keys
+}
+
+priv struct G3U { sign: u64, s0: u64, s1: u64, s2: u64, points: Vec<f64>, strengths: Vec<f64>, s_dev: Vec<f64>, p_dev: Vec<f64>, eps64: f64, eps32: f32, out: u64, var: u64, scratch: u64 }
+
+priv fn g3u_mk(sign: u64, shape: Vec<u64>, points: Vec<f64>, strengths: Vec<f64>, s_dev: Vec<f64>, p_dev: Vec<f64>, out: u64, var: u64, scratch: u64) -> G3U {
+    G3U { sign, s0: shape[0], s1: shape[1], s2: shape[2], points: points.clone(), strengths: strengths.clone(), s_dev: s_dev.clone(), p_dev: p_dev.clone(), eps64: 1e-6f64, eps32: 1e-5f32, out, var, scratch }
+}
+
+priv fn g3u_inputs(two: bool) -> Vec<G3U> {
+    let big = 1.7976931348623157e308f64
+    let nan = std.f64.NAN
+    let s = 300000u64
+    let pts3: Vec<f64> = [0.3f64, -0.2f64, 1.1f64, 2.5f64, -3.0f64, 0.7f64, -1.4f64, 0.9f64, 2.2f64]
+    let one: Vec<f64> = [0.2f64, -0.3f64, 0.1f64]
+    let m1: Vec<f64> = [2.0f64, -1.0f64]
+    let unit: Vec<u64> = [1u64, 1u64, 1u64]
+    let z: Vec<f64> = [0.0f64, 0.0f64]
+    let z3: Vec<f64> = [0.0f64, 0.0f64, 0.0f64]
+    let none: Vec<f64> = []
+    let n = if two { 12u64 } else { 6u64 }
+    let seq = g2_seq(n)
+    let dev = g2_dev(n / 2u64)
+    let pdev = g2_dev(9u64)
+    let bad_eps = g3u_mk(1u64, unit, one, m1, z, z3, 1u64, 1u64, s)
+    bad_eps.eps64 = 1e-15f64
+    bad_eps.eps32 = 1e-7f32
+    [
+        g3u_mk(1u64, [2u64, 1u64, 3u64], pts3, seq, dev, pdev, 3u64, 3u64, s),
+        g3u_mk(0u64, [2u64, 1u64, 3u64], pts3, seq, dev, pdev, 3u64, 3u64, s),
+        g3u_mk(1u64, unit, one, m1, z, z3, 1u64, 1u64, s),
+        g3u_mk(0u64, [0u64, 1u64, 1u64], one, m1, z, z3, 1u64, 1u64, s),
+        g3u_mk(1u64, unit, one, none, z, z3, 1u64, 1u64, s),
+        g3u_mk(1u64, unit, one, m1, z, z3, 0u64, 0u64, s),
+        g3u_mk(1u64, unit, [nan, 0.1f64, 0.2f64], [2.0f64, 0.0f64], z, z3, 1u64, 1u64, s),
+        bad_eps,
+        g3u_mk(1u64, unit, one, m1, z, z3, 1u64, 1u64, 0u64),
+        g3u_mk(1u64, unit, one, m1, none, z3, 1u64, 1u64, s),
+        g3u_mk(1u64, unit, one, m1, [0.1f64, 0.1f64], none, 1u64, 1u64, s),
+        g3u_mk(1u64, unit, one, m1, [-0.1f64, 0.0f64], z3, 1u64, 1u64, s),
+        g3u_mk(1u64, unit, one, m1, z, [0.0f64, nan, 0.0f64], 1u64, 1u64, s),
+        g3u_mk(1u64, unit, one, m1, z, z3, 1u64, 0u64, s),
+        g3u_mk(1u64, unit, one, m1, [big, 0.0f64], z3, 1u64, 1u64, s),
+    ]
+}
+
+priv fn grid3u_keys(single: bool, two: bool) -> Vec<str> {
+    let keys: Vec<str> = []
+    let tail = if single { "_f32" } else { "" }
+    let name = if two { "nufft2_3d_u" } else { "nufft1_3d_u" }
+    let id = 0u64
+    for c in g3u_inputs(two) {
+        keys.push("$name$tail\t$id\t${c.sign};${c.s0},${c.s1},${c.s2};${t3_list(c.points, single)};${t3_list(c.strengths, single)};${t3_list(c.s_dev, single)};${t3_list(c.p_dev, single)};${eps_bits(c.eps64, c.eps32, single)};${c.out};${c.var};${c.scratch}")
         id += 1u64
     }
     keys
@@ -857,6 +922,100 @@ priv fn grid3_row_f32(input: str) -> str {
     }
     if out.len() == 0u64 { return "-" }
     nudft_show_complexes_f32(out)
+}
+
+priv fn grid3u_row(input: str) -> str {
+    let p = input.split(";")
+    let shape: Vec<u64> = []
+    for part in p[1].split(",") { shape.push(decimal(part)) }
+    let sd = ricemath_nufft.GridStdDev { strengths: nudft_complexes(p[4]), points: t3_rows(nudft_floats(p[5]), 3u64) }
+    let out = nudft_zeros(decimal(p[7]))
+    let variance: Vec<ricemath_nufft.ComplexVariance> = []
+    for i in 0..decimal(p[8]) { variance.push(ricemath_nufft.ComplexVariance.zero()) }
+    let scratch = nudft_zeros(decimal(p[9]))
+    ricemath_nufft.nufft1_3d_u(t3_rows(nudft_floats(p[2]), 3u64), nudft_complexes(p[3]), shape, sd, t3_sign(p[0]), std.f64.from_bits(unhex(p[6])), mut out, mut variance, mut scratch) catch {
+        e => return e.message()
+    }
+    let o_txt = if out.len() == 0u64 { "-" } else { nudft_show_complexes(out) }
+    let v_txt = if variance.len() == 0u64 { "-" } else { nudft_show_variances(variance) }
+    "$o_txt;$v_txt"
+}
+
+priv fn grid3u_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let shape: Vec<u64> = []
+    for part in p[1].split(",") { shape.push(decimal(part)) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: nudft_complexes_f32(p[4]), points: t3_rows_f32(nudft_floats_f32(p[5]), 3u64) }
+    let out = nudft_zeros_f32(decimal(p[7]))
+    let variance: Vec<ricemath_nufft.ComplexVariance_f32> = []
+    for i in 0..decimal(p[8]) { variance.push(ricemath_nufft.ComplexVariance_f32.zero()) }
+    let scratch = nudft_zeros_f32(decimal(p[9]))
+    ricemath_nufft.nufft1_3d_u_f32(t3_rows_f32(nudft_floats_f32(p[2]), 3u64), nudft_complexes_f32(p[3]), shape, sd, t3_sign(p[0]), std.f32.from_bits(unhex(p[6]).to_u32()), mut out, mut variance, mut scratch) catch {
+        e => return e.message()
+    }
+    let o_txt = if out.len() == 0u64 { "-" } else { nudft_show_complexes_f32(out) }
+    let v_txt = if variance.len() == 0u64 { "-" } else { nudft_show_variances_f32(variance) }
+    "$o_txt;$v_txt"
+}
+
+priv fn grid4_row(input: str) -> str {
+    let p = input.split(";")
+    let shape: Vec<u64> = []
+    for part in p[1].split(",") { shape.push(decimal(part)) }
+    let out = nudft_zeros(decimal(p[5]))
+    let scratch = nudft_zeros(decimal(p[6]))
+    ricemath_nufft.nufft2_3d(t3_rows(nudft_floats(p[2]), 3u64), nudft_complexes(p[3]), shape, t3_sign(p[0]), std.f64.from_bits(unhex(p[4])), mut out, mut scratch) catch {
+        e => return e.message()
+    }
+    if out.len() == 0u64 { return "-" }
+    nudft_show_complexes(out)
+}
+
+priv fn grid4_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let shape: Vec<u64> = []
+    for part in p[1].split(",") { shape.push(decimal(part)) }
+    let out = nudft_zeros_f32(decimal(p[5]))
+    let scratch = nudft_zeros_f32(decimal(p[6]))
+    ricemath_nufft.nufft2_3d_f32(t3_rows_f32(nudft_floats_f32(p[2]), 3u64), nudft_complexes_f32(p[3]), shape, t3_sign(p[0]), std.f32.from_bits(unhex(p[4]).to_u32()), mut out, mut scratch) catch {
+        e => return e.message()
+    }
+    if out.len() == 0u64 { return "-" }
+    nudft_show_complexes_f32(out)
+}
+
+priv fn grid4u_row(input: str) -> str {
+    let p = input.split(";")
+    let shape: Vec<u64> = []
+    for part in p[1].split(",") { shape.push(decimal(part)) }
+    let sd = ricemath_nufft.GridStdDev { strengths: nudft_complexes(p[4]), points: t3_rows(nudft_floats(p[5]), 3u64) }
+    let out = nudft_zeros(decimal(p[7]))
+    let variance: Vec<ricemath_nufft.ComplexVariance> = []
+    for i in 0..decimal(p[8]) { variance.push(ricemath_nufft.ComplexVariance.zero()) }
+    let scratch = nudft_zeros(decimal(p[9]))
+    ricemath_nufft.nufft2_3d_u(t3_rows(nudft_floats(p[2]), 3u64), nudft_complexes(p[3]), shape, sd, t3_sign(p[0]), std.f64.from_bits(unhex(p[6])), mut out, mut variance, mut scratch) catch {
+        e => return e.message()
+    }
+    let o_txt = if out.len() == 0u64 { "-" } else { nudft_show_complexes(out) }
+    let v_txt = if variance.len() == 0u64 { "-" } else { nudft_show_variances(variance) }
+    "$o_txt;$v_txt"
+}
+
+priv fn grid4u_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let shape: Vec<u64> = []
+    for part in p[1].split(",") { shape.push(decimal(part)) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: nudft_complexes_f32(p[4]), points: t3_rows_f32(nudft_floats_f32(p[5]), 3u64) }
+    let out = nudft_zeros_f32(decimal(p[7]))
+    let variance: Vec<ricemath_nufft.ComplexVariance_f32> = []
+    for i in 0..decimal(p[8]) { variance.push(ricemath_nufft.ComplexVariance_f32.zero()) }
+    let scratch = nudft_zeros_f32(decimal(p[9]))
+    ricemath_nufft.nufft2_3d_u_f32(t3_rows_f32(nudft_floats_f32(p[2]), 3u64), nudft_complexes_f32(p[3]), shape, sd, t3_sign(p[0]), std.f32.from_bits(unhex(p[6]).to_u32()), mut out, mut variance, mut scratch) catch {
+        e => return e.message()
+    }
+    let o_txt = if out.len() == 0u64 { "-" } else { nudft_show_complexes_f32(out) }
+    let v_txt = if variance.len() == 0u64 { "-" } else { nudft_show_variances_f32(variance) }
+    "$o_txt;$v_txt"
 }
 
 priv fn grid1_row(input: str) -> str {
@@ -1027,6 +1186,12 @@ priv fn evaluate(name: str, input: str) -> str {
     if name == "nufft2_2d_u_f32" { return grid2u_row_f32(input) }
     if name == "nufft1_3d" { return grid3_row(input) }
     if name == "nufft1_3d_f32" { return grid3_row_f32(input) }
+    if name == "nufft1_3d_u" { return grid3u_row(input) }
+    if name == "nufft1_3d_u_f32" { return grid3u_row_f32(input) }
+    if name == "nufft2_3d" { return grid4_row(input) }
+    if name == "nufft2_3d_f32" { return grid4_row_f32(input) }
+    if name == "nufft2_3d_u" { return grid4u_row(input) }
+    if name == "nufft2_3d_u_f32" { return grid4u_row_f32(input) }
     if name == "nufft3_scratch_len" { return t3_scratch_row(input) }
     if name == "nufft3_scratch_len_f32" { return t3_scratch_row_f32(input) }
     if name == "nufft3" { return t3_row(input) }
@@ -1073,14 +1238,19 @@ priv fn evaluate(name: str, input: str) -> str {
 priv fn compare(text: str) -> bool {
     let keys = inventory()
     let seen = Set.new<str>()
+    // Check every key first, so a removed, repeated or unknown row fails before any replay.
     for line in text.lines() {
         let p = line.split("\t")
         if p.len() != 4 { return false }
         let key = "${p[0]}\t${p[1]}\t${p[2]}"
         if !keys.contains(key) || !seen.insert(key) { return false }
+    }
+    if seen.len() != keys.len() { return false }
+    for line in text.lines() {
+        let p = line.split("\t")
         if evaluate(p[0], p[2]) != p[3] { return false }
     }
-    seen.len() == keys.len()
+    true
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {

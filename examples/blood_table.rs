@@ -4,7 +4,8 @@
 use ricemath_nufft::{
     Complex, ComplexVariance, Error, Float, GridStdDev, InputStdDev, ModeOrder, Plan1, Sign,
     nudft1_direct, nudft1_direct_u, nufft_grid_scratch_len, nufft_scratch_len, nufft1_2d,
-    nufft1_2d_u, nufft1_3d, nufft2_2d, nufft2_2d_u, nufft3, nufft3_scratch_len, nufft3_u,
+    nufft1_2d_u, nufft1_3d, nufft1_3d_u, nufft2_2d, nufft2_2d_u, nufft2_3d, nufft2_3d_u, nufft3,
+    nufft3_scratch_len, nufft3_u,
 };
 use std::io::{self, Write};
 
@@ -1661,7 +1662,8 @@ struct Grid3Case {
     scratch: usize,
 }
 
-fn grid3_inputs() -> Vec<Grid3Case> {
+/// Cases for `nufft1_3d` (strengths) and `nufft2_3d` (modes, one per cell).
+fn grid3_inputs(two: bool) -> Vec<Grid3Case> {
     let big = f64::MAX;
     let mk = |sign, shape, points: &[f64], strengths: &[f64], out, scratch| Grid3Case {
         sign,
@@ -1674,11 +1676,13 @@ fn grid3_inputs() -> Vec<Grid3Case> {
     let pts3 = [0.3, -0.2, 1.1, 2.5, -3.0, 0.7, -1.4, 0.9, 2.2];
     let one = [0.2, -0.3, 0.1];
     let big_s = 300_000;
+    let main_n = if two { 12 } else { 6 };
+    let empty_vals: &[f64] = if two { &[1.0, 0.0] } else { &[] };
     vec![
-        mk(1, [2, 1, 3], &pts3, &g2_seq(6), 6, big_s),
-        mk(0, [2, 1, 3], &pts3, &g2_seq(6), 6, big_s),
+        mk(1, [2, 1, 3], &pts3, &g2_seq(main_n), 6, big_s),
+        mk(0, [2, 1, 3], &pts3, &g2_seq(main_n), 6, big_s),
         mk(1, [1, 1, 1], &one, &[2.0, -1.0], 1, big_s),
-        mk(0, [1, 1, 1], &[], &[], 1, big_s),
+        mk(0, [1, 1, 1], &[], empty_vals, usize::from(!two), big_s),
         mk(1, [0, 1, 1], &one, &[2.0, 0.0], 1, big_s),
         mk(1, [1, 1, 1], &one, &[], 1, big_s),
         mk(1, [1, 1, 1], &one, &[2.0, 0.0], 0, big_s),
@@ -1690,23 +1694,30 @@ fn grid3_inputs() -> Vec<Grid3Case> {
     ]
 }
 
-fn grid3_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+fn grid3_rows<T: Bits>(
+    out: &mut impl Write,
+    suffix: &str,
+    single: bool,
+    two: bool,
+) -> io::Result<()> {
+    let name = if two { "nufft2_3d" } else { "nufft1_3d" };
     let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
     let eps_f64 = if single { 1e-5 } else { 1e-6 };
-    for (id, c) in grid3_inputs().iter().enumerate() {
+    for (id, c) in grid3_inputs(two).iter().enumerate() {
         let eps = make::<T>(eps_f64);
         let points = split::<T, 3>(&c.points);
         let strengths = cx_list::<T>(&c.strengths);
         let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
         let mut buf = vec![Complex::<T>::ZERO; c.out];
         let mut work = vec![Complex::<T>::ZERO; c.scratch];
-        let text = match nufft1_3d(&points, &strengths, c.shape, sign, eps, &mut buf, &mut work) {
+        let run = if two { nufft2_3d } else { nufft1_3d };
+        let text = match run(&points, &strengths, c.shape, sign, eps, &mut buf, &mut work) {
             Ok(()) => pairs(&buf),
             Err(e) => e.to_string(),
         };
         writeln!(
             out,
-            "nufft1_3d{suffix}\t{id}\t{};{},{},{};{};{};{};{};{}\t{text}",
+            "{name}{suffix}\t{id}\t{};{},{},{};{};{};{};{};{}\t{text}",
             c.sign,
             c.shape[0],
             c.shape[1],
@@ -1721,14 +1732,153 @@ fn grid3_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::
     Ok(())
 }
 
+struct Grid3UCase {
+    sign: u8,
+    shape: [usize; 3],
+    points: Vec<f64>,
+    strengths: Vec<f64>,
+    s_dev: Vec<f64>,
+    p_dev: Vec<f64>,
+    eps64: f64,
+    eps32: f32,
+    sizes: (usize, usize, usize),
+}
+
+/// Cases for `nufft1_3d_u` (strengths) and `nufft2_3d_u` (modes, one per cell).
+fn grid3u_inputs(two: bool) -> Vec<Grid3UCase> {
+    let mk = |sign, shape, inputs: (&[f64], &[f64]), devs: (&[f64], &[f64]), sizes| Grid3UCase {
+        sign,
+        shape,
+        points: inputs.0.to_vec(),
+        strengths: inputs.1.to_vec(),
+        s_dev: devs.0.to_vec(),
+        p_dev: devs.1.to_vec(),
+        eps64: 1e-6,
+        eps32: 1e-5,
+        sizes,
+    };
+    let big = f64::MAX;
+    let s = 300_000;
+    let pts3 = [0.3, -0.2, 1.1, 2.5, -3.0, 0.7, -1.4, 0.9, 2.2];
+    let one = (&[0.2, -0.3, 0.1][..], &[2.0, -1.0][..]);
+    let z = (&[0.0, 0.0][..], &[0.0, 0.0, 0.0][..]);
+    let n = if two { 12 } else { 6 };
+    let seq = g2_seq(n);
+    let dev = g2_dev(n / 2);
+    let pdev = g2_dev(9);
+    let mut bad_eps = mk(1, [1, 1, 1], one, z, (1, 1, s));
+    bad_eps.eps64 = 1e-15;
+    bad_eps.eps32 = 1e-7;
+    vec![
+        mk(1, [2, 1, 3], (&pts3, &seq), (&dev, &pdev), (3, 3, s)),
+        mk(0, [2, 1, 3], (&pts3, &seq), (&dev, &pdev), (3, 3, s)),
+        mk(1, [1, 1, 1], one, z, (1, 1, s)),
+        mk(0, [0, 1, 1], one, z, (1, 1, s)),
+        mk(1, [1, 1, 1], (&[0.2, -0.3, 0.1], &[]), z, (1, 1, s)),
+        mk(1, [1, 1, 1], one, z, (0, 0, s)),
+        mk(
+            1,
+            [1, 1, 1],
+            (&[f64::NAN, 0.1, 0.2], &[2.0, 0.0]),
+            z,
+            (1, 1, s),
+        ),
+        bad_eps,
+        mk(1, [1, 1, 1], one, z, (1, 1, 0)),
+        mk(1, [1, 1, 1], one, (&[], &[0.0, 0.0, 0.0]), (1, 1, s)),
+        mk(1, [1, 1, 1], one, (&[0.1, 0.1], &[]), (1, 1, s)),
+        mk(1, [1, 1, 1], one, (&[-0.1, 0.0], &[0.0; 3]), (1, 1, s)),
+        mk(
+            1,
+            [1, 1, 1],
+            one,
+            (&[0.0; 2], &[0.0, f64::NAN, 0.0]),
+            (1, 1, s),
+        ),
+        mk(1, [1, 1, 1], one, z, (1, 0, s)),
+        mk(1, [1, 1, 1], one, (&[big, 0.0], &[0.0; 3]), (1, 1, s)),
+    ]
+}
+
+fn grid3u_rows<T: Bits>(
+    out: &mut impl Write,
+    suffix: &str,
+    single: bool,
+    two: bool,
+) -> io::Result<()> {
+    let name = if two { "nufft2_3d_u" } else { "nufft1_3d_u" };
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    for (id, c) in grid3u_inputs(two).iter().enumerate() {
+        let eps = if single {
+            T::from_f64(f64::from(c.eps32))
+        } else {
+            make::<T>(c.eps64)
+        };
+        let points = split::<T, 3>(&c.points);
+        let values = cx_list::<T>(&c.strengths);
+        let s_dev = cx_list::<T>(&c.s_dev);
+        let p_dev = split::<T, 3>(&c.p_dev);
+        let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+        let mut buf = vec![Complex::<T>::ZERO; c.sizes.0];
+        let mut var = vec![ComplexVariance::<T>::ZERO; c.sizes.1];
+        let mut work = vec![Complex::<T>::ZERO; c.sizes.2];
+        let sd = GridStdDev {
+            strengths: &s_dev,
+            points: &p_dev,
+        };
+        let run = if two { nufft2_3d_u } else { nufft1_3d_u };
+        let text = match run(
+            &points,
+            &values,
+            c.shape,
+            sd,
+            sign,
+            eps,
+            (&mut buf, &mut var),
+            &mut work,
+        ) {
+            Ok(()) => format!("{};{}", pairs(&buf), triples(&var)),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "{name}{suffix}\t{id}\t{};{},{},{};{};{};{};{};{};{};{};{}\t{text}",
+            c.sign,
+            c.shape[0],
+            c.shape[1],
+            c.shape[2],
+            flat(&c.points),
+            flat(&c.strengths),
+            flat(&c.s_dev),
+            flat(&c.p_dev),
+            eps.hex(),
+            c.sizes.0,
+            c.sizes.1,
+            c.sizes.2
+        )?;
+    }
+    Ok(())
+}
+
 /// Rows for grid declarations four to six.
 fn middle_grid_rows(out: &mut impl Write) -> io::Result<()> {
     grid2_rows::<f64>(out, "", false)?;
     grid2_rows::<f32>(out, "_f32", true)?;
     grid2u_rows::<f64>(out, "", false)?;
     grid2u_rows::<f32>(out, "_f32", true)?;
-    grid3_rows::<f64>(out, "", false)?;
-    grid3_rows::<f32>(out, "_f32", true)
+    grid3_rows::<f64>(out, "", false, false)?;
+    grid3_rows::<f32>(out, "_f32", true, false)?;
+    last_grid_rows(out)
+}
+
+/// Rows for grid declarations seven to nine.
+fn last_grid_rows(out: &mut impl Write) -> io::Result<()> {
+    grid3u_rows::<f64>(out, "", false, false)?;
+    grid3u_rows::<f32>(out, "_f32", true, false)?;
+    grid3_rows::<f64>(out, "", false, true)?;
+    grid3_rows::<f32>(out, "_f32", true, true)?;
+    grid3u_rows::<f64>(out, "", false, true)?;
+    grid3u_rows::<f32>(out, "_f32", true, true)
 }
 
 fn main() -> io::Result<()> {

@@ -25,7 +25,7 @@ assert.deepEqual(gridFunctions.slice(0, 6), [
   "nufft1_2d_u",
   "nufft1_2d_u_f32",
 ]);
-assert.deepEqual(gridFunctions.slice(6).sort(), ["nufft1_3d", "nufft1_3d_f32", "nufft2_2d", "nufft2_2d_f32", "nufft2_2d_u", "nufft2_2d_u_f32"]);
+assert.deepEqual(gridFunctions.slice(6).sort(), ["nufft1_3d", "nufft1_3d_f32", "nufft1_3d_u", "nufft1_3d_u_f32", "nufft2_2d", "nufft2_2d_f32", "nufft2_2d_u", "nufft2_2d_u_f32", "nufft2_3d", "nufft2_3d_f32", "nufft2_3d_u", "nufft2_3d_u_f32"]);
 
 for (const name of [...gridFunctions.slice(0, 6), "nufft3_u", "nufft3_u_f32"]) {
   assert.ok(checker.includes(`ricemath_nufft.${name}(`), name);
