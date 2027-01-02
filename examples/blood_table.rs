@@ -2,8 +2,8 @@
 //! Columns: function, decimal case ordinal, comma-separated input bits, result bits or error text.
 //! The ordinal distinguishes three independent calls of each zero constructor.
 use ricemath_nufft::{
-    Complex, ComplexVariance, Error, Float, InputStdDev, Sign, nudft1_direct, nudft1_direct_u,
-    nufft_scratch_len, nufft3, nufft3_scratch_len,
+    Complex, ComplexVariance, Error, Float, InputStdDev, ModeOrder, Plan1, Sign, nudft1_direct,
+    nudft1_direct_u, nufft_scratch_len, nufft3, nufft3_scratch_len,
 };
 use std::io::{self, Write};
 
@@ -193,6 +193,68 @@ fn scratch_cases(out: &mut impl Write) -> io::Result<()> {
             out,
             "nufft_scratch_len_f32\t{id}\t{n},{:08x}\t{result}",
             eps.to_bits()
+        )?;
+    }
+    Ok(())
+}
+
+fn plan_cases(out: &mut impl Write) -> io::Result<()> {
+    // Inputs: n, the bits of eps, the sign, the mode order and the scratch length.
+    // Cases: normal, exact scratch, too short scratch, each error, and the order of checks.
+    let sign_text = |s: Sign| if s == Sign::Plus { "Plus" } else { "Minus" };
+    let order_text = |m: ModeOrder| {
+        if m == ModeOrder::Rising {
+            "Rising"
+        } else {
+            "Fft"
+        }
+    };
+    let cases_64 = [
+        (3_usize, 1e-6_f64, Sign::Plus, ModeOrder::Fft, 64_usize),
+        (16, 1e-9, Sign::Minus, ModeOrder::Rising, 32),
+        (3, 1e-12, Sign::Plus, ModeOrder::Rising, 63),
+        (0, 1e-9, Sign::Plus, ModeOrder::Rising, 64),
+        (4, 0.5, Sign::Plus, ModeOrder::Rising, 64),
+        (0, 0.5, Sign::Plus, ModeOrder::Rising, 0),
+        (4, f64::NAN, Sign::Minus, ModeOrder::Fft, 64),
+        (4_294_967_295, 1e-9, Sign::Plus, ModeOrder::Rising, 0),
+    ];
+    for (id, (n, eps, sign, mode, len)) in cases_64.into_iter().enumerate() {
+        let mut order = [0_usize; 1];
+        let mut scratch = vec![Complex::<f64>::ZERO; len];
+        let result = match Plan1::new(n, eps, sign, mode, &mut order, &mut scratch) {
+            Ok(_) => "ok".to_string(),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "Plan1.new\t{id}\t{n},{:016x},{},{},{len}\t{result}",
+            eps.to_bits(),
+            sign_text(sign),
+            order_text(mode)
+        )?;
+    }
+    let cases_32 = [
+        (3_usize, 1e-5_f32, Sign::Minus, ModeOrder::Rising, 64_usize),
+        (16, 1e-3, Sign::Plus, ModeOrder::Fft, 32),
+        (16, 1e-3, Sign::Plus, ModeOrder::Rising, 31),
+        (0, 1e-3, Sign::Plus, ModeOrder::Rising, 64),
+        (4, 1e-7, Sign::Plus, ModeOrder::Rising, 64),
+        (4, 0.5, Sign::Minus, ModeOrder::Fft, 64),
+    ];
+    for (id, (n, eps, sign, mode, len)) in cases_32.into_iter().enumerate() {
+        let mut order = [0_usize; 1];
+        let mut scratch = vec![Complex::<f32>::ZERO; len];
+        let result = match Plan1::new(n, eps, sign, mode, &mut order, &mut scratch) {
+            Ok(_) => "ok".to_string(),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "Plan1_f32.new\t{id}\t{n},{:08x},{},{},{len}\t{result}",
+            eps.to_bits(),
+            sign_text(sign),
+            order_text(mode)
         )?;
     }
     Ok(())
@@ -769,6 +831,7 @@ fn main() -> io::Result<()> {
         )?;
     }
     scratch_cases(&mut out)?;
+    plan_cases(&mut out)?;
     nudft_rows(&mut out)?;
     targets_rows::<f64>(&mut out, "")?;
     targets_rows::<f32>(&mut out, "_f32")?;

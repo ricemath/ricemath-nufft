@@ -1,0 +1,64 @@
+// Not ported: Plan1::set_points: needs the private cell_of of src/line.rs, which needs angle; angle needs libm::atan2 for a point of size 1e5 or more, and math_atan2.blood is Not ported.
+// Not ported: Plan1::set_points_f32: needs cell_of with angle, which needs libm::atan2; math_atan2.blood is Not ported.
+// Not ported: Plan1::execute1: needs stencil of src/line.rs (angle, atan2 not ported), the Nodes table and the inputs check of line, which are not ported.
+// Not ported: Plan1::execute1_f32: needs stencil of src/line.rs (angle, atan2 not ported), the Nodes table and the inputs check of line, which are not ported.
+// Not ported: Plan1::execute2: needs mode_grid and interpolate of src/line.rs (stencil, angle, atan2 not ported).
+// Not ported: Plan1::execute2_f32: needs mode_grid and interpolate of src/line.rs (stencil, angle, atan2 not ported).
+// Not ported: Plan1::execute1_u: needs nufft1_u of src/line.rs, which is Not ported, and Plan1::execute1.
+// Not ported: Plan1::execute1_u_f32: needs nufft1_u_f32 of src/line.rs, which is Not ported, and Plan1::execute1_f32.
+namespace ricemath_nufft
+
+/// The order of the modes in a vector of modes or of a result.
+@derive(Copy, Eq, Show)
+pub enum ModeOrder {
+    /// The modes rise from `-n/2` to `n - n/2 - 1`.
+    Rising,
+    /// The modes are `0, 1, ...`, then the negative modes, as an FFT gives them.
+    Fft,
+}
+
+/// A plan for one-dimensional transforms of type 1 and 2 with the same points.
+/// The points are empty until Plan1::set_points, which is Not ported.
+pub struct Plan1 {
+    n: u64,
+    eps: f64,
+    sign: Sign,
+    mode_order: ModeOrder,
+    points: Vec<f64>,
+    order: Vec<u64>,
+    scratch: Vec<Complex>,
+}
+
+/// The f32 plan.
+pub struct Plan1_f32 {
+    n: u64,
+    eps: f32,
+    sign: Sign,
+    mode_order: ModeOrder,
+    points: Vec<f32>,
+    order: Vec<u64>,
+    scratch: Vec<Complex_f32>,
+}
+
+/// Makes a plan for `n` modes. Errors, in the order of the Rust checks: eps out of range, n = 0,
+/// overflow of the grid length, and a scratch shorter than nufft_scratch_len(n, eps).
+pub fn Plan1.new(n: u64, eps: f64, sign: Sign, mode_order: ModeOrder, move order: Vec<u64>, move scratch: Vec<Complex>) -> Plan1 fails { Error } {
+    let len = nufft_scratch_len(n, eps)?
+    let found = scratch.len()
+    if found < len {
+        fail .Length { name: "scratch", expected: len, found: found }
+    }
+    let points: Vec<f64> = []
+    Plan1 { n: n, eps: eps, sign: sign, mode_order: mode_order, points: points, order: order, scratch: scratch }
+}
+
+/// The f32 form of Plan1.new.
+pub fn Plan1_f32.new(n: u64, eps: f32, sign: Sign, mode_order: ModeOrder, move order: Vec<u64>, move scratch: Vec<Complex_f32>) -> Plan1_f32 fails { Error } {
+    let len = nufft_scratch_len_f32(n, eps)?
+    let found = scratch.len()
+    if found < len {
+        fail .Length { name: "scratch", expected: len, found: found }
+    }
+    let points: Vec<f32> = []
+    Plan1_f32 { n: n, eps: eps, sign: sign, mode_order: mode_order, points: points, order: order, scratch: scratch }
+}
