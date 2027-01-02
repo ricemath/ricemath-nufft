@@ -100,6 +100,12 @@ priv fn inventory() -> Vec<str> {
     for (id, input) in [(0u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000;3;3"), (1u64, "0;3e800000,bf800000,40000000;3f800000,40000000,bf000000,3e800000,40400000,bf800000;3dcccccd,3e4ccccd,00000000,3f000000,3e800000,3e000000;3c23d70a,00000000,3f000000;4;4"), (2u64, "1;-;-;3f000000,3f000000;00000000;2;2"), (3u64, "1;00000000,3f000000,3f800000;3f800000,00000000,3f800000,00000000,3f800000,00000000;3f000000,00000000,3f000000,00000000;00000000;3;3"), (4u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;bf000000;3;3"), (5u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,7fc00000;00000000;3;3"), (6u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000,00000000,00000000;3;3"), (7u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000;3;2"), (8u64, "1;00000000,3f000000;3f800000,00000000;3f000000,00000000;00000000;3;3"), (9u64, "1;00000000,3f000000;7f800000,00000000,7f800000,00000000;3f000000,00000000;00000000;3;3"), (10u64, "1;3f000000;3f800000,00000000;7f7fffff,00000000;00000000;3;3"), (11u64, "0;49742400,3fc00000;3f800000,3f800000,3f000000,c0000000;3f000000,3e800000;358637bd;6;6")] {
         keys.push("nudft1_direct_u_f32\t$id\t$input")
     }
+    for (id, input) in [(0u64, "3,3eb0c6f7a0b5ed8d,Plus,Fft,64"), (1u64, "16,3e112e0be826d695,Minus,Rising,32"), (2u64, "3,3d719799812dea11,Plus,Rising,63"), (3u64, "0,3e112e0be826d695,Plus,Rising,64"), (4u64, "4,3fe0000000000000,Plus,Rising,64"), (5u64, "0,3fe0000000000000,Plus,Rising,0"), (6u64, "4,7ff8000000000000,Minus,Fft,64"), (7u64, "4294967295,3e112e0be826d695,Plus,Rising,0")] {
+        keys.push("Plan1.new\t$id\t$input")
+    }
+    for (id, input) in [(0u64, "3,3727c5ac,Minus,Rising,64"), (1u64, "16,3a83126f,Plus,Fft,32"), (2u64, "16,3a83126f,Plus,Rising,31"), (3u64, "0,3a83126f,Plus,Rising,64"), (4u64, "4,33d6bf95,Plus,Rising,64"), (5u64, "4,3f000000,Minus,Fft,64")] {
+        keys.push("Plan1_f32.new\t$id\t$input")
+    }
     for k in t3_keys(false) { keys.push(k.clone()) }
     for k in t3_keys(true) { keys.push(k.clone()) }
     keys
@@ -436,6 +442,30 @@ priv fn t3_row_f32(input: str) -> str {
     nudft_show_complexes_f32(out)
 }
 
+priv fn plan_row(name: str, input: str) -> str {
+    let p = input.split(",")
+    let n = decimal(p[0])
+    let bits = unhex(p[1])
+    let sign = if p[2] == "Plus" { ricemath_nufft.Sign.Plus } else { ricemath_nufft.Sign.Minus }
+    let mode = if p[3] == "Rising" { ricemath_nufft.ModeOrder.Rising } else { ricemath_nufft.ModeOrder.Fft }
+    let len = decimal(p[4])
+    let order: Vec<u64> = [0u64]
+    if name == "Plan1.new" {
+        let scratch: Vec<ricemath_nufft.Complex> = []
+        for i in 0..len { scratch.push(ricemath_nufft.Complex.zero()) }
+        let _plan = ricemath_nufft.Plan1.new(n, std.f64.from_bits(bits), sign, mode, order, scratch) catch {
+            e => return e.message()
+        }
+        return "ok"
+    }
+    let scratch: Vec<ricemath_nufft.Complex_f32> = []
+    for i in 0..len { scratch.push(ricemath_nufft.Complex_f32.zero()) }
+    let _plan = ricemath_nufft.Plan1_f32.new(n, std.f32.from_bits(bits.to_u32()), sign, mode, order, scratch) catch {
+        e => return e.message()
+    }
+    "ok"
+}
+
 priv fn evaluate(name: str, input: str) -> str {
     let p = input.split(",")
     if name == "Error.InvalidInput" {
@@ -461,6 +491,7 @@ priv fn evaluate(name: str, input: str) -> str {
         }
         return "$value"
     }
+    if name == "Plan1.new" || name == "Plan1_f32.new" { return plan_row(name, input) }
     if name == "nufft3_scratch_len" { return t3_scratch_row(input) }
     if name == "nufft3_scratch_len_f32" { return t3_scratch_row_f32(input) }
     if name == "nufft3" { return t3_row(input) }
