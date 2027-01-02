@@ -6,6 +6,16 @@
 // Not ported: Plan1::execute2_f32: needs mode_grid and interpolate of src/line.rs (stencil, angle, atan2 not ported).
 // Not ported: Plan1::execute1_u: needs nufft1_u of src/line.rs, which is Not ported, and Plan1::execute1.
 // Not ported: Plan1::execute1_u_f32: needs nufft1_u_f32 of src/line.rs, which is Not ported, and Plan1::execute1_f32.
+// Not ported: Plan1::execute2_u: needs nufft2_u of src/line.rs, which is Not ported (angle, atan2), and Plan1::execute2.
+// Not ported: Plan1::execute2_u_f32: needs nufft2_u_f32 of src/line.rs, which is Not ported (angle, atan2), and Plan1::execute2.
+// Not ported: nufft1_batch: needs Plan1::set_points and Plan1::execute1, which are Not ported (atan2 of src/line.rs).
+// Not ported: nufft1_batch_f32: needs Plan1::set_points and Plan1::execute1, which are Not ported (atan2 of src/line.rs).
+// Not ported: nufft2_batch: needs Plan1::set_points and Plan1::execute2, which are Not ported (atan2 of src/line.rs).
+// Not ported: nufft2_batch_f32: needs Plan1::set_points and Plan1::execute2, which are Not ported (atan2 of src/line.rs).
+// Not ported: nufft1_batch_u: needs Plan1::set_points and Plan1::execute1_u, which are Not ported (nufft1_u, atan2).
+// Not ported: nufft1_batch_u_f32: needs Plan1::set_points and Plan1::execute1_u, which are Not ported (nufft1_u, atan2).
+// Not ported: nufft2_batch_u: needs Plan1::set_points and Plan1::execute2_u, which are Not ported (nufft2_u, atan2).
+// Not ported: nufft2_batch_u_f32: needs Plan1::set_points and Plan1::execute2_u, which are Not ported (nufft2_u, atan2).
 namespace ricemath_nufft
 
 /// The order of the modes in a vector of modes or of a result.
