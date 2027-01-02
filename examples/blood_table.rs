@@ -316,15 +316,18 @@ struct Uncertain {
 }
 
 fn uncertain_inputs() -> Vec<Uncertain> {
-    let case = |sign, points: &[f64], strengths: &[[f64; 2]], s_dev: &[[f64; 2]], p_dev: &[f64], n, v| Uncertain {
-        sign,
-        points: points.to_vec(),
-        strengths: strengths.to_vec(),
-        s_dev: s_dev.to_vec(),
-        p_dev: p_dev.to_vec(),
-        n,
-        v,
-    };
+    let case =
+        |sign, points: &[f64], strengths: &[[f64; 2]], s_dev: &[[f64; 2]], p_dev: &[f64], n, v| {
+            Uncertain {
+                sign,
+                points: points.to_vec(),
+                strengths: strengths.to_vec(),
+                s_dev: s_dev.to_vec(),
+                p_dev: p_dev.to_vec(),
+                n,
+                v,
+            }
+        };
     let one = [[1.0, 0.0], [1.0, 0.0]];
     vec![
         case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[0.0], 3, 3),
@@ -338,22 +341,79 @@ fn uncertain_inputs() -> Vec<Uncertain> {
             4,
         ),
         case(Sign::Plus, &[], &[], &[[0.5, 0.5]], &[0.0], 2, 2),
-        case(Sign::Plus, &[0.0, 0.5, 1.0], &[[1.0, 0.0]; 3], &[[0.5, 0.0]; 2], &[0.0], 3, 3),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5, 1.0],
+            &[[1.0, 0.0]; 3],
+            &[[0.5, 0.0]; 2],
+            &[0.0],
+            3,
+            3,
+        ),
         case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[-0.5], 3, 3),
-        case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, f64::NAN]], &[0.0], 3, 3),
-        case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[0.0, 0.0, 0.0], 3, 3),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &one,
+            &[[0.5, f64::NAN]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &one,
+            &[[0.5, 0.0]],
+            &[0.0, 0.0, 0.0],
+            3,
+            3,
+        ),
         case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[0.0], 3, 2),
-        case(Sign::Plus, &[0.0, 0.5], &[[1.0, 0.0]], &[[0.5, 0.0]], &[0.0], 3, 3),
-        case(Sign::Plus, &[0.0, 0.5], &[[f64::INFINITY, 0.0]; 2], &[[0.5, 0.0]], &[0.0], 3, 3),
-        case(Sign::Plus, &[0.5], &[[1.0, 0.0]], &[[f64::MAX, 0.0]], &[0.0], 3, 3),
-        case(Sign::Minus, &[1.0e6, 1.5], &[[1.0, 1.0], [0.5, -2.0]], &[[0.5, 0.25]], &[1.0e-6], 6, 6),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &[[1.0, 0.0]],
+            &[[0.5, 0.0]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &[[f64::INFINITY, 0.0]; 2],
+            &[[0.5, 0.0]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Plus,
+            &[0.5],
+            &[[1.0, 0.0]],
+            &[[f64::MAX, 0.0]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Minus,
+            &[1.0e6, 1.5],
+            &[[1.0, 1.0], [0.5, -2.0]],
+            &[[0.5, 0.25]],
+            &[1.0e-6],
+            6,
+            6,
+        ),
     ]
 }
 
 fn uncertain_rows<T: Bits>(out: &mut impl Write, name: &str) -> io::Result<()> {
     for (id, c) in uncertain_inputs().into_iter().enumerate() {
         let points: Vec<T> = c.points.iter().map(|&v| make::<T>(v)).collect();
-        let cx = |[re, im]: &[f64; 2]| Complex::new(make::<T>(re.to_owned()), make::<T>(im.to_owned()));
+        let cx =
+            |[re, im]: &[f64; 2]| Complex::new(make::<T>(re.to_owned()), make::<T>(im.to_owned()));
         let strengths: Vec<Complex<T>> = c.strengths.iter().map(cx).collect();
         let s_dev: Vec<Complex<T>> = c.s_dev.iter().map(cx).collect();
         let p_dev: Vec<T> = c.p_dev.iter().map(|&v| make::<T>(v)).collect();
@@ -363,7 +423,14 @@ fn uncertain_rows<T: Bits>(out: &mut impl Write, name: &str) -> io::Result<()> {
             strengths: &s_dev,
             points: &p_dev,
         };
-        let done = nudft1_direct_u(&points, &strengths, std_dev, c.sign, &mut result, &mut variance);
+        let done = nudft1_direct_u(
+            &points,
+            &strengths,
+            std_dev,
+            c.sign,
+            &mut result,
+            &mut variance,
+        );
         let text = match done {
             Ok(()) => format!("{};{}", pairs(&result), triples(&variance)),
             Err(e) => e.to_string(),

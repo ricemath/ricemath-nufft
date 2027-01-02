@@ -4,3 +4,4 @@ nudft.blood written (all 4 fns + Sign, InputStdDev), blood check ok. Next: Rust 
 example+check written; now replaying table, then tests file, replay.mjs names
 tests pass (43), replay 159 lines match bit-exact. Next: lint, replay.mjs names, source mjs, changelog
 helpers moved to line.blood; running node gate checks
+final: fmt done, all blood steps green
