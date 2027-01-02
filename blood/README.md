@@ -123,7 +123,7 @@ pub fn nudft1_direct(points: Vec<f64>, strengths: Vec<Complex>, sign: Sign, mut 
 
 ### nudft1_direct_u
 
-**In plain words:** The same slow, exact sum as nudft1_direct, plus the uncertainty of each output. Use it when you want to know how sure each mode is.
+**In plain words:** The same slow, exact sum as [nudft1_direct](#nudft1_direct), plus the uncertainty of each output. Use it when you want to know how sure each mode is.
 
 **Inputs:** `points`, `strengths`, `sign` and `out` as in nudft1_direct. `std_dev`: an InputStdDev; `strengths` and `points` each have one item per point, or one item for all; each value is finite and not negative. `variance`: a slice of ComplexVariance with the same length as `out`.
 
@@ -139,7 +139,7 @@ pub fn nudft1_direct_u(points: Vec<f64>, strengths: Vec<Complex>, std_dev: Input
 
 ### nufft_scratch_len
 
-**In plain words:** Tells you how many working cells to give to the one-dimensional fast functions. Call it before nufft1 or nufft2.
+**In plain words:** Tells you how many working cells to give to the one-dimensional fast functions. Call it before [nufft1](#nufft1) or [nufft2](#nufft2).
 
 **Inputs:** `n`: the number of modes, at least 1. `eps`: the tolerance, finite, in `[1e-12, 0.1]` for `f64` or `[1e-5, 0.1]` for `f32`.
 
@@ -187,7 +187,7 @@ pub fn nufft1_2d(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>
 
 ### nufft1_2d_u
 
-**In plain words:** nufft1_2d plus the uncertainty of each mode. Use it when strengths or positions are measured values with errors.
+**In plain words:** [nufft1_2d](#nufft1_2d) plus the uncertainty of each mode. Use it when strengths or positions are measured values with errors.
 
 **Inputs:** The inputs of nufft1_2d, plus `std_dev` (GridStdDev) and `buffers`: the pair `(out, variance)`. `std_dev.strengths` has one pair for each sample or one for all. `std_dev.points` has one `[f; 2]` for each point or one for all, in radians. Each component is finite and not negative.
 
@@ -219,7 +219,7 @@ pub fn nufft2_2d(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, si
 
 ### nufft2_2d_u
 
-**In plain words:** nufft2_2d plus the uncertainty of each output value.
+**In plain words:** [nufft2_2d](#nufft2_2d) plus the uncertainty of each output value.
 
 **Inputs:** The inputs of nufft2_2d, plus `std_dev` (GridStdDev) and `buffers`: the pair `(out, variance)`. `std_dev.strengths` has the uncertainty of the modes, one for each mode or one for all. `std_dev.points` has one `[f; 2]` for each output point, or one for all.
 
@@ -251,7 +251,7 @@ pub fn nufft1_3d(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>
 
 ### nufft1_3d_u
 
-**In plain words:** nufft1_3d plus the uncertainty of each mode.
+**In plain words:** [nufft1_3d](#nufft1_3d) plus the uncertainty of each mode.
 
 **Inputs:** The inputs of nufft1_3d, plus `std_dev` (GridStdDev, with `[f; 3]` position uncertainties in radians) and `buffers`: the pair `(out, variance)`.
 
@@ -283,7 +283,7 @@ pub fn nufft2_3d(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, si
 
 ### nufft2_3d_u
 
-**In plain words:** nufft2_3d plus the uncertainty of each output value.
+**In plain words:** [nufft2_3d](#nufft2_3d) plus the uncertainty of each output value.
 
 **Inputs:** The inputs of nufft2_3d, plus `std_dev` (GridStdDev, with `[f; 3]` position uncertainties) and `buffers`: the pair `(out, variance)`.
 
@@ -299,7 +299,7 @@ pub fn nufft2_3d_u(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, 
 
 ### nufft3_scratch_len
 
-**In plain words:** Tells you how many working cells to give to nufft3 and nufft3_u.
+**In plain words:** Tells you how many working cells to give to [nufft3](#nufft3) and [nufft3_u](#nufft3_u).
 
 **Inputs:** `points`: source positions, an array of `[T; D]` with `D` = 1, 2 or 3, finite. `targets`: target frequencies in the same shape, finite. `eps`: tolerance, in `[1e-12, 0.1]` (`f64`) or `[1e-5, 0.1]` (`f32`).
 
@@ -331,7 +331,7 @@ pub fn nufft3(d: u64, points: Vec<Vec<f64>>, strengths: Vec<Complex>, targets: V
 
 ### nufft3_u
 
-**In plain words:** nufft3 plus the uncertainty of each output. Use it when the strengths or the source positions are measured values.
+**In plain words:** [nufft3](#nufft3) plus the uncertainty of each output. Use it when the strengths or the source positions are measured values.
 
 **Inputs:** The inputs of nufft3, plus `std_dev` (GridStdDev; one entry for each source or one for all) and `buffers`: the pair `(out, variance)`.
 
