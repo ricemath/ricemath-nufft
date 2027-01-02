@@ -27,6 +27,7 @@ PAGES = [
     "php/README.md",
     "swift/README.md",
     "vb/README.md",
+    "blood/README.md",
 ]
 PREP = "<!-- package: in preparation -->"
 
@@ -44,6 +45,7 @@ FOLDERS = {
     "php": ("php/README.md",),
     "swift": ("swift/README.md",),
     "vb": ("vb/README.md",),
+    "blood": ("blood/README.md",),
     "csharp": ("csharp/README.md",),
     "fortran": ("fortran/README.md",),
     "cobol": ("cobol/README.md",),
