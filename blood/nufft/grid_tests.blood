@@ -160,7 +160,9 @@ test "grid nufft1_2d errors and unchanged out" {
 
     let out: Vec<Complex> = [Complex.new(17.0f64, 18.0f64)]
     let scratch = gt_zeros(0u64)
-    let _msg = nufft1_2d([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, Sign.Plus, 1e-6f64, mut out, mut scratch) catch { e => e.message() }
+    let msg = ""
+    nufft1_2d([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, Sign.Plus, 1e-6f64, mut out, mut scratch) catch { e => msg = e.message() }
+    assert msg == "scratch: length 0, expected 1056"
     assert out[0].re == 17.0f64
     assert out[0].im == 18.0f64
 
