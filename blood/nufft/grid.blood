@@ -270,7 +270,7 @@ priv fn grid_frequency(flat_in: u64, shape: Vec<u64>) -> Vec<f64> {
 }
 
 /// Wrapped tensor index and deconvolution factor for one mode.
-priv fn grid_coefficient(k: Vec<f64>, g: GridGeometry, factor: f64) -> (u64, f64) {
+priv fn grid_term(k: Vec<f64>, g: GridGeometry, factor: f64) -> (u64, f64) {
     let index = 0u64
     let resp = 1.0f64
     for a in 0..k.len() {
@@ -352,14 +352,14 @@ priv fn grid_spread_f32(points: Vec<Vec<f32>>, values: Vec<Complex_f32>, sign: S
     grid_transform_f32(mut scratch, g.lengths, g.cells, sign)
 }
 
-/// Read one Fourier coefficient after spreading.
+/// Read one Fourier term after spreading.
 priv fn grid_read(scratch: Vec<Complex>, k: Vec<f64>, g: GridGeometry, factor: f64) -> Complex {
-    let cf = grid_coefficient(k, g, factor)
+    let cf = grid_term(k, g, factor)
     scratch[cf.0].mul(Complex.new(cf.1, 0.0f64))
 }
 
 priv fn grid_read_f32(scratch: Vec<Complex_f32>, k: Vec<f64>, g: GridGeometry, factor: f64) -> Complex_f32 {
-    let cf = grid_coefficient(k, g, factor)
+    let cf = grid_term(k, g, factor)
     scratch[cf.0].mul(Complex_f32.new(cf.1.to_f32(), 0.0f32))
 }
 
