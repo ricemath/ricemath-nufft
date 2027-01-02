@@ -4,7 +4,7 @@
 use ricemath_nufft::{
     Complex, ComplexVariance, Error, Float, GridStdDev, InputStdDev, ModeOrder, Plan1, Sign,
     nudft1_direct, nudft1_direct_u, nufft_grid_scratch_len, nufft_scratch_len, nufft1_2d,
-    nufft1_2d_u, nufft3, nufft3_scratch_len, nufft3_u,
+    nufft1_2d_u, nufft1_3d, nufft2_2d, nufft2_2d_u, nufft3, nufft3_scratch_len, nufft3_u,
 };
 use std::io::{self, Write};
 
@@ -1461,6 +1461,250 @@ fn targets_u_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> 
     Ok(())
 }
 
+/// Exact test sequence shared with the Blood checker: ((i * 7) mod 11 - 5) / 8.
+fn g2_seq(n: usize) -> Vec<f64> {
+    (0..n).map(|i| ((i * 7 % 11) as f64 - 5.0) / 8.0).collect()
+}
+
+/// Exact non-negative deviations shared with the Blood checker: (i mod 5) / 32.
+fn g2_dev(n: usize) -> Vec<f64> {
+    (0..n).map(|i| (i % 5) as f64 / 32.0).collect()
+}
+
+fn grid2_inputs() -> Vec<Grid1Case> {
+    let big = f64::MAX;
+    let pts3 = [0.3, -0.2, 1.1, 2.5, -3.0, 0.7];
+    let one = [0.2, -0.3];
+    let mk = |sign, shape, points: &[f64], modes: &[f64], eps: (f64, f32), sizes| {
+        grid1_case(sign, shape, points, modes, eps, sizes)
+    };
+    let e = (1e-9, 1e-5);
+    vec![
+        mk(1, [3, 4], &pts3, &g2_seq(24), e, (3, 2200)),
+        mk(0, [3, 4], &pts3, &g2_seq(24), e, (3, 2200)),
+        mk(1, [1, 1], &one, &[2.0, -1.0], e, (1, 2200)),
+        mk(0, [1, 1], &[], &[1.0, 0.0], e, (0, 2200)),
+        mk(1, [2, 3], &pts3[..4], &g2_seq(12), (1e-12, 1e-5), (2, 5000)),
+        mk(1, [0, 1], &one, &[2.0, 0.0], e, (1, 2200)),
+        mk(1, [1, 1], &one, &[], e, (1, 2200)),
+        mk(1, [1, 1], &one, &[2.0, 0.0], e, (0, 2200)),
+        mk(1, [1, 1], &[f64::NAN, 0.1], &[2.0, 0.0], e, (1, 2200)),
+        mk(1, [1, 1], &one, &[f64::INFINITY, 0.0], e, (1, 2200)),
+        mk(1, [1, 1], &one, &[2.0, 0.0], (1e-15, 1e-7), (1, 2200)),
+        mk(1, [1, 1], &one, &[2.0, 0.0], e, (1, 0)),
+        mk(1, [1, 1], &[big, -big], &[2.0, 0.0], e, (1, 2200)),
+        mk(1, [1, 1], &[0.0, 0.0], &[big, 0.0], e, (1, 2200)),
+    ]
+}
+
+fn grid2_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    for (id, c) in grid2_inputs().iter().enumerate() {
+        let eps = if single {
+            T::from_f64(f64::from(c.eps32))
+        } else {
+            make::<T>(c.eps64)
+        };
+        let points = split::<T, 2>(&c.points);
+        let modes = cx_list::<T>(&c.strengths);
+        let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+        let mut buf = vec![Complex::<T>::ZERO; c.out];
+        let mut work = vec![Complex::<T>::ZERO; c.scratch];
+        let text = match nufft2_2d(&points, &modes, c.shape, sign, eps, &mut buf, &mut work) {
+            Ok(()) => pairs(&buf),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft2_2d{suffix}\t{id}\t{};{},{};{};{};{};{};{}\t{text}",
+            c.sign,
+            c.shape[0],
+            c.shape[1],
+            flat(&c.points),
+            flat(&c.strengths),
+            eps.hex(),
+            c.out,
+            c.scratch
+        )?;
+    }
+    Ok(())
+}
+
+fn cx_list<T: Bits>(v: &[f64]) -> Vec<Complex<T>> {
+    v.chunks(2)
+        .map(|p| {
+            Complex::new(
+                make::<T>(p.first().copied().unwrap_or(0.0)),
+                make::<T>(p.get(1).copied().unwrap_or(0.0)),
+            )
+        })
+        .collect()
+}
+
+fn grid2u_inputs() -> Vec<Grid1UCase> {
+    let big = f64::MAX;
+    let pts3 = [0.3, -0.2, 1.1, 2.5, -3.0, 0.7];
+    let one = (&[0.2, -0.3][..], &[2.0, -1.0][..]);
+    let z = (&[0.0, 0.0][..], &[0.0, 0.0][..]);
+    let mut bad_eps = grid1u_case(1, [1, 1], one, z, (1, 1, 2200));
+    bad_eps.eps64 = 1e-15;
+    bad_eps.eps32 = 1e-7;
+    let seq = g2_seq(24);
+    let dev = g2_dev(24);
+    vec![
+        grid1u_case(
+            1,
+            [3, 4],
+            (&pts3, &seq),
+            (&dev, &[0.001, 0.002, 0.002, 0.003, 0.003, 0.004]),
+            (3, 3, 2200),
+        ),
+        grid1u_case(
+            0,
+            [3, 4],
+            (&pts3, &seq),
+            (&[0.05, 0.1], &[0.0001, 0.0002]),
+            (3, 3, 2200),
+        ),
+        grid1u_case(1, [1, 1], one, z, (1, 1, 2200)),
+        grid1u_case(0, [1, 1], (&[], &[1.0, 0.0]), (&[0.1, 0.1], &[]), (0, 0, 2200)),
+        grid1u_case(1, [0, 1], one, z, (1, 1, 2200)),
+        grid1u_case(1, [1, 1], (&[0.2, -0.3], &[]), z, (1, 1, 2200)),
+        grid1u_case(1, [1, 1], one, z, (0, 0, 2200)),
+        grid1u_case(1, [1, 1], (&[f64::NAN, 0.1], &[2.0, 0.0]), z, (1, 1, 2200)),
+        bad_eps,
+        grid1u_case(1, [1, 1], one, z, (1, 1, 0)),
+        grid1u_case(1, [1, 1], one, (&[], &[0.0, 0.0]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], one, (&[0.1, 0.1], &[]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], one, (&[-0.1, 0.0], &[0.0, 0.0]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], one, (&[0.0, f64::NAN], &[0.0, 0.0]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], one, (&[0.0, 0.0], &[0.0, -0.1]), (1, 1, 2200)),
+        grid1u_case(1, [1, 1], one, z, (1, 0, 2200)),
+        grid1u_case(1, [1, 1], one, (&[big, 0.0], &[0.0, 0.0]), (1, 1, 2200)),
+    ]
+}
+
+fn grid2u_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    for (id, c) in grid2u_inputs().iter().enumerate() {
+        let eps = if single {
+            T::from_f64(f64::from(c.eps32))
+        } else {
+            make::<T>(c.eps64)
+        };
+        let points = split::<T, 2>(&c.points);
+        let modes = cx_list::<T>(&c.strengths);
+        let s_dev = cx_list::<T>(&c.s_dev);
+        let p_dev = split::<T, 2>(&c.p_dev);
+        let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+        let mut buf = vec![Complex::<T>::ZERO; c.out];
+        let mut var = vec![ComplexVariance::<T>::ZERO; c.var];
+        let mut work = vec![Complex::<T>::ZERO; c.scratch];
+        let sd = GridStdDev {
+            strengths: &s_dev,
+            points: &p_dev,
+        };
+        let text = match nufft2_2d_u(
+            &points,
+            &modes,
+            c.shape,
+            sd,
+            sign,
+            eps,
+            (&mut buf, &mut var),
+            &mut work,
+        ) {
+            Ok(()) => format!("{};{}", pairs(&buf), triples(&var)),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft2_2d_u{suffix}\t{id}\t{};{},{};{};{};{};{};{};{};{};{}\t{text}",
+            c.sign,
+            c.shape[0],
+            c.shape[1],
+            flat(&c.points),
+            flat(&c.strengths),
+            flat(&c.s_dev),
+            flat(&c.p_dev),
+            eps.hex(),
+            c.out,
+            c.var,
+            c.scratch
+        )?;
+    }
+    Ok(())
+}
+
+struct Grid3Case {
+    sign: u8,
+    shape: [usize; 3],
+    points: Vec<f64>,
+    strengths: Vec<f64>,
+    out: usize,
+    scratch: usize,
+}
+
+fn grid3_inputs() -> Vec<Grid3Case> {
+    let big = f64::MAX;
+    let mk = |sign, shape, points: &[f64], strengths: &[f64], out, scratch| Grid3Case {
+        sign,
+        shape,
+        points: points.to_vec(),
+        strengths: strengths.to_vec(),
+        out,
+        scratch,
+    };
+    let pts3 = [0.3, -0.2, 1.1, 2.5, -3.0, 0.7, -1.4, 0.9, 2.2];
+    let one = [0.2, -0.3, 0.1];
+    let big_s = 300_000;
+    vec![
+        mk(1, [2, 1, 3], &pts3, &g2_seq(6), 6, big_s),
+        mk(0, [2, 1, 3], &pts3, &g2_seq(6), 6, big_s),
+        mk(1, [1, 1, 1], &one, &[2.0, -1.0], 1, big_s),
+        mk(0, [1, 1, 1], &[], &[], 1, big_s),
+        mk(1, [0, 1, 1], &one, &[2.0, 0.0], 1, big_s),
+        mk(1, [1, 1, 1], &one, &[], 1, big_s),
+        mk(1, [1, 1, 1], &one, &[2.0, 0.0], 0, big_s),
+        mk(1, [1, 1, 1], &[f64::NAN, 0.1, 0.2], &[2.0, 0.0], 1, big_s),
+        mk(1, [1, 1, 1], &one, &[f64::INFINITY, 0.0], 1, big_s),
+        mk(1, [1, 1, 1], &one, &[2.0, 0.0], 1, 0),
+        mk(1, [1, 1, 1], &[big, -big, big], &[2.0, 0.0], 1, big_s),
+        mk(1, [1, 1, 1], &[0.0; 6], &[big, 0.0, big, 0.0], 1, big_s),
+    ]
+}
+
+fn grid3_rows<T: Bits>(out: &mut impl Write, suffix: &str, single: bool) -> io::Result<()> {
+    let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
+    let eps_f64 = if single { 1e-5 } else { 1e-6 };
+    for (id, c) in grid3_inputs().iter().enumerate() {
+        let eps = make::<T>(eps_f64);
+        let points = split::<T, 3>(&c.points);
+        let strengths = cx_list::<T>(&c.strengths);
+        let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
+        let mut buf = vec![Complex::<T>::ZERO; c.out];
+        let mut work = vec![Complex::<T>::ZERO; c.scratch];
+        let text = match nufft1_3d(&points, &strengths, c.shape, sign, eps, &mut buf, &mut work) {
+            Ok(()) => pairs(&buf),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "nufft1_3d{suffix}\t{id}\t{};{},{},{};{};{};{};{};{}\t{text}",
+            c.sign,
+            c.shape[0],
+            c.shape[1],
+            c.shape[2],
+            flat(&c.points),
+            flat(&c.strengths),
+            eps.hex(),
+            c.out,
+            c.scratch
+        )?;
+    }
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     if std::env::args().any(|arg| arg == "--math") {
         let status = std::process::Command::new("python3")
@@ -1533,6 +1777,12 @@ fn main() -> io::Result<()> {
     grid1_rows::<f32>(&mut out, "_f32", true)?;
     grid1u_rows::<f64>(&mut out, "", false)?;
     grid1u_rows::<f32>(&mut out, "_f32", true)?;
+    grid2_rows::<f64>(&mut out, "", false)?;
+    grid2_rows::<f32>(&mut out, "_f32", true)?;
+    grid2u_rows::<f64>(&mut out, "", false)?;
+    grid2u_rows::<f32>(&mut out, "_f32", true)?;
+    grid3_rows::<f64>(&mut out, "", false)?;
+    grid3_rows::<f32>(&mut out, "_f32", true)?;
     plan_cases(&mut out)?;
     nudft_rows(&mut out)?;
     targets_rows::<f64>(&mut out, "")?;
