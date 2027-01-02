@@ -86,8 +86,8 @@ def example_faults(root: Path, actual: Path) -> list[str]:
     """Return the faults of the example of the page."""
     page = (root / "blood/README.md").read_text(encoding="utf-8")
     part = page.split("\n## Example", 1)[-1].split("\n## ", 1)[0]
-    code = re.search(r"```blood\n(.*?)```", part, re.S)
-    shown = re.search(r"\nOutput:\n\n```\n(.*?)```", part, re.S)
+    code = re.search(r"```blood\n(.*?)```", part, re.DOTALL)
+    shown = re.search(r"\nOutput:\n\n```\n(.*?)```", part, re.DOTALL)
     if not code or not shown:
         return ["blood/README.md: the example or its output is missing"]
     out = []
