@@ -16,6 +16,18 @@ priv fn rows(d: u64, n: u64) -> Vec<Vec<f64>> {
     out
 }
 
+priv fn devs(n: u64) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for i in 0..n { out.push((i % 5u64).to_f64() / 32.0f64) }
+    out
+}
+
+priv fn devrows(d: u64, n: u64) -> Vec<Vec<f64>> {
+    let out: Vec<Vec<f64>> = []
+    for i in 0..n { out.push(devs(d)) }
+    out
+}
+
 priv fn cx(n: u64) -> Vec<ricemath_nufft.Complex> {
     let out: Vec<ricemath_nufft.Complex> = []
     for i in 0..n { out.push(ricemath_nufft.Complex.new(seq(i), seq(i + 3u64))) }
@@ -61,6 +73,18 @@ priv fn rows_f32(d: u64, n: u64) -> Vec<Vec<f32>> {
         for a in 0..d { row.push(seq_f32(i * d + a)) }
         out.push(row)
     }
+    out
+}
+
+priv fn devs_f32(n: u64) -> Vec<f32> {
+    let out: Vec<f32> = []
+    for i in 0..n { out.push((i % 5u64).to_f32() / 32.0f32) }
+    out
+}
+
+priv fn devrows_f32(d: u64, n: u64) -> Vec<Vec<f32>> {
+    let out: Vec<Vec<f32>> = []
+    for i in 0..n { out.push(devs_f32(d)) }
     out
 }
 
@@ -140,7 +164,7 @@ pub fn bench_nudft1_direct_u(mut b: std.perf.Bencher) -> u64 {
     let points: Vec<f64> = [0.25f64, -1.0f64, 2.0f64, 0.5f64]
     let strengths = cx(4u64)
     let out = zeros(8u64)
-    let sd = ricemath_nufft.InputStdDev { strengths: dev_cx(4u64), points: points.clone() }
+    let sd = ricemath_nufft.InputStdDev { strengths: dev_cx(4u64), points: devs(4u64) }
     let variance = vars(8u64)
     let acc: u64 = 0u64
     while b.step() {
@@ -170,7 +194,7 @@ pub fn bench_nufft3(mut b: std.perf.Bencher) -> u64 {
     let out = zeros(5u64)
     let scratch = zeros(300000u64)
     let variance = vars(5u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: rows(2u64, 6u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: devrows(2u64, 6u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft3(2u64, points, strengths, targets, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut scratch) catch {
@@ -188,7 +212,7 @@ pub fn bench_nufft3_u(mut b: std.perf.Bencher) -> u64 {
     let out = zeros(5u64)
     let scratch = zeros(300000u64)
     let variance = vars(5u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: rows(2u64, 6u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: devrows(2u64, 6u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft3_u(2u64, points, strengths, targets, sd, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch) catch {
@@ -201,12 +225,12 @@ pub fn bench_nufft3_u(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_2d(mut b: std.perf.Bencher) -> u64 {
     let points = rows(2u64, 2u64)
-    let strengths = cx(12u64)
+    let strengths = cx(2u64)
     let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(12u64), points: rows(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(2u64), points: devrows(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_2d(points, strengths, shape, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut scratch) catch {
@@ -219,12 +243,12 @@ pub fn bench_nufft1_2d(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_2d_u(mut b: std.perf.Bencher) -> u64 {
     let points = rows(2u64, 2u64)
-    let strengths = cx(12u64)
+    let strengths = cx(2u64)
     let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(12u64), points: rows(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(2u64), points: devrows(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_2d_u(points, strengths, shape, sd, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch) catch {
@@ -242,7 +266,7 @@ pub fn bench_nufft2_2d(mut b: std.perf.Bencher) -> u64 {
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(12u64), points: rows(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(12u64), points: devrows(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_2d(points, modes, shape, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut scratch) catch {
@@ -260,7 +284,7 @@ pub fn bench_nufft2_2d_u(mut b: std.perf.Bencher) -> u64 {
     let out = zeros(2u64)
     let scratch = zeros(2200u64)
     let variance = vars(2u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(12u64), points: rows(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(12u64), points: devrows(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_2d_u(points, modes, shape, sd, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch) catch {
@@ -273,12 +297,12 @@ pub fn bench_nufft2_2d_u(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_3d(mut b: std.perf.Bencher) -> u64 {
     let points = rows(3u64, 3u64)
-    let strengths = cx(6u64)
+    let strengths = cx(3u64)
     let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: rows(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(3u64), points: devrows(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_3d(points, strengths, shape, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut scratch) catch {
@@ -291,12 +315,12 @@ pub fn bench_nufft1_3d(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_3d_u(mut b: std.perf.Bencher) -> u64 {
     let points = rows(3u64, 3u64)
-    let strengths = cx(6u64)
+    let strengths = cx(3u64)
     let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: rows(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(3u64), points: devrows(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_3d_u(points, strengths, shape, sd, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch) catch {
@@ -314,7 +338,7 @@ pub fn bench_nufft2_3d(mut b: std.perf.Bencher) -> u64 {
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: rows(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: devrows(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_3d(points, modes, shape, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut scratch) catch {
@@ -332,7 +356,7 @@ pub fn bench_nufft2_3d_u(mut b: std.perf.Bencher) -> u64 {
     let out = zeros(3u64)
     let scratch = zeros(300000u64)
     let variance = vars(3u64)
-    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: rows(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev { strengths: dev_cx(6u64), points: devrows(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_3d_u(points, modes, shape, sd, ricemath_nufft.Sign.Plus, 1e-9f64, mut out, mut variance, mut scratch) catch {
@@ -383,7 +407,7 @@ pub fn bench_nudft1_direct_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points: Vec<f32> = [0.25f32, -1.0f32, 2.0f32, 0.5f32]
     let strengths = cx_f32(4u64)
     let out = zeros_f32(8u64)
-    let sd = ricemath_nufft.InputStdDev_f32 { strengths: dev_cx_f32(4u64), points: points.clone() }
+    let sd = ricemath_nufft.InputStdDev_f32 { strengths: dev_cx_f32(4u64), points: devs_f32(4u64) }
     let variance = vars_f32(8u64)
     let acc: u64 = 0u64
     while b.step() {
@@ -413,7 +437,7 @@ pub fn bench_nufft3_f32(mut b: std.perf.Bencher) -> u64 {
     let out = zeros_f32(5u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(5u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: rows_f32(2u64, 6u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: devrows_f32(2u64, 6u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft3_f32(2u64, points, strengths, targets, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut scratch) catch {
@@ -431,7 +455,7 @@ pub fn bench_nufft3_u_f32(mut b: std.perf.Bencher) -> u64 {
     let out = zeros_f32(5u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(5u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: rows_f32(2u64, 6u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: devrows_f32(2u64, 6u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft3_u_f32(2u64, points, strengths, targets, sd, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut variance, mut scratch) catch {
@@ -444,12 +468,12 @@ pub fn bench_nufft3_u_f32(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_2d_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(2u64, 2u64)
-    let strengths = cx_f32(12u64)
+    let strengths = cx_f32(2u64)
     let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(12u64), points: rows_f32(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(2u64), points: devrows_f32(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_2d_f32(points, strengths, shape, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut scratch) catch {
@@ -462,12 +486,12 @@ pub fn bench_nufft1_2d_f32(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(2u64, 2u64)
-    let strengths = cx_f32(12u64)
+    let strengths = cx_f32(2u64)
     let shape: Vec<u64> = [3u64, 4u64]
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(12u64), points: rows_f32(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(2u64), points: devrows_f32(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_2d_u_f32(points, strengths, shape, sd, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut variance, mut scratch) catch {
@@ -485,7 +509,7 @@ pub fn bench_nufft2_2d_f32(mut b: std.perf.Bencher) -> u64 {
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(12u64), points: rows_f32(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(12u64), points: devrows_f32(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_2d_f32(points, modes, shape, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut scratch) catch {
@@ -503,7 +527,7 @@ pub fn bench_nufft2_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let out = zeros_f32(2u64)
     let scratch = zeros_f32(2200u64)
     let variance = vars_f32(2u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(12u64), points: rows_f32(2u64, 2u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(12u64), points: devrows_f32(2u64, 2u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_2d_u_f32(points, modes, shape, sd, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut variance, mut scratch) catch {
@@ -516,12 +540,12 @@ pub fn bench_nufft2_2d_u_f32(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_3d_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(3u64, 3u64)
-    let strengths = cx_f32(6u64)
+    let strengths = cx_f32(3u64)
     let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: rows_f32(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(3u64), points: devrows_f32(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_3d_f32(points, strengths, shape, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut scratch) catch {
@@ -534,12 +558,12 @@ pub fn bench_nufft1_3d_f32(mut b: std.perf.Bencher) -> u64 {
 
 pub fn bench_nufft1_3d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let points = rows_f32(3u64, 3u64)
-    let strengths = cx_f32(6u64)
+    let strengths = cx_f32(3u64)
     let shape: Vec<u64> = [2u64, 1u64, 3u64]
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: rows_f32(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(3u64), points: devrows_f32(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft1_3d_u_f32(points, strengths, shape, sd, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut variance, mut scratch) catch {
@@ -557,7 +581,7 @@ pub fn bench_nufft2_3d_f32(mut b: std.perf.Bencher) -> u64 {
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: rows_f32(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: devrows_f32(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_3d_f32(points, modes, shape, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut scratch) catch {
@@ -575,7 +599,7 @@ pub fn bench_nufft2_3d_u_f32(mut b: std.perf.Bencher) -> u64 {
     let out = zeros_f32(3u64)
     let scratch = zeros_f32(300000u64)
     let variance = vars_f32(3u64)
-    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: rows_f32(3u64, 3u64) }
+    let sd = ricemath_nufft.GridStdDev_f32 { strengths: dev_cx_f32(6u64), points: devrows_f32(3u64, 3u64) }
     let acc: u64 = 0u64
     while b.step() {
         ricemath_nufft.nufft2_3d_u_f32(points, modes, shape, sd, ricemath_nufft.Sign.Plus, 1e-5f32, mut out, mut variance, mut scratch) catch {
