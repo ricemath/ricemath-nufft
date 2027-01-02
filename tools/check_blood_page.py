@@ -67,18 +67,22 @@ def names_faults(root: Path) -> list[str]:
     """Return the faults of the public names."""
     items = page_items(root)
     twins = blood_names(root)
+    line = "the line 'Not in this language:' of blood/README.md"
     out = []
     for name in sorted(src_names(root)):
-        if name in twins or name in items or name.endswith(ENDINGS) and any(
+        ending_ok = name.endswith(ENDINGS) and any(
             i in ENDINGS and name.endswith(i) for i in items
-        ):
+        )
+        if name in twins or name in items or ending_ok:
             continue
-        out.append(f"{name}: public function of src/ with no Blood twin and not on the line 'Not in this language:' of blood/README.md")
-    for name in sorted(not_ported(root) - items):
-        out.append(f"{name}: has a line '// Not ported:' but is not on the line 'Not in this language:' of blood/README.md")
-    for ending in ENDINGS:
-        if ending not in items:
-            out.append(f"{ending}: the ending is not on the line 'Not in this language:' of blood/README.md")
+        out.append(f"{name}: public function of src/ with no Blood twin and not on {line}")
+    out.extend(
+        f"{name}: has a line '// Not ported:' but is not on {line}"
+        for name in sorted(not_ported(root) - items)
+    )
+    out.extend(
+        f"{ending}: the ending is not on {line}" for ending in ENDINGS if ending not in items
+    )
     return out
 
 
@@ -93,9 +97,9 @@ def example_faults(root: Path, actual: Path) -> list[str]:
     out = []
     source = (root / "blood/example/main.blood").read_text(encoding="utf-8")
     if code.group(1) != source:
-        out.append("blood/README.md: the code of the example differs from blood/example/main.blood")
+        out.append("blood/README.md: the code differs from blood/example/main.blood")
     if shown.group(1) != actual.read_text(encoding="utf-8"):
-        out.append("blood/README.md: the output of the example differs from the output of the program")
+        out.append("blood/README.md: the output differs from the output of the program")
     return out
 
 
@@ -105,8 +109,10 @@ def self_test() -> int:
         root = Path(tmp)
         for rel in ("src", "blood/nufft", "blood/example"):
             (root / rel).mkdir(parents=True)
-        (root / "src/a.rs").write_text("pub fn one() {}\npub fn two_ratio() {}\npub fn three() {}\n")
-        (root / "blood/nufft/a.blood").write_text("pub fn one(x: f64) {}\n// Not ported: three: reason\n")
+        rs = "pub fn one() {}\npub fn two_ratio() {}\npub fn three() {}\n"
+        (root / "src/a.rs").write_text(rs)
+        bl = "pub fn one(x: f64) {}\n// Not ported: three: reason\n"
+        (root / "blood/nufft/a.blood").write_text(bl)
         page = "## Example\n\n```blood\nA\n```\n\nOutput:\n\n```\nB\n```\n"
         page = "Not in this language: `three`, `_ratio`, `_i64`, `_propagate`.\n\n" + page
         (root / "blood/README.md").write_text(page)
