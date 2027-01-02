@@ -1,5 +1,59 @@
 namespace ricemath_nufft
 
+priv fn gt_zeros(n: u64) -> Vec<Complex> {
+    let out: Vec<Complex> = []
+    for i in 0..n { out.push(Complex.zero()) }
+    out
+}
+
+priv fn gt_zeros_f32(n: u64) -> Vec<Complex_f32> {
+    let out: Vec<Complex_f32> = []
+    for i in 0..n { out.push(Complex_f32.zero()) }
+    out
+}
+
+priv fn gt_vars(n: u64) -> Vec<ComplexVariance> {
+    let out: Vec<ComplexVariance> = []
+    for i in 0..n { out.push(ComplexVariance.zero()) }
+    out
+}
+
+priv fn gt_vars_f32(n: u64) -> Vec<ComplexVariance_f32> {
+    let out: Vec<ComplexVariance_f32> = []
+    for i in 0..n { out.push(ComplexVariance_f32.zero()) }
+    out
+}
+
+priv fn gt_err_1(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>, eps: f64, out_n: u64, scratch_n: u64) -> str {
+    let out = gt_zeros(out_n)
+    let scratch = gt_zeros(scratch_n)
+    nufft1_2d(points, strengths, shape, Sign.Plus, eps, mut out, mut scratch) catch { e => return e.message() }
+    "ok"
+}
+
+priv fn gt_err_1_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape: Vec<u64>, eps: f32, out_n: u64, scratch_n: u64) -> str {
+    let out = gt_zeros_f32(out_n)
+    let scratch = gt_zeros_f32(scratch_n)
+    nufft1_2d_f32(points, strengths, shape, Sign.Plus, eps, mut out, mut scratch) catch { e => return e.message() }
+    "ok"
+}
+
+priv fn gt_err_1u(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>, std_dev: GridStdDev, eps: f64, out_n: u64, var_n: u64, scratch_n: u64) -> str {
+    let out = gt_zeros(out_n)
+    let variance = gt_vars(var_n)
+    let scratch = gt_zeros(scratch_n)
+    nufft1_2d_u(points, strengths, shape, std_dev, Sign.Plus, eps, mut out, mut variance, mut scratch) catch { e => return e.message() }
+    "ok"
+}
+
+priv fn gt_err_1u_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape: Vec<u64>, std_dev: GridStdDev_f32, eps: f32, out_n: u64, var_n: u64, scratch_n: u64) -> str {
+    let out = gt_zeros_f32(out_n)
+    let variance = gt_vars_f32(var_n)
+    let scratch = gt_zeros_f32(scratch_n)
+    nufft1_2d_u_f32(points, strengths, shape, std_dev, Sign.Plus, eps, mut out, mut variance, mut scratch) catch { e => return e.message() }
+    "ok"
+}
+
 test "grid scratch len normal" {
     assert nufft_grid_scratch_len([1u64, 1u64], 1e-6f64)? == 1056u64
     assert nufft_grid_scratch_len([3u64, 4u64], 1e-9f64)? > 12u64
@@ -44,4 +98,154 @@ test "grid scratch len errors" {
         ricemath_nufft.Error.Overflow { function } => 997u64
     }
     assert e == 999u64
+}
+
+test "grid nufft1_2d center mode and signs" {
+    let shape: Vec<u64> = [3u64, 4u64]
+    let need = nufft_grid_scratch_len(shape, 1e-9f64)?
+    let out = gt_zeros(12u64)
+    let scratch = gt_zeros(need)
+    nufft1_2d([[0.1f64, -0.4f64]], [Complex.new(2.0f64, -1.0f64)], shape, Sign.Plus, 1e-9f64, mut out, mut scratch)?
+    assert (out[6].re - 2.0f64).abs() < 1e-8f64
+    assert (out[6].im - (-1.0f64)).abs() < 1e-8f64
+
+    let need32 = nufft_grid_scratch_len_f32(shape, 1e-5f32)?
+    let out32 = gt_zeros_f32(12u64)
+    let scratch32 = gt_zeros_f32(need32)
+    nufft1_2d_f32([[0.1f32, -0.4f32]], [Complex_f32.new(2.0f32, -1.0f32)], shape, Sign.Minus, 1e-5f32, mut out32, mut scratch32)?
+    assert (out32[6].re - 2.0f32).abs() < 1e-4f32
+    assert (out32[6].im - (-1.0f32)).abs() < 1e-4f32
+}
+
+test "grid nufft1_2d edge values empty and large finite" {
+    let shape: Vec<u64> = [1u64, 1u64]
+    let need = nufft_grid_scratch_len(shape, 1e-9f64)?
+    let scratch = gt_zeros(need)
+    let out: Vec<Complex> = [Complex.new(5.0f64, 6.0f64)]
+    let empty_pts: Vec<Vec<f64>> = []
+    let empty_str: Vec<Complex> = []
+    nufft1_2d(empty_pts, empty_str, shape, Sign.Minus, 1e-9f64, mut out, mut scratch)?
+    assert out[0].re.to_bits() == 0u64
+    assert out[0].im.to_bits() == 0u64
+
+    let big = 1.7976931348623157e308f64
+    nufft1_2d([[big, -big]], [Complex.new(2.0f64, 0.0f64)], shape, Sign.Plus, 1e-9f64, mut out, mut scratch)?
+    assert (out[0].re - 2.0f64).abs() < 1e-8f64
+
+    let need32 = nufft_grid_scratch_len_f32(shape, 1e-5f32)?
+    let scratch32 = gt_zeros_f32(need32)
+    let out32: Vec<Complex_f32> = [Complex_f32.new(5.0f32, 6.0f32)]
+    let empty_pts32: Vec<Vec<f32>> = []
+    let empty_str32: Vec<Complex_f32> = []
+    nufft1_2d_f32(empty_pts32, empty_str32, shape, Sign.Plus, 1e-5f32, mut out32, mut scratch32)?
+    assert out32[0].re.to_bits() == 0u32
+    let big32 = std.f32.from_bits(0x7f7fffffu32)
+    nufft1_2d_f32([[big32, -big32]], [Complex_f32.new(2.0f32, 0.0f32)], shape, Sign.Plus, 1e-5f32, mut out32, mut scratch32)?
+    assert (out32[0].re - 2.0f32).abs() < 1e-4f32
+}
+
+test "grid nufft1_2d errors and unchanged out" {
+    let shape: Vec<u64> = [1u64, 1u64]
+    let need = nufft_grid_scratch_len(shape, 1e-6f64)?
+    assert gt_err_1([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], [0u64, 1u64], 1e-6f64, 1u64, need) == "shape: needs two or three nonzero axes"
+    assert gt_err_1([[0.1f64, 0.1f64]], [], shape, 1e-6f64, 1u64, need) == "strengths: length 0, expected 1"
+    assert gt_err_1([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, 1e-6f64, 0u64, need) == "out: length 0, expected 1"
+    assert gt_err_1([[std.f64.NAN, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, 1e-6f64, 1u64, need) == "points: must be finite"
+    assert gt_err_1([[0.1f64, 0.1f64]], [Complex.new(std.f64.INFINITY, 0.3f64)], shape, 1e-6f64, 1u64, need) == "strengths: must be finite"
+    assert gt_err_1([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, std.f64.NAN, 1u64, need) == "eps: must be between the precision limit and 0.1"
+    assert gt_err_1([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, 1e-15f64, 1u64, need) == "eps: must be between the precision limit and 0.1"
+    assert gt_err_1([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, 1e-6f64, 1u64, 0u64) == "scratch: length 0, expected 1056"
+    let big = 1.7976931348623157e308f64
+    assert gt_err_1([[0.0f64, 0.0f64], [0.0f64, 0.0f64]], [Complex.new(big, 0.0f64), Complex.new(big, 0.0f64)], shape, 1e-6f64, 1u64, need) == "nufft1_2d: the value does not fit"
+
+    let out: Vec<Complex> = [Complex.new(17.0f64, 18.0f64)]
+    let scratch = gt_zeros(0u64)
+    let _msg = nufft1_2d([[0.1f64, 0.1f64]], [Complex.new(0.2f64, 0.3f64)], shape, Sign.Plus, 1e-6f64, mut out, mut scratch) catch { e => e.message() }
+    assert out[0].re == 17.0f64
+    assert out[0].im == 18.0f64
+
+    let need32 = nufft_grid_scratch_len_f32(shape, 1e-5f32)?
+    assert gt_err_1_f32([[0.1f32, 0.1f32]], [Complex_f32.new(0.2f32, 0.3f32)], [1u64, 1u64, 1u64], 1e-5f32, 1u64, need32) == "shape: needs two or three nonzero axes"
+    assert gt_err_1_f32([[0.1f32, 0.1f32]], [], shape, 1e-5f32, 1u64, need32) == "strengths: length 0, expected 1"
+    assert gt_err_1_f32([[0.1f32, 0.1f32]], [Complex_f32.new(0.2f32, 0.3f32)], shape, 1e-7f32, 1u64, need32) == "eps: must be between the precision limit and 0.1"
+    assert gt_err_1_f32([[0.1f32, 0.1f32]], [Complex_f32.new(0.2f32, 0.3f32)], shape, 1e-5f32, 1u64, 0u64) == "scratch: length 0, expected 1056"
+}
+
+test "grid nufft1_2d_u matches value bits and zero uncertainty" {
+    let shape: Vec<u64> = [3u64, 2u64]
+    let points: Vec<Vec<f64>> = [[0.0f64, 0.4f64], [0.3f64, 0.7f64], [0.6f64, 1.0f64]]
+    let values: Vec<Complex> = [Complex.new(0.2f64, -0.3f64), Complex.new(0.3f64, -0.3f64), Complex.new(0.4f64, -0.3f64)]
+    let sd = GridStdDev {
+        strengths: [Complex.new(0.1f64, 0.2f64), Complex.new(0.11f64, 0.2f64), Complex.new(0.12f64, 0.2f64)],
+        points: [[0.001f64, 0.002f64], [0.002f64, 0.003f64], [0.003f64, 0.004f64]],
+    }
+    let need = nufft_grid_scratch_len(shape, 1e-12f64)?
+    let plain = gt_zeros(6u64)
+    let out = gt_zeros(6u64)
+    let variance = gt_vars(6u64)
+    let scratch = gt_zeros(need)
+    nufft1_2d(points, values, shape, Sign.Plus, 1e-12f64, mut plain, mut scratch)?
+    nufft1_2d_u(points, values, shape, sd, Sign.Plus, 1e-12f64, mut out, mut variance, mut scratch)?
+    for i in 0..6u64 {
+        assert plain[i].re.to_bits() == out[i].re.to_bits()
+        assert plain[i].im.to_bits() == out[i].im.to_bits()
+        assert variance[i].re > 0.0f64
+        assert variance[i].im > 0.0f64
+    }
+
+    let zero_sd = GridStdDev { strengths: [Complex.zero()], points: [[0.0f64, 0.0f64]] }
+    nufft1_2d_u(points, values, shape, zero_sd, Sign.Plus, 1e-12f64, mut out, mut variance, mut scratch)?
+    for i in 0..6u64 {
+        assert variance[i].re.to_bits() == 0u64
+        assert variance[i].im.to_bits() == 0u64
+        assert variance[i].covariance.abs() < 1e-15f64
+    }
+
+    let pts32: Vec<Vec<f32>> = [[0.0f32, 0.4f32], [0.3f32, 0.7f32]]
+    let val32: Vec<Complex_f32> = [Complex_f32.new(0.2f32, -0.3f32), Complex_f32.new(0.3f32, -0.3f32)]
+    let sd32 = GridStdDev_f32 { strengths: [Complex_f32.new(0.1f32, 0.2f32)], points: [[0.001f32, 0.002f32]] }
+    let need32 = nufft_grid_scratch_len_f32(shape, 1e-5f32)?
+    let plain32 = gt_zeros_f32(6u64)
+    let out32 = gt_zeros_f32(6u64)
+    let var32 = gt_vars_f32(6u64)
+    let scratch32 = gt_zeros_f32(need32)
+    nufft1_2d_f32(pts32, val32, shape, Sign.Minus, 1e-5f32, mut plain32, mut scratch32)?
+    nufft1_2d_u_f32(pts32, val32, shape, sd32, Sign.Minus, 1e-5f32, mut out32, mut var32, mut scratch32)?
+    for i in 0..6u64 {
+        assert plain32[i].re.to_bits() == out32[i].re.to_bits()
+        assert plain32[i].im.to_bits() == out32[i].im.to_bits()
+        assert var32[i].re > 0.0f32
+    }
+}
+
+test "grid nufft1_2d_u empty points and error cases" {
+    let shape: Vec<u64> = [1u64, 1u64]
+    let need = nufft_grid_scratch_len(shape, 1e-6f64)?
+    let scratch = gt_zeros(need)
+    let out: Vec<Complex> = [Complex.new(5.0f64, 6.0f64)]
+    let variance: Vec<ComplexVariance> = [ComplexVariance { re: 1.0f64, im: 2.0f64, covariance: 3.0f64 }]
+    let empty_pts: Vec<Vec<f64>> = []
+    let empty_str: Vec<Complex> = []
+    let empty_sd = GridStdDev { strengths: [], points: [] }
+    nufft1_2d_u(empty_pts, empty_str, shape, empty_sd, Sign.Minus, 1e-6f64, mut out, mut variance, mut scratch)?
+    assert out[0].re.to_bits() == 0u64
+    assert variance[0].re.to_bits() == 0u64
+
+    let pts: Vec<Vec<f64>> = [[0.1f64, 0.1f64]]
+    let vals: Vec<Complex> = [Complex.new(0.2f64, 0.3f64)]
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [], points: [[0.0f64, 0.0f64]] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: length 0, expected 1"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.zero()], points: [] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: length 0, expected 1"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.zero(), Complex.zero()], points: [[0.0f64, 0.0f64]] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: length 2, expected 1"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.zero()], points: [[0.0f64, 0.0f64], [0.0f64, 0.0f64]] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: length 2, expected 1"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.new(-0.1f64, 0.0f64)], points: [[0.0f64, 0.0f64]] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: must be finite and not negative"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.new(0.0f64, std.f64.NAN)], points: [[0.0f64, 0.0f64]] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: must be finite and not negative"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.zero()], points: [[0.0f64, -0.1f64]] }, 1e-6f64, 1u64, 1u64, need) == "std_dev: must be finite and not negative"
+    assert gt_err_1u(pts, vals, shape, GridStdDev { strengths: [Complex.zero()], points: [[0.0f64, 0.0f64]] }, 1e-6f64, 1u64, 0u64, need) == "variance: length 0, expected 1"
+
+    let need32 = nufft_grid_scratch_len_f32(shape, 1e-5f32)?
+    let pts32: Vec<Vec<f32>> = [[0.1f32, 0.1f32]]
+    let vals32: Vec<Complex_f32> = [Complex_f32.new(0.2f32, 0.3f32)]
+    assert gt_err_1u_f32(pts32, vals32, shape, GridStdDev_f32 { strengths: [], points: [[0.0f32, 0.0f32]] }, 1e-5f32, 1u64, 1u64, need32) == "std_dev: length 0, expected 1"
+    assert gt_err_1u_f32(pts32, vals32, shape, GridStdDev_f32 { strengths: [Complex_f32.new(-0.1f32, 0.0f32)], points: [[0.0f32, 0.0f32]] }, 1e-5f32, 1u64, 1u64, need32) == "std_dev: must be finite and not negative"
+    assert gt_err_1u_f32(pts32, vals32, shape, GridStdDev_f32 { strengths: [Complex_f32.zero()], points: [[0.0f32, 0.0f32]] }, 1e-5f32, 1u64, 0u64, need32) == "variance: length 0, expected 1"
 }
