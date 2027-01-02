@@ -108,7 +108,7 @@ replay("error-reason", text.replace("must be positive", "must be negative"));
 replay("empty", "");
 replay("bad-input", text.replace("3ff0000000000000", "3ff0000000000001"));
 const queue = [...jobs];
-await Promise.all(Array.from({ length: 8 }, async () => {
+await Promise.all(Array.from({ length: 16 }, async () => {
   for (let job = queue.shift(); job; job = queue.shift()) await job();
 }));
 assert.ok(performance.now() - started < 60000, "Replay tests must finish under one minute");
