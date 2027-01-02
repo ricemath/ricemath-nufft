@@ -45,24 +45,34 @@ test "plan new exact scratch" {
     assert p.scratch.len() == 32u64
 }
 
+priv fn plan_try(n: u64, eps: f64, scratch: u64) -> u64 {
+    let p = Plan1.new(n, eps, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(scratch)) catch { e => return plan_code(e) }
+    0u64
+}
+
+priv fn plan_try_f32(n: u64, eps: f32, scratch: u64) -> u64 {
+    let p = Plan1_f32.new(n, eps, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros_f32(scratch)) catch { e => return plan_code(e) }
+    0u64
+}
+
 test "plan new errors and precedence" {
-    let a = Plan1.new(0u64, 1e-9f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(64u64)) catch { e => plan_code(e) }
-    assert a == 2u64
-    let b = Plan1.new(4u64, 0.5f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(64u64)) catch { e => plan_code(e) }
-    assert b == 1u64
-    let c = Plan1.new(0u64, 0.5f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(0u64)) catch { e => plan_code(e) }
-    assert c == 1u64
-    let d = Plan1.new(3u64, 1e-12f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(63u64)) catch { e => plan_code(e) }
-    assert d == 10u64 + 6400u64 + 63u64
-    let f = Plan1.new(4294967295u64, 1e-9f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(0u64)) catch { e => plan_code(e) }
-    assert f == 4u64
-    let g = Plan1_f32.new(4u64, 1e-7f32, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros_f32(64u64)) catch { e => plan_code(e) }
-    assert g == 1u64
-    let h = Plan1_f32.new(16u64, 1e-3f32, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros_f32(31u64)) catch { e => plan_code(e) }
-    assert h == 10u64 + 3200u64 + 31u64
+    assert plan_try(0u64, 1e-9f64, 64u64) == 2u64
+    assert plan_try(4u64, 0.5f64, 64u64) == 1u64
+    assert plan_try(0u64, 0.5f64, 0u64) == 1u64
+    assert plan_try(3u64, 1e-12f64, 63u64) == 10u64 + 6400u64 + 63u64
+    assert plan_try(4294967295u64, 1e-9f64, 0u64) == 4u64
+    assert plan_try(4u64, 1e-9f64, 64u64) == 0u64
+    assert plan_try_f32(4u64, 1e-7f32, 64u64) == 1u64
+    assert plan_try_f32(16u64, 1e-3f32, 31u64) == 10u64 + 3200u64 + 31u64
+    assert plan_try_f32(16u64, 1e-3f32, 32u64) == 0u64
+}
+
+priv fn plan_text(scratch: u64) -> str {
+    let p = Plan1.new(3u64, 1e-12f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(scratch)) catch { e => return e.message() }
+    "ok"
 }
 
 test "plan scratch error text" {
-    let m = Plan1.new(3u64, 1e-12f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(10u64)) catch { e => e.message() }
-    assert m == "scratch: length 10, expected 64"
+    assert plan_text(10u64) == "scratch: length 10, expected 64"
+    assert plan_text(64u64) == "ok"
 }

@@ -42,7 +42,7 @@ pub struct Plan1_f32 {
 
 /// Makes a plan for `n` modes. Errors, in the order of the Rust checks: eps out of range, n = 0,
 /// overflow of the grid length, and a scratch shorter than nufft_scratch_len(n, eps).
-pub fn Plan1.new(n: u64, eps: f64, sign: Sign, mode_order: ModeOrder, order: Vec<u64>, scratch: Vec<Complex>) -> Plan1 fails { Error } {
+pub fn Plan1.new(n: u64, eps: f64, sign: Sign, mode_order: ModeOrder, move order: Vec<u64>, move scratch: Vec<Complex>) -> Plan1 fails { Error } {
     let len = nufft_scratch_len(n, eps)?
     let found = scratch.len()
     if found < len {
@@ -53,7 +53,7 @@ pub fn Plan1.new(n: u64, eps: f64, sign: Sign, mode_order: ModeOrder, order: Vec
 }
 
 /// The f32 form of Plan1.new.
-pub fn Plan1_f32.new(n: u64, eps: f32, sign: Sign, mode_order: ModeOrder, order: Vec<u64>, scratch: Vec<Complex_f32>) -> Plan1_f32 fails { Error } {
+pub fn Plan1_f32.new(n: u64, eps: f32, sign: Sign, mode_order: ModeOrder, move order: Vec<u64>, move scratch: Vec<Complex_f32>) -> Plan1_f32 fails { Error } {
     let len = nufft_scratch_len_f32(n, eps)?
     let found = scratch.len()
     if found < len {
