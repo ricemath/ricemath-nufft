@@ -15,4 +15,4 @@ Each fault has one section with these parts:
 8. The workaround.
 9. Useful notes, including the sizes tried.
 
-No fault was found yet in error.blood and complex.blood.
+No fault was found yet in the Blood library, tests, or benchmarks.
