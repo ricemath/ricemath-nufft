@@ -2,6 +2,7 @@
 import "./uncertainty_source.mjs";
 import "./line_first_source.mjs";
 import "./nudft_source.mjs";
+import "./grid_first_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
