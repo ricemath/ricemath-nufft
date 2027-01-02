@@ -21,6 +21,7 @@ blood_run check
 blood_run test 2>&1 | python3 -I tools/check_blood.py "$PWD" --test-output
 blood_run lint
 blood_run build check.main -o ../check
+blood_run build example.main -o ../example
 # The native executable has no compiler store or language-library path.
 (ulimit -v 8388608 && nice -n 10 target/blood/check target/blood/table.tsv)
 (ulimit -v 8388608 && nice -n 10 node blood/check/tests/replay.mjs)
@@ -34,3 +35,9 @@ python3 -I tools/blood_math_stage.py
 (cd target/blood/math && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood check)
 (cd target/blood/math && ulimit -v 8388608 && BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood build math_check.main -o ../math-check)
 (ulimit -v 8388608 && nice -n 10 node blood/check/tests/math_replay.mjs)
+
+# The user page: the public names of src/ and the example.
+python3 -I tools/check_blood_page.py --self-test
+python3 -I tools/check_blood_page.py "$PWD" names
+(ulimit -v 8388608 && nice -n 10 target/blood/example > target/blood/example.txt)
+python3 -I tools/check_blood_page.py "$PWD" example target/blood/example.txt

@@ -10,7 +10,7 @@ const checker = resolve("tools/check_blood.py");
 const temp = mkdtempSync(join(tmpdir(), "nufft-blood-guards-"));
 const clean = {
   "Cargo.toml": '[package]\nversion = "0.1.0"\n',
-  "blood/workspace.blood": 'Workspace { members: ["nufft", "check"], toolchain: "0.0.25" }',
+  "blood/workspace.blood": 'Workspace { members: ["nufft", "check", "example"], toolchain: "0.0.25" }',
   "blood/nufft/package.blood": 'Package { name: "ricemath_nufft", version: "0.1.0", caps: [] }',
   "blood/check/package.blood": 'Package { name: "check", deps: [Dep { name: "ricemath_nufft" }] }',
   "blood/nufft/math.blood": 'namespace ricemath_nufft\n// extern fn sin( std.sys.Fs\n/* ffi /* extern */ cos( */\npub fn add() { "extern sin( std.sys.Fs" }',
@@ -33,7 +33,7 @@ try {
   tree();
   assert.equal(run(temp).status, 0);
   const bad = [
-    ["blood/workspace.blood", 'Workspace { members: ["nufft", "check"] }'],
+    ["blood/workspace.blood", 'Workspace { members: ["nufft", "check", "example"] }'],
     ["blood/workspace.blood", clean["blood/workspace.blood"].replace("0.0.25", "0.0.24")],
     ...["ffi: []", "deps: []", "test_deps: []", "caps: [.Fs]", 'version: "9.0.0"'].map(value => [
       "blood/nufft/package.blood", clean["blood/nufft/package.blood"].replace("caps: []", value),

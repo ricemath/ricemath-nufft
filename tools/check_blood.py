@@ -100,7 +100,7 @@ def source(path: Path, root: Path) -> int:
 def check(root: Path) -> int:
     """Validate the manifests and native-only rules; return the positive test count."""
     workspace = root / "blood/workspace.blood"
-    expected = 'Workspace { members: ["nufft", "check"], toolchain: "0.0.25" }'
+    expected = 'Workspace { members: ["nufft", "check", "example"], toolchain: "0.0.25" }'
     if normalized(workspace.read_text()) != normalized(expected):
         sys.exit(f"{workspace}: require {expected}")
     package = root / "blood/nufft/package.blood"
