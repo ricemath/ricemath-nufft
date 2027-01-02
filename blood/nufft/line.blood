@@ -57,3 +57,29 @@ pub fn nufft_scratch_len_f32(n: u64, eps: f32) -> u64 fails { Error } {
     let width = line_width(n, eps.to_f64())?
     line_grid(n, width)?
 }
+
+/// Overflow when an output is not finite (the private finite_out of src/line.rs).
+priv fn line_finite_out(out: Vec<Complex>, function: str) fails { Error } {
+    for c in out {
+        if !(c.re.is_finite() && c.im.is_finite()) { fail .Overflow { function: function.clone() } }
+    }
+}
+
+priv fn line_finite_out_f32(out: Vec<Complex_f32>, function: str) fails { Error } {
+    for c in out {
+        if !(c.re.is_finite() && c.im.is_finite()) { fail .Overflow { function: function.clone() } }
+    }
+}
+
+/// Overflow when a variance is not finite (the private finite_variance of src/line.rs).
+priv fn line_finite_variance(variance: Vec<ComplexVariance>, function: str) fails { Error } {
+    for v in variance {
+        if !(v.re.is_finite() && v.im.is_finite() && v.covariance.is_finite()) { fail .Overflow { function: function.clone() } }
+    }
+}
+
+priv fn line_finite_variance_f32(variance: Vec<ComplexVariance_f32>, function: str) fails { Error } {
+    for v in variance {
+        if !(v.re.is_finite() && v.im.is_finite() && v.covariance.is_finite()) { fail .Overflow { function: function.clone() } }
+    }
+}

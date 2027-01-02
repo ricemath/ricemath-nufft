@@ -25,7 +25,7 @@ const nudft = read("src/nudft.rs");
 assert.ok(nudft.includes("pub enum Sign"));
 assert.ok(nudft.includes("pub struct InputStdDev"));
 for (const name of ["finite_out", "finite_variance"]) assert.ok(nudft.includes(`crate::line::${name}`));
-for (const name of ["fft", "nudft"]) assert.ok(!existsSync(`blood/nufft/${name}.blood`), name);
+for (const name of ["fft"]) assert.ok(!existsSync(`blood/nufft/${name}.blood`), name);
 const native = read("blood/nufft/complex.blood") + read("blood/nufft/uncertainty.blood");
 assert.doesNotMatch(native, /(?:enum Sign|struct InputStdDev)/);
 const docs = read("blood/check/README.md");

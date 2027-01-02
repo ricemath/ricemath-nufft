@@ -71,7 +71,7 @@ pub fn nudft1_direct(points: Vec<f64>, strengths: Vec<Complex>, sign: Sign, mut 
         }
         out[i] = sum
     }
-    nudft_finite_out(out, "nudft1_direct")?
+    line_finite_out(out, "nudft1_direct")?
 }
 
 pub fn nudft1_direct_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, sign: Sign, mut out: Vec<Complex_f32>) fails { Error } {
@@ -98,20 +98,9 @@ pub fn nudft1_direct_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, sign: Si
         }
         out[i] = sum
     }
-    nudft_finite_out_f32(out, "nudft1_direct")?
+    line_finite_out_f32(out, "nudft1_direct")?
 }
 
-priv fn nudft_finite_out(out: Vec<Complex>, function: str) fails { Error } {
-    for c in out {
-        if !(c.re.is_finite() && c.im.is_finite()) { fail .Overflow { function: function.clone() } }
-    }
-}
-
-priv fn nudft_finite_out_f32(out: Vec<Complex_f32>, function: str) fails { Error } {
-    for c in out {
-        if !(c.re.is_finite() && c.im.is_finite()) { fail .Overflow { function: function.clone() } }
-    }
-}
 
 /// A list of standard uncertainties has n values or one value for all, each finite and not negative.
 priv fn nudft_check_std_dev(name: str, parts: Vec<(f64, f64)>, n: u64) fails { Error } {
@@ -161,12 +150,8 @@ pub fn nudft1_direct_u(points: Vec<f64>, strengths: Vec<Complex>, std_dev: Input
         }
         variance[i] = sum
     }
-    nudft_finite_out(out, "nudft1_direct_u")?
-    for v in variance {
-        if !(v.re.is_finite() && v.im.is_finite() && v.covariance.is_finite()) {
-            fail .Overflow { function: "nudft1_direct_u" }
-        }
-    }
+    line_finite_out(out, "nudft1_direct_u")?
+    line_finite_variance(variance, "nudft1_direct_u")?
 }
 
 /// A list of standard uncertainties has n values or one value for all, each finite and not negative.
@@ -217,10 +202,6 @@ pub fn nudft1_direct_u_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, std_de
         }
         variance[i] = sum
     }
-    nudft_finite_out_f32(out, "nudft1_direct_u")?
-    for v in variance {
-        if !(v.re.is_finite() && v.im.is_finite() && v.covariance.is_finite()) {
-            fail .Overflow { function: "nudft1_direct_u" }
-        }
-    }
+    line_finite_out_f32(out, "nudft1_direct_u")?
+    line_finite_variance_f32(variance, "nudft1_direct_u")?
 }
