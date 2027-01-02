@@ -26,7 +26,7 @@ priv fn plan_code(e: Error) -> u64 {
 }
 
 test "plan new normal" {
-    let _p = Plan1.new(3u64, 1e-6f64, Sign.Plus, ModeOrder.Fft, plan_order(), plan_zeros(64u64))?
+    let p = Plan1.new(3u64, 1e-6f64, Sign.Plus, ModeOrder.Fft, plan_order(), plan_zeros(64u64))?
     assert p.n == 3u64
     assert p.eps == 1e-6f64
     assert p.sign == Sign.Plus
@@ -41,7 +41,7 @@ test "plan new normal" {
 }
 
 test "plan new exact scratch" {
-    let _p = Plan1.new(16u64, 1e-9f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(32u64))?
+    let p = Plan1.new(16u64, 1e-9f64, Sign.Plus, ModeOrder.Rising, plan_order(), plan_zeros(32u64))?
     assert p.scratch.len() == 32u64
 }
 
