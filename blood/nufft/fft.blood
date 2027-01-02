@@ -99,20 +99,6 @@ priv fn fft_transform_with(mut values: Vec<Complex>, n: u64, plan: FftPlan) {
     }
 }
 
-/// The in-place radix-two Fourier sum of src/fft.rs. The caller checks that the length is a power of two.
-priv fn fft_transform(mut values: Vec<Complex>, sign: Sign) {
-    let n = values.len()
-    let plan = fft_plan_new(n, sign)
-    fft_transform_with(mut values, n, plan)
-}
-
-/// The in-place radix-two Fourier sum of src/fft.rs for f32. The caller checks that the length is a power of two.
-priv fn fft_transform_f32(mut values: Vec<Complex_f32>, sign: Sign) {
-    let n = values.len()
-    let plan = fft_plan_new_f32(n, sign)
-    fft_transform_with_f32(mut values, n, plan)
-}
-
 /// The in-place radix-two Fourier sum on values[0..n] using a precomputed f32 plan.
 priv fn fft_transform_with_f32(mut values: Vec<Complex_f32>, n: u64, plan: FftPlan_f32) {
     for pair in plan.swaps {
