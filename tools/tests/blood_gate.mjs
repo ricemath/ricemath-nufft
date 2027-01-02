@@ -10,9 +10,11 @@ const checker = resolve("tools/check_blood.py");
 const temp = mkdtempSync(join(tmpdir(), "nufft-blood-guards-"));
 const clean = {
   "Cargo.toml": '[package]\nversion = "0.1.0"\n',
-  "blood/workspace.blood": 'Workspace { members: ["nufft", "check", "example"], toolchain: "0.0.25" }',
+  "blood/workspace.blood": 'Workspace { members: ["nufft", "check", "example", "bench"], toolchain: "0.0.25" }',
   "blood/nufft/package.blood": 'Package { name: "ricemath_nufft", version: "0.1.0", caps: [] }',
   "blood/check/package.blood": 'Package { name: "check", deps: [Dep { name: "ricemath_nufft" }] }',
+  "blood/bench/package.blood": 'Package { name: "bench", deps: [Dep { name: "ricemath_nufft" }], caps: [] }',
+  "blood/bench/main.blood": 'namespace bench\npub fn bench_x(mut b: std.perf.Bencher) -> u64 { 0u64 }',
   "blood/nufft/math.blood": 'namespace ricemath_nufft\n// extern fn sin( std.sys.Fs\n/* ffi /* extern */ cos( */\npub fn add() { "extern sin( std.sys.Fs" }',
   "blood/nufft/math_tests.blood": 'namespace ricemath_nufft\ntest "one" { assert(true) }',
 };
@@ -33,12 +35,17 @@ try {
   tree();
   assert.equal(run(temp).status, 0);
   const bad = [
-    ["blood/workspace.blood", 'Workspace { members: ["nufft", "check", "example"] }'],
+    ["blood/workspace.blood", 'Workspace { members: ["nufft", "check", "example", "bench"] }'],
     ["blood/workspace.blood", clean["blood/workspace.blood"].replace("0.0.25", "0.0.24")],
     ...["ffi: []", "deps: []", "test_deps: []", "caps: [.Fs]", 'version: "9.0.0"'].map(value => [
       "blood/nufft/package.blood", clean["blood/nufft/package.blood"].replace("caps: []", value),
     ]),
     ["blood/check/package.blood", 'Package { name: "check", ffi: [] }'],
+    ["blood/bench/package.blood", 'Package { name: "bench", deps: [Dep { name: "ricemath_nufft" }], caps: [], ffi: [] }'],
+    ["blood/bench/package.blood", 'Package { name: "bench", deps: [Dep { name: "ricemath_nufft" }, Dep { name: "other" }], caps: [] }'],
+    ["blood/bench/package.blood", 'Package { name: "bench", deps: [Dep { name: "ricemath_nufft" }], caps: [.Fs] }'],
+    ["blood/bench/main.blood", "namespace bench\nextern fn x()"],
+    ["blood/bench/main.blood", "namespace bench\nextern service X {}"],
     ["blood/check/extra/package.blood", 'Package { name: "extra", ffi: [] }'],
     ["blood/nufft/math.blood", "namespace ricemath_nufft\nextern service X {}"],
     ["blood/nufft/math.blood", "namespace ricemath_nufft\nextern fn x()"],
@@ -65,6 +72,9 @@ try {
   assert.notEqual(missing.status, 0);
   assert.match(missing.stdout + missing.stderr, /MISSING TOOL: blood/);
   assert.doesNotMatch(missing.stdout + missing.stderr, /skip|pass/i);
+  // The Blood step compiles blood/bench/ as a workspace member with `blood check`; it never runs a benchmark.
+  const step = readFileSync("tools/gate.d/49-blood.sh", "utf8");
+  assert.ok(step.includes("blood_run check") && !/\bbench\b/.test(step.replace(/^#.*$/gm, "")));
   const scope = spawnSync("python3", ["-I", "-c", 'import sys; sys.path.insert(0,"tools"); import gate_scope as g; assert g.owner("blood/nufft/a.blood") == "blood"; assert g.owner("docs/blood.md") == "blood"; assert g.language("Blood native checks") == "blood"'], { encoding: "utf8" });
   assert.equal(scope.status, 0, scope.stderr);
   const bugs = readFileSync("blood/COMPILER-BUGS.md", "utf8");

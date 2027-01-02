@@ -100,7 +100,7 @@ def source(path: Path, root: Path) -> int:
 def check(root: Path) -> int:
     """Validate the manifests and native-only rules; return the positive test count."""
     workspace = root / "blood/workspace.blood"
-    expected = 'Workspace { members: ["nufft", "check", "example"], toolchain: "0.0.25" }'
+    expected = 'Workspace { members: ["nufft", "check", "example", "bench"], toolchain: "0.0.25" }'
     if normalized(workspace.read_text()) != normalized(expected):
         sys.exit(f"{workspace}: require {expected}")
     package = root / "blood/nufft/package.blood"
@@ -108,6 +108,10 @@ def check(root: Path) -> int:
     expected = f'Package {{ name: "ricemath_nufft", version: "{version}", caps: [] }}'
     if normalized(package.read_text()) != normalized(expected):
         sys.exit(f"{package}: require {expected}; no deps, test_deps, ffi or other capabilities")
+    bench = root / "blood/bench/package.blood"
+    expected = 'Package { name: "bench", deps: [Dep { name: "ricemath_nufft" }], caps: [] }'
+    if not bench.is_file() or normalized(bench.read_text()) != normalized(expected):
+        sys.exit(f"{bench}: require {expected}; unpublished, no ffi, no other dependency")
     count = 0
     paths = list((root / "blood").rglob("*.blood"))
     paths += list((root / "blood").rglob("*.blood.in"))
