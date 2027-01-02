@@ -1,8 +1,19 @@
 namespace ricemath_nufft
 
-/// The in-place radix-two Fourier sum of src/fft.rs. The caller checks that the length is a power of two.
-priv fn fft_transform(mut values: Vec<Complex>, sign: Sign) {
-    let n = values.len()
+/// Precomputed bit-reversal swap pairs and stage twiddles for one radix-two length and sign.
+priv struct FftPlan {
+    swaps: Vec<(u64, u64)>,
+    twiddles: Vec<Complex>,
+}
+
+/// Precomputed bit-reversal swap pairs and stage twiddles for f32.
+priv struct FftPlan_f32 {
+    swaps: Vec<(u64, u64)>,
+    twiddles: Vec<Complex_f32>,
+}
+
+priv fn fft_bit_reversals(n: u64) -> Vec<(u64, u64)> {
+    let swaps: Vec<(u64, u64)> = []
     let reversed = 0u64
     for i in 1..n {
         let bit = n / 2u64
@@ -13,11 +24,15 @@ priv fn fft_transform(mut values: Vec<Complex>, sign: Sign) {
         }
         reversed = reversed ^ bit
         if i < reversed {
-            let t = values[i]
-            values[i] = values[reversed]
-            values[reversed] = t
+            swaps.push((i, reversed))
         }
     }
+    swaps
+}
+
+priv fn fft_plan_new(n: u64, sign: Sign) -> FftPlan {
+    let swaps = fft_bit_reversals(n)
+    let twiddles: Vec<Complex> = Vec.with_capacity(if n > 0u64 { n - 1u64 } else { 0u64 })
     let direction = if sign == Sign.Plus { 1.0f64 } else { -1.0f64 }
     let width = 2u64
     loop {
@@ -27,7 +42,77 @@ priv fn fft_transform(mut values: Vec<Complex>, sign: Sign) {
         for j in 0..half {
             let angle = direction * 6.283185307179586f64 * targets_real(j) / denom
             let sc = math_sincos (angle)
-            let twiddle = Complex.new(targets_down(sc.1), targets_down(sc.0))
+            twiddles.push(Complex.new(targets_down(sc.1), targets_down(sc.0)))
+        }
+        if width == n { break }
+        width *= 2u64
+    }
+    FftPlan { swaps, twiddles }
+}
+
+priv fn fft_plan_new_f32(n: u64, sign: Sign) -> FftPlan_f32 {
+    let swaps = fft_bit_reversals(n)
+    let twiddles: Vec<Complex_f32> = Vec.with_capacity(if n > 0u64 { n - 1u64 } else { 0u64 })
+    let direction = if sign == Sign.Plus { 1.0f64 } else { -1.0f64 }
+    let width = 2u64
+    loop {
+        if width > n { break }
+        let half = width / 2u64
+        let denom = targets_real(width)
+        for j in 0..half {
+            let angle = direction * 6.283185307179586f64 * targets_real(j) / denom
+            let sc = math_sincos (angle)
+            twiddles.push(Complex_f32.new(targets_down_f32(sc.1), targets_down_f32(sc.0)))
+        }
+        if width == n { break }
+        width *= 2u64
+    }
+    FftPlan_f32 { swaps, twiddles }
+}
+
+/// The in-place radix-two Fourier sum on values[0..n] using a precomputed plan.
+priv fn fft_transform_with(mut values: Vec<Complex>, n: u64, plan: FftPlan) {
+    for pair in plan.swaps {
+        let t = values[pair.0]
+        values[pair.0] = values[pair.1]
+        values[pair.1] = t
+    }
+    let width = 2u64
+    loop {
+        if width > n { break }
+        let half = width / 2u64
+        let tw_base = half - 1u64
+        for j in 0..half {
+            let twiddle = plan.twiddles[tw_base + j]
+            let start = 0u64
+            loop {
+                if start + width > n { break }
+                let turned = values[start + half + j].mul(twiddle)
+                let first = values[start + j]
+                values[start + j] = first.add(turned)
+                values[start + half + j] = first.sub(turned)
+                start += width
+            }
+        }
+        if width == n { break }
+        width *= 2u64
+    }
+}
+
+/// The in-place radix-two Fourier sum on values[0..n] using a precomputed f32 plan.
+priv fn fft_transform_with_f32(mut values: Vec<Complex_f32>, n: u64, plan: FftPlan_f32) {
+    for pair in plan.swaps {
+        let t = values[pair.0]
+        values[pair.0] = values[pair.1]
+        values[pair.1] = t
+    }
+    let width = 2u64
+    loop {
+        if width > n { break }
+        let half = width / 2u64
+        let tw_base = half - 1u64
+        for j in 0..half {
+            let twiddle = plan.twiddles[tw_base + j]
             let start = 0u64
             loop {
                 if start + width > n { break }
@@ -44,44 +129,15 @@ priv fn fft_transform(mut values: Vec<Complex>, sign: Sign) {
 }
 
 /// The in-place radix-two Fourier sum of src/fft.rs. The caller checks that the length is a power of two.
+priv fn fft_transform(mut values: Vec<Complex>, sign: Sign) {
+    let n = values.len()
+    let plan = fft_plan_new(n, sign)
+    fft_transform_with(mut values, n, plan)
+}
+
+/// The in-place radix-two Fourier sum of src/fft.rs for f32. The caller checks that the length is a power of two.
 priv fn fft_transform_f32(mut values: Vec<Complex_f32>, sign: Sign) {
     let n = values.len()
-    let reversed = 0u64
-    for i in 1..n {
-        let bit = n / 2u64
-        loop {
-            if !(bit != 0u64 && (reversed & bit) != 0u64) { break }
-            reversed = reversed ^ bit
-            bit = bit / 2u64
-        }
-        reversed = reversed ^ bit
-        if i < reversed {
-            let t = values[i]
-            values[i] = values[reversed]
-            values[reversed] = t
-        }
-    }
-    let direction = if sign == Sign.Plus { 1.0f64 } else { -1.0f64 }
-    let width = 2u64
-    loop {
-        if width > n { break }
-        let half = width / 2u64
-        let denom = targets_real(width)
-        for j in 0..half {
-            let angle = direction * 6.283185307179586f64 * targets_real(j) / denom
-            let sc = math_sincos (angle)
-            let twiddle = Complex_f32.new(targets_down_f32(sc.1), targets_down_f32(sc.0))
-            let start = 0u64
-            loop {
-                if start + width > n { break }
-                let turned = values[start + half + j].mul(twiddle)
-                let first = values[start + j]
-                values[start + j] = first.add(turned)
-                values[start + half + j] = first.sub(turned)
-                start += width
-            }
-        }
-        if width == n { break }
-        width *= 2u64
-    }
+    let plan = fft_plan_new_f32(n, sign)
+    fft_transform_with_f32(mut values, n, plan)
 }

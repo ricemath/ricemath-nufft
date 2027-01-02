@@ -102,14 +102,26 @@ pub fn nudft1_direct_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, sign: Si
 }
 
 
-/// A list of standard uncertainties has n values or one value for all, each finite and not negative.
-priv fn nudft_check_std_dev(name: str, parts: Vec<(f64, f64)>, n: u64) fails { Error } {
+/// Validate complex strength uncertainties without allocating a temporary Vec.
+priv fn nudft_check_strength_std_dev(parts: Vec<Complex>, n: u64) fails { Error } {
     if parts.len() != n && parts.len() != 1u64 {
-        fail .Length { name: name.clone(), expected: n, found: parts.len() }
+        fail .Length { name: "std_dev", expected: n, found: parts.len() }
     }
-    for p in parts {
-        if !(p.0.is_finite() && p.0 >= 0.0f64 && p.1.is_finite() && p.1 >= 0.0f64) {
-            fail .InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
+    for s in parts {
+        if !(s.re.is_finite() && s.re >= 0.0f64 && s.im.is_finite() && s.im >= 0.0f64) {
+            fail .InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+/// Validate point position uncertainties without allocating a temporary Vec.
+priv fn nudft_check_point_std_dev(parts: Vec<f64>, n: u64) fails { Error } {
+    if parts.len() != n && parts.len() != 1u64 {
+        fail .Length { name: "point_std_dev", expected: n, found: parts.len() }
+    }
+    for s in parts {
+        if !(s.is_finite() && s >= 0.0f64) {
+            fail .InvalidInput { name: "point_std_dev", reason: "must be finite and not negative" }
         }
     }
 }
@@ -119,25 +131,23 @@ priv fn nudft_check_std_dev(name: str, parts: Vec<(f64, f64)>, n: u64) fails { E
 /// Example: points [0, 0.5], strengths [1, 1], strength std_dev [0.5], Plus: variance[1].re == 0.5.
 pub fn nudft1_direct_u(points: Vec<f64>, strengths: Vec<Complex>, std_dev: InputStdDev, sign: Sign, mut out: Vec<Complex>, mut variance: Vec<ComplexVariance>) fails { Error } {
     let n = points.len()
-    let sp: Vec<(f64, f64)> = []
-    for s in std_dev.strengths { sp.push((s.re, s.im)) }
-    nudft_check_std_dev("std_dev", sp, n)?
-    let pp: Vec<(f64, f64)> = []
-    for s in std_dev.points { pp.push((s, s)) }
-    nudft_check_std_dev("point_std_dev", pp, n)?
+    nudft_check_strength_std_dev(std_dev.strengths, n)?
+    nudft_check_point_std_dev(std_dev.points, n)?
     if variance.len() != out.len() {
         fail .Length { name: "variance", expected: out.len(), found: variance.len() }
     }
     nudft1_direct(points, strengths, sign, mut out)?
     let middle = nudft_real(out.len() / 2u64)
+    let s_len = std_dev.strengths.len()
+    let p_len = std_dev.points.len()
     for i in 0..variance.len() {
         let k = nudft_real(i) - middle
         let sum = ComplexVariance.zero()
         for j in 0..n {
             let x = points[j]
             let c = strengths[j]
-            let s = std_dev.strengths[j % std_dev.strengths.len()]
-            let p = std_dev.points[j % std_dev.points.len()]
+            let s = std_dev.strengths[j % s_len]
+            let p = std_dev.points[j % p_len]
             let w = nudft_unit(k, x, sign)
             let a = s.re * s.re
             let b = s.im * s.im
@@ -154,14 +164,26 @@ pub fn nudft1_direct_u(points: Vec<f64>, strengths: Vec<Complex>, std_dev: Input
     line_finite_variance(variance, "nudft1_direct_u")?
 }
 
-/// A list of standard uncertainties has n values or one value for all, each finite and not negative.
-priv fn nudft_check_std_dev_f32(name: str, parts: Vec<(f32, f32)>, n: u64) fails { Error } {
+/// Validate f32 complex strength uncertainties without allocating a temporary Vec.
+priv fn nudft_check_strength_std_dev_f32(parts: Vec<Complex_f32>, n: u64) fails { Error } {
     if parts.len() != n && parts.len() != 1u64 {
-        fail .Length { name: name.clone(), expected: n, found: parts.len() }
+        fail .Length { name: "std_dev", expected: n, found: parts.len() }
     }
-    for p in parts {
-        if !(p.0.is_finite() && p.0 >= 0.0f32 && p.1.is_finite() && p.1 >= 0.0f32) {
-            fail .InvalidInput { name: name.clone(), reason: "must be finite and not negative" }
+    for s in parts {
+        if !(s.re.is_finite() && s.re >= 0.0f32 && s.im.is_finite() && s.im >= 0.0f32) {
+            fail .InvalidInput { name: "std_dev", reason: "must be finite and not negative" }
+        }
+    }
+}
+
+/// Validate f32 point position uncertainties without allocating a temporary Vec.
+priv fn nudft_check_point_std_dev_f32(parts: Vec<f32>, n: u64) fails { Error } {
+    if parts.len() != n && parts.len() != 1u64 {
+        fail .Length { name: "point_std_dev", expected: n, found: parts.len() }
+    }
+    for s in parts {
+        if !(s.is_finite() && s >= 0.0f32) {
+            fail .InvalidInput { name: "point_std_dev", reason: "must be finite and not negative" }
         }
     }
 }
@@ -171,25 +193,23 @@ priv fn nudft_check_std_dev_f32(name: str, parts: Vec<(f32, f32)>, n: u64) fails
 /// Example: points [0, 0.5], strengths [1, 1], strength std_dev [0.5], Plus: variance[1].re == 0.5.
 pub fn nudft1_direct_u_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, std_dev: InputStdDev_f32, sign: Sign, mut out: Vec<Complex_f32>, mut variance: Vec<ComplexVariance_f32>) fails { Error } {
     let n = points.len()
-    let sp: Vec<(f32, f32)> = []
-    for s in std_dev.strengths { sp.push((s.re, s.im)) }
-    nudft_check_std_dev_f32("std_dev", sp, n)?
-    let pp: Vec<(f32, f32)> = []
-    for s in std_dev.points { pp.push((s, s)) }
-    nudft_check_std_dev_f32("point_std_dev", pp, n)?
+    nudft_check_strength_std_dev_f32(std_dev.strengths, n)?
+    nudft_check_point_std_dev_f32(std_dev.points, n)?
     if variance.len() != out.len() {
         fail .Length { name: "variance", expected: out.len(), found: variance.len() }
     }
     nudft1_direct_f32(points, strengths, sign, mut out)?
     let middle = nudft_real_f32(out.len() / 2u64)
+    let s_len = std_dev.strengths.len()
+    let p_len = std_dev.points.len()
     for i in 0..variance.len() {
         let k = nudft_real_f32(i) - middle
         let sum = ComplexVariance_f32.zero()
         for j in 0..n {
             let x = points[j]
             let c = strengths[j]
-            let s = std_dev.strengths[j % std_dev.strengths.len()]
-            let p = std_dev.points[j % std_dev.points.len()]
+            let s = std_dev.strengths[j % s_len]
+            let p = std_dev.points[j % p_len]
             let w = nudft_unit_f32(k, x, sign)
             let a = s.re * s.re
             let b = s.im * s.im

@@ -60,8 +60,8 @@ priv fn grid_float_index(value: f64) -> u64 {
 priv fn grid_nodes_new(width: u64) -> GridNodes {
     let half = grid_real(width) / 2.0f64
     let step = grid_frac_pi_2() / 256.0f64
-    let sines: Vec<f64> = []
-    let weights: Vec<f64> = []
+    let sines: Vec<f64> = Vec.with_capacity(257u64)
+    let weights: Vec<f64> = Vec.with_capacity(257u64)
     for j in 0..257u64 {
         let theta = grid_real(j) * step
         let sc = math_sincos (theta)
@@ -195,7 +195,7 @@ priv fn grid_axis_stencil(x: f64, len: u64, width: u64) -> Vec<(u64, f64)> {
     let position = grid_angle(x) * grid_real(len) / tau
     if position < 0.0f64 { position = position + grid_real(len) }
     let center = position.floor()
-    let out: Vec<(u64, f64)> = []
+    let out: Vec<(u64, f64)> = Vec.with_capacity(width + 1u64)
     for offset in 0..(width + 1u64) {
         let cell = center + grid_real(offset) - grid_real(width / 2u64)
         let wrapped = (cell + grid_real(len)) % grid_real(len)
@@ -211,7 +211,7 @@ priv fn grid_axis_stencil_f32(x: f32, len: u64, width: u64) -> Vec<(u64, f32)> {
     let position = grid_angle_f32(x) * grid_real(len) / tau
     if position < 0.0f64 { position = position + grid_real(len) }
     let center = position.floor()
-    let out: Vec<(u64, f32)> = []
+    let out: Vec<(u64, f32)> = Vec.with_capacity(width + 1u64)
     for offset in 0..(width + 1u64) {
         let cell = center + grid_real(offset) - grid_real(width / 2u64)
         let wrapped = (cell + grid_real(len)) % grid_real(len)
@@ -221,84 +221,84 @@ priv fn grid_axis_stencil_f32(x: f32, len: u64, width: u64) -> Vec<(u64, f32)> {
     out
 }
 
-/// Tensor product of cached one-dimensional compact stencils for f64.
-priv fn grid_stencil(point: Vec<f64>, g: GridGeometry, factor: f64) -> Vec<(u64, f64)> {
-    let hits: Vec<(u64, f64)> = [(0u64, 1.0f64)]
-    for a in 0..g.lengths.len() {
+/// Precompute wrapped index and kernel response for each mode index along each axis.
+priv fn grid_axis_terms(shape: Vec<u64>, g: GridGeometry, factor: f64) -> Vec<Vec<(u64, f64)>> {
+    let out: Vec<Vec<(u64, f64)>> = Vec.with_capacity(shape.len())
+    for a in 0..shape.len() {
+        let m = shape[a]
         let n = g.lengths[a]
-        let axis = grid_axis_stencil(grid_angle(point[a]) * factor, n, g.width)
-        let next: Vec<(u64, f64)> = []
-        for h in hits {
-            for w in axis { next.push((h.0 * n + w.0, h.1 * w.1)) }
+        let half = grid_real(m / 2u64)
+        let axis_terms: Vec<(u64, f64)> = Vec.with_capacity(m)
+        for j in 0..m {
+            let v = (grid_real(j) - half) * factor
+            let absolute = grid_float_index(v.abs())
+            let wrapped = if v < 0.0f64 { n - absolute } else { absolute }
+            axis_terms.push((wrapped, grid_response(v, n, g.nodes)))
         }
-        hits = next
+        out.push(axis_terms)
     }
-    hits
+    out
 }
 
-/// Tensor product of cached one-dimensional compact stencils for f32.
-priv fn grid_stencil_f32(point: Vec<f32>, g: GridGeometry, factor: f64) -> Vec<(u64, f32)> {
-    let hits: Vec<(u64, f32)> = [(0u64, 1.0f32)]
-    for a in 0..g.lengths.len() {
-        let n = g.lengths[a]
-        let scaled = (grid_angle_f32(point[a]) * factor).to_f32()
-        let axis = grid_axis_stencil_f32(scaled, n, g.width)
-        let next: Vec<(u64, f32)> = []
-        for h in hits {
-            for w in axis { next.push((h.0 * n + w.0, h.1 * w.1)) }
-        }
-        hits = next
+/// Wrapped tensor index and deconvolution factor for one flat mode from precomputed axis terms.
+priv fn grid_term_cached(flat_in: u64, shape: Vec<u64>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) -> (u64, f64) {
+    if shape.len() == 2u64 {
+        let n1 = shape[1u64]
+        let t0 = terms[0u64][flat_in / n1]
+        let t1 = terms[1u64][flat_in % n1]
+        let index = t0.0 * g.lengths[1u64] + t1.0
+        let resp = (1.0f64 * t0.1) * t1.1
+        return (index, 1.0f64 / resp)
     }
-    hits
+    let n1 = shape[1u64]
+    let n2 = shape[2u64]
+    let j2 = flat_in % n2
+    let rem = flat_in / n2
+    let j1 = rem % n1
+    let j0 = rem / n1
+    let t0 = terms[0u64][j0]
+    let t1 = terms[1u64][j1]
+    let t2 = terms[2u64][j2]
+    let index = (t0.0 * g.lengths[1u64] + t1.0) * g.lengths[2u64] + t2.0
+    let resp = ((1.0f64 * t0.1) * t1.1) * t2.1
+    (index, 1.0f64 / resp)
 }
 
-/// A flat rising mode as a vector of signed frequencies.
-priv fn grid_frequency(flat_in: u64, shape: Vec<u64>) -> Vec<f64> {
-    let d = shape.len()
-    let k: Vec<f64> = []
-    for a in 0..d { k.push(0.0f64) }
+/// Signed frequency for one axis of a flat rising mode without allocating.
+priv fn grid_axis_frequency(flat_in: u64, shape: Vec<u64>, axis: u64) -> f64 {
     let flat = flat_in
-    let axis = d
+    let a = shape.len()
     loop {
-        if axis == 0u64 { break }
-        axis -= 1u64
-        let n = shape[axis]
-        k[axis] = grid_real(flat % n) - grid_real(n / 2u64)
+        if a == 0u64 { break }
+        a -= 1u64
+        let n = shape[a]
+        if a == axis {
+            return grid_real(flat % n) - grid_real(n / 2u64)
+        }
         flat = flat / n
     }
-    k
-}
-
-/// Wrapped tensor index and deconvolution factor for one mode.
-priv fn grid_term(k: Vec<f64>, g: GridGeometry, factor: f64) -> (u64, f64) {
-    let index = 0u64
-    let resp = 1.0f64
-    for a in 0..k.len() {
-        let n = g.lengths[a]
-        let v = k[a] * factor
-        let absolute = grid_float_index(v.abs())
-        let wrapped = if v < 0.0f64 { n - absolute } else { absolute }
-        index = index * n + wrapped
-        resp *= grid_response(v, n, g.nodes)
-    }
-    (index, 1.0f64 / resp)
+    0.0f64
 }
 
 /// Fourier sum along each axis in scratch[0..g.cells].
 priv fn grid_transform(mut scratch: Vec<Complex>, lengths: Vec<u64>, cells: u64, sign: Sign) {
+    let max_len = 0u64
+    for n in lengths { if n > max_len { max_len = n } }
+    let work: Vec<Complex> = Vec.with_capacity(max_len)
+    for j in 0..max_len { work.push(Complex.zero()) }
     let stride = 1u64
     let axis = lengths.len()
     loop {
         if axis == 0u64 { break }
         axis -= 1u64
         let length = lengths[axis]
+        let plan = fft_plan_new(length, sign)
         let blocks = cells / (length * stride)
         for b in 0..blocks {
             let base = b * length * stride
             for offset in 0..stride {
-                let work: Vec<Complex> = []
-                for j in 0..length { work.push(scratch[base + offset + j * stride]) }
-                fft_transform(mut work, sign)
+                for j in 0..length { work[j] = scratch[base + offset + j * stride] }
+                fft_transform_with(mut work, length, plan)
                 for j in 0..length { scratch[base + offset + j * stride] = work[j] }
             }
         }
@@ -307,19 +307,23 @@ priv fn grid_transform(mut scratch: Vec<Complex>, lengths: Vec<u64>, cells: u64,
 }
 
 priv fn grid_transform_f32(mut scratch: Vec<Complex_f32>, lengths: Vec<u64>, cells: u64, sign: Sign) {
+    let max_len = 0u64
+    for n in lengths { if n > max_len { max_len = n } }
+    let work: Vec<Complex_f32> = Vec.with_capacity(max_len)
+    for j in 0..max_len { work.push(Complex_f32.zero()) }
     let stride = 1u64
     let axis = lengths.len()
     loop {
         if axis == 0u64 { break }
         axis -= 1u64
         let length = lengths[axis]
+        let plan = fft_plan_new_f32(length, sign)
         let blocks = cells / (length * stride)
         for b in 0..blocks {
             let base = b * length * stride
             for offset in 0..stride {
-                let work: Vec<Complex_f32> = []
-                for j in 0..length { work.push(scratch[base + offset + j * stride]) }
-                fft_transform_f32(mut work, sign)
+                for j in 0..length { work[j] = scratch[base + offset + j * stride] }
+                fft_transform_with_f32(mut work, length, plan)
                 for j in 0..length { scratch[base + offset + j * stride] = work[j] }
             }
         }
@@ -330,11 +334,44 @@ priv fn grid_transform_f32(mut scratch: Vec<Complex_f32>, lengths: Vec<u64>, cel
 /// Spread strengths onto scratch[0..g.cells], then take each axis Fourier sum.
 priv fn grid_spread(points: Vec<Vec<f64>>, values: Vec<Complex>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex>) {
     for i in 0..g.cells { scratch[i] = Complex.zero() }
-    for j in 0..points.len() {
-        let c = values[j]
-        let hits = grid_stencil(points[j], g, 1.0f64)
-        for h in hits {
-            scratch[h.0] = scratch[h.0].add(c.mul(Complex.new(h.1, 0.0f64)))
+    let d = g.lengths.len()
+    if d == 2u64 {
+        let n0 = g.lengths[0u64]
+        let n1 = g.lengths[1u64]
+        for j in 0..points.len() {
+            let c = values[j]
+            let a0 = grid_axis_stencil(grid_angle(points[j][0u64]), n0, g.width)
+            let a1 = grid_axis_stencil(grid_angle(points[j][1u64]), n1, g.width)
+            for w0 in a0 {
+                let base0 = w0.0 * n1
+                let v0 = 1.0f64 * w0.1
+                for w1 in a1 {
+                    let idx = base0 + w1.0
+                    scratch[idx] = scratch[idx].add(c.mul(Complex.new(v0 * w1.1, 0.0f64)))
+                }
+            }
+        }
+    } else {
+        let n0 = g.lengths[0u64]
+        let n1 = g.lengths[1u64]
+        let n2 = g.lengths[2u64]
+        for j in 0..points.len() {
+            let c = values[j]
+            let a0 = grid_axis_stencil(grid_angle(points[j][0u64]), n0, g.width)
+            let a1 = grid_axis_stencil(grid_angle(points[j][1u64]), n1, g.width)
+            let a2 = grid_axis_stencil(grid_angle(points[j][2u64]), n2, g.width)
+            for w0 in a0 {
+                let base0 = w0.0 * n1
+                let v0 = 1.0f64 * w0.1
+                for w1 in a1 {
+                    let base1 = (base0 + w1.0) * n2
+                    let v1 = v0 * w1.1
+                    for w2 in a2 {
+                        let idx = base1 + w2.0
+                        scratch[idx] = scratch[idx].add(c.mul(Complex.new(v1 * w2.1, 0.0f64)))
+                    }
+                }
+            }
         }
     }
     grid_transform(mut scratch, g.lengths, g.cells, sign)
@@ -342,24 +379,57 @@ priv fn grid_spread(points: Vec<Vec<f64>>, values: Vec<Complex>, sign: Sign, g: 
 
 priv fn grid_spread_f32(points: Vec<Vec<f32>>, values: Vec<Complex_f32>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex_f32>) {
     for i in 0..g.cells { scratch[i] = Complex_f32.zero() }
-    for j in 0..points.len() {
-        let c = values[j]
-        let hits = grid_stencil_f32(points[j], g, 1.0f64)
-        for h in hits {
-            scratch[h.0] = scratch[h.0].add(c.mul(Complex_f32.new(h.1, 0.0f32)))
+    let d = g.lengths.len()
+    if d == 2u64 {
+        let n0 = g.lengths[0u64]
+        let n1 = g.lengths[1u64]
+        for j in 0..points.len() {
+            let c = values[j]
+            let a0 = grid_axis_stencil_f32(grid_angle_f32(points[j][0u64]).to_f32(), n0, g.width)
+            let a1 = grid_axis_stencil_f32(grid_angle_f32(points[j][1u64]).to_f32(), n1, g.width)
+            for w0 in a0 {
+                let base0 = w0.0 * n1
+                let v0 = 1.0f32 * w0.1
+                for w1 in a1 {
+                    let idx = base0 + w1.0
+                    scratch[idx] = scratch[idx].add(c.mul(Complex_f32.new(v0 * w1.1, 0.0f32)))
+                }
+            }
+        }
+    } else {
+        let n0 = g.lengths[0u64]
+        let n1 = g.lengths[1u64]
+        let n2 = g.lengths[2u64]
+        for j in 0..points.len() {
+            let c = values[j]
+            let a0 = grid_axis_stencil_f32(grid_angle_f32(points[j][0u64]).to_f32(), n0, g.width)
+            let a1 = grid_axis_stencil_f32(grid_angle_f32(points[j][1u64]).to_f32(), n1, g.width)
+            let a2 = grid_axis_stencil_f32(grid_angle_f32(points[j][2u64]).to_f32(), n2, g.width)
+            for w0 in a0 {
+                let base0 = w0.0 * n1
+                let v0 = 1.0f32 * w0.1
+                for w1 in a1 {
+                    let base1 = (base0 + w1.0) * n2
+                    let v1 = v0 * w1.1
+                    for w2 in a2 {
+                        let idx = base1 + w2.0
+                        scratch[idx] = scratch[idx].add(c.mul(Complex_f32.new(v1 * w2.1, 0.0f32)))
+                    }
+                }
+            }
         }
     }
     grid_transform_f32(mut scratch, g.lengths, g.cells, sign)
 }
 
-/// Read one Fourier term after spreading.
-priv fn grid_read(scratch: Vec<Complex>, k: Vec<f64>, g: GridGeometry, factor: f64) -> Complex {
-    let cf = grid_term(k, g, factor)
+/// Read one Fourier term after spreading using precomputed axis terms.
+priv fn grid_read_cached(scratch: Vec<Complex>, flat_in: u64, shape: Vec<u64>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) -> Complex {
+    let cf = grid_term_cached(flat_in, shape, g, terms)
     scratch[cf.0].mul(Complex.new(cf.1, 0.0f64))
 }
 
-priv fn grid_read_f32(scratch: Vec<Complex_f32>, k: Vec<f64>, g: GridGeometry, factor: f64) -> Complex_f32 {
-    let cf = grid_term(k, g, factor)
+priv fn grid_read_cached_f32(scratch: Vec<Complex_f32>, flat_in: u64, shape: Vec<u64>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) -> Complex_f32 {
+    let cf = grid_term_cached(flat_in, shape, g, terms)
     scratch[cf.0].mul(Complex_f32.new(cf.1.to_f32(), 0.0f32))
 }
 
@@ -380,11 +450,12 @@ priv fn grid_validate(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, shape
             fail .InvalidInput { name: val_name, reason: "must be finite" }
         }
     }
-    let needed = nufft_grid_scratch_len(shape, eps)?
+    let g = grid_geometry(shape, eps, false, false)?
+    let needed = g.cells + g.line
     if scratch < needed {
         fail .Length { name: "scratch", expected: needed, found: scratch }
     }
-    grid_geometry(shape, eps, false, true)?
+    GridGeometry { lengths: g.lengths, width: g.width, cells: g.cells, line: g.line, nodes: grid_nodes_new(g.width) }
 }
 
 priv fn grid_validate_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32>, shape: Vec<u64>, eps: f32, out: u64, scratch: u64, type_one: bool) -> GridGeometry fails { Error } {
@@ -403,11 +474,12 @@ priv fn grid_validate_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32
             fail .InvalidInput { name: val_name, reason: "must be finite" }
         }
     }
-    let needed = nufft_grid_scratch_len_f32(shape, eps)?
+    let g = grid_geometry(shape, eps.to_f64(), true, false)?
+    let needed = g.cells + g.line
     if scratch < needed {
         fail .Length { name: "scratch", expected: needed, found: scratch }
     }
-    grid_geometry(shape, eps.to_f64(), true, true)?
+    GridGeometry { lengths: g.lengths, width: g.width, cells: g.cells, line: g.line, nodes: grid_nodes_new(g.width) }
 }
 
 /// Broadcast a validated complex uncertainty list.
@@ -482,10 +554,10 @@ priv fn grid_deviations_f32(d: u64, std_dev: GridStdDev_f32, samples: u64, point
 }
 
 /// Propagate independent sample errors through a doubled Type 1 Fourier transform.
-priv fn grid_sample_variance_one(points: Vec<Vec<f64>>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry) {
+priv fn grid_sample_variance_one(points: Vec<Vec<f64>>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry, terms2: Vec<Vec<(u64, f64)>>) {
     let samples = points.len()
     let total = 0.0f64
-    let generated: Vec<Complex> = []
+    let generated: Vec<Complex> = Vec.with_capacity(samples)
     for j in 0..samples {
         let s = grid_dev_strength(std_dev.strengths, j)
         total = total + s.re * s.re + s.im * s.im
@@ -494,7 +566,7 @@ priv fn grid_sample_variance_one(points: Vec<Vec<f64>>, std_dev: GridStdDev, sha
     grid_spread(points, generated, sign, g, mut scratch)
     let half = 0.5f64
     for i in 0..variance.len() {
-        let q = grid_read(scratch, grid_frequency(i, shape), g, 2.0f64)
+        let q = grid_read_cached(scratch, i, shape, g, terms2)
         variance[i] = ComplexVariance {
             re: half * (total + q.re),
             im: half * (total - q.re),
@@ -503,10 +575,10 @@ priv fn grid_sample_variance_one(points: Vec<Vec<f64>>, std_dev: GridStdDev, sha
     }
 }
 
-priv fn grid_sample_variance_one_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry) {
+priv fn grid_sample_variance_one_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry, terms2: Vec<Vec<(u64, f64)>>) {
     let samples = points.len()
     let total = 0.0f32
-    let generated: Vec<Complex_f32> = []
+    let generated: Vec<Complex_f32> = Vec.with_capacity(samples)
     for j in 0..samples {
         let s = grid_dev_strength_f32(std_dev.strengths, j)
         total = total + s.re * s.re + s.im * s.im
@@ -515,7 +587,7 @@ priv fn grid_sample_variance_one_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_
     grid_spread_f32(points, generated, sign, g, mut scratch)
     let half = 0.5f32
     for i in 0..variance.len() {
-        let q = grid_read_f32(scratch, grid_frequency(i, shape), g, 2.0f64)
+        let q = grid_read_cached_f32(scratch, i, shape, g, terms2)
         variance[i] = ComplexVariance_f32 {
             re: half * (total + q.re),
             im: half * (total - q.re),
@@ -525,10 +597,11 @@ priv fn grid_sample_variance_one_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_
 }
 
 /// Type 1 position covariance uses two doubled-frequency sums per axis.
-priv fn grid_positions_one(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry) {
+priv fn grid_positions_one(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry, terms2: Vec<Vec<(u64, f64)>>) {
+    let generated: Vec<Complex> = Vec.with_capacity(points.len())
     for axis in 0..d {
         let total = 0.0f64
-        let generated: Vec<Complex> = []
+        generated.clear()
         for j in 0..points.len() {
             let c = values[j]
             let p = grid_dev_point(std_dev.points, j, axis)
@@ -541,9 +614,8 @@ priv fn grid_positions_one(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, 
             total = total + (c.re * c.re + c.im * c.im) * p * p
         }
         for i in 0..variance.len() {
-            let k = grid_frequency(i, shape)
-            let q = grid_read(scratch, k, g, 2.0f64)
-            let v = k[axis]
+            let q = grid_read_cached(scratch, i, shape, g, terms2)
+            let v = grid_axis_frequency(i, shape, axis)
             let scale = v * v * 0.5f64
             let cur = variance[i]
             variance[i] = ComplexVariance {
@@ -555,10 +627,11 @@ priv fn grid_positions_one(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, 
     }
 }
 
-priv fn grid_positions_one_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry) {
+priv fn grid_positions_one_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry, terms2: Vec<Vec<(u64, f64)>>) {
+    let generated: Vec<Complex_f32> = Vec.with_capacity(points.len())
     for axis in 0..d {
         let total = 0.0f32
-        let generated: Vec<Complex_f32> = []
+        generated.clear()
         for j in 0..points.len() {
             let c = values[j]
             let p = grid_dev_point_f32(std_dev.points, j, axis)
@@ -571,9 +644,8 @@ priv fn grid_positions_one_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Comple
             total = total + (c.re * c.re + c.im * c.im) * p * p
         }
         for i in 0..variance.len() {
-            let k = grid_frequency(i, shape)
-            let q = grid_read_f32(scratch, k, g, 2.0f64)
-            let v = k[axis].to_f32()
+            let q = grid_read_cached_f32(scratch, i, shape, g, terms2)
+            let v = grid_axis_frequency(i, shape, axis).to_f32()
             let scale = v * v * 0.5f32
             let cur = variance[i]
             variance[i] = ComplexVariance_f32 {
@@ -590,9 +662,10 @@ priv fn grid_positions_one_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Comple
 /// Example: nufft1_2d([[0.0, 0.0]], [Complex.new(2.0, 0.0)], [1, 1], Sign.Plus, 1e-6, mut out, mut scratch) -> out[0].re near 2.0.
 pub fn nufft1_2d(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
     let g = grid_validate(2u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
     grid_spread(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached(scratch, i, shape, g, terms)
     }
     line_finite_out(out, "nufft1_2d")?
 }
@@ -600,9 +673,10 @@ pub fn nufft1_2d(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>
 /// The f32 form of nufft1_2d. Geometry and kernel weights are computed in f64 and rounded once.
 pub fn nufft1_2d_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape: Vec<u64>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
     let g = grid_validate_f32(2u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
     grid_spread_f32(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read_f32(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached_f32(scratch, i, shape, g, terms)
     }
     line_finite_out_f32(out, "nufft1_2d")?
 }
@@ -614,12 +688,14 @@ pub fn nufft1_2d_u(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u6
     let g = grid_validate(2u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
     grid_deviations(2u64, std_dev, strengths.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    let terms2 = grid_axis_terms(shape, g, 2.0f64)
     grid_spread(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached(scratch, i, shape, g, terms)
     }
-    grid_sample_variance_one(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_one(2u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_one(points, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
+    grid_positions_one(2u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
     line_finite_out(out, "nufft1_2d_u")?
     line_finite_variance(variance, "nufft1_2d_u")?
 }
@@ -629,12 +705,14 @@ pub fn nufft1_2d_u_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape
     let g = grid_validate_f32(2u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
     grid_deviations_f32(2u64, std_dev, strengths.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    let terms2 = grid_axis_terms(shape, g, 2.0f64)
     grid_spread_f32(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read_f32(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached_f32(scratch, i, shape, g, terms)
     }
-    grid_sample_variance_one_f32(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_one_f32(2u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_one_f32(points, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
+    grid_positions_one_f32(2u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
     line_finite_out_f32(out, "nufft1_2d_u")?
     line_finite_variance_f32(variance, "nufft1_2d_u")?
 }
@@ -647,11 +725,11 @@ priv fn grid_cells_of(shape: Vec<u64>) -> u64 {
 }
 
 /// Fill deconvolved modes, then take each axis Fourier sum.
-priv fn grid_modes(shape: Vec<u64>, values: Vec<Complex>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex>) {
+priv fn grid_modes(shape: Vec<u64>, values: Vec<Complex>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex>, terms: Vec<Vec<(u64, f64)>>) {
     for i in 0..g.cells { scratch[i] = Complex.zero() }
     let total = values.len()
     for i in 0..total {
-        let cf = grid_term(grid_frequency(i, shape), g, 1.0f64)
+        let cf = grid_term_cached(i, shape, g, terms)
         if cf.0 < g.cells {
             scratch[cf.0] = values[i].mul(Complex.new(cf.1, 0.0f64))
         }
@@ -662,26 +740,58 @@ priv fn grid_modes(shape: Vec<u64>, values: Vec<Complex>, sign: Sign, g: GridGeo
 /// Interpolate a point from a periodic tensor grid.
 priv fn grid_interpolate(point: Vec<f64>, scratch: Vec<Complex>, g: GridGeometry, factor: f64) -> Complex {
     let sum = Complex.zero()
-    let hits = grid_stencil(point, g, factor)
-    for h in hits {
-        if h.0 < g.cells {
-            sum = sum.add(scratch[h.0].mul(Complex.new(h.1, 0.0f64)))
+    let d = g.lengths.len()
+    if d == 2u64 {
+        let n0 = g.lengths[0u64]
+        let n1 = g.lengths[1u64]
+        let a0 = grid_axis_stencil(grid_angle(point[0u64]) * factor, n0, g.width)
+        let a1 = grid_axis_stencil(grid_angle(point[1u64]) * factor, n1, g.width)
+        for w0 in a0 {
+            let base0 = w0.0 * n1
+            let v0 = 1.0f64 * w0.1
+            for w1 in a1 {
+                let idx = base0 + w1.0
+                if idx < g.cells {
+                    sum = sum.add(scratch[idx].mul(Complex.new(v0 * w1.1, 0.0f64)))
+                }
+            }
+        }
+        return sum
+    }
+    let n0 = g.lengths[0u64]
+    let n1 = g.lengths[1u64]
+    let n2 = g.lengths[2u64]
+    let a0 = grid_axis_stencil(grid_angle(point[0u64]) * factor, n0, g.width)
+    let a1 = grid_axis_stencil(grid_angle(point[1u64]) * factor, n1, g.width)
+    let a2 = grid_axis_stencil(grid_angle(point[2u64]) * factor, n2, g.width)
+    for w0 in a0 {
+        let base0 = w0.0 * n1
+        let v0 = 1.0f64 * w0.1
+        for w1 in a1 {
+            let base1 = (base0 + w1.0) * n2
+            let v1 = v0 * w1.1
+            for w2 in a2 {
+                let idx = base1 + w2.0
+                if idx < g.cells {
+                    sum = sum.add(scratch[idx].mul(Complex.new(v1 * w2.1, 0.0f64)))
+                }
+            }
         }
     }
     sum
 }
 
 /// Propagate independent mode errors through a doubled Type 2 Fourier transform.
-priv fn grid_sample_variance_two(points: Vec<Vec<f64>>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry) {
+priv fn grid_sample_variance_two(points: Vec<Vec<f64>>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) {
     let samples = grid_cells_of(shape)
     let total = 0.0f64
-    let generated: Vec<Complex> = []
+    let generated: Vec<Complex> = Vec.with_capacity(samples)
     for j in 0..samples {
         let s = grid_dev_strength(std_dev.strengths, j)
         total = total + s.re * s.re + s.im * s.im
         generated.push(Complex.new(s.re * s.re - s.im * s.im, 0.0f64))
     }
-    grid_modes(shape, generated, sign, g, mut scratch)
+    grid_modes(shape, generated, sign, g, mut scratch, terms)
     let half = 0.5f64
     for i in 0..variance.len() {
         let q = if i < points.len() { grid_interpolate(points[i], scratch, g, 2.0f64) } else { Complex.zero() }
@@ -694,15 +804,16 @@ priv fn grid_sample_variance_two(points: Vec<Vec<f64>>, std_dev: GridStdDev, sha
 }
 
 /// Type 2 position covariance transforms one derivative per axis.
-priv fn grid_positions_two(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry) {
+priv fn grid_positions_two(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, std_dev: GridStdDev, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance>, mut scratch: Vec<Complex>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) {
+    let generated: Vec<Complex> = Vec.with_capacity(values.len())
     for axis in 0..d {
-        let generated: Vec<Complex> = []
+        generated.clear()
         for j in 0..values.len() {
             let c = values[j]
-            let k = grid_frequency(j, shape)[axis]
+            let k = grid_axis_frequency(j, shape, axis)
             generated.push(Complex.new(-k * c.im, k * c.re))
         }
-        grid_modes(shape, generated, sign, g, mut scratch)
+        grid_modes(shape, generated, sign, g, mut scratch, terms)
         for j in 0..points.len() {
             if j < variance.len() {
                 let p = grid_dev_point(std_dev.points, j, axis)
@@ -723,7 +834,8 @@ priv fn grid_positions_two(d: u64, points: Vec<Vec<f64>>, values: Vec<Complex>, 
 /// Example: nufft2_2d([[0.0, 0.0]], [Complex.new(2.0, 0.0)], [1, 1], Sign.Plus, 1e-6, mut out, mut scratch) -> out[0].re near 2.0.
 pub fn nufft2_2d(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
     let g = grid_validate(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
-    grid_modes(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate(points[p], scratch, g, 1.0f64)
     }
@@ -736,12 +848,13 @@ pub fn nufft2_2d_u(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, 
     let g = grid_validate(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
     grid_deviations(2u64, std_dev, modes.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
-    grid_modes(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate(points[p], scratch, g, 1.0f64)
     }
-    grid_sample_variance_two(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_two(2u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_two(points, std_dev, shape, sign, mut variance, mut scratch, g, terms)
+    grid_positions_two(2u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g, terms)
     line_finite_out(out, "nufft2_2d_u")?
     line_finite_variance(variance, "nufft2_2d_u")?
 }
@@ -750,19 +863,20 @@ pub fn nufft2_2d_u(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, 
 /// Errors in Rust order: shape, strengths length, out length, non-finite points or strengths, eps/overflow, scratch length, non-finite output.
 pub fn nufft1_3d(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u64>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
     let g = grid_validate(3u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
     grid_spread(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached(scratch, i, shape, g, terms)
     }
     line_finite_out(out, "nufft1_3d")?
 }
 
 /// Fill deconvolved modes, then take each axis Fourier sum.
-priv fn grid_modes_f32(shape: Vec<u64>, values: Vec<Complex_f32>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex_f32>) {
+priv fn grid_modes_f32(shape: Vec<u64>, values: Vec<Complex_f32>, sign: Sign, g: GridGeometry, mut scratch: Vec<Complex_f32>, terms: Vec<Vec<(u64, f64)>>) {
     for i in 0..g.cells { scratch[i] = Complex_f32.zero() }
     let total = values.len()
     for i in 0..total {
-        let cf = grid_term(grid_frequency(i, shape), g, 1.0f64)
+        let cf = grid_term_cached(i, shape, g, terms)
         if cf.0 < g.cells {
             scratch[cf.0] = values[i].mul(Complex_f32.new(cf.1.to_f32(), 0.0f32))
         }
@@ -773,26 +887,58 @@ priv fn grid_modes_f32(shape: Vec<u64>, values: Vec<Complex_f32>, sign: Sign, g:
 /// Interpolate a point from a periodic tensor grid.
 priv fn grid_interpolate_f32(point: Vec<f32>, scratch: Vec<Complex_f32>, g: GridGeometry, factor: f64) -> Complex_f32 {
     let sum = Complex_f32.zero()
-    let hits = grid_stencil_f32(point, g, factor)
-    for h in hits {
-        if h.0 < g.cells {
-            sum = sum.add(scratch[h.0].mul(Complex_f32.new(h.1, 0.0f32)))
+    let d = g.lengths.len()
+    if d == 2u64 {
+        let n0 = g.lengths[0u64]
+        let n1 = g.lengths[1u64]
+        let a0 = grid_axis_stencil_f32((grid_angle_f32(point[0u64]) * factor).to_f32(), n0, g.width)
+        let a1 = grid_axis_stencil_f32((grid_angle_f32(point[1u64]) * factor).to_f32(), n1, g.width)
+        for w0 in a0 {
+            let base0 = w0.0 * n1
+            let v0 = 1.0f32 * w0.1
+            for w1 in a1 {
+                let idx = base0 + w1.0
+                if idx < g.cells {
+                    sum = sum.add(scratch[idx].mul(Complex_f32.new(v0 * w1.1, 0.0f32)))
+                }
+            }
+        }
+        return sum
+    }
+    let n0 = g.lengths[0u64]
+    let n1 = g.lengths[1u64]
+    let n2 = g.lengths[2u64]
+    let a0 = grid_axis_stencil_f32((grid_angle_f32(point[0u64]) * factor).to_f32(), n0, g.width)
+    let a1 = grid_axis_stencil_f32((grid_angle_f32(point[1u64]) * factor).to_f32(), n1, g.width)
+    let a2 = grid_axis_stencil_f32((grid_angle_f32(point[2u64]) * factor).to_f32(), n2, g.width)
+    for w0 in a0 {
+        let base0 = w0.0 * n1
+        let v0 = 1.0f32 * w0.1
+        for w1 in a1 {
+            let base1 = (base0 + w1.0) * n2
+            let v1 = v0 * w1.1
+            for w2 in a2 {
+                let idx = base1 + w2.0
+                if idx < g.cells {
+                    sum = sum.add(scratch[idx].mul(Complex_f32.new(v1 * w2.1, 0.0f32)))
+                }
+            }
         }
     }
     sum
 }
 
 /// Propagate independent mode errors through a doubled Type 2 Fourier transform.
-priv fn grid_sample_variance_two_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry) {
+priv fn grid_sample_variance_two_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) {
     let samples = grid_cells_of(shape)
     let total = 0.0f32
-    let generated: Vec<Complex_f32> = []
+    let generated: Vec<Complex_f32> = Vec.with_capacity(samples)
     for j in 0..samples {
         let s = grid_dev_strength_f32(std_dev.strengths, j)
         total = total + s.re * s.re + s.im * s.im
         generated.push(Complex_f32.new(s.re * s.re - s.im * s.im, 0.0f32))
     }
-    grid_modes_f32(shape, generated, sign, g, mut scratch)
+    grid_modes_f32(shape, generated, sign, g, mut scratch, terms)
     let half = 0.5f32
     for i in 0..variance.len() {
         let q = if i < points.len() { grid_interpolate_f32(points[i], scratch, g, 2.0f64) } else { Complex_f32.zero() }
@@ -805,15 +951,16 @@ priv fn grid_sample_variance_two_f32(points: Vec<Vec<f32>>, std_dev: GridStdDev_
 }
 
 /// Type 2 position covariance transforms one derivative per axis.
-priv fn grid_positions_two_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry) {
+priv fn grid_positions_two_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Complex_f32>, std_dev: GridStdDev_f32, shape: Vec<u64>, sign: Sign, mut variance: Vec<ComplexVariance_f32>, mut scratch: Vec<Complex_f32>, g: GridGeometry, terms: Vec<Vec<(u64, f64)>>) {
+    let generated: Vec<Complex_f32> = Vec.with_capacity(values.len())
     for axis in 0..d {
-        let generated: Vec<Complex_f32> = []
+        generated.clear()
         for j in 0..values.len() {
             let c = values[j]
-            let k = grid_frequency(j, shape)[axis].to_f32()
+            let k = grid_axis_frequency(j, shape, axis).to_f32()
             generated.push(Complex_f32.new(-k * c.im, k * c.re))
         }
-        grid_modes_f32(shape, generated, sign, g, mut scratch)
+        grid_modes_f32(shape, generated, sign, g, mut scratch, terms)
         for j in 0..points.len() {
             if j < variance.len() {
                 let p = grid_dev_point_f32(std_dev.points, j, axis)
@@ -834,7 +981,8 @@ priv fn grid_positions_two_f32(d: u64, points: Vec<Vec<f32>>, values: Vec<Comple
 /// Example: nufft2_2d([[0.0, 0.0]], [Complex.new(2.0, 0.0)], [1, 1], Sign.Plus, 1e-6, mut out, mut scratch) -> out[0].re near 2.0.
 pub fn nufft2_2d_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Vec<u64>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
     let g = grid_validate_f32(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
-    grid_modes_f32(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes_f32(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate_f32(points[p], scratch, g, 1.0f64)
     }
@@ -847,12 +995,13 @@ pub fn nufft2_2d_u_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Ve
     let g = grid_validate_f32(2u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
     grid_deviations_f32(2u64, std_dev, modes.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
-    grid_modes_f32(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes_f32(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate_f32(points[p], scratch, g, 1.0f64)
     }
-    grid_sample_variance_two_f32(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_two_f32(2u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_two_f32(points, std_dev, shape, sign, mut variance, mut scratch, g, terms)
+    grid_positions_two_f32(2u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g, terms)
     line_finite_out_f32(out, "nufft2_2d_u")?
     line_finite_variance_f32(variance, "nufft2_2d_u")?
 }
@@ -861,9 +1010,10 @@ pub fn nufft2_2d_u_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Ve
 /// Errors in Rust order: shape, strengths length, out length, non-finite points or strengths, eps/overflow, scratch length, non-finite output.
 pub fn nufft1_3d_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape: Vec<u64>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
     let g = grid_validate_f32(3u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
     grid_spread_f32(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read_f32(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached_f32(scratch, i, shape, g, terms)
     }
     line_finite_out_f32(out, "nufft1_3d")?
 }
@@ -874,12 +1024,14 @@ pub fn nufft1_3d_u(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u6
     let g = grid_validate(3u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
     grid_deviations(3u64, std_dev, strengths.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    let terms2 = grid_axis_terms(shape, g, 2.0f64)
     grid_spread(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached(scratch, i, shape, g, terms)
     }
-    grid_sample_variance_one(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_one(3u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_one(points, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
+    grid_positions_one(3u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
     line_finite_out(out, "nufft1_3d_u")?
     line_finite_variance(variance, "nufft1_3d_u")?
 }
@@ -888,7 +1040,8 @@ pub fn nufft1_3d_u(points: Vec<Vec<f64>>, strengths: Vec<Complex>, shape: Vec<u6
 /// Errors in Rust order: shape, modes length, out length, non-finite points or modes, eps/overflow, scratch length, non-finite output.
 pub fn nufft2_3d(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, sign: Sign, eps: f64, mut out: Vec<Complex>, mut scratch: Vec<Complex>) fails { Error } {
     let g = grid_validate(3u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
-    grid_modes(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate(points[p], scratch, g, 1.0f64)
     }
@@ -901,12 +1054,13 @@ pub fn nufft2_3d_u(points: Vec<Vec<f64>>, modes: Vec<Complex>, shape: Vec<u64>, 
     let g = grid_validate(3u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
     grid_deviations(3u64, std_dev, modes.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
-    grid_modes(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate(points[p], scratch, g, 1.0f64)
     }
-    grid_sample_variance_two(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_two(3u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_two(points, std_dev, shape, sign, mut variance, mut scratch, g, terms)
+    grid_positions_two(3u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g, terms)
     line_finite_out(out, "nufft2_3d_u")?
     line_finite_variance(variance, "nufft2_3d_u")?
 }
@@ -916,12 +1070,14 @@ pub fn nufft1_3d_u_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape
     let g = grid_validate_f32(3u64, points, strengths, shape, eps, out.len(), scratch.len(), true)?
     grid_deviations_f32(3u64, std_dev, strengths.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    let terms2 = grid_axis_terms(shape, g, 2.0f64)
     grid_spread_f32(points, strengths, sign, g, mut scratch)
     for i in 0..out.len() {
-        out[i] = grid_read_f32(scratch, grid_frequency(i, shape), g, 1.0f64)
+        out[i] = grid_read_cached_f32(scratch, i, shape, g, terms)
     }
-    grid_sample_variance_one_f32(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_one_f32(3u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_one_f32(points, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
+    grid_positions_one_f32(3u64, points, strengths, std_dev, shape, sign, mut variance, mut scratch, g, terms2)
     line_finite_out_f32(out, "nufft1_3d_u")?
     line_finite_variance_f32(variance, "nufft1_3d_u")?
 }
@@ -930,7 +1086,8 @@ pub fn nufft1_3d_u_f32(points: Vec<Vec<f32>>, strengths: Vec<Complex_f32>, shape
 /// Errors in Rust order: shape, modes length, out length, non-finite points or modes, eps/overflow, scratch length, non-finite output.
 pub fn nufft2_3d_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Vec<u64>, sign: Sign, eps: f32, mut out: Vec<Complex_f32>, mut scratch: Vec<Complex_f32>) fails { Error } {
     let g = grid_validate_f32(3u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
-    grid_modes_f32(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes_f32(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate_f32(points[p], scratch, g, 1.0f64)
     }
@@ -943,12 +1100,13 @@ pub fn nufft2_3d_u_f32(points: Vec<Vec<f32>>, modes: Vec<Complex_f32>, shape: Ve
     let g = grid_validate_f32(3u64, points, modes, shape, eps, out.len(), scratch.len(), false)?
     grid_deviations_f32(3u64, std_dev, modes.len(), points.len())?
     grid_length(variance.len(), out.len(), "variance")?
-    grid_modes_f32(shape, modes, sign, g, mut scratch)
+    let terms = grid_axis_terms(shape, g, 1.0f64)
+    grid_modes_f32(shape, modes, sign, g, mut scratch, terms)
     for p in 0..points.len() {
         out[p] = grid_interpolate_f32(points[p], scratch, g, 1.0f64)
     }
-    grid_sample_variance_two_f32(points, std_dev, shape, sign, mut variance, mut scratch, g)
-    grid_positions_two_f32(3u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g)
+    grid_sample_variance_two_f32(points, std_dev, shape, sign, mut variance, mut scratch, g, terms)
+    grid_positions_two_f32(3u64, points, modes, std_dev, shape, sign, mut variance, mut scratch, g, terms)
     line_finite_out_f32(out, "nufft2_3d_u")?
     line_finite_variance_f32(variance, "nufft2_3d_u")?
 }
