@@ -479,19 +479,19 @@ fn nudft_rows(out: &mut impl Write) -> io::Result<()> {
 }
 
 /// One input of the targets functions: the inputs are flat lists of coordinates and real and imaginary parts.
-struct Targets {
+struct Case {
     d: usize,
     sign: u8,
     points: Vec<f64>,
     strengths: Vec<f64>,
-    targets: Vec<f64>,
+    aims: Vec<f64>,
     eps: f64,
     out: usize,
     scratch: usize,
 }
 
 /// A grid of exact values for the fast path: more than 4096 point and target pairs.
-fn large(d: usize, sign: u8) -> Targets {
+fn large(d: usize, sign: u8) -> Case {
     let n = 65_u32;
     let axis = |i: u32, a: usize| -> f64 {
         match a {
@@ -500,46 +500,79 @@ fn large(d: usize, sign: u8) -> Targets {
             _ => f64::from(i % 4) * 0.5,
         }
     };
-    Targets {
+    Case {
         d,
         sign,
-        points: (0..n).flat_map(|i| (0..d).map(move |a| axis(i, a))).collect(),
+        points: (0..n)
+            .flat_map(|i| (0..d).map(move |a| axis(i, a)))
+            .collect(),
         strengths: (0..n)
             .flat_map(|i| [f64::from(i % 7) - 3.0, f64::from(i % 5) * 0.5])
             .collect(),
-        targets: (0..n)
+        aims: (0..n)
             .flat_map(|j| (0..d).map(move |a| axis(j, a) * 0.5 - 2.0))
             .collect(),
         eps: 1e-4,
         out: 65,
-        scratch: [1_000, 10_000, 600_000][d - 1],
+        scratch: match d {
+            1 => 1_000,
+            2 => 10_000,
+            _ => 600_000,
+        },
     }
 }
 
-#[expect(clippy::too_many_lines, reason = "one table of plain case data")]
-fn targets_inputs() -> Vec<Targets> {
-    let plain = |d, sign, points: &[f64], strengths: &[f64], targets: &[f64], out| Targets {
+fn targets_inputs() -> Vec<Case> {
+    let plain = |d, sign, points: &[f64], strengths: &[f64], targets: &[f64], out| Case {
         d,
         sign,
         points: points.to_vec(),
         strengths: strengths.to_vec(),
-        targets: targets.to_vec(),
+        aims: targets.to_vec(),
         eps: 1e-9,
         out,
         scratch: 300_000,
     };
     let mut cases = vec![
         plain(1, 1, &[0.5], &[2.0, 0.0], &[0.0, 0.3], 2),
-        plain(2, 0, &[0.0, 0.5, 1.0, -1.0], &[1.0, 0.5, -2.0, 0.25], &[0.25, 0.75, -0.5, 1.5], 2),
-        plain(3, 1, &[0.1, 0.2, 0.3], &[1.0, -1.0], &[1.0, 2.0, 3.0, 0.5, 0.25, 0.125], 2),
+        plain(
+            2,
+            0,
+            &[0.0, 0.5, 1.0, -1.0],
+            &[1.0, 0.5, -2.0, 0.25],
+            &[0.25, 0.75, -0.5, 1.5],
+            2,
+        ),
+        plain(
+            3,
+            1,
+            &[0.1, 0.2, 0.3],
+            &[1.0, -1.0],
+            &[1.0, 2.0, 3.0, 0.5, 0.25, 0.125],
+            2,
+        ),
         plain(1, 1, &[0.5, 1.0], &[1.0, 0.0], &[0.0], 1),
         plain(1, 1, &[0.5], &[1.0, 0.0], &[0.0, 1.0], 3),
         plain(1, 1, &[0.5], &[f64::NAN, 0.0], &[0.0], 1),
         plain(1, 1, &[f64::NAN], &[1.0, 0.0], &[0.0], 1),
-        plain(1, 1, &[0.5, 1.0], &[1.0, 0.0, f64::INFINITY, 0.0], &[0.0], 2),
+        plain(
+            1,
+            1,
+            &[0.5, 1.0],
+            &[1.0, 0.0, f64::INFINITY, 0.0],
+            &[0.0],
+            2,
+        ),
         plain(1, 1, &[f64::INFINITY], &[1.0, 0.0], &[f64::NAN], 1),
         plain(1, 1, &[0.5], &[f64::MAX, 0.0], &[0.0, 0.0], 2),
-        plain(1, 1, &[0.5, 1.5], &[f64::MAX, 0.0, f64::MAX, 0.0], &[0.0], 1),
+        plain(
+            1,
+            1,
+            &[0.5, 1.5],
+            &[f64::MAX, 0.0, f64::MAX, 0.0],
+            &[0.0],
+            1,
+        ),
     ];
     let mut short = plain(1, 1, &[0.5], &[1.0, 0.0], &[0.0, 1.0], 2);
     short.scratch = 1;
@@ -547,20 +580,27 @@ fn targets_inputs() -> Vec<Targets> {
     let mut loose = plain(1, 1, &[0.5], &[1.0, 0.0], &[0.0, 1.0], 2);
     loose.eps = 0.5;
     cases.push(loose);
-    cases.push(plain(4, 1, &[0.0, 0.0, 0.0, 0.0], &[1.0, 0.0], &[0.0, 0.0, 0.0, 0.0], 1));
+    cases.push(plain(
+        4,
+        1,
+        &[0.0, 0.0, 0.0, 0.0],
+        &[1.0, 0.0],
+        &[0.0, 0.0, 0.0, 0.0],
+        1,
+    ));
     cases.push(large(1, 1));
     cases.push(large(2, 0));
     cases
 }
 
 /// The scratch length inputs: dimension, points, targets and eps.
-fn targets_scratch_inputs() -> Vec<Targets> {
-    let make = |d, points: &[f64], targets: &[f64], eps| Targets {
+fn targets_scratch_inputs() -> Vec<Case> {
+    let make = |d, points: &[f64], targets: &[f64], eps| Case {
         d,
         sign: 1,
         points: points.to_vec(),
         strengths: Vec::new(),
-        targets: targets.to_vec(),
+        aims: targets.to_vec(),
         eps,
         out: 0,
         scratch: 0,
@@ -585,9 +625,9 @@ fn split<T: Bits, const D: usize>(flat: &[f64]) -> Vec<[T; D]> {
         .collect()
 }
 
-fn targets_text<T: Bits, const D: usize>(c: &Targets, scratch_only: bool) -> String {
+fn targets_text<T: Bits, const D: usize>(c: &Case, scratch_only: bool) -> String {
     let points = split::<T, D>(&c.points);
-    let targets = split::<T, D>(&c.targets);
+    let targets = split::<T, D>(&c.aims);
     let eps = make::<T>(c.eps);
     if scratch_only {
         return match nufft3_scratch_len(&points, &targets, eps) {
@@ -608,13 +648,15 @@ fn targets_text<T: Bits, const D: usize>(c: &Targets, scratch_only: bool) -> Str
     let sign = if c.sign == 0 { Sign::Minus } else { Sign::Plus };
     let mut out = vec![Complex::<T>::ZERO; c.out];
     let mut work = vec![Complex::<T>::ZERO; c.scratch];
-    match nufft3(&points, &strengths, &targets, sign, eps, &mut out, &mut work) {
+    match nufft3(
+        &points, &strengths, &targets, sign, eps, &mut out, &mut work,
+    ) {
         Ok(()) => pairs(&out),
         Err(e) => e.to_string(),
     }
 }
 
-fn targets_result<T: Bits>(c: &Targets, scratch_only: bool) -> String {
+fn targets_result<T: Bits>(c: &Case, scratch_only: bool) -> String {
     match c.d {
         1 => targets_text::<T, 1>(c, scratch_only),
         2 => targets_text::<T, 2>(c, scratch_only),
@@ -626,8 +668,18 @@ fn targets_result<T: Bits>(c: &Targets, scratch_only: bool) -> String {
 fn targets_rows<T: Bits>(out: &mut impl Write, suffix: &str) -> io::Result<()> {
     let flat = |v: &[f64]| list(&v.iter().map(|&x| make::<T>(x)).collect::<Vec<T>>());
     for (id, c) in targets_scratch_inputs().iter().enumerate() {
-        let input = format!("{};{};{};{}", c.d, flat(&c.points), flat(&c.targets), make::<T>(c.eps).hex());
-        writeln!(out, "nufft3_scratch_len{suffix}\t{id}\t{input}\t{}", targets_result::<T>(c, true))?;
+        let input = format!(
+            "{};{};{};{}",
+            c.d,
+            flat(&c.points),
+            flat(&c.aims),
+            make::<T>(c.eps).hex()
+        );
+        writeln!(
+            out,
+            "nufft3_scratch_len{suffix}\t{id}\t{input}\t{}",
+            targets_result::<T>(c, true)
+        )?;
     }
     for (id, c) in targets_inputs().iter().enumerate() {
         let input = format!(
@@ -636,12 +688,16 @@ fn targets_rows<T: Bits>(out: &mut impl Write, suffix: &str) -> io::Result<()> {
             c.sign,
             flat(&c.points),
             flat(&c.strengths),
-            flat(&c.targets),
+            flat(&c.aims),
             make::<T>(c.eps).hex(),
             c.out,
             c.scratch
         );
-        writeln!(out, "nufft3{suffix}\t{id}\t{input}\t{}", targets_result::<T>(c, false))?;
+        writeln!(
+            out,
+            "nufft3{suffix}\t{id}\t{input}\t{}",
+            targets_result::<T>(c, false)
+        )?;
     }
     Ok(())
 }
