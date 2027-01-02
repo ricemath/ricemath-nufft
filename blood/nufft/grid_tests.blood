@@ -1,0 +1,47 @@
+namespace ricemath_nufft
+
+test "grid scratch len normal" {
+    assert nufft_grid_scratch_len([1u64, 1u64], 1e-6f64)? <= 1056u64
+    assert nufft_grid_scratch_len([3u64, 4u64], 1e-9f64)? > 12u64
+    assert nufft_grid_scratch_len([1u64, 1u64], 1e-6f64)? == nufft_grid_scratch_len_f32([1u64, 1u64], 1e-6f32)?
+}
+
+test "grid scratch len three axes" {
+    let a = nufft_grid_scratch_len([2u64, 2u64, 2u64], 1e-3f64)?
+    let b = nufft_grid_scratch_len_f32([2u64, 2u64, 2u64], 1e-3f32)?
+    assert a == b
+    assert a > 8u64
+}
+
+test "grid scratch len errors" {
+    let a = nufft_grid_scratch_len([3u64], 1e-9f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 998u64
+        ricemath_nufft.Error.Overflow { function } => 997u64
+    }
+    assert a == 999u64
+    let b = nufft_grid_scratch_len([3u64, 0u64], 1e-9f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 998u64
+        ricemath_nufft.Error.Overflow { function } => 997u64
+    }
+    assert b == 999u64
+    let c = nufft_grid_scratch_len([3u64, 4u64], 0.5f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 998u64
+        ricemath_nufft.Error.Overflow { function } => 997u64
+    }
+    assert c == 999u64
+    let d = nufft_grid_scratch_len([65536u64, 65536u64], 1e-9f64) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 998u64
+        ricemath_nufft.Error.Overflow { function } => 997u64
+    }
+    assert d == 997u64
+    let e = nufft_grid_scratch_len_f32([3u64, 4u64], 1e-7f32) catch {
+        ricemath_nufft.Error.InvalidInput { name, reason } => 999u64
+        ricemath_nufft.Error.Length { name, expected, found } => 998u64
+        ricemath_nufft.Error.Overflow { function } => 997u64
+    }
+    assert e == 999u64
+}

@@ -1,0 +1,61 @@
+// Not ported: nufft1_2d: needs the Nodes table and response of src/line.rs, the kernel stencil, Sign and fft::transform on a tensor; line.blood does not port Nodes or response, and no module of this chain ports them.
+// Not ported: nufft1_2d_f32: the f32 form of nufft1_2d; it needs the same Nodes table and response of src/line.rs, which are Not ported.
+// Not ported: nufft1_2d_u: needs nufft1_2d (Nodes and response of src/line.rs are Not ported), GridStdDev validation and the uncertainty sums of the execute step.
+// Not ported: nufft1_2d_u_f32: the f32 form of nufft1_2d_u; it needs nufft1_2d_f32, which is Not ported.
+namespace ricemath_nufft
+
+/// Checked product of the axis sizes: two or three nonzero axes, at most 2^32 - 1 cells.
+priv fn grid_count(shape: Vec<u64>) -> u64 fails { Error } {
+    let axes = shape.len()
+    if axes < 2u64 || axes > 3u64 {
+        fail .InvalidInput { name: "shape", reason: "needs two or three nonzero axes" }
+    }
+    for v in shape {
+        if v == 0u64 {
+            fail .InvalidInput { name: "shape", reason: "needs two or three nonzero axes" }
+        }
+    }
+    let n = 1u64
+    for v in shape {
+        if v > 4294967295u64 / n { fail .Overflow { function: "nufft_grid_scratch_len" } }
+        n *= v
+    }
+    n
+}
+
+/// The scratch length of the grid, from the oversampled axis lengths. Check order as in Rust.
+priv fn grid_cells(shape: Vec<u64>, lengths: Vec<u64>) -> u64 fails { Error } {
+    let cells = 1u64
+    let line = 0u64
+    for n in lengths {
+        if n != 0u64 && cells > 18446744073709551615u64 / n { fail .Overflow { function: "nufft_grid_scratch_len" } }
+        cells *= n
+        if n > line { line = n }
+    }
+    if cells > 18446744073709551615u64 - line { fail .Overflow { function: "nufft_grid_scratch_len" } }
+    cells + line
+}
+
+/// The number of complex scratch elements for a two- or three-dimensional shape.
+/// Errors: zero axes, other than two or three axes, eps outside [1e-12, 0.1], overflow.
+/// Example: nufft_grid_scratch_len([3, 4], 1e-9) > 12.
+pub fn nufft_grid_scratch_len(shape: Vec<u64>, eps: f64) -> u64 fails { Error } {
+    grid_count(shape.clone())?
+    let lengths: Vec<u64> = []
+    for n in shape.clone() {
+        if n > 9223372036854775807u64 { fail .Overflow { function: "nufft_grid_scratch_len" } }
+        lengths.push(nufft_scratch_len(n * 2u64 + 1u64, eps)?)
+    }
+    grid_cells(shape, lengths)?
+}
+
+/// The f32 form. The limit of eps is 1e-5; the geometry is computed in f64 as in Rust.
+pub fn nufft_grid_scratch_len_f32(shape: Vec<u64>, eps: f32) -> u64 fails { Error } {
+    grid_count(shape.clone())?
+    let lengths: Vec<u64> = []
+    for n in shape.clone() {
+        if n > 9223372036854775807u64 { fail .Overflow { function: "nufft_grid_scratch_len" } }
+        lengths.push(nufft_scratch_len_f32(n * 2u64 + 1u64, eps)?)
+    }
+    grid_cells(shape, lengths)?
+}
