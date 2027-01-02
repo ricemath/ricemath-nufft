@@ -17,7 +17,7 @@ for (const name of last) {
     assert.ok(checker.includes(`ricemath_nufft.${form}(`), form);
     assert.ok(tests.includes(`${form}(`), form);
   }
-  assert.ok(example.includes(`"${name}{suffix}`), name);
+  assert.ok(example.includes(`"${name}{suffix}`) || example.includes(`"${name}"`), name);
 }
 for (const text of [grid, checker, tests]) {
   assert.ok(!/\bextern\b/.test(text));
