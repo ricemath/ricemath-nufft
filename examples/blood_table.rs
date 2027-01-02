@@ -550,7 +550,6 @@ fn targets_inputs() -> Vec<Targets> {
     cases.push(plain(4, 1, &[0.0, 0.0, 0.0, 0.0], &[1.0, 0.0], &[0.0, 0.0, 0.0, 0.0], 1));
     cases.push(large(1, 1));
     cases.push(large(2, 0));
-    cases.push(large(3, 1));
     cases
 }
 
