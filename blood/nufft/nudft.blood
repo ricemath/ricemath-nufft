@@ -1,0 +1,114 @@
+namespace ricemath_nufft
+
+// Not ported: nudft1_direct_ratio: a generated exact-ratio form of src/generated/nudft.rs; only the f64 and f32 forms are in scope.
+
+/// The sign of the exponent.
+@derive(Copy, Eq, Show)
+pub enum Sign {
+    /// The kernel is e^(-i k x).
+    Minus,
+    /// The kernel is e^(i k x).
+    Plus,
+}
+
+/// The standard uncertainties of the inputs of nudft1_direct_u. One item for each point, or one for all.
+pub struct InputStdDev { strengths: Vec<Complex>, points: Vec<f64> }
+
+/// The f32 standard uncertainties of the inputs of nudft1_direct_u_f32.
+pub struct InputStdDev_f32 { strengths: Vec<Complex_f32>, points: Vec<f32> }
+
+/// An index as a float; a length above 2^32 - 1 becomes 2^32 - 1 as in Rust.
+priv fn nudft_real(i: u64) -> f64 {
+    let v = if i > 4294967295u64 { 4294967295u64 } else { i }
+    v.to_f64()
+}
+
+priv fn nudft_real_f32(i: u64) -> f32 {
+    nudft_real(i).to_f32()
+}
+
+/// e^(-+i k x) with the libm twin of sin_cos.
+priv fn nudft_unit(k: f64, x: f64, sign: Sign) -> Complex {
+    let sc = math_sincos(k * x)
+    match sign {
+        .Minus => Complex.new(sc.1, -sc.0),
+        .Plus => Complex.new(sc.1, sc.0),
+    }
+}
+
+priv fn nudft_unit_f32(k: f32, x: f32, sign: Sign) -> Complex_f32 {
+    let sc = math_sincosf(k * x)
+    match sign {
+        .Minus => Complex_f32.new(sc.1, -sc.0),
+        .Plus => Complex_f32.new(sc.1, sc.0),
+    }
+}
+
+/// The type 1 sum: out[i] = sum of strengths[j] e^(-+i k points[j]), k = i - out.len() / 2.
+/// Errors in Rust order: Length of strengths, Length of out, InvalidInput of points and of strengths, Overflow.
+/// Example: points [0, 0.5], strengths [1, 1], Plus, 3 outputs: out[1].re == 2.
+pub fn nudft1_direct(points: Vec<f64>, strengths: Vec<Complex>, sign: Sign, mut out: Vec<Complex>) fails { Error } {
+    if strengths.len() != points.len() {
+        fail .Length { name: "strengths", expected: points.len(), found: strengths.len() }
+    }
+    if out.len() == 0u64 || out.len() > 4294967295u64 {
+        fail .Length { name: "out", expected: 1u64, found: out.len() }
+    }
+    for p in points {
+        if !p.is_finite() { fail .InvalidInput { name: "points", reason: "must be finite" } }
+    }
+    for s in strengths {
+        if !(s.re.is_finite() && s.im.is_finite()) {
+            fail .InvalidInput { name: "strengths", reason: "must be finite" }
+        }
+    }
+    let middle = nudft_real(out.len() / 2u64)
+    for i in 0..out.len() {
+        let k = nudft_real(i) - middle
+        let sum = Complex.zero()
+        for j in 0..points.len() {
+            sum = sum.add(strengths[j].mul(nudft_unit(k, points[j], sign)))
+        }
+        out[i] = sum
+    }
+    nudft_finite_out(out, "nudft1_direct")?
+}
+
+pub fn nudft1_direct_f32(points: Vec<f32>, strengths: Vec<Complex_f32>, sign: Sign, mut out: Vec<Complex_f32>) fails { Error } {
+    if strengths.len() != points.len() {
+        fail .Length { name: "strengths", expected: points.len(), found: strengths.len() }
+    }
+    if out.len() == 0u64 || out.len() > 4294967295u64 {
+        fail .Length { name: "out", expected: 1u64, found: out.len() }
+    }
+    for p in points {
+        if !p.is_finite() { fail .InvalidInput { name: "points", reason: "must be finite" } }
+    }
+    for s in strengths {
+        if !(s.re.is_finite() && s.im.is_finite()) {
+            fail .InvalidInput { name: "strengths", reason: "must be finite" }
+        }
+    }
+    let middle = nudft_real_f32(out.len() / 2u64)
+    for i in 0..out.len() {
+        let k = nudft_real_f32(i) - middle
+        let sum = Complex_f32.zero()
+        for j in 0..points.len() {
+            sum = sum.add(strengths[j].mul(nudft_unit_f32(k, points[j], sign)))
+        }
+        out[i] = sum
+    }
+    nudft_finite_out_f32(out, "nudft1_direct_f32")?
+}
+
+priv fn nudft_finite_out(out: Vec<Complex>, function: str) fails { Error } {
+    for c in out {
+        if !(c.re.is_finite() && c.im.is_finite()) { fail .Overflow { function: function.clone() } }
+    }
+}
+
+priv fn nudft_finite_out_f32(out: Vec<Complex_f32>, function: str) fails { Error } {
+    for c in out {
+        if !(c.re.is_finite() && c.im.is_finite()) { fail .Overflow { function: function.clone() } }
+    }
+}
