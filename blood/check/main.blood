@@ -1238,14 +1238,19 @@ priv fn evaluate(name: str, input: str) -> str {
 priv fn compare(text: str) -> bool {
     let keys = inventory()
     let seen = Set.new<str>()
+    // Check every key first, so a removed, repeated or unknown row fails before any replay.
     for line in text.lines() {
         let p = line.split("\t")
         if p.len() != 4 { return false }
         let key = "${p[0]}\t${p[1]}\t${p[2]}"
         if !keys.contains(key) || !seen.insert(key) { return false }
+    }
+    if seen.len() != keys.len() { return false }
+    for line in text.lines() {
+        let p = line.split("\t")
         if evaluate(p[0], p[2]) != p[3] { return false }
     }
-    seen.len() == keys.len()
+    true
 }
 
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
