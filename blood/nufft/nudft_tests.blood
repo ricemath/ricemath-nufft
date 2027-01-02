@@ -1,0 +1,213 @@
+namespace ricemath_nufft
+
+priv fn nt_zeros(n: u64) -> Vec<Complex> {
+    let out: Vec<Complex> = []
+    for i in 0..n { out.push(Complex.zero()) }
+    out
+}
+
+priv fn nt_zeros_f32(n: u64) -> Vec<Complex_f32> {
+    let out: Vec<Complex_f32> = []
+    for i in 0..n { out.push(Complex_f32.zero()) }
+    out
+}
+
+priv fn nt_ones(n: u64) -> Vec<Complex> {
+    let out: Vec<Complex> = []
+    for i in 0..n { out.push(Complex.new(1.0f64, 0.0f64)) }
+    out
+}
+
+priv fn nt_ones_f32(n: u64) -> Vec<Complex_f32> {
+    let out: Vec<Complex_f32> = []
+    for i in 0..n { out.push(Complex_f32.new(1.0f32, 0.0f32)) }
+    out
+}
+
+priv fn nt_variances(n: u64) -> Vec<ComplexVariance> {
+    let out: Vec<ComplexVariance> = []
+    for i in 0..n { out.push(ComplexVariance.zero()) }
+    out
+}
+
+priv fn nt_variances_f32(n: u64) -> Vec<ComplexVariance_f32> {
+    let out: Vec<ComplexVariance_f32> = []
+    for i in 0..n { out.push(ComplexVariance_f32.zero()) }
+    out
+}
+
+priv fn nt_message(e: Error) -> str { e.message() }
+
+// Given the Rust doc example, when nudft1_direct runs with Plus, then the middle mode is 2.
+test "nudft1_direct normal case" {
+    let out = nt_zeros(3u64)
+    nudft1_direct([0.0f64, 0.5f64], nt_ones(2u64), Sign.Plus, mut out) catch { _ => assert false }
+    assert out[1].re == 2.0f64 && out[1].im == 0.0f64
+    assert out[0].re == std.f64.from_bits(0x3ffe0a94032dbea8u64)
+    assert out[0].im == std.f64.from_bits(0xbfdeaee8744b05f0u64)
+}
+
+// Given Minus, when the sum runs, then the phase of each mode has the opposite sign.
+test "nudft1_direct minus is the conjugate of plus for real strengths" {
+    let a = nt_zeros(4u64)
+    let b = nt_zeros(4u64)
+    let pts: Vec<f64> = [0.25f64, -1.0f64, 2.0f64]
+    nudft1_direct(pts, nt_ones(3u64), Sign.Plus, mut a) catch { _ => assert false }
+    nudft1_direct(pts, nt_ones(3u64), Sign.Minus, mut b) catch { _ => assert false }
+    for i in 0..4 {
+        assert a[i].re == b[i].re
+        assert a[i].im == -b[i].im
+    }
+}
+
+// Given no points, when the sum runs, then every mode is 0.
+test "nudft1_direct with no points gives zero" {
+    let out = nt_ones(5u64)
+    let none: Vec<f64> = []
+    nudft1_direct(none, [], Sign.Plus, mut out) catch { _ => assert false }
+    for c in out { assert c.re == 0.0f64 && c.im == 0.0f64 }
+}
+
+// Given one mode, when the sum runs, then it is the strength times the kernel at k = 0.
+test "nudft1_direct single mode edge" {
+    let out = nt_zeros(1u64)
+    nudft1_direct([3.0f64], [Complex.new(2.0f64, -1.0f64)], Sign.Minus, mut out) catch { _ => assert false }
+    assert out[0].re == 2.0f64 && out[0].im == -1.0f64
+}
+
+// Given each error case, when the function runs, then the first failing check in Rust order reports.
+test "nudft1_direct errors in Rust order" {
+    let out = nt_zeros(3u64)
+    let m1: str = ""
+    nudft1_direct([0.0f64, 1.0f64], nt_ones(1u64), Sign.Plus, mut out) catch { e => m1 = nt_message(e) }
+    let e1: str = "strengths: length 1, expected 2"
+    assert m1 == e1
+    let none = nt_zeros(0u64)
+    let m2: str = ""
+    nudft1_direct([0.5f64], nt_ones(1u64), Sign.Minus, mut none) catch { e => m2 = nt_message(e) }
+    let e2: str = "out: length 0, expected 1"
+    assert m2 == e2
+    let nan = std.f64.from_bits(0x7ff8000000000000u64)
+    let m3: str = ""
+    nudft1_direct([nan], nt_ones(1u64), Sign.Plus, mut out) catch { e => m3 = nt_message(e) }
+    let e3: str = "points: must be finite"
+    assert m3 == e3
+    let inf = std.f64.from_bits(0x7ff0000000000000u64)
+    let m4: str = ""
+    nudft1_direct([0.5f64], [Complex.new(inf, 0.0f64)], Sign.Plus, mut out) catch { e => m4 = nt_message(e) }
+    let e4: str = "strengths: must be finite"
+    assert m4 == e4
+    let big = std.f64.from_bits(0x7fefffffffffffffu64)
+    let one = nt_zeros(1u64)
+    let m5: str = ""
+    nudft1_direct([0.0f64, 0.0f64], [Complex.new(big, 0.0f64), Complex.new(big, 0.0f64)], Sign.Plus, mut one) catch { e => m5 = nt_message(e) }
+    let e5: str = "nudft1_direct: the value does not fit"
+    assert m5 == e5
+}
+
+test "nudft1_direct_f32 normal, edge and error cases" {
+    let out = nt_zeros_f32(3u64)
+    nudft1_direct_f32([0.0f32, 0.5f32], nt_ones_f32(2u64), Sign.Plus, mut out) catch { _ => assert false }
+    assert out[1].re == 2.0f32 && out[1].im == 0.0f32
+    assert out[0].re == std.f32.from_bits(0x3ff054a0u32)
+    assert out[0].im == std.f32.from_bits(0xbef57744u32)
+    let one = nt_zeros_f32(1u64)
+    nudft1_direct_f32([3.0f32], [Complex_f32.new(2.0f32, -1.0f32)], Sign.Minus, mut one) catch { _ => assert false }
+    assert one[0].re == 2.0f32 && one[0].im == -1.0f32
+    let m1: str = ""
+    nudft1_direct_f32([0.0f32, 1.0f32], nt_ones_f32(1u64), Sign.Plus, mut out) catch { e => m1 = nt_message(e) }
+    let e1: str = "strengths: length 1, expected 2"
+    assert m1 == e1
+    let none = nt_zeros_f32(0u64)
+    let m2: str = ""
+    nudft1_direct_f32([0.5f32], nt_ones_f32(1u64), Sign.Minus, mut none) catch { e => m2 = nt_message(e) }
+    let e2: str = "out: length 0, expected 1"
+    assert m2 == e2
+    let nan = std.f32.from_bits(0x7fc00000u32)
+    let m3: str = ""
+    nudft1_direct_f32([nan], nt_ones_f32(1u64), Sign.Plus, mut out) catch { e => m3 = nt_message(e) }
+    let e3: str = "points: must be finite"
+    assert m3 == e3
+    let big = std.f32.from_bits(0x7f7fffffu32)
+    let m5: str = ""
+    nudft1_direct_f32([0.0f32, 0.0f32], [Complex_f32.new(big, 0.0f32), Complex_f32.new(big, 0.0f32)], Sign.Plus, mut one) catch { e => m5 = nt_message(e) }
+    let e5: str = "nudft1_direct: the value does not fit"
+    assert m5 == e5
+}
+
+// Given the Rust doc example, when nudft1_direct_u runs, then the variance of the middle mode is 0.5.
+test "nudft1_direct_u normal case" {
+    let out = nt_zeros(3u64)
+    let variance = nt_variances(3u64)
+    let sd = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64)], points: [0.0f64] }
+    nudft1_direct_u([0.0f64, 0.5f64], nt_ones(2u64), sd, Sign.Plus, mut out, mut variance) catch { _ => assert false }
+    assert variance[1].re == 0.5f64 && variance[1].im == 0.0f64 && variance[1].covariance == 0.0f64
+    assert out[1].re == 2.0f64
+    assert variance[0].re == std.f64.from_bits(0x3fdc528a03ed41a3u64)
+}
+
+test "nudft1_direct_u errors in Rust order" {
+    let out = nt_zeros(3u64)
+    let variance = nt_variances(3u64)
+    let pts: Vec<f64> = [0.0f64, 0.5f64, 1.0f64]
+    let sd2 = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64), Complex.new(0.5f64, 0.0f64)], points: [0.0f64] }
+    let m1: str = ""
+    nudft1_direct_u(pts, nt_ones(3u64), sd2, Sign.Plus, mut out, mut variance) catch { e => m1 = nt_message(e) }
+    let e1: str = "std_dev: length 2, expected 3"
+    assert m1 == e1
+    let sd3 = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64)], points: [-0.5f64] }
+    let m2: str = ""
+    nudft1_direct_u(pts, nt_ones(3u64), sd3, Sign.Plus, mut out, mut variance) catch { e => m2 = nt_message(e) }
+    let e2: str = "point_std_dev: must be finite and not negative"
+    assert m2 == e2
+    let nan = std.f64.from_bits(0x7ff8000000000000u64)
+    let sd4 = InputStdDev { strengths: [Complex.new(0.5f64, nan)], points: [0.0f64] }
+    let m3: str = ""
+    nudft1_direct_u(pts, nt_ones(3u64), sd4, Sign.Plus, mut out, mut variance) catch { e => m3 = nt_message(e) }
+    let e3: str = "std_dev: must be finite and not negative"
+    assert m3 == e3
+    let sd = InputStdDev { strengths: [Complex.new(0.5f64, 0.0f64)], points: [0.0f64] }
+    let short = nt_variances(2u64)
+    let m4: str = ""
+    nudft1_direct_u(pts, nt_ones(3u64), sd, Sign.Plus, mut out, mut short) catch { e => m4 = nt_message(e) }
+    let e4: str = "variance: length 2, expected 3"
+    assert m4 == e4
+    let m5: str = ""
+    nudft1_direct_u(pts, nt_ones(1u64), sd, Sign.Plus, mut out, mut variance) catch { e => m5 = nt_message(e) }
+    let e5: str = "strengths: length 1, expected 3"
+    assert m5 == e5
+    let big = std.f64.from_bits(0x7fefffffffffffffu64)
+    let sdb = InputStdDev { strengths: [Complex.new(big, 0.0f64)], points: [0.0f64] }
+    let m6: str = ""
+    nudft1_direct_u([0.5f64], nt_ones(1u64), sdb, Sign.Plus, mut out, mut variance) catch { e => m6 = nt_message(e) }
+    let e6: str = "nudft1_direct_u: the value does not fit"
+    assert m6 == e6
+}
+
+test "nudft1_direct_u with no points has zero variance" {
+    let out = nt_ones(2u64)
+    let variance = nt_variances(2u64)
+    let none: Vec<f64> = []
+    let sd = InputStdDev { strengths: [Complex.new(0.5f64, 0.5f64)], points: [0.0f64] }
+    nudft1_direct_u(none, [], sd, Sign.Plus, mut out, mut variance) catch { _ => assert false }
+    for v in variance { assert v.re == 0.0f64 && v.im == 0.0f64 && v.covariance == 0.0f64 }
+}
+
+test "nudft1_direct_u_f32 normal and error cases" {
+    let out = nt_zeros_f32(3u64)
+    let variance = nt_variances_f32(3u64)
+    let sd = InputStdDev_f32 { strengths: [Complex_f32.new(0.5f32, 0.0f32)], points: [0.0f32] }
+    nudft1_direct_u_f32([0.0f32, 0.5f32], nt_ones_f32(2u64), sd, Sign.Plus, mut out, mut variance) catch { _ => assert false }
+    assert variance[1].re == 0.5f32 && variance[1].im == 0.0f32
+    assert out[1].re == 2.0f32
+    let sdn = InputStdDev_f32 { strengths: [Complex_f32.new(0.5f32, 0.0f32)], points: [-0.5f32] }
+    let m1: str = ""
+    nudft1_direct_u_f32([0.0f32, 0.5f32], nt_ones_f32(2u64), sdn, Sign.Plus, mut out, mut variance) catch { e => m1 = nt_message(e) }
+    let e1: str = "point_std_dev: must be finite and not negative"
+    assert m1 == e1
+    let short = nt_variances_f32(2u64)
+    let m2: str = ""
+    nudft1_direct_u_f32([0.0f32, 0.5f32], nt_ones_f32(2u64), sd, Sign.Plus, mut out, mut short) catch { e => m2 = nt_message(e) }
+    let e2: str = "variance: length 2, expected 3"
+    assert m2 == e2
+}

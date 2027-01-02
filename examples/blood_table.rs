@@ -1,7 +1,10 @@
 //! Input-only reference cases for the native Blood replay.
 //! Columns: function, decimal case ordinal, comma-separated input bits, result bits or error text.
 //! The ordinal distinguishes three independent calls of each zero constructor.
-use ricemath_nufft::{Complex, ComplexVariance, Error, nufft_scratch_len};
+use ricemath_nufft::{
+    Complex, ComplexVariance, Error, Float, InputStdDev, Sign, nudft1_direct, nudft1_direct_u,
+    nufft_scratch_len,
+};
 use std::io::{self, Write};
 
 const CASES_64: [[u64; 4]; 10] = [
@@ -195,6 +198,286 @@ fn scratch_cases(out: &mut impl Write) -> io::Result<()> {
     Ok(())
 }
 
+/// Hexadecimal bits of a float of the table: 16 digits for f64, 8 for f32.
+trait Bits: Float {
+    fn hex(self) -> String;
+}
+
+/// The input value as T; a finite value too large for f32 becomes the largest f32.
+fn make<T: Bits>(v: f64) -> T {
+    let r = T::from_f64(v);
+    if r.is_finite() || !v.is_finite() {
+        r
+    } else {
+        T::from_f64(f64::from(f32::MAX).copysign(v))
+    }
+}
+
+impl Bits for f64 {
+    fn hex(self) -> String {
+        format!("{:016x}", self.to_bits())
+    }
+}
+
+impl Bits for f32 {
+    fn hex(self) -> String {
+        format!("{:08x}", self.to_bits())
+    }
+}
+
+fn list<T: Bits>(values: &[T]) -> String {
+    if values.is_empty() {
+        return "-".to_string();
+    }
+    let parts: Vec<String> = values.iter().map(|v| v.hex()).collect();
+    parts.join(",")
+}
+
+fn pairs<T: Bits>(values: &[Complex<T>]) -> String {
+    let flat: Vec<T> = values.iter().flat_map(|c| [c.re, c.im]).collect();
+    list(&flat)
+}
+
+fn triples<T: Bits>(values: &[ComplexVariance<T>]) -> String {
+    let flat: Vec<T> = values
+        .iter()
+        .flat_map(|c| [c.re, c.im, c.covariance])
+        .collect();
+    list(&flat)
+}
+
+fn sign_number(sign: Sign) -> u8 {
+    match sign {
+        Sign::Minus => 0,
+        Sign::Plus => 1,
+    }
+}
+
+type Direct = (Sign, Vec<f64>, Vec<[f64; 2]>, usize);
+
+fn direct_inputs() -> Vec<Direct> {
+    let big = f64::MAX;
+    vec![
+        (Sign::Plus, vec![0.0, 0.5], vec![[1.0, 0.0], [1.0, 0.0]], 3),
+        (
+            Sign::Minus,
+            vec![0.25, -1.0, 2.0],
+            vec![[1.0, 2.0], [-0.5, 0.25], [3.0, -1.0]],
+            4,
+        ),
+        (Sign::Plus, vec![], vec![], 5),
+        (Sign::Plus, vec![0.0, 1.0], vec![[1.0, 0.0]], 3),
+        (Sign::Minus, vec![0.5], vec![[1.0, 0.0]], 0),
+        (Sign::Plus, vec![f64::NAN], vec![[1.0, 0.0]], 2),
+        (Sign::Plus, vec![0.5], vec![[f64::INFINITY, 0.0]], 2),
+        (Sign::Plus, vec![0.0, 0.0], vec![[big, 0.0], [big, 0.0]], 1),
+        (Sign::Minus, vec![3.0], vec![[2.0, -1.0]], 1),
+        (
+            Sign::Minus,
+            vec![1.0e6, 1.5],
+            vec![[1.0, 1.0], [0.5, -2.0]],
+            6,
+        ),
+    ]
+}
+
+fn direct_rows<T: Bits>(out: &mut impl Write, name: &str) -> io::Result<()> {
+    for (id, (sign, points, strengths, n)) in direct_inputs().into_iter().enumerate() {
+        let points: Vec<T> = points.into_iter().map(make::<T>).collect();
+        let strengths: Vec<Complex<T>> = strengths
+            .into_iter()
+            .map(|[re, im]| Complex::new(make::<T>(re), make::<T>(im)))
+            .collect();
+        let mut result = vec![Complex::ZERO; n];
+        let text = match nudft1_direct(&points, &strengths, sign, &mut result) {
+            Ok(()) => pairs(&result),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "{name}\t{id}\t{};{};{};{n}\t{text}",
+            sign_number(sign),
+            list(&points),
+            pairs(&strengths)
+        )?;
+    }
+    Ok(())
+}
+
+/// A case of the uncertainty form: sign, points, strengths, strength and point std devs, sizes.
+struct Uncertain {
+    sign: Sign,
+    points: Vec<f64>,
+    strengths: Vec<[f64; 2]>,
+    s_dev: Vec<[f64; 2]>,
+    p_dev: Vec<f64>,
+    n: usize,
+    v: usize,
+}
+
+fn uncertain_inputs() -> Vec<Uncertain> {
+    let case =
+        |sign, points: &[f64], strengths: &[[f64; 2]], s_dev: &[[f64; 2]], p_dev: &[f64], n, v| {
+            Uncertain {
+                sign,
+                points: points.to_vec(),
+                strengths: strengths.to_vec(),
+                s_dev: s_dev.to_vec(),
+                p_dev: p_dev.to_vec(),
+                n,
+                v,
+            }
+        };
+    let one = [[1.0, 0.0], [1.0, 0.0]];
+    vec![
+        case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[0.0], 3, 3),
+        case(
+            Sign::Minus,
+            &[0.25, -1.0, 2.0],
+            &[[1.0, 2.0], [-0.5, 0.25], [3.0, -1.0]],
+            &[[0.1, 0.2], [0.0, 0.5], [0.25, 0.125]],
+            &[0.01, 0.0, 0.5],
+            4,
+            4,
+        ),
+        case(Sign::Plus, &[], &[], &[[0.5, 0.5]], &[0.0], 2, 2),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5, 1.0],
+            &[[1.0, 0.0]; 3],
+            &[[0.5, 0.0]; 2],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[-0.5], 3, 3),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &one,
+            &[[0.5, f64::NAN]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &one,
+            &[[0.5, 0.0]],
+            &[0.0, 0.0, 0.0],
+            3,
+            3,
+        ),
+        case(Sign::Plus, &[0.0, 0.5], &one, &[[0.5, 0.0]], &[0.0], 3, 2),
+    ]
+}
+
+fn uncertain_inputs_more() -> Vec<Uncertain> {
+    let case =
+        |sign, points: &[f64], strengths: &[[f64; 2]], s_dev: &[[f64; 2]], p_dev: &[f64], n, v| {
+            Uncertain {
+                sign,
+                points: points.to_vec(),
+                strengths: strengths.to_vec(),
+                s_dev: s_dev.to_vec(),
+                p_dev: p_dev.to_vec(),
+                n,
+                v,
+            }
+        };
+    vec![
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &[[1.0, 0.0]],
+            &[[0.5, 0.0]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Plus,
+            &[0.0, 0.5],
+            &[[f64::INFINITY, 0.0]; 2],
+            &[[0.5, 0.0]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Plus,
+            &[0.5],
+            &[[1.0, 0.0]],
+            &[[f64::MAX, 0.0]],
+            &[0.0],
+            3,
+            3,
+        ),
+        case(
+            Sign::Minus,
+            &[1.0e6, 1.5],
+            &[[1.0, 1.0], [0.5, -2.0]],
+            &[[0.5, 0.25]],
+            &[1.0e-6],
+            6,
+            6,
+        ),
+    ]
+}
+
+fn uncertain_rows<T: Bits>(out: &mut impl Write, name: &str) -> io::Result<()> {
+    for (id, c) in uncertain_inputs()
+        .into_iter()
+        .chain(uncertain_inputs_more())
+        .enumerate()
+    {
+        let points: Vec<T> = c.points.iter().map(|&v| make::<T>(v)).collect();
+        let cx =
+            |[re, im]: &[f64; 2]| Complex::new(make::<T>(re.to_owned()), make::<T>(im.to_owned()));
+        let strengths: Vec<Complex<T>> = c.strengths.iter().map(cx).collect();
+        let s_dev: Vec<Complex<T>> = c.s_dev.iter().map(cx).collect();
+        let p_dev: Vec<T> = c.p_dev.iter().map(|&v| make::<T>(v)).collect();
+        let mut result = vec![Complex::ZERO; c.n];
+        let mut variance = vec![ComplexVariance::ZERO; c.v];
+        let std_dev = InputStdDev {
+            strengths: &s_dev,
+            points: &p_dev,
+        };
+        let done = nudft1_direct_u(
+            &points,
+            &strengths,
+            std_dev,
+            c.sign,
+            &mut result,
+            &mut variance,
+        );
+        let text = match done {
+            Ok(()) => format!("{};{}", pairs(&result), triples(&variance)),
+            Err(e) => e.to_string(),
+        };
+        writeln!(
+            out,
+            "{name}\t{id}\t{};{};{};{};{};{};{}\t{text}",
+            sign_number(c.sign),
+            list(&points),
+            pairs(&strengths),
+            pairs(&s_dev),
+            list(&p_dev),
+            c.n,
+            c.v
+        )?;
+    }
+    Ok(())
+}
+
+fn nudft_rows(out: &mut impl Write) -> io::Result<()> {
+    direct_rows::<f64>(out, "nudft1_direct")?;
+    direct_rows::<f32>(out, "nudft1_direct_f32")?;
+    uncertain_rows::<f64>(out, "nudft1_direct_u")?;
+    uncertain_rows::<f32>(out, "nudft1_direct_u_f32")
+}
+
 fn main() -> io::Result<()> {
     if std::env::args().any(|arg| arg == "--math") {
         let status = std::process::Command::new("python3")
@@ -262,6 +545,7 @@ fn main() -> io::Result<()> {
         )?;
     }
     scratch_cases(&mut out)?;
+    nudft_rows(&mut out)?;
     out.flush()?;
     Ok(())
 }

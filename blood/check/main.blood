@@ -88,7 +88,167 @@ priv fn inventory() -> Vec<str> {
     for (id, input) in [(0u64, "16,3a83126f"), (1u64, "3,3727c5ac"), (2u64, "1,3dcccccd"), (3u64, "0,3a83126f"), (4u64, "4,33d6bf95"), (5u64, "4,3f000000"), (6u64, "18446744073709551615,3a83126f")] {
         keys.push("nufft_scratch_len_f32\t$id\t$input")
     }
+    for (id, input) in [(0u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3"), (1u64, "0;3fd0000000000000,bff0000000000000,4000000000000000;3ff0000000000000,4000000000000000,bfe0000000000000,3fd0000000000000,4008000000000000,bff0000000000000;4"), (2u64, "1;-;-;5"), (3u64, "1;0000000000000000,3ff0000000000000;3ff0000000000000,0000000000000000;3"), (4u64, "0;3fe0000000000000;3ff0000000000000,0000000000000000;0"), (5u64, "1;7ff8000000000000;3ff0000000000000,0000000000000000;2"), (6u64, "1;3fe0000000000000;7ff0000000000000,0000000000000000;2"), (7u64, "1;0000000000000000,0000000000000000;7fefffffffffffff,0000000000000000,7fefffffffffffff,0000000000000000;1"), (8u64, "0;4008000000000000;4000000000000000,bff0000000000000;1"), (9u64, "0;412e848000000000,3ff8000000000000;3ff0000000000000,3ff0000000000000,3fe0000000000000,c000000000000000;6")] {
+        keys.push("nudft1_direct\t$id\t$input")
+    }
+    for (id, input) in [(0u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3"), (1u64, "0;3e800000,bf800000,40000000;3f800000,40000000,bf000000,3e800000,40400000,bf800000;4"), (2u64, "1;-;-;5"), (3u64, "1;00000000,3f800000;3f800000,00000000;3"), (4u64, "0;3f000000;3f800000,00000000;0"), (5u64, "1;7fc00000;3f800000,00000000;2"), (6u64, "1;3f000000;7f800000,00000000;2"), (7u64, "1;00000000,00000000;7f7fffff,00000000,7f7fffff,00000000;1"), (8u64, "0;40400000;40000000,bf800000;1"), (9u64, "0;49742400,3fc00000;3f800000,3f800000,3f000000,c0000000;6")] {
+        keys.push("nudft1_direct_f32\t$id\t$input")
+    }
+    for (id, input) in [(0u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000;0000000000000000;3;3"), (1u64, "0;3fd0000000000000,bff0000000000000,4000000000000000;3ff0000000000000,4000000000000000,bfe0000000000000,3fd0000000000000,4008000000000000,bff0000000000000;3fb999999999999a,3fc999999999999a,0000000000000000,3fe0000000000000,3fd0000000000000,3fc0000000000000;3f847ae147ae147b,0000000000000000,3fe0000000000000;4;4"), (2u64, "1;-;-;3fe0000000000000,3fe0000000000000;0000000000000000;2;2"), (3u64, "1;0000000000000000,3fe0000000000000,3ff0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000,3fe0000000000000,0000000000000000;0000000000000000;3;3"), (4u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000;bfe0000000000000;3;3"), (5u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3fe0000000000000,7ff8000000000000;0000000000000000;3;3"), (6u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000;0000000000000000,0000000000000000,0000000000000000;3;3"), (7u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000,3ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000;0000000000000000;3;2"), (8u64, "1;0000000000000000,3fe0000000000000;3ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000;0000000000000000;3;3"), (9u64, "1;0000000000000000,3fe0000000000000;7ff0000000000000,0000000000000000,7ff0000000000000,0000000000000000;3fe0000000000000,0000000000000000;0000000000000000;3;3"), (10u64, "1;3fe0000000000000;3ff0000000000000,0000000000000000;7fefffffffffffff,0000000000000000;0000000000000000;3;3"), (11u64, "0;412e848000000000,3ff8000000000000;3ff0000000000000,3ff0000000000000,3fe0000000000000,c000000000000000;3fe0000000000000,3fd0000000000000;3eb0c6f7a0b5ed8d;6;6")] {
+        keys.push("nudft1_direct_u\t$id\t$input")
+    }
+    for (id, input) in [(0u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000;3;3"), (1u64, "0;3e800000,bf800000,40000000;3f800000,40000000,bf000000,3e800000,40400000,bf800000;3dcccccd,3e4ccccd,00000000,3f000000,3e800000,3e000000;3c23d70a,00000000,3f000000;4;4"), (2u64, "1;-;-;3f000000,3f000000;00000000;2;2"), (3u64, "1;00000000,3f000000,3f800000;3f800000,00000000,3f800000,00000000,3f800000,00000000;3f000000,00000000,3f000000,00000000;00000000;3;3"), (4u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;bf000000;3;3"), (5u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,7fc00000;00000000;3;3"), (6u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000,00000000,00000000;3;3"), (7u64, "1;00000000,3f000000;3f800000,00000000,3f800000,00000000;3f000000,00000000;00000000;3;2"), (8u64, "1;00000000,3f000000;3f800000,00000000;3f000000,00000000;00000000;3;3"), (9u64, "1;00000000,3f000000;7f800000,00000000,7f800000,00000000;3f000000,00000000;00000000;3;3"), (10u64, "1;3f000000;3f800000,00000000;7f7fffff,00000000;00000000;3;3"), (11u64, "0;49742400,3fc00000;3f800000,3f800000,3f000000,c0000000;3f000000,3e800000;358637bd;6;6")] {
+        keys.push("nudft1_direct_u_f32\t$id\t$input")
+    }
     keys
+}
+
+priv fn nudft_words(text: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    if text == "-" { return out }
+    for part in text.split(",") { out.push(unhex(part)) }
+    out
+}
+
+priv fn nudft_floats(text: str) -> Vec<f64> {
+    let out: Vec<f64> = []
+    for w in nudft_words(text) { out.push(std.f64.from_bits(w)) }
+    out
+}
+
+priv fn nudft_complexes(text: str) -> Vec<ricemath_nufft.Complex> {
+    let out: Vec<ricemath_nufft.Complex> = []
+    let w = nudft_floats(text)
+    for i in 0..(w.len() / 2) { out.push(ricemath_nufft.Complex.new(w[2 * i], w[2 * i + 1])) }
+    out
+}
+
+priv fn nudft_show(values: Vec<f64>) -> str {
+    let out = ""
+    for i in 0..values.len() {
+        if i > 0 { out.push(",") }
+        out.push(hex(values[i].to_bits(), 16))
+    }
+    out
+}
+
+priv fn nudft_show_complexes(values: Vec<ricemath_nufft.Complex>) -> str {
+    let flat: Vec<f64> = []
+    for v in values { flat.push(v.re); flat.push(v.im) }
+    nudft_show(flat)
+}
+
+priv fn nudft_show_variances(values: Vec<ricemath_nufft.ComplexVariance>) -> str {
+    let flat: Vec<f64> = []
+    for v in values { flat.push(v.re); flat.push(v.im); flat.push(v.covariance) }
+    nudft_show(flat)
+}
+
+priv fn nudft_zeros(n: u64) -> Vec<ricemath_nufft.Complex> {
+    let out: Vec<ricemath_nufft.Complex> = []
+    for i in 0..n { out.push(ricemath_nufft.Complex.zero()) }
+    out
+}
+
+priv fn nudft_direct_row(input: str) -> str {
+    let p = input.split(";")
+    let sign = if p[0] == "0" { ricemath_nufft.Sign.Minus } else { ricemath_nufft.Sign.Plus }
+    let points = nudft_floats(p[1])
+    let strengths = nudft_complexes(p[2])
+    let out = nudft_zeros(decimal(p[3]))
+    ricemath_nufft.nudft1_direct(points, strengths, sign, mut out) catch {
+        e => return e.message()
+    }
+    nudft_show_complexes(out)
+}
+
+priv fn nudft_uncertain_row(input: str) -> str {
+    let p = input.split(";")
+    let sign = if p[0] == "0" { ricemath_nufft.Sign.Minus } else { ricemath_nufft.Sign.Plus }
+    let points = nudft_floats(p[1])
+    let strengths = nudft_complexes(p[2])
+    let std_dev = ricemath_nufft.InputStdDev { strengths: nudft_complexes(p[3]), points: nudft_floats(p[4]) }
+    let out = nudft_zeros(decimal(p[5]))
+    let variance: Vec<ricemath_nufft.ComplexVariance> = []
+    for i in 0..decimal(p[6]) { variance.push(ricemath_nufft.ComplexVariance.zero()) }
+    ricemath_nufft.nudft1_direct_u(points, strengths, std_dev, sign, mut out, mut variance) catch {
+        e => return e.message()
+    }
+    "${nudft_show_complexes(out)};${nudft_show_variances(variance)}"
+}
+
+priv fn nudft_words_f32(text: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    if text == "-" { return out }
+    for part in text.split(",") { out.push(unhex(part)) }
+    out
+}
+
+priv fn nudft_floats_f32(text: str) -> Vec<f32> {
+    let out: Vec<f32> = []
+    for w in nudft_words_f32(text) { out.push(std.f32.from_bits(w.to_u32())) }
+    out
+}
+
+priv fn nudft_complexes_f32(text: str) -> Vec<ricemath_nufft.Complex_f32> {
+    let out: Vec<ricemath_nufft.Complex_f32> = []
+    let w = nudft_floats_f32(text)
+    for i in 0..(w.len() / 2) { out.push(ricemath_nufft.Complex_f32.new(w[2 * i], w[2 * i + 1])) }
+    out
+}
+
+priv fn nudft_show_f32(values: Vec<f32>) -> str {
+    let out = ""
+    for i in 0..values.len() {
+        if i > 0 { out.push(",") }
+        out.push(hex(values[i].to_bits().to_u64(), 8))
+    }
+    out
+}
+
+priv fn nudft_show_complexes_f32(values: Vec<ricemath_nufft.Complex_f32>) -> str {
+    let flat: Vec<f32> = []
+    for v in values { flat.push(v.re); flat.push(v.im) }
+    nudft_show_f32(flat)
+}
+
+priv fn nudft_show_variances_f32(values: Vec<ricemath_nufft.ComplexVariance_f32>) -> str {
+    let flat: Vec<f32> = []
+    for v in values { flat.push(v.re); flat.push(v.im); flat.push(v.covariance) }
+    nudft_show_f32(flat)
+}
+
+priv fn nudft_zeros_f32(n: u64) -> Vec<ricemath_nufft.Complex_f32> {
+    let out: Vec<ricemath_nufft.Complex_f32> = []
+    for i in 0..n { out.push(ricemath_nufft.Complex_f32.zero()) }
+    out
+}
+
+priv fn nudft_direct_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let sign = if p[0] == "0" { ricemath_nufft.Sign.Minus } else { ricemath_nufft.Sign.Plus }
+    let points = nudft_floats_f32(p[1])
+    let strengths = nudft_complexes_f32(p[2])
+    let out = nudft_zeros_f32(decimal(p[3]))
+    ricemath_nufft.nudft1_direct_f32(points, strengths, sign, mut out) catch {
+        e => return e.message()
+    }
+    nudft_show_complexes_f32(out)
+}
+
+priv fn nudft_uncertain_row_f32(input: str) -> str {
+    let p = input.split(";")
+    let sign = if p[0] == "0" { ricemath_nufft.Sign.Minus } else { ricemath_nufft.Sign.Plus }
+    let points = nudft_floats_f32(p[1])
+    let strengths = nudft_complexes_f32(p[2])
+    let std_dev = ricemath_nufft.InputStdDev_f32 { strengths: nudft_complexes_f32(p[3]), points: nudft_floats_f32(p[4]) }
+    let out = nudft_zeros_f32(decimal(p[5]))
+    let variance: Vec<ricemath_nufft.ComplexVariance_f32> = []
+    for i in 0..decimal(p[6]) { variance.push(ricemath_nufft.ComplexVariance_f32.zero()) }
+    ricemath_nufft.nudft1_direct_u_f32(points, strengths, std_dev, sign, mut out, mut variance) catch {
+        e => return e.message()
+    }
+    "${nudft_show_complexes_f32(out)};${nudft_show_variances_f32(variance)}"
 }
 
 priv fn evaluate(name: str, input: str) -> str {
@@ -116,6 +276,10 @@ priv fn evaluate(name: str, input: str) -> str {
         }
         return "$value"
     }
+    if name == "nudft1_direct" { return nudft_direct_row(input) }
+    if name == "nudft1_direct_f32" { return nudft_direct_row_f32(input) }
+    if name == "nudft1_direct_u" { return nudft_uncertain_row(input) }
+    if name == "nudft1_direct_u_f32" { return nudft_uncertain_row_f32(input) }
     if name == "ComplexVariance.zero" {
         let v = ricemath_nufft.ComplexVariance.zero()
         return "${hex(v.re.to_bits(), 16)},${hex(v.im.to_bits(), 16)},${hex(v.covariance.to_bits(), 16)}"
