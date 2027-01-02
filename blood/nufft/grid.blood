@@ -286,19 +286,23 @@ priv fn grid_term(k: Vec<f64>, g: GridGeometry, factor: f64) -> (u64, f64) {
 
 /// Fourier sum along each axis in scratch[0..g.cells].
 priv fn grid_transform(mut scratch: Vec<Complex>, lengths: Vec<u64>, cells: u64, sign: Sign) {
+    let max_len = 0u64
+    for n in lengths { if n > max_len { max_len = n } }
+    let work: Vec<Complex> = Vec.with_capacity(max_len)
+    for j in 0..max_len { work.push(Complex.zero()) }
     let stride = 1u64
     let axis = lengths.len()
     loop {
         if axis == 0u64 { break }
         axis -= 1u64
         let length = lengths[axis]
+        let plan = fft_plan_new(length, sign)
         let blocks = cells / (length * stride)
         for b in 0..blocks {
             let base = b * length * stride
             for offset in 0..stride {
-                let work: Vec<Complex> = []
-                for j in 0..length { work.push(scratch[base + offset + j * stride]) }
-                fft_transform(mut work, sign)
+                for j in 0..length { work[j] = scratch[base + offset + j * stride] }
+                fft_transform_with(mut work, length, plan)
                 for j in 0..length { scratch[base + offset + j * stride] = work[j] }
             }
         }
@@ -307,19 +311,23 @@ priv fn grid_transform(mut scratch: Vec<Complex>, lengths: Vec<u64>, cells: u64,
 }
 
 priv fn grid_transform_f32(mut scratch: Vec<Complex_f32>, lengths: Vec<u64>, cells: u64, sign: Sign) {
+    let max_len = 0u64
+    for n in lengths { if n > max_len { max_len = n } }
+    let work: Vec<Complex_f32> = Vec.with_capacity(max_len)
+    for j in 0..max_len { work.push(Complex_f32.zero()) }
     let stride = 1u64
     let axis = lengths.len()
     loop {
         if axis == 0u64 { break }
         axis -= 1u64
         let length = lengths[axis]
+        let plan = fft_plan_new_f32(length, sign)
         let blocks = cells / (length * stride)
         for b in 0..blocks {
             let base = b * length * stride
             for offset in 0..stride {
-                let work: Vec<Complex_f32> = []
-                for j in 0..length { work.push(scratch[base + offset + j * stride]) }
-                fft_transform_f32(mut work, sign)
+                for j in 0..length { work[j] = scratch[base + offset + j * stride] }
+                fft_transform_with_f32(mut work, length, plan)
                 for j in 0..length { scratch[base + offset + j * stride] = work[j] }
             }
         }

@@ -247,20 +247,24 @@ priv fn targets_type_two(d: u64, mut scratch: Vec<Complex>, g: TargetsGeometry, 
         }
         scratch[g.modes + index] = c.mul(Complex.new(targets_down(scale), 0.0f64))
     }
-    // Transform each tensor axis with a line buffer.
+    // Transform each tensor axis with one reused line buffer and precomputed FFT plan.
+    let max_len = 0u64
+    for f in g.fft { if f > max_len { max_len = f } }
+    let line: Vec<Complex> = Vec.with_capacity(max_len)
+    for j in 0..max_len { line.push(Complex.zero()) }
     let stride = 1u64
     let axis = d
     loop {
         if axis == 0u64 { break }
         axis -= 1u64
         let n = g.fft[axis]
+        let plan = fft_plan_new(n, sign)
         let blocks = g.cells / (n * stride)
         for b in 0..blocks {
             let base = g.modes + b * n * stride
             for offset in 0..stride {
-                let line: Vec<Complex> = []
-                for j in 0..n { line.push(scratch[base + offset + j * stride]) }
-                fft_transform(mut line, sign)
+                for j in 0..n { line[j] = scratch[base + offset + j * stride] }
+                fft_transform_with(mut line, n, plan)
                 for j in 0..n { scratch[base + offset + j * stride] = line[j] }
             }
         }
@@ -381,20 +385,24 @@ priv fn targets_type_two_f32(d: u64, mut scratch: Vec<Complex_f32>, g: TargetsGe
         }
         scratch[g.modes + index] = c.mul(Complex_f32.new(targets_down_f32(scale), 0.0f32))
     }
-    // Transform each tensor axis with a line buffer.
+    // Transform each tensor axis with one reused line buffer and precomputed FFT plan.
+    let max_len = 0u64
+    for f in g.fft { if f > max_len { max_len = f } }
+    let line: Vec<Complex_f32> = Vec.with_capacity(max_len)
+    for j in 0..max_len { line.push(Complex_f32.zero()) }
     let stride = 1u64
     let axis = d
     loop {
         if axis == 0u64 { break }
         axis -= 1u64
         let n = g.fft[axis]
+        let plan = fft_plan_new_f32(n, sign)
         let blocks = g.cells / (n * stride)
         for b in 0..blocks {
             let base = g.modes + b * n * stride
             for offset in 0..stride {
-                let line: Vec<Complex_f32> = []
-                for j in 0..n { line.push(scratch[base + offset + j * stride]) }
-                fft_transform_f32(mut line, sign)
+                for j in 0..n { line[j] = scratch[base + offset + j * stride] }
+                fft_transform_with_f32(mut line, n, plan)
                 for j in 0..n { scratch[base + offset + j * stride] = line[j] }
             }
         }
