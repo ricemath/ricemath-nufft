@@ -31,7 +31,7 @@ fn pinned_native_workspace() {
     let Some(ws) = read("blood/workspace.blood") else {
         return;
     };
-    assert!(ws.contains(r#"members: ["nufft", "check", "example"]"#));
+    assert!(ws.contains(r#"members: ["nufft", "check", "example", "bench"]"#));
     assert!(ws.contains(r#"toolchain: "0.0.25""#));
     let pkg = read("blood/nufft/package.blood").unwrap_or_default();
     assert!(pkg.contains(r#"name: "ricemath_nufft""#));
